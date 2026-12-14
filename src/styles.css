@@ -746,3 +746,6 @@ html[data-vt="reflow"]::view-transition-old(root), html[data-vt="reflow"]::view-
 
 /* On deck lives on the You tab: its band runs edge to edge past the page's side padding. */
 .you .deck-shelf { margin: 0 -20px; }
+
+/* ─── Trailer link (film page, under the critic scores) ─── */
+.trailer-link { margin-top: 7px; align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 600; color: var(--accent-text); text-decoration: none; }

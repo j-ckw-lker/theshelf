@@ -75,25 +75,37 @@ try {
     assert.equal(S.seasonActive("winter", new Date("2026-07-04T12:00:00")), false);
     assert.equal(S.seasonActive("summer", new Date("2026-07-04T12:00:00")), true);
   });
-  t("October: Halloween is pinned, Fall is dealt more often, nothing else", () => {
+  t("October: Halloween and Fall, neither pinned", () => {
     const on = shelvesOn("2026-10-15");
     assert.deepEqual(ids(on), ["fall", "halloween"]);
-    assert.equal(on.find((r) => r.id === "season:halloween").pin, true);
-    assert.equal(on.find((r) => r.id === "season:fall").pin, false);
+    assert.equal(on.some((r) => r.pin), false);
   });
-  t("late November: Christmas pinned, Fall still around; early December adds Winter", () => {
-    assert.deepEqual(ids(shelvesOn("2026-11-22")), ["christmas", "fall"]);
-    assert.deepEqual(ids(shelvesOn("2026-12-05")), ["christmas", "winter"]);
+  t("Christmas has no shelf: late November is Fall only; December's Winter shelf carries Christmas films", () => {
+    assert.deepEqual(ids(shelvesOn("2026-11-22")), ["fall"]);
+    const dec = shelvesOn("2026-12-05");
+    assert.deepEqual(ids(dec), ["winter"]);
+    const xmasOnly = { seasons: ["christmas"] };
+    assert.equal(dec[0].test(xmasOnly), true);
+  });
+  t("January: Winter drops the Christmas-only films", () => {
+    const jan = shelvesOn("2027-01-10");
+    assert.deepEqual(ids(jan), ["winter"]);
+    assert.equal(jan[0].test({ seasons: ["christmas"] }), false);
+    assert.equal(jan[0].test({ seasons: ["winter", "christmas"] }), true);
   });
   t("July: just Summer. Removed or renamed built-ins are respected", () => {
     assert.deepEqual(ids(shelvesOn("2026-07-04")), ["summer"]);
-    assert.equal(shelvesOn("2026-07-04")[0].pin, true); // no specific season on, so the general one is pinned
     assert.deepEqual(ids(shelvesOn("2026-07-04", { hidden: ["summer"], names: {}, custom: [] })), []);
     assert.equal(shelvesOn("2026-07-04", { hidden: [], names: { summer: "Beach" }, custom: [] })[0].title, "Beach watches");
   });
-  t("pinned shelves are dealt first and always", () => {
-    const dealt = sh.dealShelves(shelvesOn("2026-10-15"), 7, 1);
-    assert.equal(dealt[0].id, "season:halloween");
+  t("season shelves cycle with the rest: not always dealt first", () => {
+    const all = sh.buildRecipes(films, [], undefined, undefined, new Date("2026-10-15T12:00:00"));
+    const firsts = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((seed) => sh.dealShelves(all, seed, 1)[0].id));
+    assert.equal(firsts.size > 1, true);
+  });
+  t("no color or Set at Christmas shelves on Home", () => {
+    const all = sh.buildRecipes(films, [], undefined, undefined, new Date("2026-12-15T12:00:00"));
+    assert.equal(all.some((r) => r.kind === "color" || r.id === "christmas" || r.id === "season:christmas"), false);
   });
   t("no Double features shelf is built", () => {
     const all = sh.buildRecipes(films, [], undefined, undefined, new Date("2026-10-15T12:00:00"));

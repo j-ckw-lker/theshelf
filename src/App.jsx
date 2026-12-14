@@ -440,6 +440,7 @@ const Icon = ({ d, size = 24, sw = 1.8, fill = "none" }) => (
     strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>
 );
 const I = {
+  play: <path d="M8 5.5v13l10.5-6.5Z" />,
   home: <path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1Z" />,
   library: <path d="M5 3.5h4.5a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1Zm9 2 4.3-1.2a1 1 0 0 1 1.2.7l3.7 13.6a1 1 0 0 1-.7 1.2l-4.3 1.2a1 1 0 0 1-1.2-.7L13.3 6.7a1 1 0 0 1 .7-1.2Z" />,
   stats: <path d="M4 20h16M6.5 20v-6M11 20V8M15.5 20v-9M20 20V5" />,
@@ -871,7 +872,7 @@ function Home({ films, defs, recipes, filters, home, setHome, onOpen, onSeeAll, 
   const [deal] = usePref("shelf-deal-count", 6);
   const shelves = useMemo(() => {
     const seed = hashStr(home.date) + home.seed * 104729;
-    return dealShelves(recipes, seed, deal + extra * 3); // in-season Halloween / Christmas come out first
+    return dealShelves(recipes, seed, deal + extra * 3);
   }, [recipes, home.date, home.seed, extra, deal]);
   const canDealMore = shelves.length === deal + extra * 3 && recipes.length > shelves.length;
   const labels = activeFilterLabels(defs, filters);
@@ -1196,26 +1197,6 @@ const colorRank = (f) => {
   const rot = (c[0] - HUE_START + 360) % 360, band = Math.floor(rot / BAND);
   return band * 200 + (band % 2 ? 100 - c[2] : c[2]) + (rot % BAND) / 100;
 };
-// Color shelves for Home: one family of the wheel each, only posters that are clearly that color
-// (or clearly white / black), laid out as a dark-to-light gradient. Built only once every poster has been read.
-const COLOR_SHELVES = [
-  ["red", "Red on red", 345, 15], ["orange", "Burnt orange", 15, 40], ["yellow", "Gold and yellow", 40, 68],
-  ["green", "Green", 68, 165], ["teal", "Teal", 165, 200], ["blue", "Blue period", 200, 255],
-  ["purple", "Purple haze", 255, 300], ["pink", "Hot pink", 300, 345],
-];
-function buildColorShelves(films) {
-  const col = (f) => posterColors[f.posterPath];
-  const vivid = (f) => { const c = col(f); return c && c[1] >= 9 ? c : null; };
-  const inArc = (h, a, b) => (a < b ? h >= a && h < b : h >= a || h < b);
-  const light = (a, b) => col(a)[2] - col(b)[2];
-  const shelves = COLOR_SHELVES.map(([id, title, a, b]) => ({ id: "color:" + id, title, test: (f) => { const c = vivid(f); return !!c && inArc(c[0], a, b); } }));
-  shelves.push({ id: "color:white", title: "White space", test: (f) => { const c = col(f); return !!c && c[1] < NEUTRAL && c[2] >= 62; } });
-  shelves.push({ id: "color:black", title: "Black on black", test: (f) => { const c = col(f); return !!c && c[1] < NEUTRAL && c[2] <= 20; } });
-  return shelves.map((r) => {
-    const list = films.filter((f) => !f.tags.includes("sell") && r.test(f));
-    return { ...r, kind: "color", weight: 0.7, sub: (f) => f.year, order: light, listSort: "color", films: list };
-  }).filter((r) => r.films.length >= 8);
-}
 const byColor = (dir) => (a, b) => {
   const x = colorRank(a), y = colorRank(b);
   const xs = x >= 10000, ys = y >= 10000;
@@ -2785,6 +2766,7 @@ function FilmPage({ nav = "in", below = false, onPeek, wanted, deckItem, deckDay
               {film.rating != null && <span className="accent rating">{stars(film.rating)}</span>}
             </div>
             <ScoreLine tmdbId={film.tmdb} />
+            <TrailerLink tmdbId={film.tmdb} />
           </div>
         </div>
 
@@ -4251,6 +4233,44 @@ const scoreBits = (s) => [
   s.rt != null && ["RT", s.rt + "%"],
   s.meta != null && ["Metascore", String(s.meta)],
 ].filter(Boolean);
+// Trailer: TMDB's video list, best official YouTube trailer first (English before other languages, newest first).
+// Looked up once per film and kept, including "none", so a film with no trailer doesn't ask again.
+const TRAILER_KEY = "shelf-trailers";
+const trailerCache = readJSON(TRAILER_KEY, {});
+const trailerAsks = new Map();
+function pickTrailer(videos = []) {
+  const yt = videos.filter((v) => v.site === "YouTube" && v.key && (v.type === "Trailer" || v.type === "Teaser"));
+  const score = (v) => (v.type === "Trailer" ? 4 : 0) + (v.official ? 2 : 0) + (v.iso_639_1 === "en" ? 1 : 0);
+  yt.sort((a, b) => score(b) - score(a) || String(b.published_at || "").localeCompare(String(a.published_at || "")));
+  return yt[0]?.key || "";
+}
+function useTrailer(tmdbId) {
+  const id = String(tmdbId || "");
+  const [key, setKey] = useState(() => trailerCache[id]);
+  useEffect(() => {
+    setKey(trailerCache[id]);
+    if (!id || trailerCache[id] != null) return;
+    let live = true;
+    if (!trailerAsks.has(id)) trailerAsks.set(id, tmdb(`/movie/${id}/videos`).then((d) => {
+      trailerCache[id] = pickTrailer(d.results);
+      store.set(TRAILER_KEY, JSON.stringify(trailerCache));
+      return trailerCache[id];
+    }).catch(() => { trailerAsks.delete(id); return ""; }));
+    trailerAsks.get(id).then((k) => { if (live) setKey(k); });
+    return () => { live = false; };
+  }, [id]);
+  return key || "";
+}
+function TrailerLink({ tmdbId }) {
+  const key = useTrailer(tmdbId);
+  if (!key) return null;
+  return (
+    <a className="trailer-link" href={"https://www.youtube.com/watch?v=" + key} target="_blank" rel="noopener noreferrer">
+      <Icon d={I.play} size={12} sw={0} fill="currentColor" />Trailer
+    </a>
+  );
+}
+
 function ScoreLine({ tmdbId, className = "critics" }) {
   const s = useScore(tmdbId);
   if (!s) return null;
@@ -4698,10 +4718,8 @@ export default function App() {
   const [hideSell] = usePref("shelf-hide-sell", false);
   const shelfFilms = useMemo(() => films.filter((f) => (countDigital || !f.digitalOnly) && (!hideSell || !f.tags.includes("sell"))), [films, countDigital, hideSell]);
   const ix = useMemo(() => pairIndex(films), [films]);
-    // Color shelves join Home once every poster's color is known (read in the background, once per poster).
-  const colorProgress = usePosterColors(shelfFilms, true);
-  const colorShelves = useMemo(() => (colorProgress ? [] : buildColorShelves(shelfFilms)), [shelfFilms, colorProgress]);
-  const recipes = useMemo(() => [...buildRecipes(shelfFilms, D.customTags, D.feelPrefs, D.seasonPrefs, new Date(home.date + "T12:00:00")), ...colorShelves], [shelfFilms, D.customTags, D.feelPrefs, D.seasonPrefs, home.date, colorShelves]);
+  // Poster colors stay a Library sort, not Home shelves.
+  const recipes = useMemo(() => buildRecipes(shelfFilms, D.customTags, D.feelPrefs, D.seasonPrefs, new Date(home.date + "T12:00:00")), [shelfFilms, D.customTags, D.feelPrefs, D.seasonPrefs, home.date]);
   const [wantOpen, setWantOpen] = useState(null); // a want's id, for its sheet
   const [peek, setPeek] = useState(null); // a greyed-out filmography film
   const wanted = useMemo(() => new Set(D.want.filter((w) => !w.bought).map((w) => wantId(w).toLowerCase())), [D.want]);

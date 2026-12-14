@@ -3,7 +3,7 @@
 
 import { yearsSince, rng, shuffled, runtimeLabel } from "./lib.js";
 import curatedRaw from "./curated.json";
-import { seasonList, seasonOptions, seasonActive, SPECIFIC_SEASONS } from "./seasons.js";
+import { seasonList, seasonOptions, seasonActive } from "./seasons.js";
 
 export const TAGS = {
   comfort: "Comfort",
@@ -208,11 +208,12 @@ export function buildRecipes(films, customTags = [], feelCfg = NO_FEEL_CFG, seas
   (feelCfg.custom || []).forEach((c) => add({ id: c.id, title: c.name, test: (f) => f.themes.includes(c.id) }));
 
   // Seasons: a shelf for each built-in season while it's the right time of year (see SEASON_WINDOWS).
-  const nowSeasons = seasonList(seasonCfg).filter(([id]) => seasonActive(id, today));
-  const specific = nowSeasons.some(([id]) => SPECIFIC_SEASONS.includes(id));
-  nowSeasons.forEach(([id, name]) => {
-    const pin = SPECIFIC_SEASONS.includes(id) || !specific; // a general season is pinned too when no specific one is on
-    add({ id: "season:" + id, title: name + " watches", min: 3, pin, weight: 6, test: (f) => (f.seasons || []).includes(id) });
+  // Nothing is pinned: an in-season shelf just gets dealt more often. Christmas has no shelf of its own; its films
+  // join Winter through Dec 31, and from January Winter is winter films only. (Christmas stays a season tag and filter.)
+  const december = new Date(today).getMonth() === 11;
+  seasonList(seasonCfg).filter(([id]) => id !== "christmas" && seasonActive(id, today)).forEach(([id, name]) => {
+    const ids = id === "winter" && december ? ["winter", "christmas"] : [id];
+    add({ id: "season:" + id, title: name + " watches", min: 3, weight: 6, test: (f) => (f.seasons || []).some((s) => ids.includes(s)) });
   });
 
   [1960, 1970, 1980, 1990].forEach((d) =>
@@ -265,7 +266,6 @@ export function buildRecipes(films, customTags = [], feelCfg = NO_FEEL_CFG, seas
   // Seasonal shelves jump the queue in their month.
   const month = new Date().getMonth();
   if (month === 9) add({ id: "halloween", title: "Halloween season", weight: 10, test: (f) => f.genres.includes("Horror") || f.keywords.includes("halloween") });
-  if (month === 11) add({ id: "christmas", title: "Set at Christmas", weight: 10, min: 3, test: (f) => f.keywords.includes("christmas") });
 
   return out;
 }
@@ -274,23 +274,20 @@ export function buildRecipes(films, customTags = [], feelCfg = NO_FEEL_CFG, seas
 // later appends without disturbing what's already on screen. People shelves: 2 in the first six, +1 per three after.
 export function dealShelves(recipes, seed, count = 6) {
   const rand = rng(seed);
-  const pinned = recipes.filter((r) => r.pin).slice(0, 2); // in-season Halloween / Christmas: always dealt, always first
   const rest = recipes
-    .filter((r) => !r.pin)
     .map((r) => ({ r, k: Math.pow(rand(), 1 / (r.weight || 1)) }))
     .sort((a, b) => b.k - a.k)
     .map((x) => x.r);
-  const picked = [...pinned];
-  let people = 0, colors = 0;
+  const picked = [];
+  let people = 0;
   for (const r of rest) {
     if (picked.length >= count) break;
     const cap = picked.length < 6 ? 2 : 3 + Math.floor((picked.length - 6) / 3);
     if (r.kind === "person") { if (people >= cap) continue; people++; }
-    if (r.kind === "color") { if (colors >= 1) continue; colors++; } // a color shelf is a treat: one per deal
     picked.push(r);
   }
   return picked.slice(0, count).map((r) => {
     const deal = shuffled(r.films, rand).slice(0, 15);
-    return { ...r, deal: r.order ? deal.sort(r.order) : deal }; // color shelves lay out as a gradient
+    return { ...r, deal: r.order ? deal.sort(r.order) : deal };
   });
 }

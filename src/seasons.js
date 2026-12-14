@@ -33,9 +33,8 @@ export const seasonOptions = (list = seasonList(), count = () => 1) => {
 
 // Home shelves. Each built-in season shows up when it's the right time of year ([month, day] start and end, inclusive,
 // wrapping over New Year when the start is after the end). Your own seasons have no dates, so they stay filters only.
-// Halloween and Christmas are the specific ones: while one is on, it's pinned to the top of Home and the general
-// seasons (Fall, Winter, Summer) just get a better chance of being dealt. With no specific one on, the general
-// season is pinned instead, so Summer shows up all summer.
+// In-season shelves cycle with the rest (just dealt more often). Christmas has no shelf of its own: its films join
+// Winter through Dec 31 (see buildRecipes).
 export const SEASON_WINDOWS = {
   halloween: [[9, 20], [11, 1]],
   christmas: [[11, 20], [12, 31]],
