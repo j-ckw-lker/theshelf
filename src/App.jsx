@@ -15,6 +15,7 @@ import { pairIndex, bestPairs, partnersFor, scorePair, nightPlan, reasonLine } f
 import { streamingPartners, peekStreaming, streamLine, loadProviders } from "./streaming.js";
 import { flushSync, createPortal } from "react-dom";
 import "./styles.css";
+import "./themes.css";
 
 // ════════════════════════════════════════════════════════════════════════
 //  THE SHELF — j_ck's physical collection. "Archive" design.
@@ -42,6 +43,23 @@ function usePref(key, def) {
     return () => window.removeEventListener(PREF_EVENT, on);
   }, [key]);
   return [v, useCallback((n) => setPrefValue(key, n), [key])];
+}
+
+// Looks: whole visual identities (color, type, shape, a little copy). "archive" is the original and keeps its Colors setting;
+// every other look lives in themes.css under html[data-look] (fonts bundled there, fetched only when a look uses them).
+const LOOKS = {
+  archive:     { name: "Archive (original)", brand: ["The", "Shelf"], another: "Pick another", bar: "#0a0a0b" },
+  neon:        { name: "Neon", brand: ["The", "Shelf"], another: "Pick another", bar: "#000000" },
+  catalog:     { name: "Catalog", brand: ["The", "Shelf"], another: "Pick another", bar: "#141414" },
+  giallo:      { name: "Giallo", brand: ["La", "Mensola"], another: "Another victim", bar: "#0b0606" },
+  videostore:  { name: "Video store", brand: ["The", "Shelf"], another: "Roll again", bar: "#141210" },
+  technicolor: { name: "Technicolor", brand: ["The", "Shelf"], another: "Pick another", bar: "#0f2e28" },
+};
+const lookOf = (id) => LOOKS[id] || LOOKS.archive;
+function applyLook(id) {
+  const root = document.documentElement;
+  if (id && id !== "archive" && LOOKS[id]) root.dataset.look = id; else delete root.dataset.look;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", lookOf(id).bar);
 }
 
 // The streaming services you subscribe to, as TMDB provider ids in one preference ("8,9,258"). Empty means "anything that streams".
@@ -842,6 +860,8 @@ function usePullToRefresh(onRefresh, enabled) {
 }
 
 function Home({ films, defs, recipes, filters, home, setHome, onOpen, onSeeAll, onSearch, onFilters, active, deck = [], deckDays = 7, onDeckPin, onDeckRemove, onDeckPick, onDeckAll }) {
+  const [lookId] = usePref("shelf-look", "archive");
+  const look = lookOf(lookId);
   const eligible = useMemo(() => films.filter(filterTest(defs, filters)), [films, defs, filters]);
   // A film pinned for tonight from On deck takes the hero; otherwise it's the day's pick.
   const tonight = deck.find((x) => x.tonight);
@@ -886,7 +906,7 @@ function Home({ films, defs, recipes, filters, home, setHome, onOpen, onSeeAll, 
             )}
           </div>
           <div className="hero-top">
-            <span className="brand">The Shelf</span>
+            <span className="brand">{look === LOOKS.archive ? "The Shelf" : <>{look.brand[0]} <em>{look.brand[1]}</em></>}</span>
             <button className="icon-btn glass" onClick={onSearch} aria-label="Search the library"><Icon d={I.search} size={17} sw={2.2} /></button>
           </div>
           <div className="hero-bottom">
@@ -914,7 +934,7 @@ function Home({ films, defs, recipes, filters, home, setHome, onOpen, onSeeAll, 
                 <button className="btn btn-primary" onClick={() => onOpen(pick)}>Details</button>
                 {tonight
                   ? <button className="btn btn-outline" onClick={() => onDeckPin(tonight)}>Not tonight</button>
-                  : <button className="btn btn-outline" onClick={another} disabled={eligible.length < 2}>Pick another</button>}
+                  : <button className="btn btn-outline" onClick={another} disabled={eligible.length < 2}>{look.another}</button>}
               </div>
             </>
           ) : (
@@ -2002,6 +2022,7 @@ function ServicesSheet({ onClose }) {
 function Prefs({ finish, setFinish, removed = [], onRestore }) {
   const [showRemoved, setShowRemoved] = useState(false);
   const [theme, setTheme] = usePref("shelf-theme", "mix");
+  const [look, setLook] = usePref("shelf-look", "archive");
   const [view, setView] = usePref("shelf-libview", "wall");
   const [sort, setSort] = usePref("shelf-sort", "az");
   const [cols, setCols] = usePref("shelf-wallcols", 4);
@@ -2022,7 +2043,8 @@ function Prefs({ finish, setFinish, removed = [], onRestore }) {
       <section>
         <div className="section-label caps pref-sec">Library</div>
         <div className="you-group">
-          <SegRow label="Colors" value={theme} options={[["mix", "Mix"], ["champagne", "Champagne"]]} onChange={setTheme} />
+          <PickRow label="Theme" value={LOOKS[look] ? look : "archive"} options={Object.entries(LOOKS).map(([k, L]) => [k, L.name])} onChange={setLook} />
+          {(!LOOKS[look] || look === "archive") && <SegRow label="Colors" value={theme} options={[["mix", "Mix"], ["champagne", "Champagne"]]} onChange={setTheme} />}
           <SegRow label="Opens as" value={view} options={[["wall", "Poster wall"], ["list", "List"]]} onChange={setView} />
           <PickRow label="Sort by" value={SORTS[sort] ? sort : "az"} options={Object.entries(SORTS).map(([k, [l]]) => [k, l])} onChange={setSort} />
           <SegRow label="Poster size" value={cols} options={[[3, "L"], [4, "M"], [5, "S"]]} onChange={setCols} />
@@ -3480,7 +3502,7 @@ function Stats({ films, onPerson, onLabel }) {
       <section className="stat-section">
         <h2>{year} from your shelf</h2>
         <div className="meter" aria-hidden="true"><i style={{ width: (s.thisYearFilms.length / films.length) * 100 + "%" }} /></div>
-        <span style={{ fontSize: 15, color: "rgba(235,235,245,0.82)" }}><b style={{ color: "var(--label)" }}>{s.thisYearFilms.length}</b> of {films.length} films watched this year, across {s.viewings} viewings.</span>
+        <span style={{ fontSize: 15, color: "rgba(var(--ink-rgb), 0.82)" }}><b style={{ color: "var(--label)" }}>{s.thisYearFilms.length}</b> of {films.length} films watched this year, across {s.viewings} viewings.</span>
       </section>
 
       {s.mostWatched.length > 0 && (
@@ -4648,6 +4670,8 @@ export default function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = theme === "champagne" ? "champagne" : "mix";
       }, [theme]);
+  const [look] = usePref("shelf-look", "archive");
+  useEffect(() => { applyLook(look); }, [look]);
   const [hiddenTagsPref] = usePref("shelf-hidden-tags", "");
   const hiddenTags = useMemo(() => hiddenTagsPref.split(",").filter(Boolean), [hiddenTagsPref]);
   const films = useMemo(() => {
