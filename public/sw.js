@@ -1,0 +1,96 @@
+// The Shelf's service worker: lets the installed app open and work with no signal (the record store problem).
+//
+//   App pages      network first (4s), else the last copy. A new deploy shows up on the next open with signal.
+//   /assets/*      cache first: Vite names them by content hash, so a cached file is never stale.
+//   /api/tmdb, /api/omdb, /api/img   network first, else the last answer (film pages you've opened work offline).
+//   /api/sync, everything else under /api   never cached.
+//   TMDB images    cache first. Offline, a missing size falls back to any size of the same poster we do have.
+//                  The app also tucks a small copy of every owned poster away once (see warmPosters in App.jsx).
+const V = "v1";
+const SHELL = "shell-" + V, ASSETS = "assets-" + V, API = "api-" + V, IMAGES = "images-" + V;
+const KEEP = [SHELL, ASSETS, API, IMAGES];
+const MAX_IMAGES = 2500, MAX_API = 1500;
+
+self.addEventListener("install", (e) => {
+  e.waitUntil(caches.open(SHELL).then((c) => c.addAll(["/", "/manifest.json", "/icon-192.png"])).then(() => self.skipWaiting()));
+});
+self.addEventListener("activate", (e) => {
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => !KEEP.includes(k)).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+});
+
+const timeout = (ms) => new Promise((_, rej) => setTimeout(() => rej(new Error("slow")), ms));
+async function trim(name, max) {
+  const c = await caches.open(name);
+  const keys = await c.keys();
+  if (keys.length > max) await Promise.all(keys.slice(0, keys.length - max).map((k) => c.delete(k)));
+}
+let puts = 0;
+async function put(name, req, res, max) {
+  const c = await caches.open(name);
+  await c.put(req, res);
+  if (++puts % 50 === 0) trim(name, max);
+}
+
+async function networkFirst(req, name, ms, max) {
+  try {
+    const res = await Promise.race([fetch(req), timeout(ms)]);
+    if (res.ok) put(name, req, res.clone(), max);
+    return res;
+  } catch {
+    const hit = await caches.match(req, { cacheName: name });
+    if (hit) return hit;
+    throw new Error("offline");
+  }
+}
+
+async function page(req) {
+  try {
+    const res = await Promise.race([fetch(req), timeout(4000)]);
+    if (res.ok) (await caches.open(SHELL)).put("/", res.clone());
+    return res;
+  } catch {
+    return (await caches.match("/", { cacheName: SHELL })) || Response.error();
+  }
+}
+
+async function asset(req) {
+  const hit = await caches.match(req, { cacheName: ASSETS });
+  if (hit) return hit;
+  const res = await fetch(req);
+  if (res.ok) put(ASSETS, req, res.clone(), 400);
+  return res;
+}
+
+const SIZES = ["w92", "w154", "w185", "w300", "w342", "w500", "w780", "original"];
+async function image(req) {
+  const hit = await caches.match(req, { cacheName: IMAGES, ignoreVary: true });
+  if (hit) return hit;
+  try {
+    const res = await fetch(req);
+    if (res.ok || res.type === "opaque") put(IMAGES, req, res.clone(), MAX_IMAGES);
+    return res;
+  } catch (err) {
+    // Offline: any size of the same image beats a blank tile.
+    const m = req.url.match(/\/t\/p\/([a-z0-9]+)(\/.+)$/);
+    if (m) {
+      const c = await caches.open(IMAGES);
+      for (const s of SIZES) {
+        if (s === m[1]) continue;
+        const alt = await c.match(req.url.replace("/t/p/" + m[1] + "/", "/t/p/" + s + "/"), { ignoreVary: true });
+        if (alt) return alt;
+      }
+    }
+    throw err;
+  }
+}
+
+self.addEventListener("fetch", (e) => {
+  const req = e.request;
+  if (req.method !== "GET") return;
+  const url = new URL(req.url);
+  if (url.hostname === "image.tmdb.org") return e.respondWith(image(req));
+  if (url.origin !== location.origin) return;
+  if (req.mode === "navigate") return e.respondWith(page(req));
+  if (url.pathname.startsWith("/assets/")) return e.respondWith(asset(req));
+  if (/^\/api\/(tmdb|omdb|img)$/.test(url.pathname)) return e.respondWith(networkFirst(req, API, 8000, MAX_API));
+});

@@ -3,7 +3,6 @@ import SEED_COLLECTION from "./collection.json";
 import COLLECTIONS from "./collections.json";
 import META from "./meta.json";
 import { SEED_WANTLIST } from "./wantlist.js";
-import { IMPORTED_WANTS, IMPORT_ID, IMPORT2_ID, IMPORT2_ADD, IMPORT2_PATCH } from "./imports.js";
 import {
   store, readJSON, fkey, img, tmdb, shapeTmdbMovie, todayISO, thisYear, fmtDate, runtimeLabel, stars,
   sortKey, letterOf, peopleLabel, hashStr, rng, shuffled, yearsSince, parseEdition, copyBadges, copyLine, money,
@@ -12,10 +11,11 @@ import {
 import { SEASONS, NO_SEASON_CFG, seasonList, seasonOptions, filmSeasons } from "./seasons.js";
 import { TAGS, THEMES, ALL_THEMES, FEELS, feelList, feelOptions, NO_FEEL_CFG, makeFilters, filterTest, activeFilterLabels, buildRecipes, dealShelves } from "./shelves.js";
 import { pairIndex, bestPairs, partnersFor, scorePair, nightPlan, reasonLine } from "./pairs.js";
-import { streamingPartners, peekStreaming, streamLine, loadProviders, streamingLike, peekLike } from "./streaming.js";
+import { streamingPartners, peekStreaming, streamLine, loadProviders, streamingLike, peekLike, pool } from "./streaming.js";
 import { flushSync, createPortal } from "react-dom";
 import "./styles.css";
 import "./themes.css";
+import { mergeDocs, entriesOf } from "./merge.js";
 
 // ════════════════════════════════════════════════════════════════════════
 //  THE SHELF — j_ck's physical collection. "Archive" design.
@@ -105,7 +105,6 @@ function parseCSV(text) {
 const wantId = (w) => w.film + "|" + (w.year || "");
 
 // Watch log: per film, a list of { date, rating? }. Older saves stored a single date string.
-const entriesOf = (v) => (Array.isArray(v) ? v : v ? [{ date: v }] : []);
 
 function useData() {
   const [userData, setUserData] = useStored("shelf-userdata", {});
@@ -250,35 +249,8 @@ const hasPersonal = (d) => !!(Object.keys(d.userData || {}).length || (d.added |
   || (d.customTags || []).length || (d.programs || []).length || (d.labels || []).length
   || (d.feelPrefs?.custom || []).length || Object.keys(d.feelPrefs?.names || {}).length || (d.feelPrefs?.hidden || []).length
   || (d.seasonPrefs?.custom || []).length || Object.keys(d.seasonPrefs?.names || {}).length || (d.seasonPrefs?.hidden || []).length);
+// Merging lives in merge.js (three-way, so deletions stick).
 const unionBy = (a = [], b = [], key) => { const m = new Map(); a.forEach((x) => m.set(key(x), x)); b.forEach((x) => m.set(key(x), x)); return [...m.values()]; };
-// Combine two copies; where both have the same thing, the second (this device) wins.
-function mergeDocs(server = {}, local = {}) {
-  const userData = { ...(server.userData || {}) };
-  Object.entries(local.userData || {}).forEach(([k, u]) => { userData[k] = { ...(userData[k] || {}), ...u }; });
-  const watchLog = { ...(server.watchLog || {}) };
-  Object.entries(local.watchLog || {}).forEach(([k, v]) => {
-    watchLog[k] = unionBy(entriesOf(watchLog[k]), entriesOf(v), (e) => e.date).sort((a, b) => a.date.localeCompare(b.date));
-  });
-  return {
-    userData, watchLog,
-    added: unionBy(server.added, local.added, fkey),
-    customTags: [...new Set([...(server.customTags || []), ...(local.customTags || [])])],
-    programs: unionBy(server.programs, local.programs, (p) => p.id),
-    want: unionBy(server.want, local.want, (w) => w.film + "|" + w.year),
-    labels: [...new Set([...(server.labels || []), ...(local.labels || [])])],
-    deck: unionBy(server.deck, local.deck, (d) => d.key),
-    feelPrefs: {
-      custom: unionBy(server.feelPrefs?.custom, local.feelPrefs?.custom, (c) => c.id),
-      names: { ...(server.feelPrefs?.names || {}), ...(local.feelPrefs?.names || {}) },
-      hidden: local.feelPrefs?.hidden || server.feelPrefs?.hidden || [], // this device's choice wins, so restoring sticks
-    },
-    seasonPrefs: {
-      custom: unionBy(server.seasonPrefs?.custom, local.seasonPrefs?.custom, (c) => c.id),
-      names: { ...(server.seasonPrefs?.names || {}), ...(local.seasonPrefs?.names || {}) },
-      hidden: local.seasonPrefs?.hidden || server.seasonPrefs?.hidden || [],
-    },
-  };
-}
 
 function useSync(D) {
   const payload = useMemo(() => Object.fromEntries(SYNC_FIELDS.map((k) => [k, D[k]])), SYNC_FIELDS.map((k) => D[k]));
@@ -294,14 +266,16 @@ function useSync(D) {
   const busy = useRef(false);
   const device = useMemo(() => { let d = store.get("shelf-device"); if (!d) { d = newId(); store.set("shelf-device", d); } return d; }, []);
 
-  const api = async (method, body, p = pass) => {
-    const r = await fetch("/api/sync", { method, headers: { "x-shelf-pass": p, "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+  const api = async (method, body, p = pass, query = "") => {
+    const r = await fetch("/api/sync" + query, { method, headers: { "x-shelf-pass": p, "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
     const j = await r.json().catch(() => ({}));
     if (r.status === 409) return { conflict: j.doc };
     if (!r.ok) throw new Error(j.error || "Couldn't reach sync (" + r.status + ").");
     return j;
   };
   const adopt = (data, extra) => { adoptNext.current = true; D.importAll(data); saveMeta(extra); };
+  // The last copy this device and the cloud agreed on: what a three-way merge compares against to spot deletions.
+  const baseDoc = () => { try { return meta.current.synced ? JSON.parse(meta.current.synced) : null; } catch { return null; } };
 
   const push = async () => {
     if (!pass || busy.current || choosing.current) return;
@@ -311,7 +285,7 @@ function useSync(D) {
       let r = await api("PUT", { data: payloadRef.current, base: meta.current.version, device });
       if (r.conflict) {
         // Another device saved first: fold its changes in, then save the combined copy.
-        const merged = mergeDocs(r.conflict.data, payloadRef.current);
+        const merged = mergeDocs(r.conflict.data, payloadRef.current, baseDoc());
         r = await api("PUT", { data: merged, base: r.conflict.version, device });
         if (r.conflict) throw new Error("Changes are arriving from another device. Tap Sync now.");
         adopt(merged, { version: r.version, at: r.updatedAt });
@@ -331,7 +305,7 @@ function useSync(D) {
       if (doc.version !== meta.current.version) {
         const dirty = jsonRef.current !== meta.current.synced;
         if (!dirty) adopt(doc.data, { version: doc.version, at: doc.updatedAt });
-        else { D.importAll(mergeDocs(doc.data, payloadRef.current)); saveMeta({ version: doc.version }); } // the change effect saves the merge
+        else { D.importAll(mergeDocs(doc.data, payloadRef.current, baseDoc())); saveMeta({ version: doc.version }); } // the change effect saves the merge
       }
       setStatus({ state: "ok", at: doc.updatedAt, checked: Date.now() });
     } catch (e) { busy.current = false; setStatus((s) => ({ ...s, state: "error", error: e.message })); }
@@ -379,7 +353,14 @@ function useSync(D) {
     meta.current = { version: null, at: null, synced: null }; choosing.current = null;
     setPass(""); setStatus({ state: "off" });
   };
-  return { on: !!pass, status, connect, choose, disconnect, syncNow: () => (jsonRef.current !== meta.current.synced ? push() : pull()) };
+  // The cloud keeps one copy per day for a week (api/sync.js). Restoring one replaces everything here, then saves.
+  const snapshots = () => api("GET", null, pass, "?snapshots=1").then((j) => j.snapshots || []);
+  const restoreDay = async (day) => {
+    const { doc } = await api("GET", null, pass, "?snapshot=" + day);
+    if (!doc?.data) throw new Error("That copy is empty.");
+    D.importAll(doc.data);
+  };
+  return { on: !!pass, status, connect, choose, disconnect, snapshots, restoreDay, syncNow: () => (jsonRef.current !== meta.current.synced ? push() : pull()) };
 }
 
 function deriveFilm(raw, userData, watchLog, hiddenTags = [], customFeels = []) {
@@ -451,6 +432,7 @@ const I = {
   stats: <path d="M4 20h16M6.5 20v-6M11 20V8M15.5 20v-9M20 20V5" />,
   backup: <path d="M4 13.5 6.2 5.6A1.5 1.5 0 0 1 7.6 4.5h8.8a1.5 1.5 0 0 1 1.4 1.1L20 13.5M4 13.5h4.5l1.2 2.5h4.6l1.2-2.5H20v5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5Z" />,
   search: <><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.4-4.4" /></>,
+  scan: <><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16" /><path d="M7.5 8.5v7M10 8.5v7M13 8.5v7M16.5 8.5v7" /></>,
   plus: <path d="M12 5v14M5 12h14" />,
   back: <path d="m15 5-7 7 7 7" />,
   chev: <path d="m9 5 7 7-7 7" />,
@@ -460,6 +442,7 @@ const I = {
   shuffle: <path d="M3 7h3.5c2.5 0 4 1.3 5.5 5s3 5 5.5 5H21M3 17h3.5c1.6 0 2.8-.6 3.8-1.8M13.7 8.8C14.7 7.6 15.9 7 17.5 7H21m-2.5-2.5L21 7l-2.5 2.5m0 5L21 17l-2.5 2.5" />,
   arrow: <path d="M12 5v14M6 13l6 6 6-6" />,
   up: <path d="M12 19V5M6 11l6-6 6 6" />,
+  star: <path d="m12 4.2 2.3 4.9 5.3.6-3.9 3.6 1.1 5.3L12 15.9l-4.8 2.7 1.1-5.3-3.9-3.6 5.3-.6Z" />,
   heart: <path d="M12 20.3s-7.6-4.5-7.6-10.3A4.2 4.2 0 0 1 12 7.4 4.2 4.2 0 0 1 19.6 10c0 5.8-7.6 10.3-7.6 10.3Z" />,
   doubles: <><rect x="2.75" y="5" width="8.5" height="14" rx="1.5" /><rect x="12.75" y="5" width="8.5" height="14" rx="1.5" /></>,
   gear: <><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" /></>,
@@ -865,7 +848,7 @@ function usePullToRefresh(onRefresh, enabled) {
   return { pull, refreshing, dragging: pull > 0 && !refreshing };
 }
 
-function Home({ films, defs, recipes, filters, home, setHome, onOpen, onSeeAll, onSearch, onFilters, active, deck = [], deckDays = 7, onDeckPin, onDeckRemove, onDeckPick, onDeckAll }) {
+function Home({ films, defs, recipes, filters, home, setHome, onOpen, onSeeAll, onSearch, onScan, onFilters, active, deck = [], deckDays = 7, onDeckPin, onDeckRemove, onDeckPick, onDeckAll }) {
   const [lookId] = usePref("shelf-look", "archive");
   const look = lookOf(lookId);
   const eligible = useMemo(() => films.filter(filterTest(defs, filters)), [films, defs, filters]);
@@ -913,7 +896,10 @@ function Home({ films, defs, recipes, filters, home, setHome, onOpen, onSeeAll, 
           </div>
           <div className="hero-top">
             <span className="brand">{look === LOOKS.archive ? "The Shelf" : <>{look.brand[0]} <em>{look.brand[1]}</em></>}</span>
-            <button className="icon-btn glass" onClick={onSearch} aria-label="Search the library"><Icon d={I.search} size={17} sw={2.2} /></button>
+            <span style={{ display: "flex", gap: 10 }}>
+              <button className="icon-btn glass" onClick={onScan} aria-label="Store mode: scan a barcode"><Icon d={I.scan} size={18} sw={2} /></button>
+              <button className="icon-btn glass" onClick={onSearch} aria-label="Search the library"><Icon d={I.search} size={17} sw={2.2} /></button>
+            </span>
           </div>
           <div className="hero-bottom">
             {tonight && <span className="caps-badge solid">Tonight</span>}
@@ -1844,6 +1830,7 @@ function You({ films, want, programs, sync, onOpen, onPush, deck = [], deckDays 
         <YouRow icon={I.calendar} label="Diary" value={`${watchedThisYear} this year`} onClick={() => onPush({ kind: "diary", label: "Diary" })} />
         <YouRow icon={I.doubles} label="Double features" value={programs.length ? `${programs.length} saved` : "None saved"} onClick={() => onPush({ kind: "doubles", label: "Double features", view: programs.length ? "saved" : "feed" })} />
         <YouRow icon={I.stats} label="Stats" onClick={() => onPush({ kind: "stats", label: "Stats" })} />
+        <YouRow icon={I.star} label={thisYear() + " in review"} onClick={() => onPush({ kind: "wrapped", label: thisYear() + " in review" })} />
       </div>
       <div>
         <div className="section-label caps" style={{ padding: "0 4px 8px" }}>Settings</div>
@@ -1863,8 +1850,7 @@ function You({ films, want, programs, sync, onOpen, onPush, deck = [], deckDays 
 // Every watch: your shelf's history (with rewatches), what you log here, and an imported Letterboxd diary.
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const DOW = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
-function Diary({ films, watchLog, onOpen }) {
-  const entries = useMemo(() => {
+function allWatches(films, watchLog) {
     const out = [];
     const owned = new Set(films.map((f) => f.key));
     films.forEach((f) => {
@@ -1878,7 +1864,9 @@ function Diary({ films, watchLog, onOpen }) {
       entriesOf(v).forEach((e) => out.push({ id: k + "@" + e.date, date: e.date, title: k.slice(0, i), year: k.slice(i + 1), dir: "", rating: e.rating ?? null, film: null }));
     });
     return out.sort((a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title));
-  }, [films, watchLog]);
+}
+function Diary({ films, watchLog, onOpen }) {
+  const entries = useMemo(() => allWatches(films, watchLog), [films, watchLog]);
   const years = useMemo(() => [...new Set(entries.map((e) => e.date.slice(0, 4)))], [entries]);
   const [year, setYear] = useState(() => years[0] || String(thisYear()));
   const [view, setView] = usePref("shelf-diaryview", "list");
@@ -4165,8 +4153,11 @@ function Backup({ D, sync, films, bare }) {
           : "Tags, notes, poster choices, double features, films added here, the wishlist and watch log live only on this device. Export now and then, and always before clearing Safari.")}</span>
       </section>
 
+      {sync?.on && <DayCopies sync={sync} />}
+
       <section className="stat-section">
         <h2>Letterboxd diary</h2>
+        <p className="muted sync-note">New entries from your Letterboxd diary (@j_ck) come in on their own whenever the app opens{(() => { const st = readJSON(LB_SEEN, null); return st?.at ? ", last checked " + new Date(st.at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : ""; })()}. The feed only reaches back about 50 entries, so for older history:</p>
         <p className="muted sync-note">Bring in your whole diary, including films you don't own. On Letterboxd: Settings, Data, Export your data. Unzip it in Files, then choose <b>diary.csv</b> here.</p>
         <button className="btn btn-outline" style={{ height: 46 }} onClick={() => lbRef.current.click()}>Import diary.csv</button>
         <input ref={lbRef} type="file" accept=".csv,text/csv" onChange={doDiary} style={{ display: "none" }} />
@@ -4175,6 +4166,367 @@ function Backup({ D, sync, films, bare }) {
 
       <p className="foot">Film data and images from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
     </div>
+  );
+}
+
+// ─── YEAR IN REVIEW ─────────────────────────────────────────────────────
+// Everything you watched in a year (shelf history, logs here, Letterboxd diary), boiled down, plus a card to share.
+// Directors and runtimes are only known for films on your shelf, so those numbers say so.
+function wrapStats(films, watchLog, want, yr) {
+  const all = allWatches(films, watchLog).filter((e) => e.date.startsWith(yr)).sort((a, b) => a.date.localeCompare(b.date));
+  if (!all.length) return null;
+  const uniq = new Map();
+  all.forEach((e) => { const k = e.film ? e.film.key : e.title + "|" + e.year; const u = uniq.get(k) || { ...e, n: 0, best: null }; u.n++; if (e.rating != null) u.best = Math.max(u.best ?? 0, e.rating); uniq.set(k, u); });
+  const films_ = [...uniq.values()];
+  const rated = all.filter((e) => e.rating != null);
+  const owned = all.filter((e) => e.film);
+  const minutes = owned.reduce((n, e) => n + (e.film.runtime || 0), 0);
+  const months = MONTHS.map((m, i) => ({ label: m, short: m[0], n: all.filter((e) => +e.date.slice(5, 7) === i + 1).length }));
+  const tally = (list) => { const m = new Map(); list.forEach((x) => x && m.set(x, (m.get(x) || 0) + 1)); return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])); };
+  const dirs = tally(owned.map((e) => e.film.directors[0]));
+  const decades = tally(all.map((e) => (parseInt(e.year) ? Math.floor(parseInt(e.year) / 10) * 10 + "s" : null)));
+  // Longest run of days in a row with a film.
+  const days = [...new Set(all.map((e) => e.date))].sort();
+  let run = 1, best = 1;
+  for (let i = 1; i < days.length; i++) { run = (new Date(days[i]) - new Date(days[i - 1])) / 864e5 === 1 ? run + 1 : 1; best = Math.max(best, run); }
+  const perDay = tally(all.map((e) => e.date))[0];
+  const fives = films_.filter((f) => f.best === 5);
+  const firsts = films_.filter((f) => !(f.film && f.film.views.some((v) => v < yr + "-01-01")));
+  const bought = films.filter((f) => f.userAdded && (f.addedAt || "").startsWith(yr));
+  const gotWants = want.filter((w) => w.bought && (w.boughtAt || "").startsWith(yr)).length; // dated from Dec 2026 on
+  return {
+    all, films: films_, watches: all.length, unique: films_.length, rewatches: all.length - films_.length,
+    avg: rated.length ? rated.reduce((n, e) => n + e.rating, 0) / rated.length : null,
+    hours: Math.round(minutes / 60), shelfShare: Math.round((owned.length / all.length) * 100),
+    months, busiest: months.reduce((b, m) => (m.n > b.n ? m : b), months[0]), dirs: dirs.slice(0, 5), decades: decades.slice(0, 3),
+    streak: best, perDay, fives, firsts: firsts.length, first: all[0], last: all[all.length - 1],
+    mostRe: films_.filter((f) => f.n > 1).sort((a, b) => b.n - a.n)[0] || null, bought: bought.length, gotWants,
+  };
+}
+
+// The share card: drawn straight onto a canvas (1080x1350, a phone-friendly portrait) in the current theme's colors.
+async function wrapCard(st, yr) {
+  const css = getComputedStyle(document.documentElement);
+  const v = (n, d) => (css.getPropertyValue(n) || "").trim() || d;
+  const bg = v("--bg", "#0a0a0b"), ink = v("--label", "#f6f4f0"), dim = v("--label-2", "#aaa"), acc = v("--accent-text", "#e6c98a");
+  const disp = v("--font-display", "") || v("--font", "system-ui"), body = v("--font", "system-ui");
+  try { await document.fonts.ready; } catch {}
+  const W = 1080, H = 1350, c = document.createElement("canvas");
+  c.width = W; c.height = H;
+  const g = c.getContext("2d");
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  g.fillStyle = acc; g.font = `600 34px ${body}`; g.fillText("THE SHELF · " + yr + " IN REVIEW", 80, 120);
+  g.fillStyle = ink; g.font = `800 220px ${disp}`; g.fillText(String(st.watches), 72, 360);
+  g.fillStyle = dim; g.font = `500 44px ${body}`; g.fillText(st.watches === 1 ? "watch" : "watches · " + st.unique + " different films", 84, 430);
+  const stat = (x, y, big, small) => { g.fillStyle = ink; g.font = `700 84px ${disp}`; g.fillText(big, x, y); g.fillStyle = dim; g.font = `500 32px ${body}`; g.fillText(small, x, y + 48); };
+  stat(80, 590, st.avg != null ? st.avg.toFixed(1) + "★" : "–", "average rating");
+  stat(420, 590, String(st.rewatches), "rewatches");
+  stat(740, 590, st.shelfShare + "%", "from my shelf");
+  g.fillStyle = acc; g.font = `600 30px ${body}`; g.fillText("FIVE STARS", 80, 760);
+  g.fillStyle = ink; g.font = `600 44px ${body}`;
+  const fit = (t, max) => { let s = t; while (g.measureText(s).width > max && s.length > 3) s = s.slice(0, -2); return s === t ? t : s.trimEnd() + "…"; };
+  (st.fives.length ? st.fives.slice(0, 6).map((f) => f.title + " (" + f.year + ")") : ["None this year. Harsh."]).forEach((t, i) => g.fillText(fit(t, W - 160), 80, 830 + i * 62));
+  if (st.dirs[0]) { g.fillStyle = dim; g.font = `500 34px ${body}`; g.fillText(fit("Most watched director: " + st.dirs[0][0] + " (" + st.dirs[0][1] + ")", W - 160), 80, 1250); }
+  return new Promise((res) => c.toBlob(res, "image/png"));
+}
+
+function Wrapped({ films, watchLog, want, onOpen }) {
+  const years = useMemo(() => [...new Set(allWatches(films, watchLog).map((e) => e.date.slice(0, 4)))].sort().reverse(), [films, watchLog]);
+  const [yr, setYr] = useState(() => (years.includes(String(thisYear())) ? String(thisYear()) : years[0] || String(thisYear())));
+  const st = useMemo(() => wrapStats(films, watchLog, want, yr), [films, watchLog, want, yr]);
+  const [msg, setMsg] = useState("");
+  const [sel, setSel] = useState(null);
+  const share = async () => {
+    setMsg("Making the card…");
+    try {
+      const blob = await wrapCard(st, yr);
+      const file = new File([blob], `the-shelf-${yr}.png`, { type: "image/png" });
+      if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: yr + " in review" }); setMsg(""); return; }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a"); a.href = url; a.download = file.name; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      setMsg("Saved the card.");
+    } catch (e) { setMsg(e?.name === "AbortError" ? "" : "Couldn't make the card."); }
+  };
+  const fmt = (d) => new Date(d + "T12:00:00").toLocaleDateString([], { month: "short", day: "numeric" });
+  return (
+    <div className="page stats wrapped">
+      <div className="page-head">
+        <h1>{yr} in review</h1>
+        {years.length > 1 && (
+          <label className="chip chip-x diary-year">{yr}<Icon d={I.down} size={11} sw={2.8} />
+            <select value={yr} onChange={(e) => setYr(e.target.value)} aria-label="Year">{years.map((y) => <option key={y} value={y}>{y}</option>)}</select>
+          </label>
+        )}
+      </div>
+      {!st ? <p className="muted">Nothing logged in {yr} yet.</p> : (
+        <div style={{ display: "flex", flexDirection: "column", gap: 26, marginTop: -12 }}>
+          <div className="wrap-hero"><b className="tnum">{st.watches}</b><span>watches, {st.unique} different films{st.rewatches ? `, ${st.rewatches} rewatches` : ""}.</span></div>
+          <div className="strip four">
+            <div><b>{st.avg != null ? st.avg.toFixed(1) + "★" : "–"}</b><span>Average</span></div>
+            <div><b>{st.fives.length}</b><span>Five stars</span></div>
+            <div><b>{st.shelfShare}%</b><span>From your shelf</span></div>
+            <div><b>{st.streak}</b><span>Days in a row</span></div>
+          </div>
+          <p className="stat-lede">
+            {st.firsts} first-time watches. Busiest month: <b>{st.busiest.label}</b> ({st.busiest.n}).
+            {st.perDay && st.perDay[1] > 1 ? <> Biggest day: <b>{fmt(st.perDay[0])}</b>, {st.perDay[1]} films.</> : null}
+            {st.hours ? <> About <b>{st.hours} hours</b> of films from your shelf.</> : null}
+            {st.mostRe ? <> Rewatched most: <b>{st.mostRe.title}</b> ({st.mostRe.n} times).</> : null}
+            {st.bought ? <> You added <b>{st.bought}</b> films to the shelf{st.gotWants ? `, ${st.gotWants} of them off the wishlist` : ""}.</> : null}
+          </p>
+          <section className="stat-section">
+            <div className="stat-head"><h2>Month by month</h2><span className="tnum">{st.months[sel ?? st.months.indexOf(st.busiest)].label} · {st.months[sel ?? st.months.indexOf(st.busiest)].n}</span></div>
+            <Bars data={st.months} height={110} sel={sel ?? st.months.indexOf(st.busiest)} setSel={setSel} label="Watches by month" />
+          </section>
+          {st.fives.length > 0 && (
+            <section className="stat-section">
+              <div className="stat-head"><h2>Five stars</h2><span className="tnum">{st.fives.length}</span></div>
+              <div className="wrap-row">
+                {st.fives.map((f) => (
+                  <button key={f.id} className="shelf-item" onClick={() => f.film && onOpen(f.film)} disabled={!f.film}>
+                    {f.film ? <Poster path={f.film.posterPath} title={f.title} size="w185" /> : <div className="poster wrap-blank"><span>{f.title}</span></div>}
+                    <span className="wrap-cap">{f.title}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+          {st.dirs.length > 0 && (
+            <section className="stat-section">
+              <div className="stat-head"><h2>Directors you kept coming back to</h2></div>
+              {st.dirs.map(([n, k]) => <div key={n} className="list-row"><span className="grow">{n}</span><span className="tnum muted">{k}</span></div>)}
+              <span className="muted" style={{ fontSize: 13 }}>Counted from films on your shelf.</span>
+            </section>
+          )}
+          <section className="stat-section">
+            <div className="stat-head"><h2>Bookends</h2></div>
+            <div className="list-row"><span className="grow">First: {st.first.title}</span><span className="tnum muted">{fmt(st.first.date)}</span></div>
+            <div className="list-row"><span className="grow">Latest: {st.last.title}</span><span className="tnum muted">{fmt(st.last.date)}</span></div>
+          </section>
+          <section className="stat-section">
+            <button className="btn btn-primary" style={{ height: 48 }} onClick={share}>Share your {yr}</button>
+            {msg && <span className="muted" style={{ fontSize: 13 }}>{msg}</span>}
+          </section>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── STORE MODE ─────────────────────────────────────────────────────────
+// Scan a disc in a shop: do you own it, which copy, is this one an upgrade, is it on the wishlist? Barcodes go through
+// api/upc.js to get the retail title (online only); a barcode you've matched before is remembered, so a second scan
+// works offline. Typing a title always works, signal or not.
+const UPC_KEY = "shelf-upc";
+function StoreSheet({ films, wants, onClose, onOpenFilm, onOpenWant, onAddWant }) {
+  const videoRef = useRef(null);
+  const stopRef = useRef(null);
+  const [mode, setMode] = useState("scan"); // scan | looking | result | error
+  const [err, setErr] = useState("");
+  const [q, setQ] = useState("");
+  const [hit, setHit] = useState(null);     // { retail, title, format, label, code, match, guess }
+  const [added, setAdded] = useState(false);
+  const known = useRef(readJSON(UPC_KEY, {}));
+  const remember = (code, v) => { if (!code) return; known.current[code] = v; store.set(UPC_KEY, JSON.stringify(known.current)); };
+
+  const stopCam = () => { stopRef.current?.(); stopRef.current = null; };
+  const startCam = async () => {
+    setErr("");
+    try {
+      if (!navigator.mediaDevices?.getUserMedia) throw new Error("This browser can't use the camera here. Type the title instead.");
+      const { startScanner } = await import("./scan.js");
+      stopRef.current = await startScanner(videoRef.current, onCode);
+    } catch (e) {
+      setErr(e?.name === "NotAllowedError" ? "Camera access is off for The Shelf. Allow it in Settings, or type the title." : e.message || "Couldn't start the camera.");
+    }
+  };
+  useEffect(() => { if (mode === "scan") startCam(); return stopCam; }, [mode]);
+
+  const resolve = async ({ title, format = "", label = "", retail = "", code = "" }) => {
+    const { findOnShelf } = await import("./scan.js");
+    const remembered = code && known.current[code];
+    let match = null;
+    if (remembered) {
+      const f = films.find((x) => x.key === remembered.key);
+      const w = !f && wants.find((x) => wantId(x) === remembered.key && !x.bought);
+      match = f ? { kind: "owned", film: f } : w ? { kind: "want", want: w } : null;
+    }
+    match = match || findOnShelf(title, films, wants);
+    let guess = null;
+    if (!match && navigator.onLine) {
+      try {
+        const r = await tmdb("/search/movie", { query: title, include_adult: "false", language: "en-US" });
+        const m = (r.results || [])[0];
+        if (m) guess = { name: m.title, year: (m.release_date || "").slice(0, 4), tmdb: m.id, poster: m.poster_path };
+        if (guess) { const again = (await import("./scan.js")).findOnShelf(guess.name, films, wants); if (again) match = again; }
+      } catch { /* offline or no luck */ }
+    }
+    if (match && code) remember(code, { key: match.kind === "owned" ? match.film.key : wantId(match.want), title, format, label });
+    setHit({ retail, title, format, label, code, match, guess }); setAdded(false); setMode("result");
+  };
+
+  const onCode = async (code) => {
+    if (navigator.vibrate) navigator.vibrate(30);
+    setMode("looking");
+    const mem = known.current[code];
+    if (mem) return resolve({ ...mem, code });
+    if (!navigator.onLine) { setErr("No signal, and this barcode hasn't been scanned before. Type the title instead."); setMode("error"); return; }
+    try {
+      const r = await fetch("/api/upc?code=" + code);
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || "Couldn't look that barcode up.");
+      const { cleanRetailTitle } = await import("./scan.js");
+      const c = cleanRetailTitle(j.title);
+      remember(code, { key: null, title: c.title, format: c.format, label: c.label });
+      resolve({ ...c, retail: j.title, code });
+    } catch (e) { setErr(e.message); setMode("error"); }
+  };
+
+  const typed = (e) => { e.preventDefault(); if (!q.trim()) return; stopCam(); setMode("looking"); resolve({ title: q.trim() }); };
+  const rank = { DVD: 1, "Blu-ray": 2, "4K": 3 };
+  const result = () => {
+    const { match, guess, format, label, retail } = hit;
+    const thisOne = [format, label].filter(Boolean).join(" · ");
+    if (match?.kind === "owned") {
+      const f = match.film;
+      const physical = f.copies.filter((c) => !isDigital(c));
+      const best = Math.max(0, ...physical.map((c) => rank[c.format] || 0));
+      const sameLabel = label && physical.some((c) => c.label === label);
+      // Only call it an upgrade when the copies you've recorded have a known format to compare against.
+      const verdict = !format || !best ? "You own this." : (rank[format] || 0) > best ? "You own it, but this would be an upgrade." : sameLabel && physical.some((c) => c.format === format) ? "You own this exact edition." : "You own this already.";
+      return (
+        <div className="store-hit owned">
+          <Poster path={f.posterPath} title={f.name} size="w185" />
+          <div>
+            <div className="store-verdict">{verdict}</div>
+            <div className="store-film">{f.name} <span className="muted tnum">{f.year}</span></div>
+            {physical.length > 0 && <div className="muted store-copies">Yours: {physical.map((c) => [c.format, copyLine(c)].filter(Boolean).join(" ")).join(", ")}</div>}
+            {thisOne && <div className="muted store-copies">This one: {thisOne}</div>}
+            <button className="btn btn-outline" onClick={() => onOpenFilm(f)}>Open film</button>
+          </div>
+        </div>
+      );
+    }
+    if (match?.kind === "want") {
+      const w = match.want;
+      return (
+        <div className="store-hit want">
+          {w.poster ? <Poster path={w.poster} title={w.film} size="w185" /> : <div className="poster empty" />}
+          <div>
+            <div className="store-verdict">On your wishlist.</div>
+            <div className="store-film">{w.film} <span className="muted tnum">{w.year}</span></div>
+            {(w.label || w.price != null) && <div className="muted store-copies">You wanted: {[w.label, w.price != null && money(w.price) + (w.store ? " at " + w.store : "")].filter(Boolean).join(" · ")}</div>}
+            {thisOne && <div className="muted store-copies">This one: {thisOne}</div>}
+            <button className="btn btn-outline" onClick={() => onOpenWant(w)}>Open in wishlist</button>
+          </div>
+        </div>
+      );
+    }
+    const name = guess?.name || hit.title;
+    return (
+      <div className="store-hit none">
+        {guess?.poster ? <Poster path={guess.poster} title={name} size="w185" /> : <div className="poster empty" />}
+        <div>
+          <div className="store-verdict">Not on your shelf.</div>
+          <div className="store-film">{name} {guess?.year && <span className="muted tnum">{guess.year}</span>}</div>
+          {retail && <div className="muted store-copies">Scanned: {retail}</div>}
+          <button className="btn btn-outline" disabled={added} onClick={() => {
+            const w = { film: name, year: guess?.year || "", label: thisOne || "", store: "Seen in a store", poster: guess?.poster || undefined, tmdb: guess?.tmdb || undefined };
+            onAddWant(w); remember(hit.code, { key: wantId(w), title: hit.title, format, label }); setAdded(true);
+          }}>{added ? "On your wishlist" : "Add to wishlist"}</button>
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <Sheet title="Store mode" onClose={() => { stopCam(); onClose(); }} tall>
+      <div className="store">
+        {mode === "scan" && (
+          <div className="store-cam">
+            <video ref={videoRef} muted playsInline />
+            <div className="store-frame" />
+            {!err && <span className="store-hint">Point at the barcode on the back</span>}
+          </div>
+        )}
+        {mode === "looking" && <div className="muted store-msg">Looking it up…</div>}
+        {mode === "error" && <div className="muted store-msg">{err}</div>}
+        {mode === "result" && hit && result()}
+        {err && mode === "scan" && <div className="muted store-msg">{err}</div>}
+        <form onSubmit={typed} className="store-type">
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Or type a title" enterKeyHint="search" />
+        </form>
+        {mode !== "scan" && <button className="btn btn-primary store-again" onClick={() => { setErr(""); setQ(""); setMode("scan"); }}>Scan another</button>}
+      </div>
+    </Sheet>
+  );
+}
+
+// ─── LETTERBOXD FEED ────────────────────────────────────────────────────
+// New diary entries come in on their own from your public Letterboxd RSS (api/letterboxd.js): checked on launch and
+// when the app comes back, at most every 30 minutes. Each entry is brought in once, so a watch you unlog here stays
+// unlogged. The feed only holds about the last 50 entries; older history still comes from a diary.csv import.
+const LB_SEEN = "shelf-lb-feed";
+function useLetterboxdFeed(films, D) {
+  const filmsRef = useRef(films); filmsRef.current = films;
+  useEffect(() => {
+    const check = async () => {
+      const st = readJSON(LB_SEEN, { at: 0, ids: [] });
+      if (Date.now() - st.at < 30 * 60e3 || !navigator.onLine) return;
+      try {
+        const r = await fetch("/api/letterboxd?user=j_ck");
+        if (!r.ok || !(r.headers.get("content-type") || "").includes("json")) return;
+        const { entries = [] } = await r.json();
+        const seen = new Set(st.ids);
+        const fresh = entries.filter((e) => e.id && !seen.has(e.id));
+        if (fresh.length) {
+          const byTmdb = new Map(filmsRef.current.filter((f) => f.tmdb).map((f) => [Number(f.tmdb), f.key]));
+          const byName = new Map(filmsRef.current.map((f) => [(f.name + "|" + f.year).toLowerCase(), f.key]));
+          const byKey = {};
+          fresh.forEach((e) => {
+            const key = (e.tmdb && byTmdb.get(e.tmdb)) || byName.get((e.name + "|" + e.year).toLowerCase()) || e.name + "|" + e.year;
+            (byKey[key] ||= []).push(e.rating != null ? { date: e.date, rating: e.rating } : { date: e.date });
+          });
+          D.importDiary(byKey);
+        }
+        const ids = [...new Set([...entries.map((e) => e.id), ...st.ids])].slice(0, 400);
+        store.set(LB_SEEN, JSON.stringify({ at: Date.now(), ids, last: fresh.length, lastAt: fresh.length ? Date.now() : st.lastAt || null }));
+      } catch { /* offline or Letterboxd down: try again next time */ }
+    };
+    const t = setTimeout(check, 2500);
+    const onVis = () => document.visibilityState === "visible" && check();
+    document.addEventListener("visibilitychange", onVis);
+    return () => { clearTimeout(t); document.removeEventListener("visibilitychange", onVis); };
+  }, []);
+}
+
+// The last 7 days of cloud copies. Restoring asks twice, since it replaces everything on every device.
+function DayCopies({ sync }) {
+  const [list, setList] = useState(null);
+  const [state, setState] = useState("");
+  const [arm, setArm] = useState(null);
+  const load = () => { setState("loading"); sync.snapshots().then((l) => { setList(l); setState(""); }).catch((e) => setState(e.message)); };
+  const restore = async (day) => {
+    if (arm !== day) { setArm(day); return; }
+    setArm(null); setState("restoring");
+    try { await sync.restoreDay(day); setState("Restored the copy from " + fmtDate(day) + ". It's saving to the cloud now."); }
+    catch (e) { setState(e.message); }
+  };
+  return (
+    <section className="stat-section">
+      <h2>Earlier copies</h2>
+      <p className="muted sync-note">The cloud keeps one copy per day for the last 7 days. If something got deleted or a bad import made a mess, put a day back.</p>
+      {!list && <button className="btn btn-outline" style={{ height: 46 }} onClick={load} disabled={state === "loading"}>{state === "loading" ? "Loading…" : "Show the last 7 days"}</button>}
+      {list && !list.length && <span className="muted" style={{ fontSize: 14 }}>No daily copies yet. The first one is saved with your next change.</span>}
+      {list && list.map((c) => (
+        <div key={c.day} className="list-row">
+          <span className="grow">{fmtDate(c.day)} <span className="muted tnum" style={{ fontSize: 13 }}>· {new Date(c.updatedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })} · {Math.max(1, Math.round(c.size / 1024))} KB</span></span>
+          <button className="link" style={{ fontSize: 15, color: arm === c.day ? "var(--danger)" : undefined }} onClick={() => restore(c.day)}>{arm === c.day ? "Replace everything?" : "Restore"}</button>
+        </div>
+      ))}
+      {state && state !== "loading" && <span className="muted" style={{ fontSize: 13, lineHeight: 1.45 }}>{state === "restoring" ? "Restoring…" : state}</span>}
+    </section>
   );
 }
 
@@ -4807,18 +5159,33 @@ export default function App() {
   const [wantOpen, setWantOpen] = useState(null); // a want's id, for its sheet
   const [peek, setPeek] = useState(null); // a greyed-out filmography film
   const wanted = useMemo(() => new Set(D.want.filter((w) => !w.bought).map((w) => wantId(w).toLowerCase())), [D.want]);
-  // Pull in the Orbit + Amazon wishlists once per device.
+  // Pull in the Orbit + Amazon wishlists once per device. The import file only loads on a device that hasn't had it
+  // (a fresh install), so everyone else stops downloading 1,000 lines of October wishlists on every launch.
   useEffect(() => {
-    if (store.get("shelf-import-" + IMPORT_ID)) return;
-    D.importWants(IMPORTED_WANTS);
-    store.set("shelf-import-" + IMPORT_ID, "1");
+    if (store.get("shelf-import-orbit-amazon-2026-10") && store.get("shelf-import-amazon-full-2026-10-12")) return;
+    import("./imports.js").then(({ IMPORTED_WANTS, IMPORT_ID, IMPORT2_ID, IMPORT2_ADD, IMPORT2_PATCH }) => {
+      if (!store.get("shelf-import-" + IMPORT_ID)) { D.importWants(IMPORTED_WANTS); store.set("shelf-import-" + IMPORT_ID, "1"); }
+      if (!store.get("shelf-import-" + IMPORT2_ID)) {
+        D.importWants(IMPORT2_PATCH, { addNew: false }); // fill blanks on wants you already have; never re-add removed ones
+        D.importWants(IMPORT2_ADD);
+        store.set("shelf-import-" + IMPORT2_ID, "1");
+      }
+    });
   }, []);
+  useLetterboxdFeed(films, D);
+  // Offline: once the service worker is running, quietly save a small copy of every owned poster (about 3 MB),
+  // so the Library and store mode still have pictures with no signal. New posters get picked up on later launches.
   useEffect(() => {
-    if (store.get("shelf-import-" + IMPORT2_ID)) return;
-    D.importWants(IMPORT2_PATCH, { addNew: false }); // fill blanks on wants you already have; never re-add removed ones
-    D.importWants(IMPORT2_ADD);
-    store.set("shelf-import-" + IMPORT2_ID, "1");
-  }, []);
+    if (!("serviceWorker" in navigator) || !navigator.serviceWorker.controller) return;
+    const t = setTimeout(async () => {
+      const done = new Set(readJSON("shelf-offline-posters", []));
+      const todo = [...new Set(films.map((f) => f.posterPath).filter((p) => p && !done.has(p)))];
+      if (!todo.length) return;
+      await pool(todo, 4, (p) => fetch(img(p, "w92"), { mode: "no-cors" }).then(() => done.add(p)).catch(() => {}));
+      store.set("shelf-offline-posters", JSON.stringify([...done]));
+    }, 12000);
+    return () => clearTimeout(t);
+  }, [films.length]);
   const [night, setNight] = useState(null);
   const [finish, setFinish] = useStored("shelf-finishby", 23);
   const defs = useMemo(() => makeFilters(D.customTags, hiddenTags, recipes, feels, seasons), [D.customTags, hiddenTags, recipes, feels, seasons]);
@@ -4980,6 +5347,8 @@ export default function App() {
   const openFilmE = useEvent(openFilm);
   const onSeeAllE = useEvent((s) => pushList({ kind: "shelf", label: s.title, test: s.test, sort: s.listSort }));
   const onSearchE = useEvent(() => { toLibrary(null); setSearchFocus((n) => n + 1); });
+  const [scanning, setScanning] = useState(false);
+  const onScanE = useEvent(() => setScanning(true));
   const onFiltersE = useEvent((x) => (x === "reset" ? setFilters({}) : setShowFilters(true)));
   const onOpenWantE = useEvent((w) => setWantOpen(wantId(w)));
   const onNewWantE = useEvent(() => setWantOpen("new"));
@@ -5000,7 +5369,7 @@ export default function App() {
       <div className={"under" + (covered ? " covered" : "")}>
       <main hidden={tab !== "home"}>
         <HomeTab films={shelfFilms} defs={defs} recipes={recipes} filters={filters} home={home} setHome={setHome} active={tab === "home"}
-          onOpen={openFilmE} onSeeAll={onSeeAllE} onSearch={onSearchE} onFilters={onFiltersE}
+          onOpen={openFilmE} onSeeAll={onSeeAllE} onSearch={onSearchE} onScan={onScanE} onFilters={onFiltersE}
           deck={deck} deckDays={deckDays} onDeckPin={onDeckPinE} onDeckRemove={onDeckRemoveE} onDeckPick={onDeckPickE} onDeckAll={onDeckAllE} />
       </main>
       {/* Tabs stay built in the background, so switching back is instant and keeps your place. */}
@@ -5021,6 +5390,7 @@ export default function App() {
         if (typeof e !== "string" && e.kind === "deck") return page(<DeckPage deck={deck} days={deckDays} pair={deckPair} finish={finish} onOpen={openFilm} onPin={pinDeck}
           onRemove={(x) => D.removeDeck(x.key)} onKeep={(x) => D.keepDeck(x.key)} onPick={pickDeck} onAdd={() => setDeckAdd(true)} onPair={setNight} />);
         if (typeof e !== "string" && e.kind === "wishlist") return page(<Wishlist want={D.want} films={films} onOpenWant={onOpenWantE} onNew={onNewWantE} />);
+        if (typeof e !== "string" && e.kind === "wrapped") return page(<Wrapped films={films} watchLog={D.watchLog} want={D.want} onOpen={openFilm} />);
         if (typeof e !== "string" && e.kind === "diary") return page(<Diary films={films} watchLog={D.watchLog} onOpen={openFilm} />);
         if (typeof e !== "string" && e.kind === "stats") return page(<Stats films={shelfFilms} onPerson={onPerson} onLabel={onLabelE} />);
         if (typeof e !== "string" && e.kind === "prefs") return page(<Prefs finish={finish} setFinish={setFinish} removed={removedFilms} onRestore={restoreFilm} />);
@@ -5075,13 +5445,19 @@ export default function App() {
             if (kind === "poster") setPicking(null);
           }} />
       )}
+      {scanning && (
+        <StoreSheet films={films} wants={D.want} onClose={() => setScanning(false)}
+          onOpenFilm={(f) => { setScanning(false); openFilmE(f); }}
+          onOpenWant={(w) => { setScanning(false); setWantOpen(wantId(w)); }}
+          onAddWant={(w) => { D.addWant(w); }} />
+      )}
       {wantOpen === "new" && <NewWantSheet onAdd={(w) => { D.addWant(w); setWantOpen(null); }} onClose={() => setWantOpen(null)} />}
       {wantOpen && wantOpen !== "new" && D.want.find((w) => wantId(w) === wantOpen) && (() => {
         const w = D.want.find((x) => wantId(x) === wantOpen);
         return (
           <WantSheet key={wantOpen} w={w} films={films} onUpdate={(patch) => D.updateWant(wantOpen, patch)} onRemove={() => D.removeWant(wantOpen)}
             onGot={() => {
-              D.updateWant(wantOpen, { bought: true }); setWantOpen(null);
+              D.updateWant(wantOpen, { bought: true, boughtAt: todayISO() }); setWantOpen(null);
               const mine = films.find((f) => (f.name + "|" + f.year).toLowerCase() === wantOpen.toLowerCase());
               if (mine) setCopyEdit({ key: mine.key, copy: null }); // an upgrade: log the new copy on the film you have
               else if (!w.set) setAdding({ name: w.film, year: w.year, label: w.label });

@@ -131,7 +131,7 @@ export const pkgsOf = (c) => {
   return PACKAGES.filter((p) => p !== "Standard" && v.includes(p));
 };
 export const REGIONS = ["A", "B", "C", "Free"];
-const LABEL_PATTERNS = [
+export const LABEL_PATTERNS = [
   [/criterion/, "Criterion"], [/arrow/, "Arrow Video"], [/vinegar/, "Vinegar Syndrome"], [/radiance/, "Radiance"],
   [/shout|scream factory/, "Shout! Scream Factory"], [/kino/, "Kino Lorber"], [/\ba24\b/, "A24"], [/film vault/, "The Film Vault"],
   [/88 films/, "88 Films"], [/second sight/, "Second Sight"], [/eureka|masters of cinema/, "Eureka"], [/severin/, "Severin"],

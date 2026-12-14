@@ -20,7 +20,7 @@ const STREAM_TTL = 12 * 36e5;
 const PROVIDER_TTL = 14 * 864e5;
 
 // Run async jobs a few at a time.
-async function pool(items, n, fn) {
+export async function pool(items, n, fn) {
   const out = new Array(items.length);
   let i = 0;
   const worker = async () => { while (i < items.length) { const k = i++; out[k] = await fn(items[k], k); } };

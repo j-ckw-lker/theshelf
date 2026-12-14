@@ -6,6 +6,10 @@
 //
 // Access: a passphrase sent in the x-shelf-pass header. The first passphrase ever used claims the
 // store; after that only the same passphrase can read or write. Only a salted hash is stored.
+// Wrong guesses are counted per network address: 8 misses in 15 minutes locks that address out for the rest of the window.
+//
+// Snapshots: every save also writes that day's copy (shelf:snap:YYYY-MM-DD, expires after 8 days), so the last
+// 7 days can be restored from Backup & sync. GET ?snapshots=1 lists them; GET ?snapshot=YYYY-MM-DD returns one.
 
 import { createHash } from "node:crypto";
 
@@ -24,6 +28,9 @@ async function redis(cmd) {
 }
 
 const hashOf = (pass) => createHash("sha256").update("theshelf:v1:" + pass).digest("hex");
+const MAX_MISSES = 8, MISS_WINDOW = 900, SNAP_TTL = 8 * 86400;
+const ipOf = (req) => String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "?").split(",")[0].trim().slice(0, 64);
+const dayOf = (ms) => new Date(ms - 6 * 3600e3).toISOString().slice(0, 10); // Central-ish day, so a late-night save lands on the right date
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
@@ -33,13 +40,34 @@ export default async function handler(req, res) {
   if (pass.length < 8) return res.status(401).json({ error: "Enter a passphrase of at least 8 characters." });
 
   try {
+    const missKey = "shelf:miss:" + ipOf(req);
+    if (Number(await redis(["GET", missKey])) >= MAX_MISSES) return res.status(429).json({ error: "Too many wrong passphrases. Try again in 15 minutes." });
     const hash = hashOf(pass);
     let owner = await redis(["GET", "shelf:owner"]);
     if (!owner) {
       await redis(["SET", "shelf:owner", hash, "NX"]);
       owner = await redis(["GET", "shelf:owner"]);
     }
-    if (owner !== hash) return res.status(403).json({ error: "That passphrase doesn't match the one this Shelf was set up with." });
+    if (owner !== hash) {
+      const n = await redis(["INCR", missKey]);
+      if (n === 1) await redis(["EXPIRE", missKey, MISS_WINDOW]);
+      return res.status(403).json({ error: "That passphrase doesn't match the one this Shelf was set up with." });
+    }
+
+    if (req.method === "GET" && req.query?.snapshots) {
+      const keys = (await redis(["KEYS", "shelf:snap:*"])) || [];
+      const list = await Promise.all(keys.map(async (k) => {
+        const raw = await redis(["GET", k]);
+        try { const d = JSON.parse(raw); return { day: k.slice(11), version: d.version, updatedAt: d.updatedAt, size: raw.length }; } catch { return null; }
+      }));
+      return res.status(200).json({ snapshots: list.filter(Boolean).sort((a, b) => b.day.localeCompare(a.day)) });
+    }
+    if (req.method === "GET" && req.query?.snapshot) {
+      const day = String(req.query.snapshot);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return res.status(400).json({ error: "Pick a day." });
+      const raw = await redis(["GET", "shelf:snap:" + day]);
+      return raw ? res.status(200).json({ doc: JSON.parse(raw) }) : res.status(404).json({ error: "No copy for that day." });
+    }
 
     const raw = await redis(["GET", "shelf:data"]);
     const current = raw ? JSON.parse(raw) : null;
@@ -55,8 +83,9 @@ export default async function handler(req, res) {
       const json = JSON.stringify(next);
       if (json.length > 900_000) return res.status(413).json({ error: "Your data is too large to sync (over 900 KB)." });
       await redis(["SET", "shelf:data", json]);
-      // Keep the previous copy too, in case a bad save needs undoing.
+      // Keep the previous copy too, in case a bad save needs undoing, plus today's copy for the 7-day history.
       if (raw) await redis(["SET", "shelf:data:prev", raw]);
+      await redis(["SET", "shelf:snap:" + dayOf(next.updatedAt), json, "EX", SNAP_TTL]);
       return res.status(200).json({ version: next.version, updatedAt: next.updatedAt });
     }
 
