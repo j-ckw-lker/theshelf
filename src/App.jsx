@@ -12,7 +12,7 @@ import {
 import { SEASONS, NO_SEASON_CFG, seasonList, seasonOptions, filmSeasons } from "./seasons.js";
 import { TAGS, THEMES, ALL_THEMES, FEELS, feelList, feelOptions, NO_FEEL_CFG, makeFilters, filterTest, activeFilterLabels, buildRecipes, dealShelves } from "./shelves.js";
 import { pairIndex, bestPairs, partnersFor, scorePair, nightPlan, reasonLine } from "./pairs.js";
-import { streamingPartners, peekStreaming, streamLine, loadProviders } from "./streaming.js";
+import { streamingPartners, peekStreaming, streamLine, loadProviders, streamingLike, peekLike } from "./streaming.js";
 import { flushSync, createPortal } from "react-dom";
 import "./styles.css";
 import "./themes.css";
@@ -2940,6 +2940,8 @@ function FilmPage({ nav = "in", below = false, onPeek, wanted, deckItem, deckDay
             </section>
           )}
 
+          {film.tmdb && <StreamingLike key={film.key} film={film} films={films} ix={ix} />}
+
           <div style={{ display: "flex", gap: 22, flexWrap: "wrap", alignItems: "center" }}>
             <button className="link" onClick={onEditDetails}>Edit details</button>
             <button className="danger" onClick={() => (armRemove ? (onRemove(film), onBack()) : setArmRemove(true))}>
@@ -4233,6 +4235,74 @@ const scoreBits = (s) => [
   s.rt != null && ["RT", s.rt + "%"],
   s.meta != null && ["Metascore", String(s.meta)],
 ].filter(Boolean);
+// Films like this, streaming: on request from a film page (see streamingLike for the ranking).
+// "Seen" is your Letterboxd watched list (loaded only when asked) plus anything logged here; "taste" is how you rate
+// the directors, cinematographers and composers a candidate shares with films on your shelf.
+let seenSet = null;
+const loadSeen = () => (seenSet ? Promise.resolve(seenSet) : import("./seen.json").then((m) => {
+  seenSet = new Set(m.default);
+  Object.keys(readJSON("shelf-watchlog", {})).forEach((k) => seenSet.add(k.toLowerCase()));
+  return seenSet;
+}));
+function tasteModel(films) {
+  const per = new Map();
+  films.forEach((f) => {
+    if (f.rating == null) return;
+    const d = f.rating - 3.5;
+    [[f.directors, 1], [f.dop, 0.5], [f.music, 0.4]].forEach(([names, w]) => (names || []).forEach((n) => {
+      const p = per.get(n) || { s: 0, n: 0, w };
+      p.s += d; p.n++; per.set(n, p);
+    }));
+  });
+  // Shrunk toward zero so one rating doesn't swing it: a director you've rated 5 films averaging 4.6 counts; one 5 barely does.
+  const lean = (n) => { const p = per.get(n); return p ? (p.s / (p.n + 1)) * p.w * 1.6 : 0; };
+  return (film) => [...film.directors, ...film.dop.slice(0, 1), ...film.music.slice(0, 1)].reduce((t, n) => t + lean(n), 0);
+}
+function StreamingLike({ film, films, ix }) {
+  const [services] = useServices();
+  const [items, setItems] = useState(() => peekLike(film.tmdb, services));
+  const [state, setState] = useState(items ? "done" : "idle");
+  const run = async (fresh = false) => {
+    setState("loading");
+    try {
+      const seen = await loadSeen();
+      const owned = new Set(films.map((f) => f.tmdb).filter(Boolean));
+      const out = await streamingLike({
+        tmdb, ix, anchorId: film.tmdb, owned, services, fresh,
+        seen: (name, year) => seen.has(name.toLowerCase() + "|" + year), taste: tasteModel(films),
+      });
+      setItems(out); setState("done");
+    } catch { setState("error"); }
+  };
+  return (
+    <section className="like-stream">
+      <div className="stat-head" style={{ marginBottom: 4 }}>
+        <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>Streaming, like this</h2>
+        {state === "done" && <button className="link" style={{ fontSize: 14 }} onClick={() => run(true)}>Refresh</button>}
+      </div>
+      {state === "idle" && (
+        <button className="btn btn-outline like-go" onClick={() => run()}>Find films like this you can stream</button>
+      )}
+      {state === "loading" && <div className="muted" style={{ fontSize: 14, padding: "6px 0" }}>Looking through what's streaming{services.length ? " on your services" : ""}…</div>}
+      {state === "error" && <div className="muted" style={{ fontSize: 14, padding: "6px 0" }}>Couldn't reach TMDB. <button className="link" style={{ fontSize: 14 }} onClick={() => run()}>Try again</button></div>}
+      {state === "done" && items && items.length === 0 && (
+        <div className="muted" style={{ fontSize: 14, padding: "6px 0" }}>Nothing you haven't seen is streaming{services.length ? " on your services" : ""} that's close enough to this one.</div>
+      )}
+      {state === "done" && items && items.map((x) => (
+        <a key={x.key} className="film-row" style={{ padding: "6px 0", textDecoration: "none", color: "inherit" }}
+          href={x.stream?.link || `https://www.themoviedb.org/movie/${x.tmdb}/watch`} target="_blank" rel="noopener noreferrer">
+          <Poster path={x.posterPath} title={x.name} size="w92" className="thumb" />
+          <span className="body">
+            <span className="title">{x.name} <span className="muted tnum" style={{ fontSize: 14 }}>{x.year}</span></span>
+            <span className="meta"><span className="who">{x.why}{x.liked ? " · your kind of thing" : ""}</span></span>
+            <span className="meta accent"><span className="who">{streamLine(x.stream)}</span></span>
+          </span>
+        </a>
+      ))}
+    </section>
+  );
+}
+
 // Trailer: TMDB's video list, best official YouTube trailer first (English before other languages, newest first).
 // Looked up once per film and kept, including "none", so a film with no trailer doesn't ask again.
 const TRAILER_KEY = "shelf-trailers";

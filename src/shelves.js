@@ -263,9 +263,6 @@ export function buildRecipes(films, customTags = [], feelCfg = NO_FEEL_CFG, seas
     test: (f) => f.directors.some((d) => fiveDirs.has(d)) && (!f.lastWatched || yearsSince(f.lastWatched) > 2),
     sub: (f) => f.directors[0],
   });
-  // Seasonal shelves jump the queue in their month.
-  const month = new Date().getMonth();
-  if (month === 9) add({ id: "halloween", title: "Halloween season", weight: 10, test: (f) => f.genres.includes("Horror") || f.keywords.includes("halloween") });
 
   return out;
 }

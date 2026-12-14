@@ -749,3 +749,4 @@ html[data-vt="reflow"]::view-transition-old(root), html[data-vt="reflow"]::view-
 
 /* ─── Trailer link (film page, under the critic scores) ─── */
 .trailer-link { margin-top: 7px; align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 600; color: var(--accent-text); text-decoration: none; }
+.like-go { width: 100%; margin-top: 6px; }

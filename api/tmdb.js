@@ -7,6 +7,7 @@ const ALLOWED = [
   /^\/(movie|tv)\/\d+$/,
   /^\/(movie|tv)\/\d+\/images$/,
   /^\/movie\/\d+\/videos$/,
+  /^\/movie\/\d+\/(recommendations|similar)$/,
   /^\/person\/\d+$/,
   // Streaming: where a film is playing, the list of services, and "films like this that are streaming" searches.
   /^\/movie\/\d+\/watch\/providers$/,
