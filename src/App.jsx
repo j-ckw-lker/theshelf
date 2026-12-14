@@ -4289,6 +4289,35 @@ async function wrapCard(st, yr) {
   return new Promise((res) => c.toBlob(res, "image/png"));
 }
 
+// Posters for watched films you don't own (they only exist in the diary as a title and year): looked up on TMDB
+// the first time they're shown, then remembered, including "none found".
+const WATCH_ART = "shelf-watch-art";
+function useWatchArt(items) {
+  const [art, setArt] = useState(() => readJSON(WATCH_ART, {}));
+  useEffect(() => {
+    const todo = items.filter((x) => !x.film && art[x.title + "|" + x.year] === undefined);
+    if (!todo.length || !navigator.onLine) return;
+    let dead = false;
+    pool(todo, 4, async (x) => {
+      try {
+        const r = await tmdb("/search/movie", { query: x.title, ...(x.year ? { year: x.year } : {}) });
+        const m = (r.results || []).find((m) => (m.release_date || "").startsWith(x.year)) || (r.results || [])[0];
+        return [x.title + "|" + x.year, m?.poster_path || ""];
+      } catch { return null; }
+    }).then((got) => {
+      if (dead) return;
+      setArt((a) => {
+        const next = { ...a };
+        got.filter(Boolean).forEach(([k, v]) => { next[k] = v; });
+        store.set(WATCH_ART, JSON.stringify(next));
+        return next;
+      });
+    });
+    return () => { dead = true; };
+  }, [items]);
+  return art;
+}
+
 function Wrapped({ films, watchLog, want, onOpen, onPerson, onBackup }) {
   // Without the full Letterboxd diary, only shelf history and the feed's last ~50 entries are here, so films you
   // don't own are mostly missing and "From your shelf" reads far too high. Imported diaries reach back months.
@@ -4302,6 +4331,7 @@ function Wrapped({ films, watchLog, want, onOpen, onPerson, onBackup }) {
   const st = useMemo(() => wrapStats(films, watchLog, want, yr), [films, watchLog, want, yr]);
   const [msg, setMsg] = useState("");
   const [sel, setSel] = useState(null);
+  const watchArt = useWatchArt(st ? st.fives : []);
   const share = async () => {
     setMsg("Making the card…");
     try {
@@ -4357,7 +4387,9 @@ function Wrapped({ films, watchLog, want, onOpen, onPerson, onBackup }) {
               <div className="wrap-row">
                 {st.fives.map((f) => (
                   <button key={f.id} className="shelf-item" onClick={() => f.film && onOpen(f.film)} disabled={!f.film}>
-                    {f.film ? <Poster path={f.film.posterPath} title={f.title} size="w185" /> : <div className="poster wrap-blank"><span>{f.title}</span></div>}
+                    {f.film ? <Poster path={f.film.posterPath} title={f.title} size="w185" />
+                      : watchArt[f.title + "|" + f.year] ? <Poster path={watchArt[f.title + "|" + f.year]} title={f.title} size="w185" />
+                      : <div className="poster wrap-blank"><span>{f.title}</span></div>}
                     <span className="wrap-cap">{f.title}</span>
                   </button>
                 ))}
@@ -5411,16 +5443,16 @@ export default function App() {
   const tabScroll = useRef({});
   const goTab = (t) => {
     if (t === tab) {
-      // Tapping the Library tab while you're in it is a full reset, in one tap: every page closes and the
-      // Library comes back exactly as it first opens (no search, no filters, at the top).
+      // Library tab, while in the Library: from a film page, the first tap closes the pages and leaves you exactly
+      // where you were (same spot, search and filters). On the Library itself, a tap scrolls to the top; a tap when
+      // you're already at the top is the full reset (no search, no filters).
       if (t === "library") {
-        forgetScroll();
-        setExtra(null);
-        setLibReset((n) => n + 1);
-        if (stack.length && !leaving) {
+        if (stack.length) {
+          if (leaving) return;
           setStack((s) => s.slice(-1)); setLeaving(true);
-          setTimeout(() => { setStack([]); setLeaving(false); window.scrollTo(0, 0); }, reduceMotion() ? 0 : 330);
-        } else if (!stack.length) window.scrollTo({ top: 0, behavior: "smooth" });
+          setTimeout(() => { setStack([]); setLeaving(false); }, reduceMotion() ? 0 : 330);
+        } else if (window.scrollY > 4) window.scrollTo({ top: 0, behavior: "smooth" });
+        else { forgetScroll(); setExtra(null); setLibReset((n) => n + 1); }
         return;
       }
       // Other tabs: pop straight back to the root, animated like iOS; tap again to scroll up.

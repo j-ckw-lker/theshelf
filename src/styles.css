@@ -796,3 +796,5 @@ html[data-vt="reflow"]::view-transition-old(root), html[data-vt="reflow"]::view-
 /* Tappable rows on Stats and the year in review get a chevron, so you can tell names are links. */
 .stats button.list-row:not(:disabled)::after { content: "›"; color: var(--label-3); margin-left: 10px; font-size: 18px; line-height: 1; }
 .stats .series-row .chip::after { content: none; }
+/* Year in review captions wrap to two lines (shelf captions are single-line, which chopped titles mid-letter). */
+.wrap-row .shelf-item .wrap-cap { white-space: normal; text-overflow: clip; }
