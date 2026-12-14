@@ -1796,10 +1796,9 @@ function You({ films, want, programs, sync, onOpen, onPush, deck = [], deckDays 
     <div className="page you">
       <div className="page-head"><h1>You</h1></div>
       <div className="you-id">
-        <span className="you-avatar" aria-hidden="true">J</span>
         <span>
           <strong>Jack</strong>
-          <span className="muted">@j_ck on Letterboxd</span>
+          <a className="muted" href="https://letterboxd.com/j_ck/" target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none" }}>@j_ck on Letterboxd</a>
         </span>
       </div>
       <div className="strip you-strip">
@@ -3438,7 +3437,10 @@ function Bars({ data, height, sel, setSel, label }) {
   );
 }
 
-function Stats({ films, onPerson, onLabel }) {
+function Stats({ films, onPerson, onLabel, onOpen, onPeek }) {
+  const [showComplete, setShowComplete] = useState(false);
+  const [showAllSeries, setShowAllSeries] = useState(false);
+  const [showBare, setShowBare] = useState(false);
   const year = thisYear();
   const s = useMemo(() => {
     const rated = films.filter((f) => f.rating != null);
@@ -3472,8 +3474,10 @@ function Stats({ films, onPerson, onLabel }) {
       composers: tally((f) => f.music.slice(0, 1)).slice(0, 3),
       hours: Math.round(minutes / 60),
       never: films.filter((f) => !f.lastWatched).length,
-      complete: series.filter((c) => c.have === c.total).length,
-      almost: series.filter((c) => c.have >= 2 && c.missing.length > 0).sort((a, b) => b.have / b.total - a.have / a.total).slice(0, 5),
+      complete: series.filter((c) => c.missing.length === 0 && c.have > 0).sort((a, b) => a.name.localeCompare(b.name)),
+      // Every series you've started that still has released films missing, closest to done first.
+      almost: series.filter((c) => c.have >= 1 && c.missing.length > 0).sort((a, b) => b.have / b.total - a.have / a.total || a.missing.length - b.missing.length),
+      bare: films.filter((f) => !(f.copies.length && !f.copiesSuggested)).sort((a, b) => a.sortKey.localeCompare(b.sortKey)),
       editions: films.filter((f) => f.special).length,
       withCopies: films.filter((f) => f.copies.length && !f.copiesSuggested).length,
       formats: FORMATS.map((fm) => [fm, films.reduce((a, f) => a + f.copies.filter((c) => c.format === fm).length, 0)]).filter(([, n]) => n),
@@ -3524,7 +3528,7 @@ function Stats({ films, onPerson, onLabel }) {
         <section className="stat-section" style={{ gap: 0 }}>
           <h2 style={{ marginBottom: 6 }}>Most watched from your shelf</h2>
           {s.mostWatched.map((f, i) => (
-            <div className="list-row" key={f.key}><span className="rank tnum">{i + 1}</span><span className="grow">{f.name}</span><span className="muted tnum">{f.views.length} times</span></div>
+            <button className="list-row" key={f.key} onClick={() => onOpen?.(f)} style={{ width: "100%", textAlign: "left" }}><span className="rank tnum">{i + 1}</span><span className="grow">{f.name}</span><span className="muted tnum">{f.views.length} times</span></button>
           ))}
         </section>
       )}
@@ -3557,10 +3561,10 @@ function Stats({ films, onPerson, onLabel }) {
         <h2>Directors you've ranked</h2>
         <span className="muted" style={{ fontSize: 13, margin: "2px 0 8px" }}>How many of the films you've seen are on the shelf</span>
         {META.rankedDirectors.map((d) => (
-          <div key={d.name} style={{ padding: "8px 0", borderBottom: "0.5px solid var(--rule-soft)", display: "flex", flexDirection: "column", gap: 6 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 15 }}><span>{d.name}</span><span className="muted tnum">{d.owned} of {d.seen}</span></div>
-            <div className="meter thin" aria-hidden="true"><i style={{ width: (d.owned / d.seen) * 100 + "%" }} /></div>
-          </div>
+          <button key={d.name} onClick={() => onPerson(d.name)} style={{ padding: "8px 0", borderBottom: "0.5px solid var(--rule-soft)", display: "flex", flexDirection: "column", gap: 6, width: "100%", textAlign: "left", color: "inherit" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 15, width: "100%" }}><span>{d.name}</span><span className="muted tnum">{d.owned} of {d.seen}</span></div>
+            <div className="meter thin" aria-hidden="true" style={{ width: "100%" }}><i style={{ width: (d.owned / d.seen) * 100 + "%" }} /></div>
+          </button>
         ))}
       </section>
 
@@ -3568,18 +3572,37 @@ function Stats({ films, onPerson, onLabel }) {
 
       <section className="stat-section" style={{ gap: 0 }}>
         <h2 style={{ marginBottom: 6 }}>Series</h2>
-        <div className="list-row"><span className="grow muted">Complete on your shelf</span><span className="tnum">{s.complete}</span></div>
-        {s.almost.map((c) => (
-          <div className="list-row" key={c.name} style={{ alignItems: "flex-start" }}>
-            <span className="grow" style={{ whiteSpace: "normal" }}>{c.name}<br /><span className="muted" style={{ fontSize: 13 }}>Missing {c.missing.map((p) => `${p[1]} (${p[2]})`).join(", ")}</span></span>
+        <button className="list-row" onClick={() => setShowComplete((v) => !v)} style={{ width: "100%", textAlign: "left" }}>
+          <span className="grow muted">Complete on your shelf</span><span className="tnum">{s.complete.length}</span><span style={{ display: "inline-flex", marginLeft: 8, transform: showComplete ? "rotate(180deg)" : "none" }}><Icon d={I.down} size={11} sw={2.6} /></span>
+        </button>
+        {showComplete && <div className="muted" style={{ fontSize: 13, lineHeight: 1.5, padding: "4px 0 10px" }}>{s.complete.map((c) => c.name).join(" · ")}</div>}
+        <span className="muted" style={{ fontSize: 13, margin: "10px 0 2px" }}>{s.almost.length} series still have films to get. Tap one to see it, or add it to the wishlist.</span>
+        {(showAllSeries ? s.almost : s.almost.slice(0, 6)).map((c) => (
+          <div className="list-row series-row" key={c.name} style={{ alignItems: "flex-start" }}>
+            <span className="grow" style={{ whiteSpace: "normal" }}>
+              {c.name}
+              <span className="series-missing">
+                {c.missing.map((p) => (
+                  <button key={p[0]} className="chip" onClick={() => onPeek?.({ name: p[1], year: p[2], tmdb: p[0], key: p[1] + "|" + p[2] })}>{p[1]} <span className="tnum">{p[2]}</span></button>
+                ))}
+              </span>
+            </span>
             <span className="muted tnum">{c.have} of {c.total}</span>
           </div>
         ))}
+        {s.almost.length > 6 && <button className="link" style={{ alignSelf: "flex-start", marginTop: 10 }} onClick={() => setShowAllSeries((v) => !v)}>{showAllSeries ? "Show fewer" : `Show all ${s.almost.length}`}</button>}
       </section>
 
       <section className="stat-section" style={{ gap: 0 }}>
         <h2 style={{ marginBottom: 6 }}>Your copies</h2>
-        <div className="list-row"><span className="grow muted">Films with copy details</span><span className="tnum">{s.withCopies} of {films.length}</span></div>
+        <button className="list-row" onClick={() => setShowBare((v) => !v)} disabled={!s.bare.length} style={{ width: "100%", textAlign: "left" }}>
+          <span className="grow muted">Films with copy details</span><span className="tnum">{s.withCopies} of {films.length}</span>{s.bare.length > 0 && <span style={{ display: "inline-flex", marginLeft: 8, transform: showBare ? "rotate(180deg)" : "none" }}><Icon d={I.down} size={11} sw={2.6} /></span>}
+        </button>
+        {showBare && s.bare.map((f) => (
+          <button className="list-row" key={f.key} onClick={() => onOpen?.(f)} style={{ width: "100%", textAlign: "left", paddingLeft: 14 }}>
+            <span className="grow">{f.name} <span className="muted tnum">{f.year}</span></span><span className="muted" style={{ fontSize: 13 }}>{f.copiesSuggested ? "Guessed, not confirmed" : "No copies"}</span>
+          </button>
+        ))}
         {s.formats.map(([fm, n]) => <div className="list-row" key={fm}><span className="grow muted">{fm} discs</span><span className="tnum">{n}</span></div>)}
         {s.labels.map(([l, n]) => (
           <button className="list-row" key={l} onClick={() => onLabel(l)} style={{ width: "100%", textAlign: "left" }}><span className="grow">{l}</span><span className="muted tnum">{n} films</span></button>
@@ -4266,7 +4289,14 @@ async function wrapCard(st, yr) {
   return new Promise((res) => c.toBlob(res, "image/png"));
 }
 
-function Wrapped({ films, watchLog, want, onOpen }) {
+function Wrapped({ films, watchLog, want, onOpen, onPerson, onBackup }) {
+  // Without the full Letterboxd diary, only shelf history and the feed's last ~50 entries are here, so films you
+  // don't own are mostly missing and "From your shelf" reads far too high. Imported diaries reach back months.
+  const diaryIn = useMemo(() => {
+    const cutoff = new Date(Date.now() - 75 * 864e5).toISOString().slice(0, 10);
+    const owned = new Set(films.map((f) => f.key));
+    return Object.entries(watchLog).some(([k, v]) => !owned.has(k) && entriesOf(v).some((e) => e.date < cutoff));
+  }, [films, watchLog]);
   const years = useMemo(() => [...new Set(allWatches(films, watchLog).map((e) => e.date.slice(0, 4)))].sort().reverse(), [films, watchLog]);
   const [yr, setYr] = useState(() => (years.includes(String(thisYear())) ? String(thisYear()) : years[0] || String(thisYear())));
   const st = useMemo(() => wrapStats(films, watchLog, want, yr), [films, watchLog, want, yr]);
@@ -4297,6 +4327,12 @@ function Wrapped({ films, watchLog, want, onOpen }) {
       </div>
       {!st ? <p className="muted">Nothing logged in {yr} yet.</p> : (
         <div style={{ display: "flex", flexDirection: "column", gap: 26, marginTop: -12 }}>
+          {!diaryIn && (
+            <div className="wrap-warn">
+              <b>This is missing most of your year.</b> Your full Letterboxd diary isn't on this device yet, so it only counts films on your shelf plus your last ~50 Letterboxd entries. Films you watched but don't own are mostly left out, which is why "From your shelf" looks so high.
+              <button className="link" onClick={onBackup}>Import your diary.csv</button>
+            </div>
+          )}
           <div className="wrap-hero"><b className="tnum">{st.watches}</b><span>watches, {st.unique} different films{st.rewatches ? `, ${st.rewatches} rewatches` : ""}.</span></div>
           <div className="strip four">
             <div><b>{st.avg != null ? st.avg.toFixed(1) + "★" : "–"}</b><span>Average</span></div>
@@ -4308,7 +4344,7 @@ function Wrapped({ films, watchLog, want, onOpen }) {
             {st.firsts} first-time watches. Busiest month: <b>{st.busiest.label}</b> ({st.busiest.n}).
             {st.perDay && st.perDay[1] > 1 ? <> Biggest day: <b>{fmt(st.perDay[0])}</b>, {st.perDay[1]} films.</> : null}
             {st.hours ? <> About <b>{st.hours} hours</b> of films from your shelf.</> : null}
-            {st.mostRe ? <> Rewatched most: <b>{st.mostRe.title}</b> ({st.mostRe.n} times).</> : null}
+            {st.mostRe ? <> Rewatched most: {st.mostRe.film ? <button className="link inline" onClick={() => onOpen(st.mostRe.film)}>{st.mostRe.title}</button> : <b>{st.mostRe.title}</b>} ({st.mostRe.n} times).</> : null}
             {st.bought ? <> You added <b>{st.bought}</b> films to the shelf{st.gotWants ? `, ${st.gotWants} of them off the wishlist` : ""}.</> : null}
           </p>
           <section className="stat-section">
@@ -4331,14 +4367,15 @@ function Wrapped({ films, watchLog, want, onOpen }) {
           {st.dirs.length > 0 && (
             <section className="stat-section">
               <div className="stat-head"><h2>Directors you kept coming back to</h2></div>
-              {st.dirs.map(([n, k]) => <div key={n} className="list-row"><span className="grow">{n}</span><span className="tnum muted">{k}</span></div>)}
+              {st.dirs.map(([n, k]) => <button key={n} className="list-row" onClick={() => onPerson?.(n)} style={{ width: "100%", textAlign: "left" }}><span className="grow">{n}</span><span className="tnum muted">{k}</span></button>)}
               <span className="muted" style={{ fontSize: 13 }}>Counted from films on your shelf.</span>
             </section>
           )}
           <section className="stat-section">
             <div className="stat-head"><h2>Bookends</h2></div>
-            <div className="list-row"><span className="grow">First: {st.first.title}</span><span className="tnum muted">{fmt(st.first.date)}</span></div>
-            <div className="list-row"><span className="grow">Latest: {st.last.title}</span><span className="tnum muted">{fmt(st.last.date)}</span></div>
+            {[["First", st.first], ["Latest", st.last]].map(([l, e]) => (
+              <button key={l} className="list-row" disabled={!e.film} onClick={() => e.film && onOpen(e.film)} style={{ width: "100%", textAlign: "left", color: "inherit" }}><span className="grow">{l}: {e.title}</span><span className="tnum muted">{fmt(e.date)}</span></button>
+            ))}
           </section>
           <section className="stat-section">
             <button className="btn btn-primary" style={{ height: 48 }} onClick={share}>Share your {yr}</button>
@@ -5474,9 +5511,9 @@ export default function App() {
         if (typeof e !== "string" && e.kind === "deck") return page(<DeckPage deck={deck} days={deckDays} pair={deckPair} finish={finish} onOpen={openFilm} onPin={pinDeck}
           onRemove={(x) => D.removeDeck(x.key)} onKeep={(x) => D.keepDeck(x.key)} onPick={pickDeck} onAdd={() => setDeckAdd(true)} onPair={setNight} />);
         if (typeof e !== "string" && e.kind === "wishlist") return page(<Wishlist want={D.want} films={films} onOpenWant={onOpenWantE} onNew={onNewWantE} />);
-        if (typeof e !== "string" && e.kind === "wrapped") return page(<Wrapped films={films} watchLog={D.watchLog} want={D.want} onOpen={openFilm} />);
+        if (typeof e !== "string" && e.kind === "wrapped") return page(<Wrapped films={films} watchLog={D.watchLog} want={D.want} onOpen={openFilm} onPerson={onPerson} onBackup={() => pushList({ kind: "backup", label: "Backup & sync" })} />);
         if (typeof e !== "string" && e.kind === "diary") return page(<Diary films={films} watchLog={D.watchLog} onOpen={openFilm} />);
-        if (typeof e !== "string" && e.kind === "stats") return page(<Stats films={shelfFilms} onPerson={onPerson} onLabel={onLabelE} />);
+        if (typeof e !== "string" && e.kind === "stats") return page(<Stats films={shelfFilms} onPerson={onPerson} onLabel={onLabelE} onOpen={openFilm} onPeek={setPeek} />);
         if (typeof e !== "string" && e.kind === "prefs") return page(<Prefs finish={finish} setFinish={setFinish} removed={removedFilms} onRestore={restoreFilm} />);
         if (typeof e !== "string" && e.kind === "tags") return page(<TagsView films={films} D={D} />);
         if (typeof e !== "string" && e.kind === "feels") return page(<FeelsView films={films} D={D} onPush={onPushE} />);

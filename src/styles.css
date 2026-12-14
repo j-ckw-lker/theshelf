@@ -582,8 +582,6 @@ html[data-vt="reflow"]::view-transition-old(root), html[data-vt="reflow"]::view-
 .you-id > span:last-child { display: flex; flex-direction: column; gap: 2px; }
 .you-id strong { font-size: 22px; font-weight: 700; }
 .you-id .muted { font-size: 15px; }
-.you-avatar { width: 64px; height: 64px; border-radius: 32px; background: var(--raised-2); display: grid; place-items: center; font-size: 26px; font-weight: 600; color: var(--accent-text); flex-shrink: 0;
-  box-shadow: 0 0 0 0.5px var(--rule), 0 0 0 3px var(--bg), 0 0 0 3.5px rgba(var(--accent-rgb), 0.6); }
 .you-strip b { font-size: 22px; }
 .you-strip > div:first-child b { color: var(--accent-text); }
 .you-recent { display: flex; flex-direction: column; gap: 10px; }
@@ -790,3 +788,11 @@ html[data-vt="reflow"]::view-transition-old(root), html[data-vt="reflow"]::view-
 /* A button row stacked vertically: buttons keep their height instead of sharing the row's (they were collapsing to ~20px). */
 .btn-row[style*="column"] > .btn { flex: none; min-height: 46px; }
 .add-scan { flex: none; height: auto; padding: 0 14px; display: inline-flex; align-items: center; gap: 6px; }
+.wrap-warn { border: 1px solid var(--rule); border-radius: 12px; padding: 14px 16px; font-size: 14px; line-height: 1.5; color: var(--label-2); display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.wrap-warn b { color: var(--label); }
+.link.inline { font: inherit; font-weight: 700; padding: 0; }
+.series-missing { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.series-missing .chip { font-size: 13px; height: auto; padding: 5px 10px; }
+/* Tappable rows on Stats and the year in review get a chevron, so you can tell names are links. */
+.stats button.list-row:not(:disabled)::after { content: "›"; color: var(--label-3); margin-left: 10px; font-size: 18px; line-height: 1; }
+.stats .series-row .chip::after { content: none; }
