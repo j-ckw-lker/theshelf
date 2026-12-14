@@ -15,6 +15,7 @@ export const TAGS = {
 
 const hasGenre = (g) => (f) => f.genres.includes(g);
 const hasKw = (...ks) => (f) => ks.some((k) => f.keywords.includes(k));
+export const isBwTag = (t) => /^(b\s*[&/]\s*w|bw|black\s*(and|&)\s*white)$/i.test(String(t).trim());
 const fromCountry = (...cs) => (f) => cs.some((c) => f.countries.includes(c));
 const tagged = (t) => (f) => f.tags.includes(t);
 
@@ -121,7 +122,9 @@ const VIBES = [
   ["dystopia", "Dystopias", hasKw("dystopia")],
   ["revenge", "Revenge", hasKw("revenge")],
   ["martial", "Martial arts", hasKw("martial arts", "kung fu")],
-  ["bw", "In black and white", hasKw("black and white")],
+  // TMDB's "black and white" keyword misses most of them, so a hand-checked list (curated.json "bw") fills the rest,
+  // and your own B&W tag counts too (it no longer gets a shelf of its own). Partly-B&W films aren't on the list.
+  ["bw", "In black and white", (f) => f.keywords.includes("black and white") || curated.bw.has(f.key) || (f.tags || []).some(isBwTag)],
   ["nyc", "New York stories", hasKw("new york city")],
   ["la", "Los Angeles after dark", hasKw("los angeles, california")],
   ["gangsters", "Gangsters", hasKw("gangster", "mafia")],
@@ -227,7 +230,7 @@ export function buildRecipes(films, customTags = [], feelCfg = NO_FEEL_CFG, seas
   // Shelves you curate yourself (tags, labels) get dealt more often than generic ones.
   [["comfort", "Comfort picks"], ["rewatch", "Due a rewatch"], ["hidden", "Hidden gems"], ["upgrade", "Upgrade candidates"]]
     .forEach(([t, title]) => add({ id: "tag:" + t, title, min: 3, weight: 4, test: (f) => f.tags.includes(t) }));
-  customTags.forEach((t) => add({ id: "tag:" + t, title: t, min: 3, weight: 4, test: (f) => f.tags.includes(t) }));
+  customTags.filter((t) => !isBwTag(t)).forEach((t) => add({ id: "tag:" + t, title: t, min: 3, weight: 4, test: (f) => f.tags.includes(t) }));
   const labels = new Map();
   films.forEach((f) => f.copies.forEach((c) => c.label && labels.set(c.label, (labels.get(c.label) || 0) + 1)));
   labels.forEach((n, l) => add({ id: "label:" + l, title: "From " + l, min: 3, weight: 2, test: (f) => f.copies.some((c) => c.label === l) }));

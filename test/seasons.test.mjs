@@ -116,7 +116,20 @@ try {
     const shelf = defs.find((g) => g[0] === "shelf");
     assert.equal(!!shelf && shelf[2].some((o) => String(o[0]).startsWith("season:")), false);
   });
+  t("black and white: keyword + hand-checked list + your B&W tag, and the tag gets no shelf of its own", () => {
+    const bw = sh.THEMES.find(([id]) => id === "bw")[2];
+    const all = (Array.isArray(raw) ? raw : raw.films).map((f) => ({ ...f, key: f.name + "|" + f.year, keywords: f.keywords || [], tags: [] }));
+    const hits = all.filter(bw).map((f) => f.name);
+    assert.equal(["Seven Samurai", "Raging Bull", "Yojimbo", "Psycho", "12 Angry Men"].every((x) => hits.includes(x)), true);
+    assert.equal(["Vertigo", "Rope", "Stalker", "Oppenheimer"].some((x) => hits.includes(x)), false);
+    assert.equal(bw({ keywords: [], key: "x|1", tags: ["b&w"] }), true);
+    assert.equal(bw({ keywords: [], key: "x|1", tags: ["Black and White"] }), true);
+    const r = sh.buildRecipes(films.map((f) => ({ ...f, tags: ["B&W"] })), ["B&W", "comfort"], undefined, undefined, new Date("2026-12-15T12:00:00"));
+    assert.equal(r.some((x) => x.id === "tag:B&W"), false);
+    console.log("    " + hits.length + " black-and-white films in the collection");
+  });
   console.log(`\n${n} passed`);
 } finally {
   await v.close();
 }
+
