@@ -4144,8 +4144,8 @@ function Backup({ D, sync, films, bare }) {
 
       <section className="stat-section">
         <div className="btn-row" style={{ flexDirection: "column" }}>
-          <button className="btn btn-primary" style={{ height: 46 }} onClick={doExport}>Export backup</button>
-          <button className="btn btn-outline" style={{ height: 46 }} onClick={() => fileRef.current.click()}>Restore from backup</button>
+          <button className="btn btn-primary" style={{ height: 46, flex: "none" }} onClick={doExport}>Export backup</button>
+          <button className="btn btn-outline" style={{ height: 46, flex: "none" }} onClick={() => fileRef.current.click()}>Restore from backup</button>
         </div>
         <input ref={fileRef} type="file" accept="application/json,.json" onChange={doImport} style={{ display: "none" }} />
         <span className="muted" style={{ fontSize: 13, lineHeight: 1.45 }}>{msg || (sync?.on
@@ -4664,12 +4664,14 @@ function StreamingLike({ film, films, ix }) {
 
 // Trailer: TMDB's video list, best official YouTube trailer first (English before other languages, newest first).
 // Looked up once per film and kept, including "none", so a film with no trailer doesn't ask again.
-const TRAILER_KEY = "shelf-trailers";
+const TRAILER_KEY = "shelf-trailers-2"; // v2: re-picked with the trailer-over-sizzle rule
 const trailerCache = readJSON(TRAILER_KEY, {});
 const trailerAsks = new Map();
 function pickTrailer(videos = []) {
   const yt = videos.filter((v) => v.site === "YouTube" && v.key && (v.type === "Trailer" || v.type === "Teaser"));
-  const score = (v) => (v.type === "Trailer" ? 4 : 0) + (v.official ? 2 : 0) + (v.iso_639_1 === "en" ? 1 : 0);
+  // An actual "Trailer" (by type and by name) beats sizzle reels and teasers; the original release trailer beats re-release ones.
+  const score = (v) => (v.type === "Trailer" ? 4 : 0) + (/trailer/i.test(v.name || "") ? 2 : 0) + (/original|theatrical/i.test(v.name || "") ? 1 : 0)
+    + (v.official ? 2 : 0) + (v.iso_639_1 === "en" ? 1 : 0) - (/sizzle|recap|featurette|re-?release|anniversary/i.test(v.name || "") ? 3 : 0);
   yt.sort((a, b) => score(b) - score(a) || String(b.published_at || "").localeCompare(String(a.published_at || "")));
   return yt[0]?.key || "";
 }
