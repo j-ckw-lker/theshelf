@@ -7,14 +7,20 @@ export function cleanRetailTitle(raw = "") {
   const low = t.toLowerCase();
   const format = /\b4k\b|uhd|ultra hd/.test(low) ? "4K" : /blu.?ray|\bbd\b/.test(low) ? "Blu-ray" : /\bdvd\b/.test(low) ? "DVD" : "";
   const lab = LABEL_PATTERNS.find(([re]) => re.test(low));
-  const title = t
+  let title = t
     .replace(/\[[^\]]*\]|\([^)]*\)|\{[^}]*\}/g, " ")                    // [Blu-ray], (Criterion Collection)
     .replace(/\s[-–:|]\s.*$/, "")                                        // "Thief - Criterion 4K" -> "Thief"
     .replace(/\b(4k|uhd|ultra hd|blu.?ray|dvd|digital|steelbook|limited edition|special edition|collector'?s edition|director'?s cut|widescreen|region (a|b|free)|\d+-?disc|combo pack)\b/gi, " ")
     .replace(/\bthe criterion collection\b|\bcriterion\b|\barrow( video)?\b|\bvinegar syndrome\b|\bkino lorber\b|\bshout( factory)?\b|\bscream factory\b/gi, " ")
     .replace(/[+&,/]+\s*$/, "").replace(/\s+/g, " ").trim();
-  return { title, format, label: lab ? lab[1] : "" };
+  // Any boutique or studio label name left in the title ("... Indicator", "... Eureka Masters of Cinema") comes out too.
+  LABEL_PATTERNS.forEach(([re]) => { title = title.replace(new RegExp(re.source, "gi"), " "); });
+  title = title.replace(/\s+/g, " ").replace(/[\s:-]+$/, "").trim() || t.trim();
+  const pkg = [/steel ?book/.test(low) && "steelbook", /limited/.test(low) && "limited", /collector/.test(low) && "collector's"].filter(Boolean);
+  return { title, format, label: lab ? lab[1] : "", pkg };
 }
+// An edition line the app's copy parser understands ("Criterion 4K steelbook"), so a scanned disc arrives with its copy filled in.
+export const editionFrom = ({ label = "", format = "", pkg = [] } = {}) => [label, format, ...pkg].filter(Boolean).join(" ");
 
 const norm = (s) => String(s || "").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "")
   .replace(/&/g, " and ").replace(/[^a-z0-9 ]+/g, " ").replace(/^(the|a|an) /, "").replace(/\s+/g, " ").trim();

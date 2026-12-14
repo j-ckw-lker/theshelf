@@ -3283,13 +3283,36 @@ function AddSheet({ prefill, existing, onAdd, onClose }) {
   const [edition, setEdition] = useState(prefill?.label || "");
   const [rating, setRating] = useState("");
   const [saving, setSaving] = useState(false);
+  // Scanning a disc: the barcode's retail title fills the search, its format/label/packaging fill the edition,
+  // and an exact title match is picked for you, so most scans are scan, check, "Add to shelf".
+  const [scan, setScan] = useState(prefill?.scan ? "camera" : null); // null | "camera" | "looking" | { code, retail, title }
+  const autoPick = useRef(null);
+  const onCode = async (code) => {
+    setScan("looking"); setError("");
+    try {
+      const hit = await lookupUpc(code);
+      const { editionFrom } = await import("./scan.js");
+      setManual(false); setChosen(null);
+      autoPick.current = hit.title;
+      setQ(hit.title); setEdition(editionFrom(hit));
+      setScan({ code, retail: hit.retail || "", title: hit.title, format: hit.format || "", label: hit.label || "" });
+    } catch (e) { setScan(null); setError(e.message + " You can still search by title."); }
+  };
 
   useEffect(() => {
     if (manual || chosen || q.trim().length < 2) { setResults(null); return; }
     let dead = false;
     const t = setTimeout(() => {
       tmdb("/search/movie", { query: q.trim() })
-        .then((r) => { if (!dead) { setResults((r.results || []).slice(0, 8)); setError(""); } })
+        .then((r) => {
+          if (dead) return;
+          const list = (r.results || []).slice(0, 8);
+          setResults(list); setError("");
+          // After a scan: if TMDB's top hit is the same title, choose it (the poster and year are there to check).
+          const want = autoPick.current; autoPick.current = null;
+          const norm = (x) => String(x || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+          if (want && list[0] && norm(list[0].title) === norm(want)) setChosen(list[0]);
+        })
         .catch((e) => !dead && setError(e.message));
     }, 300);
     return () => { dead = true; clearTimeout(t); };
@@ -3315,6 +3338,7 @@ function AddSheet({ prefill, existing, onAdd, onClose }) {
       details = shapeTmdbMovie(d);
     } catch {}
     onAdd({ name: chosen.title, year: yr, ...details, ...base() });
+    if (scan?.code) rememberUpc(scan.code, { key: chosen.title + "|" + yr, title: scan.title, format: scan.format, label: scan.label }); // store mode knows this disc now
     onClose();
   };
 
@@ -3338,8 +3362,16 @@ function AddSheet({ prefill, existing, onAdd, onClose }) {
     <Sheet title="Add a film" onClose={onClose} tall
       left={<button className="left" onClick={onClose}>Cancel</button>} right={<span />}
       foot={(chosen || manual) && <button className="btn btn-primary" onClick={save} disabled={saving}>{saving ? "Adding…" : "Add to shelf"}</button>}>
-      {chosen ? (
+      {scan === "camera" ? (
         <>
+          <CameraScan onCode={onCode} onError={(m) => { setScan(null); setError(m); }} />
+          <button className="link" style={{ alignSelf: "flex-start" }} onClick={() => setScan(null)}>Type a title instead</button>
+        </>
+      ) : scan === "looking" ? (
+        <div className="muted" style={{ padding: "8px 0", fontSize: 15 }}>Looking up that barcode…</div>
+      ) : chosen ? (
+        <>
+          {scan?.retail && <div className="muted" style={{ fontSize: 13 }}>Scanned: {scan.retail}</div>}
           <div className="result">
             <Poster path={chosen.poster_path} title={chosen.title} size="w92" />
             <div style={{ flex: 1 }}><div className="t">{chosen.title}</div><div className="s">{(chosen.release_date || "").slice(0, 4)}</div></div>
@@ -3351,7 +3383,11 @@ function AddSheet({ prefill, existing, onAdd, onClose }) {
         <>
           <div>
             <label className="field-label" htmlFor="title">{manual ? "Title" : "Search TMDB"}</label>
-            <input id="title" className="field" value={q} onChange={(e) => setQ(e.target.value)} placeholder="The Conversation" autoFocus />
+            <div style={{ display: "flex", gap: 8 }}>
+              <input id="title" className="field" style={{ flex: 1 }} value={q} onChange={(e) => setQ(e.target.value)} placeholder="The Conversation" autoFocus={!prefill?.scan} />
+              {!manual && <button className="btn btn-outline add-scan" onClick={() => { setError(""); setScan("camera"); }} aria-label="Scan a barcode"><Icon d={I.scan} size={20} sw={2} />Scan</button>}
+            </div>
+            {scan?.retail && <div className="muted" style={{ fontSize: 13, marginTop: 6 }}>Scanned: {scan.retail}{edition ? " · edition set to " + edition : ""}</div>}
           </div>
           {manual ? (
             <>
@@ -4319,7 +4355,49 @@ function Wrapped({ films, watchLog, want, onOpen }) {
 // api/upc.js to get the retail title (online only); a barcode you've matched before is remembered, so a second scan
 // works offline. Typing a title always works, signal or not.
 const UPC_KEY = "shelf-upc";
-function StoreSheet({ films, wants, onClose, onOpenFilm, onOpenWant, onAddWant }) {
+// Barcode -> { title, format, label, pkg, retail }. Remembered barcodes answer offline; new ones go to api/upc.js.
+async function lookupUpc(code) {
+  const mem = readJSON(UPC_KEY, {})[code];
+  if (mem?.title) return { ...mem, code };
+  if (!navigator.onLine) throw new Error("No signal, and this barcode hasn't been scanned before. Type the title instead.");
+  const r = await fetch("/api/upc?code=" + code);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || "Couldn't look that barcode up.");
+  const { cleanRetailTitle } = await import("./scan.js");
+  return { ...cleanRetailTitle(j.title), retail: j.title, code };
+}
+function rememberUpc(code, v) {
+  if (!code) return;
+  const all = readJSON(UPC_KEY, {});
+  all[code] = { ...(all[code] || {}), ...v };
+  store.set(UPC_KEY, JSON.stringify(all));
+}
+// The camera viewfinder. Calls onCode once with the first barcode it reads.
+function CameraScan({ onCode, onError }) {
+  const videoRef = useRef(null);
+  useEffect(() => {
+    let stop = null, dead = false;
+    (async () => {
+      try {
+        if (!navigator.mediaDevices?.getUserMedia) throw new Error("This browser can't use the camera here. Type the title instead.");
+        const { startScanner } = await import("./scan.js");
+        const s = await startScanner(videoRef.current, (code) => { if (!dead) { navigator.vibrate?.(30); onCode(code); } });
+        if (dead) s(); else stop = s;
+      } catch (e) {
+        onError(e?.name === "NotAllowedError" ? "Camera access is off for The Shelf. Allow it in Settings, or type the title." : e.message || "Couldn't start the camera.");
+      }
+    })();
+    return () => { dead = true; stop?.(); };
+  }, []);
+  return (
+    <div className="store-cam">
+      <video ref={videoRef} muted playsInline />
+      <div className="store-frame" />
+      <span className="store-hint">Point at the barcode on the back</span>
+    </div>
+  );
+}
+function StoreSheet({ films, wants, onClose, onOpenFilm, onOpenWant, onAddWant, onAddShelf }) {
   const videoRef = useRef(null);
   const stopRef = useRef(null);
   const [mode, setMode] = useState("scan"); // scan | looking | result | error
@@ -4418,7 +4496,10 @@ function StoreSheet({ films, wants, onClose, onOpenFilm, onOpenWant, onAddWant }
             <div className="store-film">{w.film} <span className="muted tnum">{w.year}</span></div>
             {(w.label || w.price != null) && <div className="muted store-copies">You wanted: {[w.label, w.price != null && money(w.price) + (w.store ? " at " + w.store : "")].filter(Boolean).join(" · ")}</div>}
             {thisOne && <div className="muted store-copies">This one: {thisOne}</div>}
-            <button className="btn btn-outline" onClick={() => onOpenWant(w)}>Open in wishlist</button>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <button className="btn btn-outline" onClick={() => onOpenWant(w)}>Open in wishlist</button>
+              <button className="btn btn-outline" onClick={() => onAddShelf({ name: w.film, year: w.year, label: [label, format].filter(Boolean).join(" ") || w.label, wantId: wantId(w) })}>Bought it</button>
+            </div>
           </div>
         </div>
       );
@@ -4435,6 +4516,7 @@ function StoreSheet({ films, wants, onClose, onOpenFilm, onOpenWant, onAddWant }
             const w = { film: name, year: guess?.year || "", label: thisOne || "", store: "Seen in a store", poster: guess?.poster || undefined, tmdb: guess?.tmdb || undefined };
             onAddWant(w); remember(hit.code, { key: wantId(w), title: hit.title, format, label }); setAdded(true);
           }}>{added ? "On your wishlist" : "Add to wishlist"}</button>
+          <button className="btn btn-outline" onClick={() => onAddShelf({ name, year: guess?.year || "", label: thisOne })}>Bought it, add to shelf</button>
         </div>
       </div>
     );
@@ -5451,7 +5533,8 @@ export default function App() {
         <StoreSheet films={films} wants={D.want} onClose={() => setScanning(false)}
           onOpenFilm={(f) => { setScanning(false); openFilmE(f); }}
           onOpenWant={(w) => { setScanning(false); setWantOpen(wantId(w)); }}
-          onAddWant={(w) => { D.addWant(w); }} />
+          onAddWant={(w) => { D.addWant(w); }}
+          onAddShelf={(p) => { setScanning(false); if (p.wantId) D.updateWant(p.wantId, { bought: true, boughtAt: todayISO() }); setAdding(p); }} />
       )}
       {wantOpen === "new" && <NewWantSheet onAdd={(w) => { D.addWant(w); setWantOpen(null); }} onClose={() => setWantOpen(null)} />}
       {wantOpen && wantOpen !== "new" && D.want.find((w) => wantId(w) === wantOpen) && (() => {

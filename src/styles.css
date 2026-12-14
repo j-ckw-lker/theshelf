@@ -789,3 +789,4 @@ html[data-vt="reflow"]::view-transition-old(root), html[data-vt="reflow"]::view-
 .wrap-blank { aspect-ratio: 2 / 3; display: flex; align-items: flex-end; padding: 8px; background: linear-gradient(var(--empty-a), var(--empty-b)); border-radius: var(--radius-poster); font-size: 12px; color: var(--label-2); }
 /* A button row stacked vertically: buttons keep their height instead of sharing the row's (they were collapsing to ~20px). */
 .btn-row[style*="column"] > .btn { flex: none; min-height: 46px; }
+.add-scan { flex: none; height: auto; padding: 0 14px; display: inline-flex; align-items: center; gap: 6px; }

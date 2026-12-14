@@ -272,7 +272,8 @@ html[data-look="videostore"] .shelf-row { padding-top: 4px; padding-bottom: 8px;
 html[data-look="videostore"] .shelf-links .link { color: #1fa39a; font-weight: 600; }
 html[data-look="videostore"] .deal-head { border-top: 0; margin-left: 0; margin-right: 0; padding: 8px 20px; background: #1fa39a; color: #10302d; font-weight: 700; text-transform: uppercase; letter-spacing: 1.4px; font-size: 12px; }
 html[data-look="videostore"] .deal-head .filter-btn { color: #10302d; }
-html[data-look="videostore"] .seg button.on, html[data-look="videostore"] .switch.on { background: #ff7a1a; }
+html[data-look="videostore"] .seg button.on { background: #ff7a1a; color: #141210; }
+html[data-look="videostore"] .switch.on { background: #ff7a1a; }
 html[data-look="videostore"] .tabbar { border-top: 3px solid #ff7a1a; }
 html[data-look="videostore"] .tab { font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; }
 html[data-look="videostore"] .tab.on { color: #ff7a1a; }
