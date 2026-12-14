@@ -56,10 +56,15 @@ const LOOKS = {
   technicolor: { name: "Technicolor", brand: ["The", "Shelf"], another: "Pick another", bar: "#0f2e28" },
 };
 const lookOf = (id) => LOOKS[id] || LOOKS.archive;
-function applyLook(id) {
+// Catalog comes light or dark: "light", "dark", or "auto" (follows the phone's appearance).
+const TONES = [["light", "Light"], ["dark", "Dark"], ["auto", "Match phone"]];
+const darkMQ = typeof window !== "undefined" && window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+function applyLook(id, tone = "light") {
   const root = document.documentElement;
   if (id && id !== "archive" && LOOKS[id]) root.dataset.look = id; else delete root.dataset.look;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", lookOf(id).bar);
+  const dark = id === "catalog" && (tone === "dark" || (tone === "auto" && !!darkMQ?.matches));
+  if (dark) root.dataset.tone = "dark"; else delete root.dataset.tone;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#1b1915" : lookOf(id).bar);
 }
 
 // The streaming services you subscribe to, as TMDB provider ids in one preference ("8,9,258"). Empty means "anything that streams".
@@ -2004,6 +2009,7 @@ function Prefs({ finish, setFinish, removed = [], onRestore }) {
   const [showRemoved, setShowRemoved] = useState(false);
   const [theme, setTheme] = usePref("shelf-theme", "mix");
   const [look, setLook] = usePref("shelf-look", "archive");
+  const [tone, setTone] = usePref("shelf-catalog-tone", "light");
   const [view, setView] = usePref("shelf-libview", "wall");
   const [sort, setSort] = usePref("shelf-sort", "az");
   const [cols, setCols] = usePref("shelf-wallcols", 4);
@@ -2026,6 +2032,7 @@ function Prefs({ finish, setFinish, removed = [], onRestore }) {
         <div className="you-group">
           <PickRow label="Theme" value={LOOKS[look] ? look : "archive"} options={Object.entries(LOOKS).map(([k, L]) => [k, L.name])} onChange={setLook} />
           {(!LOOKS[look] || look === "archive") && <SegRow label="Colors" value={theme} options={[["mix", "Mix"], ["champagne", "Champagne"]]} onChange={setTheme} />}
+          {look === "catalog" && <PickRow label="Appearance" value={TONES.some((t) => t[0] === tone) ? tone : "light"} options={TONES} onChange={setTone} />}
           <SegRow label="Opens as" value={view} options={[["wall", "Poster wall"], ["list", "List"]]} onChange={setView} />
           <PickRow label="Sort by" value={SORTS[sort] ? sort : "az"} options={Object.entries(SORTS).map(([k, [l]]) => [k, l])} onChange={setSort} />
           <SegRow label="Poster size" value={cols} options={[[3, "L"], [4, "M"], [5, "S"]]} onChange={setCols} />
@@ -4761,7 +4768,14 @@ export default function App() {
     document.documentElement.dataset.theme = theme === "champagne" ? "champagne" : "mix";
       }, [theme]);
   const [look] = usePref("shelf-look", "archive");
-  useEffect(() => { applyLook(look); }, [look]);
+  const [tone] = usePref("shelf-catalog-tone", "light");
+  useEffect(() => {
+    applyLook(look, tone);
+    if (look !== "catalog" || tone !== "auto" || !darkMQ) return;
+    const on = () => applyLook(look, tone);
+    darkMQ.addEventListener?.("change", on);
+    return () => darkMQ.removeEventListener?.("change", on);
+  }, [look, tone]);
   const [hiddenTagsPref] = usePref("shelf-hidden-tags", "");
   const hiddenTags = useMemo(() => hiddenTagsPref.split(",").filter(Boolean), [hiddenTagsPref]);
   const films = useMemo(() => {

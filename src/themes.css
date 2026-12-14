@@ -149,6 +149,45 @@ html[data-look="catalog"] .tab { font-size: 12px; font-weight: 500; letter-spaci
 html[data-look="catalog"] .tab.on { color: #141414; text-decoration: underline; text-underline-offset: 6px; }
 html[data-look="catalog"] .toast { border-radius: 0; color: #141414; border: 1px solid #cfc6b6; box-shadow: 0 8px 24px rgba(60, 50, 30, 0.18); }
 
+/* Catalog, dark: same type, edges and frames on warm inky charcoal, like the back of a booklet. Cream does the work
+   black did in the light version (primary buttons, active chips, frames); oxblood stays for links and ratings. */
+html[data-look="catalog"][data-tone="dark"] {
+  color-scheme: dark;
+  --bg: #1b1915; --bg-2: #24211c; --sheet: #211e1a;
+  --label: #efe8da; --hi-rgb: 239, 232, 218; --ink-rgb: 239, 232, 218; --bg-rgb: 27, 25, 21;
+  --label-2: #b3a894; --label-3: #8a806f;
+  --rule: #3b362e; --rule-soft: #2e2a24;
+  --fill: rgba(239, 232, 218, 0.07); --fill-strong: rgba(239, 232, 218, 0.15);
+  --accent: #efe8da; --accent-text: #d0735f; --accent-rgb: 208, 115, 95;
+  --accent-soft: rgba(208, 115, 95, 0.14);
+  --star: #d0735f; --people: #a7b59b;
+  --mark-fill: transparent; --mark-line: #5a5244; --mark-ink: #efe8da;
+  --danger: #ff7a6e;
+  --bar-bg: rgba(27, 25, 21, 0.95); --float-bg: rgba(36, 33, 28, 0.95); --menu-bg: #24211c;
+  --raised: #2c2822; --raised-2: #24211c; --switch-off: #3b362e; --empty-a: #2c2822; --empty-b: #211e1a; --dim: #6f665a;
+}
+html[data-look="catalog"][data-tone="dark"] body::after { display: none; }
+html[data-look="catalog"][data-tone="dark"] .hero { border-bottom-color: #3b362e; }
+html[data-look="catalog"][data-tone="dark"] .hero-bg { background: #12110e; }
+html[data-look="catalog"][data-tone="dark"] .film-title img { filter: drop-shadow(0 2px 12px rgba(0, 0, 0, 0.5)); opacity: 1; }
+html[data-look="catalog"][data-tone="dark"] .film-head .poster { box-shadow: 0 0 0 3px #1b1915, 0 0 0 4px #cfc3ad, 0 10px 24px rgba(0, 0, 0, 0.5); }
+html[data-look="catalog"][data-tone="dark"] .btn-primary { background: #efe8da; color: #1b1915; }
+html[data-look="catalog"][data-tone="dark"] .btn-outline { border-color: #efe8da; }
+html[data-look="catalog"][data-tone="dark"] .chip { border-color: #4a443a; }
+html[data-look="catalog"][data-tone="dark"] .chip.on { background: #efe8da; border-color: #efe8da; color: #1b1915; }
+html[data-look="catalog"][data-tone="dark"] .shelf-item .poster { outline: none; box-shadow: 0 0 0 3px #1b1915, 0 0 0 4px #cfc3ad; }
+html[data-look="catalog"][data-tone="dark"] .shelf-row { padding-top: 5px; padding-bottom: 5px; }
+html[data-look="catalog"][data-tone="dark"] .deal-head { border-top-color: rgba(239, 232, 218, 0.5); }
+html[data-look="catalog"][data-tone="dark"] .you-group { background: #211e1a; border-color: #2e2a24; }
+html[data-look="catalog"][data-tone="dark"] .seg button.on { box-shadow: 0 0 0 1px #4a443a; }
+html[data-look="catalog"][data-tone="dark"] .switch.on { background: #a34a3a; }
+html[data-look="catalog"][data-tone="dark"] .film-page { box-shadow: -14px 0 36px rgba(0, 0, 0, 0.5); }
+html[data-look="catalog"][data-tone="dark"] .badge { color: #efe8da; }
+html[data-look="catalog"][data-tone="dark"] .tabbar { border-top-color: #3b362e; }
+html[data-look="catalog"][data-tone="dark"] .tab { color: #8a806f; }
+html[data-look="catalog"][data-tone="dark"] .tab.on { color: #efe8da; }
+html[data-look="catalog"][data-tone="dark"] .toast { color: #efe8da; border-color: #3b362e; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); }
+
 /* ════════════════════════════════════════════════════════════════
    GIALLO — near-black, blood red, yellow. Condensed type, Playfair italics, Italian credits.
    ════════════════════════════════════════════════════════════════ */
