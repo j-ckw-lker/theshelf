@@ -929,7 +929,6 @@ function Home({ films, defs, recipes, filters, home, setHome, onOpen, onSeeAll, 
           </div>
         </div>
 
-        <DeckShelf deck={deck} days={deckDays} onPin={onDeckPin} onRemove={onDeckRemove} onPick={onDeckPick} onSeeAll={onDeckAll} />
 
         <div className="deal-head">
           <span>Today's shelves</span>
@@ -1790,7 +1789,7 @@ const YouRow = ({ icon, label, value, dot, onClick, plain }) => (
   </button>
 );
 
-function You({ films, want, programs, sync, onOpen, onPush }) {
+function You({ films, want, programs, sync, onOpen, onPush, deck = [], deckDays = 7, onDeckPin, onDeckRemove, onDeckPick, onDeckAll }) {
   const yr = String(thisYear());
   const watchedThisYear = films.filter((f) => f.views.some((v) => v.startsWith(yr))).length;
   const rated = films.filter((f) => f.rating != null);
@@ -1816,6 +1815,7 @@ function You({ films, want, programs, sync, onOpen, onPush }) {
         <div><b>{watchedThisYear}</b><span>Watched in {yr}</span></div>
         <div><b>{avg != null ? avg.toFixed(1) + "★" : "—"}</b><span>Your average</span></div>
       </div>
+      <DeckShelf deck={deck} days={deckDays} onPin={onDeckPin} onRemove={onDeckRemove} onPick={onDeckPick} onSeeAll={onDeckAll} />
       {recent.length > 0 && (
         <section className="you-recent">
           <div className="dir-sub">
@@ -4879,7 +4879,8 @@ export default function App() {
       </main>
       {/* Tabs stay built in the background, so switching back is instant and keeps your place. */}
       <main hidden={tab !== "library"}><LibraryTab films={films} customTags={D.customTags} feels={feels} seasons={seasons} extra={extra} setExtra={setExtra} onOpen={openFilmE} onAdd={onAddE} searchFocus={searchFocus} onFocused={onFocusedE} reset={libReset} /></main>
-      <main hidden={tab !== "you"}><YouTab films={shelfFilms} want={D.want} programs={D.programs} sync={sync} onOpen={openFilmE} onPush={onPushE} /></main>
+      <main hidden={tab !== "you"}><YouTab films={shelfFilms} want={D.want} programs={D.programs} sync={sync} onOpen={openFilmE} onPush={onPushE}
+        deck={deck} deckDays={deckDays} onDeckPin={onDeckPinE} onDeckRemove={onDeckRemoveE} onDeckPick={onDeckPickE} onDeckAll={onDeckAllE} /></main>
       </div>
       <div className={"nav-dim" + (covered ? " on" : "")} aria-hidden="true" />
       {tab === "library" && !top && <BackToTop key={tab} />}

@@ -728,3 +728,6 @@ html[data-vt="reflow"]::view-transition-old(root), html[data-vt="reflow"]::view-
 .to-top { bottom: calc(var(--tabbar) + 14px - var(--drift, 0px)); }
 .toast { bottom: calc(var(--tabbar) + 16px - var(--drift, 0px)); }
 .scrim { bottom: calc(0px - var(--drift, 0px)); }
+
+/* On deck lives on the You tab: its band runs edge to edge past the page's side padding. */
+.you .deck-shelf { margin: 0 -20px; }
