@@ -4550,7 +4550,7 @@ function lookPalette(id) {
   if (was.tone) root.dataset.tone = was.tone; else delete root.dataset.tone;
   return p;
 }
-const COLLAGE_LAYOUTS = [["grid", "Grid"], ["calendar", "Calendar"], ["contact", "Contact sheet"]];
+const COLLAGE_LAYOUTS = [["grid", "Grid"], ["calendar", "Calendar"], ["contact", "Contact sheet"], ["spines", "Spines"], ["ladder", "Ratings"], ["billing", "Top billing"]];
 const layoutFits = (layout, kind) => layout !== "calendar" || kind !== "year";
 
 // Draws at 1080x1350 (sc scales it down for the picker thumbnails). `items` is one per film, `raw` one per watch.
@@ -4591,7 +4591,7 @@ async function drawCollage({ items, raw, rg, opt, art, layout, look, min = 0, sc
     g.save(); rr(x0, y0, w, h, r); g.clip();
     if (im) g.drawImage(im, x0, y0, w, h);
     else { g.fillStyle = P.bg2; g.fillRect(x0, y0, w, h); if (w >= 70) { g.fillStyle = P.dim; g.font = `600 ${Math.round(w * 0.11)}px ${P.body}`; wrapText(g, it.title, x0 + w * 0.08, y0 + h * 0.18, w * 0.84, w * 0.14, 5); } }
-    if (opt.stars && it.rating != null && w >= 60) {
+    if (opt.stars && !o.noStars && it.rating != null && w >= 60) {
       const band = Math.max(18, 54 * s), gr = g.createLinearGradient(0, y0 + h - band * 1.6, 0, y0 + h);
       gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(1, "rgba(0,0,0,0.85)");
       g.fillStyle = gr; g.fillRect(x0, y0 + h - band * 1.6, w, band * 1.6);
@@ -4667,6 +4667,88 @@ async function drawCollage({ items, raw, rg, opt, art, layout, look, min = 0, sc
           g.fillText(t, fx + 2, sy + L.sh - L.band * 0.22);
         }
       }
+    }
+} else if (layout === "spines") {
+    // A shelf of cases: one spine per film, colored from its poster. Yours are full cases; the rest are thin rentals.
+    const cols = await pool(items.map((it) => posterOf(it)), 8, async (p) => (p ? posterColor(p).catch(() => null) : null));
+    const base = (it) => (it.film ? 46 : 30);
+    let k = 2, rows = 1, sh = 330;   // a light month gets big, chunky spines; a year shrinks to fit
+    for (; k > 0.18; k -= 0.04) {
+      const gap = 4 * k; let rowW = 0; rows = 1;
+      items.forEach((it) => { const w = base(it) * k + gap; if (rowW + w > bw) { rows++; rowW = 0; } rowW += w; });
+      sh = Math.min(330 * Math.min(k, 1.7), (bh - rows * 26) / rows);
+      if (rows * (sh + 26) <= bh && sh >= 330 * Math.min(k, 1.7) * 0.7) break;
+    }
+    const gap = 4 * k, plank = 14, rowH = sh + 26, y0 = top + (bh - rows * rowH) / 2;
+    let r = 0, x = M;
+    const rowsOf = [[]];
+    items.forEach((it, i) => { const w = base(it) * k; if (x + w > M + bw) { r++; x = M; rowsOf.push([]); } rowsOf[r].push([it, i, x, w]); x += w + gap; });
+    rowsOf.forEach((row, ri) => {
+      const used = row.length ? row[row.length - 1][2] + row[row.length - 1][3] - M : 0, off = (bw - used) / 2;
+      const yb = y0 + ri * rowH + sh;   // shelf top surface
+      row.forEach(([it, i, sx, w], j) => {
+        const c = cols[i], h = sh * (it.film ? (0.93 + ((i * 37) % 7) / 100) : 0.86);
+        const hue = c ? c[0] : (i * 47) % 360, sat = c ? Math.min(70, 18 + c[1] * 0.9) : 12, lit = c ? Math.max(16, Math.min(58, c[2] * 0.8)) : 30;
+        const xs = sx + off, ys = yb - h;
+        g.fillStyle = `hsl(${hue} ${sat}% ${lit}%)`; g.fillRect(xs, ys, w, h);
+        const sheen = g.createLinearGradient(xs, 0, xs + w, 0); sheen.addColorStop(0, "rgba(255,255,255,0.10)"); sheen.addColorStop(0.5, "rgba(255,255,255,0)"); sheen.addColorStop(1, "rgba(0,0,0,0.28)");
+        g.fillStyle = sheen; g.fillRect(xs, ys, w, h);
+        const ink = lit > 48 ? "rgba(20,18,15,0.9)" : "rgba(255,255,255,0.92)";
+        if (it.film) { g.fillStyle = "rgba(0,0,0,0.25)"; g.fillRect(xs, ys + h - w * 0.9, w, w * 0.9); }   // the label block at the foot
+        g.save(); g.translate(xs + w / 2, ys + h - (it.film ? w * 0.9 : 0) - 10 * k); g.rotate(-Math.PI / 2);
+        const fsz = Math.max(8, Math.round(w * (it.film ? 0.4 : 0.46)));
+        g.font = `700 ${fsz}px ${P.body}`; g.fillStyle = ink; g.textBaseline = "middle";
+        let t = it.title.toUpperCase(); const room = h - (it.film ? w * 0.9 : 0) - 24 * k;
+        while (g.measureText(t).width > room && t.length > 2) t = t.slice(0, -2).trimEnd() + "…";
+        if (w >= 12) g.fillText(t, 0, 0);
+        g.restore(); g.textBaseline = "alphabetic";
+        if (it.film && w >= 22) { g.fillStyle = ink; g.font = `700 ${Math.max(7, Math.round(w * 0.3))}px ${P.body}`; const yr = String(it.year).slice(-2) ? "'" + String(it.year).slice(-2) : ""; g.fillText(yr, xs + (w - g.measureText(yr).width) / 2, ys + h - w * 0.32); }
+        if (opt.stars && it.rating != null && w >= 22) { g.fillStyle = ink; g.font = `700 ${Math.max(7, Math.round(w * 0.3))}px ${P.body}`; const t2 = String(it.rating).replace(".5", "½"); g.fillText(t2, xs + (w - g.measureText(t2).width) / 2, ys + w * 0.5); }
+      });
+      g.fillStyle = P.bg2; g.fillRect(M - 10, yb, bw + 20, plank);
+      g.fillStyle = "rgba(0,0,0,0.35)"; g.fillRect(M - 10, yb + plank, bw + 20, 6);
+      g.fillStyle = "rgba(255,255,255,0.06)"; g.fillRect(M - 10, yb, bw + 20, 2);
+    });
+  } else if (layout === "ladder") {
+    // Posters stacked by your rating: a bar chart made of posters.
+    const keys = [5, 4.5, 4, 3.5, 3, 2.5, 2, 1.5, 1, 0.5].filter((r, i, a) => items.some((it) => it.rating === r) || (i > 0 && items.some((it) => it.rating != null && it.rating < r) && items.some((it) => it.rating != null && it.rating > r)));
+    const cols = keys.map((r) => items.filter((it) => it.rating === r));
+    if (items.some((it) => it.rating == null)) { keys.push(null); cols.push(items.filter((it) => it.rating == null)); }
+    const nc = cols.length, gap = 14, axis = 74, cw = Math.min(170, (bw - (nc - 1) * gap) / nc);
+    const maxN = Math.max(...cols.map((c) => c.length)), avail = bh - axis - 20;
+    let sub = 1, pw = cw, ph = cw * 1.5;   // posters per row inside a column: as few as fit the tallest column
+    for (; sub <= 12; sub++) { pw = (cw - (sub - 1) * 3) / sub; ph = pw * 1.5; if (Math.ceil(maxN / sub) * (ph + 3) <= avail) break; }
+    const flat = cols.flat(), ims = new Map((await loadAll(flat, pw)).map((im, i) => [flat[i], im]));
+    const x0 = M + (bw - (nc * cw + (nc - 1) * gap)) / 2, base = top + bh - axis;
+    cols.forEach((col, ci) => {
+      const x = x0 + ci * (cw + gap);
+      col.forEach((it, j) => tile(x + (j % sub) * (pw + 3), base - ph - Math.floor(j / sub) * (ph + 3), pw, ph, it, ims.get(it), { noStars: true }));
+      g.fillStyle = P.acc; let ls = cw >= 110 ? 30 : 22; g.font = `700 ${ls}px ${P.body}`;
+      const lab = keys[ci] == null ? "unrated" : stars(keys[ci]);
+      while (g.measureText(lab).width > cw + gap - 2 && ls > 10) { ls--; g.font = `700 ${ls}px ${P.body}`; }
+      g.fillText(lab, x + (cw - g.measureText(lab).width) / 2, base + 38);
+      g.fillStyle = P.dim; g.font = `600 22px ${P.body}`; const cnt = String(col.length);
+      g.fillText(cnt, x + (cw - g.measureText(cnt).width) / 2, base + 66);
+    });
+    g.fillStyle = P.rule; g.fillRect(M, base + 8, bw, 2);
+  } else if (layout === "billing") {
+    // Top billing: the best of the range as a one-sheet, the next four beside it, the rest along the bottom.
+    const rank = items.slice().sort((a, b) => (b.rating ?? -1) - (a.rating ?? -1) || b.date.localeCompare(a.date));
+    const hero = rank[0], next = rank.slice(1, 5), rest = items.filter((it) => it !== hero && !next.includes(it));
+    const hw = next.length ? 500 : 560, hh = hw * 1.5, restH = rest.length ? bh - hh - 34 : 0;
+    const ims = new Map((await loadAll(rank, 240)).map((im, i) => [rank[i], im]));
+    const hx = next.length ? M : M + (bw - hw) / 2, hy = top + (rest.length ? 0 : (bh - hh) / 2);
+    tile(hx, hy, hw, hh, hero, ims.get(hero), { dates: opt.dates });
+    if (next.length) {
+      const nw = (bw - hw - 20 - 14) / 2, nh = nw * 1.5, gy = hy + (hh - (2 * nh + 14)) / 2;
+      next.forEach((it, i) => tile(M + hw + 20 + (i % 2) * (nw + 14), gy + Math.floor(i / 2) * (nh + 14), nw, nh, it, ims.get(it), { dates: opt.dates }));
+    }
+    if (rest.length) {
+      const L = collageLayout(rest.length, bw, restH), ry = hy + hh + 34 + (restH - (L.rows * L.h + (L.rows - 1) * L.gap)) / 2;
+      rest.forEach((it, i) => {
+        const row = Math.floor(i / L.c), col = i % L.c, inRow = Math.min(L.c, rest.length - row * L.c), rowW = inRow * L.w + (inRow - 1) * L.gap;
+        tile(M + (bw - rowW) / 2 + col * (L.w + L.gap), ry + row * (L.h + L.gap), L.w, L.h, it, ims.get(it) || null, { dates: false });
+      });
     }
   } else {
     const n = items.length, L = collageLayout(n, bw, bh), ims = await loadAll(items, L.w);
