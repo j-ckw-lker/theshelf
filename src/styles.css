@@ -825,3 +825,4 @@ html[data-vt="reflow"]::view-transition-old(root), html[data-vt="reflow"]::view-
 .collage-swatch { position: relative; width: 64px; height: 64px; border-radius: 12px; display: grid; place-items: center; font-size: 26px; overflow: hidden; }
 .collage-swatch i { position: absolute; left: 0; right: 0; bottom: 0; height: 9px; }
 .collage-look.on .collage-swatch { outline: 2.5px solid var(--accent); outline-offset: 2px; }
+.collage-layouts.three { grid-template-columns: repeat(3, 1fr); }
