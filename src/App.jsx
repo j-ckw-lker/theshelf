@@ -54,6 +54,9 @@ const LOOKS = {
   giallo:      { name: "Giallo", brand: ["La", "Mensola"], another: "Another victim", bar: "#0b0606" },
   videostore:  { name: "Video store", brand: ["The", "Shelf"], another: "Roll again", bar: "#141210" },
   technicolor: { name: "Technicolor", brand: ["The", "Shelf"], another: "Pick another", bar: "#0f2e28" },
+  terminal:    { name: "Terminal", brand: ["THE_SHELF", "▮"], another: "Run query", bar: "#050403" },
+  noir:        { name: "Noir", brand: ["The", "Shelf"], another: "Next case", bar: "#000000" },
+  grindhouse:  { name: "Grindhouse", brand: ["The", "Shelf"], another: "Next feature", bar: "#15100b" },
 };
 const lookOf = (id) => LOOKS[id] || LOOKS.archive;
 // Catalog comes light or dark: "light", "dark", or "auto" (follows the phone's appearance).
