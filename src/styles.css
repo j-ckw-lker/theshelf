@@ -810,3 +810,17 @@ html[data-vt="reflow"]::view-transition-old(root), html[data-vt="reflow"]::view-
 .collage-preview img { width: 100%; height: 100%; display: block; transition: opacity 0.2s; }
 .collage-preview.busy img { opacity: 0.6; }
 .collage-wait { position: absolute; inset: 0; display: grid; place-items: center; font-size: 14px; }
+.collage-preview { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.collage-layouts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: -6px; }
+.collage-thumb { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--label); }
+.collage-thumb-img { width: 100%; aspect-ratio: 1080 / 1350; border-radius: 8px; overflow: hidden; background: var(--bg-2); box-shadow: 0 0 0 1px var(--rule); }
+.collage-thumb-img img { width: 100%; height: 100%; display: block; }
+.collage-thumb.on .collage-thumb-img { box-shadow: 0 0 0 2.5px var(--accent); }
+.collage-thumb:disabled { opacity: 0.4; }
+.collage-thumb small, .collage-look small { font-size: 11px; font-weight: 500; color: var(--label-3); margin-top: -4px; }
+.collage-looks { display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; margin: -6px -20px 0; padding: 4px 20px; }
+.collage-looks::-webkit-scrollbar { display: none; }
+.collage-look { flex: 0 0 auto; width: 74px; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--label); text-align: center; line-height: 1.15; }
+.collage-swatch { position: relative; width: 64px; height: 64px; border-radius: 12px; display: grid; place-items: center; font-size: 26px; overflow: hidden; }
+.collage-swatch i { position: absolute; left: 0; right: 0; bottom: 0; height: 9px; }
+.collage-look.on .collage-swatch { outline: 2.5px solid var(--accent); outline-offset: 2px; }

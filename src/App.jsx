@@ -4527,70 +4527,170 @@ function collageLayout(n, bw, bh) {
   const c = 40, gap = 3, w = (bw - (c - 1) * gap) / c;   // past 40 across it's confetti anyway
   return { c, w, h: w * 1.5, gap, rows: Math.ceil(n / c) };
 }
-async function drawCollage(items, rg, opt, art) {
-  const css = getComputedStyle(document.documentElement);
-  const v = (n, d) => (css.getPropertyValue(n) || "").trim() || d;
-  const bg = v("--bg", "#0a0a0b"), bg2 = v("--bg-2", "#1a1a1c"), ink = v("--label", "#f6f4f0"), dim = v("--label-2", "#aaa"), acc = v("--accent-text", "#e6c98a"), accBg = v("--accent", acc);
-  const disp = v("--font-display", "") || v("--font", "system-ui"), body = v("--font", "system-ui");
-  try { await document.fonts.ready; } catch {}
+// The colors and type of a look, read off the stylesheet by switching to it for an instant (no paint happens in between).
+// "" is whatever the app is wearing right now; "catalog-dark" is Catalog's dark tone.
+const COLLAGE_LOOKS = [["archive", "Archive"], ["catalog", "Catalog"], ["catalog-dark", "Catalog dark"], ["neon", "Neon"], ["giallo", "Giallo"], ["videostore", "Video store"], ["technicolor", "Technicolor"], ["terminal", "Terminal"], ["noir", "Noir"], ["grindhouse", "Grindhouse"]];
+function appLookId() {
+  const r = document.documentElement.dataset;
+  return r.look ? (r.look === "catalog" && r.tone === "dark" ? "catalog-dark" : r.look) : "archive";
+}
+function lookPalette(id) {
+  const root = document.documentElement, was = { look: root.dataset.look, tone: root.dataset.tone };
+  const [look, tone] = id === "catalog-dark" ? ["catalog", "dark"] : [id, null];
+  if (look && look !== "archive") root.dataset.look = look; else delete root.dataset.look;
+  if (tone) root.dataset.tone = tone; else delete root.dataset.tone;
+  const css = getComputedStyle(root), v = (n, d) => (css.getPropertyValue(n) || "").trim() || d;
+  const p = {
+    id: id || "archive", bg: v("--bg", "#0a0a0b"), bg2: v("--bg-2", "#1a1a1c"), ink: v("--label", "#f6f4f0"), dim: v("--label-2", "#aaa"),
+    acc: v("--accent-text", "#e6c98a"), accBg: v("--accent", "#e6c98a"), rule: v("--rule", "rgba(255,255,255,0.2)"),
+    disp: v("--font-display", "") || v("--font", "system-ui"), body: v("--font", "system-ui"),
+  };
+  if (was.look) root.dataset.look = was.look; else delete root.dataset.look;
+  if (was.tone) root.dataset.tone = was.tone; else delete root.dataset.tone;
+  return p;
+}
+const COLLAGE_LAYOUTS = [["grid", "Grid"], ["calendar", "Calendar"], ["contact", "Contact sheet"]];
+const layoutFits = (layout, kind) => layout !== "calendar" || kind !== "year";
+
+// Draws at 1080x1350 (sc scales it down for the picker thumbnails). `items` is one per film, `raw` one per watch.
+async function drawCollage({ items, raw, rg, opt, art, layout, look, sc = 1 }) {
+  const P = lookPalette(look);
+  try { await Promise.all([document.fonts.load(`700 40px ${P.disp}`), document.fonts.load(`600 30px ${P.body}`)]); } catch {}
   const W = 1080, H = 1350, M = 60, top = 232, foot = 118;
-  const c = document.createElement("canvas"); c.width = W; c.height = H;
-  const g = c.getContext("2d");
-  g.fillStyle = bg; g.fillRect(0, 0, W, H);
-  g.textBaseline = "alphabetic";
-  g.fillStyle = acc; g.font = `600 30px ${body}`; g.fillText("THE SHELF · " + rg.eyebrow, M, 100);
-  const fitFont = (t, weight, size, face, max) => { let s = size; do { g.font = `${weight} ${s}px ${face}`; s -= 2; } while (g.measureText(t).width > max && s > 30); };
-  g.fillStyle = ink; fitFont(rg.label, 800, 84, disp, W - 2 * M); g.fillText(rg.label, M, 190);
-  const n = items.length, bw = W - 2 * M, bh = H - top - foot;
-  if (!n) { g.fillStyle = dim; g.font = `500 40px ${body}`; g.fillText("Nothing watched yet.", M, top + 80); }
-  const L = collageLayout(Math.max(n, 1), bw, bh);
-  const size = L.w >= 200 ? "w342" : L.w >= 100 ? "w185" : "w92";
-  const paths = items.map((it) => (it.film ? it.film.posterPath : art[it.title + "|" + it.year]) || null);
-  const ims = await pool(paths.map((p, i) => [p, i]), 8, async ([p]) => (p ? collagePoster(p, size) : null));
-  const gridH = L.rows * L.h + (L.rows - 1) * L.gap, y0 = top + Math.max(0, (bh - gridH) / 2);
+  const c = document.createElement("canvas"); c.width = Math.round(W * sc); c.height = Math.round(H * sc);
+  const g = c.getContext("2d"); g.scale(sc, sc);
+  g.fillStyle = P.bg; g.fillRect(0, 0, W, H);
+  const id = P.id;
+  // A little of each look's personality behind the posters.
+  if (id === "noir") { g.save(); g.translate(W / 2, H / 2); g.rotate(-0.24); g.fillStyle = "rgba(255,255,255,0.045)"; for (let y = -H; y < H; y += 46) g.fillRect(-W, y, W * 2, 22); g.restore(); }
+  if (id === "technicolor") { g.strokeStyle = P.accBg; g.lineWidth = 2; g.strokeRect(22, 22, W - 44, H - 44); g.lineWidth = 1; g.strokeRect(30, 30, W - 60, H - 60); }
+  if (id === "videostore") { g.fillStyle = "#1fa39a"; g.fillRect(0, 214, W, 8); }
+  if (id === "grindhouse") { g.fillStyle = "#b02616"; g.fillRect(0, 210, W, 6); g.fillStyle = P.accBg; g.fillRect(0, 216, W, 4); }
   const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
-  items.forEach((it, i) => {
-    const row = Math.floor(i / L.c), col = i % L.c, inRow = Math.min(L.c, n - row * L.c);
-    const rowW = inRow * L.w + (inRow - 1) * L.gap;
-    const x = M + (bw - rowW) / 2 + col * (L.w + L.gap), y = y0 + row * (L.h + L.gap), w = L.w, h = L.h, r = Math.max(2, w * 0.035);
-    g.save(); rr(x, y, w, h, r); g.clip();
-    const im = ims[i];
-    if (im) g.drawImage(im, x, y, w, h);
-    else {
-      g.fillStyle = bg2; g.fillRect(x, y, w, h);
-      if (w >= 70) { g.fillStyle = dim; g.font = `600 ${Math.round(w * 0.11)}px ${body}`; wrapText(g, it.title, x + w * 0.08, y + h * 0.18, w * 0.84, w * 0.14, 5); }
+  const caps = ["terminal", "grindhouse", "noir"].includes(id);
+  const title = caps ? rg.label.toUpperCase() : rg.label;
+  g.textBaseline = "alphabetic";
+  g.fillStyle = P.acc; g.font = `600 30px ${P.body}`; g.fillText("THE SHELF · " + rg.eyebrow, M, 100);
+  let fs = 84; do { g.font = `800 ${fs}px ${P.disp}`; fs -= 2; } while (g.measureText(title).width > W - 2 * M && fs > 30);
+  if (id === "terminal") { g.shadowColor = "rgba(255,176,0,0.6)"; g.shadowBlur = 16; }
+  if (id === "grindhouse") { g.fillStyle = "#b02616"; g.fillText(title, M + 4, 194); }
+  g.fillStyle = id === "grindhouse" ? P.accBg : P.ink; g.fillText(title, M, 190); g.shadowBlur = 0;
+
+  const bw = W - 2 * M, bh = H - top - foot;
+  const posterOf = (x) => (x.film ? x.film.posterPath : art[x.title + "|" + x.year]) || null;
+  const loadAll = async (list, w) => {
+    const size = w >= 200 ? "w342" : w >= 100 ? "w185" : "w92";
+    return pool(list.map((x) => posterOf(x)), 8, async (p) => (p ? collagePoster(p, size) : null));
+  };
+  // One poster with its overlays. s scales the overlays to the tile.
+  const tile = (x0, y0, w, h, it, im, o = {}) => {
+    const r = o.square ? 0 : Math.max(2, w * 0.035), s = w / 240;
+    g.save(); rr(x0, y0, w, h, r); g.clip();
+    if (im) g.drawImage(im, x0, y0, w, h);
+    else { g.fillStyle = P.bg2; g.fillRect(x0, y0, w, h); if (w >= 70) { g.fillStyle = P.dim; g.font = `600 ${Math.round(w * 0.11)}px ${P.body}`; wrapText(g, it.title, x0 + w * 0.08, y0 + h * 0.18, w * 0.84, w * 0.14, 5); } }
+    if (opt.stars && it.rating != null && w >= 60) {
+      const band = Math.max(18, 54 * s), gr = g.createLinearGradient(0, y0 + h - band * 1.6, 0, y0 + h);
+      gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(1, "rgba(0,0,0,0.85)");
+      g.fillStyle = gr; g.fillRect(x0, y0 + h - band * 1.6, w, band * 1.6);
+      g.fillStyle = P.acc; g.font = `600 ${Math.max(10, Math.round(30 * s))}px ${P.body}`; g.fillText(stars(it.rating), x0 + 10 * s + 2, y0 + h - 12 * s - 2);
     }
-    const s = w / 240;   // overlay scale
-    if (opt.stars && it.rating != null && w >= 64) {
-      const band = Math.max(18, 54 * s);
-      const gr = g.createLinearGradient(0, y + h - band * 1.6, 0, y + h); gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(1, "rgba(0,0,0,0.85)");
-      g.fillStyle = gr; g.fillRect(x, y + h - band * 1.6, w, band * 1.6);
-      g.fillStyle = acc; g.font = `600 ${Math.max(11, Math.round(30 * s))}px ${body}`; g.fillText(stars(it.rating), x + 10 * s + 2, y + h - 12 * s - 2);
-    }
-    const pill = (t, px, py, fill, color) => {
-      g.font = `700 ${Math.max(10, Math.round(22 * s))}px ${body}`;
-      const tw = g.measureText(t).width, ph = Math.max(14, 34 * s), pw = tw + ph * 0.7;
-      g.fillStyle = fill; rr(px, py, pw, ph, ph / 2); g.fill();
-      g.fillStyle = color; g.fillText(t, px + ph * 0.35, py + ph * 0.72);
+    const pill = (t, px, py) => {
+      g.font = `700 ${Math.max(10, Math.round(22 * s))}px ${P.body}`;
+      const ph = Math.max(14, 34 * s), pw = g.measureText(t).width + ph * 0.7;
+      g.fillStyle = "rgba(0,0,0,0.72)"; rr(px, py, pw, ph, ph / 2); g.fill(); g.fillStyle = "#fff"; g.fillText(t, px + ph * 0.35, py + ph * 0.72);
       return ph;
     };
-    let py = y + 10 * s + 2;
-    if (opt.dates && w >= 90) py += pill(new Date(it.date + "T12:00:00").toLocaleDateString([], { month: "short", day: "numeric" }), x + 10 * s + 2, py, "rgba(0,0,0,0.72)", "#fff") + 6 * s;
-    if (w >= 90 && (it.n > 1 || it.rewatch)) pill(it.n > 1 ? "×" + it.n : "↻", x + 10 * s + 2, py, "rgba(0,0,0,0.72)", "#fff");
-    if (opt.shelf && it.film) {
-      const t = Math.max(12, 46 * s);
-      g.fillStyle = accBg; g.beginPath(); g.moveTo(x + w - t, y); g.lineTo(x + w, y); g.lineTo(x + w, y + t); g.closePath(); g.fill();
-    }
+    let py = y0 + 10 * s + 2;
+    if (o.dates && w >= 90) py += pill(new Date(it.date + "T12:00:00").toLocaleDateString([], { month: "short", day: "numeric" }), x0 + 10 * s + 2, py) + 6 * s;
+    if (w >= 80 && (it.n > 1 || it.rewatch)) pill(it.n > 1 ? "×" + it.n : "↻", x0 + 10 * s + 2, py);
+    if (opt.shelf && it.film) { const t = Math.max(10, 46 * s); g.fillStyle = P.accBg; g.beginPath(); g.moveTo(x0 + w - t, y0); g.lineTo(x0 + w, y0); g.lineTo(x0 + w, y0 + t); g.closePath(); g.fill(); }
     g.restore();
-  });
+  };
+
+  const shown = layout === "calendar" ? raw : items;
+  if (!shown.length) { g.fillStyle = P.dim; g.font = `500 40px ${P.body}`; g.fillText("Nothing watched yet.", M, top + 80); }
+  else if (layout === "calendar") {
+    const day0 = new Date(rg.start + "T12:00:00"), dEnd = new Date(rg.end + "T12:00:00");
+    const days = []; for (let d = new Date(day0); d <= dEnd; d.setDate(d.getDate() + 1)) days.push(isoDay(d));
+    const byDay = new Map(); raw.forEach((w) => byDay.set(w.date, [...(byDay.get(w.date) || []), w]));
+    const lead = day0.getDay(), rows = Math.ceil((lead + days.length) / 7), gap = 8, headH = 40;
+    const cw = (bw - 6 * gap) / 7;
+    const ch = rg.kind === "week" ? bh - headH : Math.min(cw * 1.5 + 34, (bh - headH - (rows - 1) * gap) / rows);
+    const y0 = top + (bh - headH - rows * ch - (rows - 1) * gap) / 2;
+    g.fillStyle = P.dim; g.font = `700 22px ${P.body}`;
+    ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"].forEach((d, i) => g.fillText(d, M + i * (cw + gap) + 6, y0 + 26));
+    const all = days.map((d) => byDay.get(d) || []).flat();
+    const ims = new Map((await loadAll(all, cw)).map((im, i) => [all[i], im]));
+    days.forEach((d, i) => {
+      const k = lead + i, x = M + (k % 7) * (cw + gap), y = y0 + headH + Math.floor(k / 7) * (ch + gap);
+      const list = byDay.get(d) || [];
+      g.fillStyle = list.length ? "rgba(255,255,255,0.04)" : "rgba(255,255,255,0.025)"; rr(x, y, cw, ch, 8); g.fill();
+      g.fillStyle = list.length ? P.ink : P.dim; g.font = `700 ${rg.kind === "week" ? 30 : 22}px ${P.body}`; g.fillText(String(+d.slice(8)), x + 8, y + (rg.kind === "week" ? 34 : 24));
+      if (!list.length) return;
+      const top2 = y + (rg.kind === "week" ? 46 : 30), room = ch - (top2 - y) - 4;
+      if (rg.kind === "week") {   // a column per day: that day's films stacked
+        const pw = cw - 8, ph = Math.min(pw * 1.5, (room - (list.length - 1) * 6) / list.length), w = ph / 1.5;
+        list.forEach((it, j) => tile(x + (cw - w) / 2, top2 + j * (ph + 6), w, ph, it, ims.get(it)));
+      } else {                    // a square per day: one poster, or two side by side, or two and "+n"
+        const many = list.length > 1, pw = many ? (cw - 12) / 2 : cw - 8, ph = Math.min(pw * 1.5, room), w = ph / 1.5;
+        list.slice(0, 2).forEach((it, j) => tile(x + (many ? 4 + j * (w + 4) : (cw - w) / 2), top2, w, ph, it, ims.get(it)));
+        if (list.length > 2) { g.fillStyle = P.acc; g.font = `700 20px ${P.body}`; const t = "+" + (list.length - 2); g.fillText(t, x + cw - g.measureText(t).width - 8, y + 24); }
+      }
+    });
+  } else if (layout === "contact") {
+    // Strips of 35mm: sprockets top and bottom, edge numbers and dates, a grease-pencil ring round the best of them.
+    const n = items.length; let L = null;
+    for (let cols = 1; cols <= 16; cols++) {
+      const fw = Math.min(250, (bw - 40) / cols - 6), fh = fw * 1.5, band = Math.max(16, fw * 0.2), sh = fh + band * 2, rows = Math.ceil(n / cols);
+      if (rows * sh + (rows - 1) * 18 > bh) continue;
+      if (!L || fw > L.fw + 0.5 || (Math.abs(fw - L.fw) <= 0.5 && rows < L.rows)) L = { cols, fw, fh, band, sh, rows };
+    }
+    if (!L) { const cols = 16, fw = (bw - 40) / cols - 6; L = { cols, fw, fh: fw * 1.5, band: fw * 0.2, sh: fw * 1.9, rows: Math.ceil(n / cols) }; }
+    const ims = await loadAll(items, L.fw);
+    const best = items.reduce((b, it, i) => (it.rating != null && (b < 0 || it.rating > items[b].rating) ? i : b), -1);
+    const y0 = top + (bh - (L.rows * L.sh + (L.rows - 1) * 18)) / 2;
+    let ring = null;
+    for (let r = 0; r < L.rows; r++) {
+      const inRow = Math.min(L.cols, n - r * L.cols), sw = inRow * (L.fw + 6) + 40, sx = M + (bw - sw) / 2, sy = y0 + r * (L.sh + 18);
+      g.fillStyle = "#0d0c0b"; g.fillRect(sx, sy, sw, L.sh);
+      const hole = L.band * 0.42, step = hole * 2;
+      g.fillStyle = P.bg;
+      for (let hx = sx + step / 2; hx < sx + sw - hole; hx += step) { rr(hx, sy + (L.band - hole) / 2, hole, hole * 0.8, 2); g.fill(); rr(hx, sy + L.sh - L.band + (L.band - hole) / 2 + 2, hole, hole * 0.8, 2); g.fill(); }
+      for (let k = 0; k < inRow; k++) {
+        const i = r * L.cols + k, it = items[i], fx = sx + 20 + k * (L.fw + 6), fy = sy + L.band;
+        tile(fx, fy, L.fw, L.fh, it, ims[i], { square: true, dates: false });
+        if (L.fw >= 70) {
+          g.fillStyle = "#e8a33a"; g.font = `600 ${Math.max(10, Math.round(L.band * 0.5))}px ui-monospace, Menlo, monospace`;
+          const t = String(i + 1) + "▸" + (opt.dates ? "  " + new Date(it.date + "T12:00:00").toLocaleDateString([], { month: "short", day: "2-digit" }).toUpperCase() : "");
+          g.fillText(t, fx + 2, sy + L.sh - L.band * 0.22);
+        }
+        if (i === best && n > 1) ring = [fx, fy, L.fw, L.fh];
+      }
+    }
+    if (ring) {   // two loose passes of red pencil
+      const [x, y, w, h] = ring; g.strokeStyle = "rgba(214,40,32,0.9)"; g.lineWidth = Math.max(3, w * 0.03); g.lineCap = "round";
+      [[0, 1.0], [0.18, 1.04]].forEach(([a, k]) => { g.beginPath(); g.ellipse(x + w / 2, y + h / 2, (w / 2) * 1.12 * k, (h / 2) * 1.06 * k, -0.06 + a * 0.2, a, a + Math.PI * 1.92); g.stroke(); });
+    }
+  } else {
+    const n = items.length, L = collageLayout(n, bw, bh), ims = await loadAll(items, L.w);
+    const gridH = L.rows * L.h + (L.rows - 1) * L.gap, y0 = top + Math.max(0, (bh - gridH) / 2);
+    items.forEach((it, i) => {
+      const row = Math.floor(i / L.c), col = i % L.c, inRow = Math.min(L.c, n - row * L.c), rowW = inRow * L.w + (inRow - 1) * L.gap;
+      tile(M + (bw - rowW) / 2 + col * (L.w + L.gap), y0 + row * (L.h + L.gap), L.w, L.h, it, ims[i], { dates: opt.dates });
+    });
+  }
+  if (id === "terminal") { g.fillStyle = "rgba(0,0,0,0.16)"; for (let y = 0; y < H; y += 4) g.fillRect(0, y, W, 2); }
   // Footer: the numbers, and what the corner mark means.
   const owned = items.filter((it) => it.film).length, rated = items.flatMap((it) => it.rated);
-  const cap = [n + (n === 1 ? " film" : " films"), owned + " from my shelf", rated.length ? "avg " + (rated.reduce((a, b) => a + b, 0) / rated.length).toFixed(1) + "★" : null].filter(Boolean).join("  ·  ");
-  g.fillStyle = ink; g.font = `600 34px ${body}`; g.fillText(cap, M, H - 52);
+  const cap = [items.length + (items.length === 1 ? " film" : " films"), owned + " from my shelf", rated.length ? "avg " + (rated.reduce((a, b) => a + b, 0) / rated.length).toFixed(1) + "★" : null].filter(Boolean).join("  ·  ");
+  g.font = `500 26px ${P.body}`;
+  const legendW = opt.shelf && owned ? g.measureText("on my shelf").width + 50 : 0;
+  let cf = 34; do { g.font = `600 ${cf}px ${P.body}`; cf -= 1; } while (g.measureText(cap).width > W - 2 * M - legendW - 20 && cf > 18);
+  g.fillStyle = P.ink; g.fillText(cap, M, H - 52);
   if (opt.shelf && owned) {
-    g.font = `500 26px ${body}`; const lw = g.measureText("on my shelf").width, t = 22, lx = W - M - lw;
-    g.fillStyle = dim; g.fillText("on my shelf", lx, H - 54);
-    g.fillStyle = accBg; g.beginPath(); g.moveTo(lx - 14 - t, H - 54 - 20); g.lineTo(lx - 14, H - 54 - 20); g.lineTo(lx - 14, H - 54 - 20 + t); g.closePath(); g.fill();
+    g.font = `500 26px ${P.body}`; const lw = g.measureText("on my shelf").width, t = 22, lx = W - M - lw;
+    g.fillStyle = P.dim; g.fillText("on my shelf", lx, H - 54);
+    g.fillStyle = P.accBg; g.beginPath(); g.moveTo(lx - 14 - t, H - 74); g.lineTo(lx - 14, H - 74); g.lineTo(lx - 14, H - 74 + t); g.closePath(); g.fill();
   }
   return new Promise((res) => c.toBlob(res, "image/png"));
 }
@@ -4609,32 +4709,63 @@ function Collage({ films, watchLog, init }) {
   const [off, setOff] = useState(init?.off || 0);
   const [min, setMin] = useState(init?.range === "year" ? 4 : 0);
   const [opt, setOpt] = useState({ stars: true, dates: init?.range !== "year", shelf: true });
-  const rg = useMemo(() => collageRange(range, off), [range, off]);
+  const [layoutPref, setLayout] = usePref("shelf-collage-layout", "grid");
+  const [lookPref, setLook] = usePref("shelf-collage-look", "");   // "" = match the app
+  const [showOpts, setShowOpts] = useState(false);
+  const rg = useMemo(() => ({ ...collageRange(range, off), kind: range }), [range, off]);
+  const layout = layoutFits(layoutPref, range) ? layoutPref : "grid";
+  const look = lookPref || appLookId();
   const items = useMemo(() => collageItems(all, rg.start, rg.end, min), [all, rg, min]);
+  const raw = useMemo(() => all.filter((w) => w.date >= rg.start && w.date <= rg.end && (!min || (w.rating ?? 0) >= min)).sort((a, b) => a.date.localeCompare(b.date)), [all, rg, min]);
   const art = useWatchArt(items);
   const [url, setUrl] = useState(null);
+  const [thumbs, setThumbs] = useState({});
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const blobRef = useRef(null);
   const missingArt = items.some((it) => !it.film && art[it.title + "|" + it.year] === undefined);
-  const [waited, setWaited] = useState(false);   // ...but never more than a few seconds (offline, or a lookup failed)
+  const [waited, setWaited] = useState(false);   // wait for poster lookups, but never more than a few seconds
   useEffect(() => { const t = setTimeout(() => setWaited(true), 3500); return () => clearTimeout(t); }, []);
+  const ready = !missingArt || waited;
   useEffect(() => {
-    if (missingArt && !waited) return;   // wait for the poster lookups so the first render isn't full of blanks
+    if (!ready) return;
     let dead = false; setBusy(true);
     const t = setTimeout(async () => {
       try {
-        const blob = await drawCollage(items, rg, opt, art);
+        const blob = await drawCollage({ items, raw, rg, opt, art, layout, look });
         if (dead) return;
         blobRef.current = blob;
         setUrl((old) => { if (old) URL.revokeObjectURL(old); return URL.createObjectURL(blob); });
       } catch { if (!dead) setMsg("Couldn't draw the collage."); }
       if (!dead) setBusy(false);
-    }, 200);
+    }, 150);
     return () => { dead = true; clearTimeout(t); };
-  }, [items, rg, opt, art, missingArt, waited]);
-  useEffect(() => () => url && URL.revokeObjectURL(url), []);
+  }, [items, raw, rg, opt, art, layout, look, ready]);
+  // Small live previews of each layout, so you're choosing between pictures, not names.
+  useEffect(() => {
+    if (!ready) return;
+    let dead = false;
+    const t = setTimeout(async () => {
+      const next = {};
+      for (const [k] of COLLAGE_LAYOUTS) {
+        if (!layoutFits(k, range)) continue;
+        try { const b = await drawCollage({ items, raw, rg, opt, art, layout: k, look, sc: 0.3 }); next[k] = URL.createObjectURL(b); } catch {}
+      }
+      if (dead) { Object.values(next).forEach(URL.revokeObjectURL); return; }
+      setThumbs((old) => { Object.values(old).forEach(URL.revokeObjectURL); return next; });
+    }, 400);
+    return () => { dead = true; clearTimeout(t); };
+  }, [items, raw, rg, opt, art, look, range, ready]);
   const setR = (r) => { setRange(r); setOff(0); setMin(r === "year" ? 4 : 0); setOpt((o) => ({ ...o, dates: r !== "year" })); };
+  const usable = COLLAGE_LAYOUTS.filter(([k]) => layoutFits(k, range)).map(([k]) => k);
+  const swipe = useRef(null);
+  const onDown = (e) => { swipe.current = { x: e.clientX, y: e.clientY }; };
+  const onUp = (e) => {
+    const s = swipe.current; swipe.current = null; if (!s) return;
+    const dx = e.clientX - s.x; if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(e.clientY - s.y)) return;
+    const i = usable.indexOf(layout), j = Math.max(0, Math.min(usable.length - 1, i + (dx < 0 ? 1 : -1)));
+    if (j !== i) setLayout(usable[j]);
+  };
   const share = async () => {
     const blob = blobRef.current; if (!blob) return;
     const name = "the-shelf-" + rg.label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".png";
@@ -4645,6 +4776,8 @@ function Collage({ films, watchLog, init }) {
       setTimeout(() => URL.revokeObjectURL(u), 2000); setMsg("Saved the collage.");
     } catch (e) { setMsg(e?.name === "AbortError" ? "" : "Couldn't share it."); }
   };
+  const palettes = useMemo(() => Object.fromEntries(COLLAGE_LOOKS.map(([k]) => [k, lookPalette(k)])), []);
+  const appLook = appLookId();
   const tog = (k) => setOpt((o) => ({ ...o, [k]: !o[k] }));
   const many = items.length > 120;
   return (
@@ -4660,15 +4793,44 @@ function Collage({ films, watchLog, init }) {
       </div>
       <div className="chips collage-chips">
         {[[0, "Everything"], [4, "4★ and up"], [5, "5★ only"]].map(([m, l]) => <button key={m} className={"chip" + (min === m ? " on" : "")} onClick={() => setMin(m)}>{l}</button>)}
+        <button className={"chip" + (showOpts ? " on" : "")} aria-expanded={showOpts} onClick={() => setShowOpts(!showOpts)}>Options</button>
       </div>
-      <div className="chips collage-chips" aria-label="Show on the posters">
-        <span className="muted" style={{ fontSize: 13 }}>Show</span>
-        {[["stars", "Stars"], ["dates", "Dates"], ["shelf", "Shelf mark"]].map(([k, l]) => <button key={k} className={"chip" + (opt[k] ? " on" : "")} aria-pressed={opt[k]} onClick={() => tog(k)}>{l}</button>)}
+      {showOpts && (
+        <div className="chips collage-chips" aria-label="Show on the posters">
+          <span className="muted" style={{ fontSize: 13 }}>Show</span>
+          {[["stars", "Stars"], ["dates", "Dates"], ["shelf", "Shelf mark"]].map(([k, l]) => <button key={k} className={"chip" + (opt[k] ? " on" : "")} aria-pressed={opt[k]} onClick={() => tog(k)}>{l}</button>)}
+        </div>
+      )}
+      <div className={"collage-preview" + (busy ? " busy" : "")} onPointerDown={onDown} onPointerUp={onUp} onPointerCancel={() => (swipe.current = null)}>
+        {url ? <img src={url} alt={`Collage of ${items.length} films, ${rg.label}`} draggable={false} /> : <div className="collage-wait muted">Finding posters…</div>}
       </div>
-      <div className={"collage-preview" + (busy ? " busy" : "")}>
-        {url ? <img src={url} alt={`Collage of ${items.length} films, ${rg.label}`} /> : <div className="collage-wait muted">Finding posters…</div>}
+      {many && min < 5 && layout !== "calendar" && <p className="muted" style={{ fontSize: 13, margin: 0 }}>{items.length} films is a lot of confetti at phone size. {min ? "“5★ only”" : "“4★ and up”"} makes a better picture.</p>}
+      <div className="section-label caps">Layout</div>
+      <div className="collage-layouts" role="radiogroup" aria-label="Layout">
+        {COLLAGE_LAYOUTS.map(([k, l]) => {
+          const ok = layoutFits(k, range);
+          return (
+            <button key={k} role="radio" aria-checked={layout === k} disabled={!ok} className={"collage-thumb" + (layout === k ? " on" : "")} onClick={() => setLayout(k)}>
+              <span className="collage-thumb-img">{ok && thumbs[k] ? <img src={thumbs[k]} alt="" /> : null}</span>
+              <span>{l}</span>{!ok && <small>Week &amp; month</small>}
+            </button>
+          );
+        })}
       </div>
-      {many && min < 5 && <p className="muted" style={{ fontSize: 13, margin: 0 }}>{items.length} films is a lot of confetti at phone size. {min ? "“5★ only”" : "“4★ and up”"} makes a better picture.</p>}
+      <div className="section-label caps">Look</div>
+      <div className="collage-looks" role="radiogroup" aria-label="Look">
+        {COLLAGE_LOOKS.map(([k, l]) => {
+          const p = palettes[k];
+          return (
+            <button key={k} role="radio" aria-checked={look === k} className={"collage-look" + (look === k ? " on" : "")} onClick={() => setLook(k === appLook ? "" : k)}>
+              <span className="collage-swatch" style={{ background: p.bg, color: p.ink, fontFamily: p.disp, boxShadow: `inset 0 0 0 1px ${p.rule}` }}>
+                Aa<i style={{ background: p.accBg }} />
+              </span>
+              <span>{l}</span>{k === appLook && <small>App theme</small>}
+            </button>
+          );
+        })}
+      </div>
       <button className="btn btn-primary" style={{ height: 48 }} disabled={!url || busy || !items.length} onClick={share}>Share collage</button>
       {msg && <span className="muted" style={{ fontSize: 13 }}>{msg}</span>}
     </div>
