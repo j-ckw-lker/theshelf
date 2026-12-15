@@ -1833,7 +1833,7 @@ function You({ films, watchLog = {}, want, programs, sync, onOpen, onPush, deck 
         <div><b>{watchedThisYear}</b><span>Watched in {yr}</span></div>
         <div><b>{avg != null ? avg.toFixed(1) + "★" : "—"}</b><span>Your average</span></div>
       </div>
-      <DeckShelf deck={deck} days={deckDays} onPin={onDeckPin} onRemove={onDeckRemove} onPick={onDeckPick} onSeeAll={onDeckAll} />
+      <DeckShelf deck={deck} days={deckDays} onOpen={onOpen} onRemove={onDeckRemove} onPick={onDeckPick} onSeeAll={onDeckAll} />
       {recent.length > 0 && (
         <section className="you-recent">
           <div className="dir-sub">
@@ -5570,7 +5570,7 @@ function DeckPairCard({ pair, finish, onPair }) {
 }
 
 // On Home the deck's own pair suggestion stays on the On deck page; Double features is right below.
-function DeckShelf({ deck, days, onPin, onRemove, onPick, onSeeAll }) {
+function DeckShelf({ deck, days, onOpen, onRemove, onPick, onSeeAll }) {
   return (
     <section className="shelf deck-shelf" aria-label="On deck">
       <div className="shelf-head">
@@ -5589,8 +5589,8 @@ function DeckShelf({ deck, days, onPin, onRemove, onPick, onSeeAll }) {
             const fading = dayDiff(x.added) >= days - 1 && days > 2;
             return (
               <div key={x.key} className={"deck-tile" + (fading ? " fading" : "") + (x.tonight ? " tonight" : "")}>
-                <button className="shelf-item" data-key={x.key} onClick={() => onPin(x)} aria-pressed={!!x.tonight}
-                  aria-label={(x.tonight ? "Unpin " : "Watch tonight: ") + x.f.name}>
+                <button className="shelf-item" data-key={x.key} onClick={() => onOpen(x.f)} onPointerDown={() => preloadFilm(x.f)}
+                  aria-label={x.f.name + (x.tonight ? ", picked for tonight" : "")}>
                   <Poster path={x.f.posterPath} title={x.f.name} size="w185" />
                   <span className={fading ? "accent" : ""}>{x.tonight ? "Tonight" : deckAge(x, days)}</span>
                 </button>
