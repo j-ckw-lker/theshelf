@@ -1796,12 +1796,15 @@ const YouRow = ({ icon, label, value, dot, onClick, plain }) => (
   </button>
 );
 
-function You({ films, want, programs, sync, onOpen, onPush, deck = [], deckDays = 7, onDeckPin, onDeckRemove, onDeckPick, onDeckAll }) {
+function You({ films, watchLog = {}, want, programs, sync, onOpen, onPush, deck = [], deckDays = 7, onDeckPin, onDeckRemove, onDeckPick, onDeckAll }) {
   const yr = String(thisYear());
-  const watchedThisYear = films.filter((f) => f.views.some((v) => v.startsWith(yr))).length;
+  // Same source as the Diary: your shelf's history plus every logged or Letterboxd-synced watch, owned or not.
+  const watches = useMemo(() => allWatches(films, watchLog), [films, watchLog]);
+  const watchedThisYear = useMemo(() => new Set(watches.filter((w) => w.date.startsWith(yr)).map((w) => w.title + "|" + w.year)).size, [watches, yr]);
   const rated = films.filter((f) => f.rating != null);
   const avg = rated.length ? rated.reduce((n, f) => n + f.rating, 0) / rated.length : null;
-  const recent = useMemo(() => films.flatMap((f) => f.views.map((d) => ({ d, f }))).sort((a, b) => b.d.localeCompare(a.d)).slice(0, 4), [films]);
+  const recent = useMemo(() => watches.slice(0, 4), [watches]);
+  const art = useWatchArt(recent);   // posters for films that aren't on the shelf
   const open = want.filter((w) => !w.bought);
   const total = open.reduce((n, w) => n + (w.price || 0), 0);
   const st = sync.status;
@@ -1829,11 +1832,13 @@ function You({ films, want, programs, sync, onOpen, onPush, deck = [], deckDays 
             <button className="link" style={{ fontSize: 15 }} onClick={() => onPush({ kind: "diary", label: "Diary" })}>Diary</button>
           </div>
           <div className="you-recent-row">
-            {recent.map(({ d, f }) => (
-              <button key={f.key + d} className="you-recent-item" onPointerDown={() => preloadFilm(f)} onClick={() => onOpen(f)} aria-label={`${f.name}, watched ${fmtDate(d)}`}>
-                <Poster path={f.posterPath} title={f.name} size="w185" />
-                <span className="tnum">{fmtDate(d).replace(/, \d{4}$/, "")}</span>
-                {f.rating != null && <span className="accent stars-sm rating">{stars(f.rating)}</span>}
+            {recent.map((w) => (
+              <button key={w.id} className="you-recent-item" onPointerDown={() => w.film && preloadFilm(w.film)}
+                onClick={() => (w.film ? onOpen(w.film) : onPush({ kind: "diary", label: "Diary" }))}
+                aria-label={`${w.title}, watched ${fmtDate(w.date)}${w.film ? "" : ", not on your shelf"}`}>
+                <Poster path={w.film ? w.film.posterPath : art[w.title + "|" + w.year]} title={w.title} size="w185" />
+                <span className="tnum">{fmtDate(w.date).replace(/, \d{4}$/, "")}</span>
+                {w.rating != null && <span className="accent stars-sm rating">{stars(w.rating)}</span>}
               </button>
             ))}
           </div>
@@ -5549,7 +5554,7 @@ export default function App() {
       </main>
       {/* Tabs stay built in the background, so switching back is instant and keeps your place. */}
       <main hidden={tab !== "library"}><LibraryTab films={films} customTags={D.customTags} feels={feels} seasons={seasons} extra={extra} setExtra={setExtra} onOpen={openFilmE} onAdd={onAddE} searchFocus={searchFocus} onFocused={onFocusedE} reset={libReset} /></main>
-      <main hidden={tab !== "you"}><YouTab films={shelfFilms} want={D.want} programs={D.programs} sync={sync} onOpen={openFilmE} onPush={onPushE}
+      <main hidden={tab !== "you"}><YouTab films={shelfFilms} watchLog={D.watchLog} want={D.want} programs={D.programs} sync={sync} onOpen={openFilmE} onPush={onPushE}
         deck={deck} deckDays={deckDays} onDeckPin={onDeckPinE} onDeckRemove={onDeckRemoveE} onDeckPick={onDeckPickE} onDeckAll={onDeckAllE} /></main>
       </div>
       <div className={"nav-dim" + (covered ? " on" : "")} aria-hidden="true" />
