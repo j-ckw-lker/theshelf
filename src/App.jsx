@@ -188,7 +188,16 @@ function useData() {
         const dates = new Set(list.map((e) => e.date));
         const cur = entriesOf(w[k]);
         const kept = cur.filter((e) => dates.has(e.date) || ![...dates].some((d) => Math.abs(Date.parse(d) - Date.parse(e.date)) <= 864e5));
-        if (kept.length !== cur.length) { next[k] = kept; changed = true; }
+        // Edits made on Letterboxd after the entry first synced (a changed rating, flipped to a rewatch) come through too.
+        const lb = new Map(list.map((e) => [e.date, e]));
+        const synced = kept.map((e) => {
+          const l = lb.get(e.date); if (!l) return e;
+          let x = e;
+          if (l.rating != null && l.rating !== e.rating) x = { ...x, rating: l.rating };
+          if (!!l.rewatch !== !!e.rewatch) { x = { ...x }; if (l.rewatch) x.rewatch = true; else delete x.rewatch; }
+          return x;
+        });
+        if (kept.length !== cur.length || synced.some((e, i) => e !== kept[i])) { next[k] = synced; changed = true; }
       });
       return changed ? next : w;
     }),
@@ -1873,14 +1882,14 @@ function allWatches(films, watchLog) {
     const out = [];
     const owned = new Set(films.map((f) => f.key));
     films.forEach((f) => {
-      const per = new Map(f.diary.map((e) => [e.date, e.rating]));
+      const per = new Map(f.diary.map((e) => [e.date, e.rating])), re = new Set(f.diary.filter((e) => e.rewatch).map((e) => e.date));
       const last = f.views[f.views.length - 1];
-      f.views.forEach((d) => out.push({ id: f.key + "@" + d, date: d, title: f.name, year: f.year, dir: f.directors[0] || "", rating: per.get(d) ?? (d === last ? f.rating : null), film: f }));
+      f.views.forEach((d) => out.push({ id: f.key + "@" + d, date: d, title: f.name, year: f.year, dir: f.directors[0] || "", rating: per.get(d) ?? (d === last ? f.rating : null), film: f, rewatch: re.has(d) }));
     });
     Object.entries(watchLog).forEach(([k, v]) => {
       if (owned.has(k)) return;
       const i = k.lastIndexOf("|");
-      entriesOf(v).forEach((e) => out.push({ id: k + "@" + e.date, date: e.date, title: k.slice(0, i), year: k.slice(i + 1), dir: "", rating: e.rating ?? null, film: null }));
+      entriesOf(v).forEach((e) => out.push({ id: k + "@" + e.date, date: e.date, title: k.slice(0, i), year: k.slice(i + 1), dir: "", rating: e.rating ?? null, film: null, rewatch: !!e.rewatch }));
     });
     return out.sort((a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title));
 }
@@ -1927,7 +1936,7 @@ function Diary({ films, watchLog, onOpen }) {
                   <span className="diary-day"><b className="tnum">{+e.date.slice(8)}</b><i>{DOW[day(e.date).getDay()]}</i></span>
                   {e.film ? <Poster path={e.film.posterPath} title={e.title} size="w92" className="thumb" /> : artFor(e) ? <Poster path={artFor(e)} title={e.title} size="w92" className="thumb" /> : <span className="thumb poster-empty" aria-hidden="true" />}
                   <span className="body">
-                    <span className="title">{e.title} <span className="muted tnum">{e.year}</span></span>
+                    <span className="title">{e.title} <span className="muted tnum">{e.year}</span>{e.rewatch && <span className="muted" aria-label="rewatch" title="Rewatch"> ↻</span>}</span>
                     <span className="meta"><span className="who">{e.film ? e.dir : "Not on your shelf"}</span>{e.rating != null && <span className="accent stars-sm rating" style={{ marginLeft: "auto" }}>{stars(e.rating)}</span>}</span>
                   </span>
                 </Tag>
@@ -4174,7 +4183,7 @@ function Backup({ D, sync, films, bare }) {
       const rows = parseCSV(String(r.result || ""));
       const head = (rows.shift() || []).map((h) => h.trim().toLowerCase());
       const col = (n) => head.indexOf(n);
-      const iName = col("name"), iYear = col("year"), iRating = col("rating"), iWatched = col("watched date"), iDate = col("date");
+      const iName = col("name"), iYear = col("year"), iRating = col("rating"), iWatched = col("watched date"), iDate = col("date"), iRe = col("rewatch");
       if (iName < 0 || iWatched < 0) { setLbMsg("That isn't diary.csv. It's the file with a Watched Date column, inside the Letterboxd export."); return; }
       const owned = new Map(films.map((f) => [(f.name + "|" + f.year).toLowerCase(), f.key]));
       const byKey = {};
@@ -4184,7 +4193,8 @@ function Backup({ D, sync, films, bare }) {
         if (!name || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
         const key = owned.get((name + "|" + year).toLowerCase()) || name + "|" + year;
         const rating = parseFloat(row[iRating]);
-        (byKey[key] ||= []).push(Number.isFinite(rating) ? { date, rating } : { date });
+        const re = iRe >= 0 && /^yes$/i.test((row[iRe] || "").trim());
+        (byKey[key] ||= []).push({ date, ...(Number.isFinite(rating) ? { rating } : {}), ...(re ? { rewatch: true } : {}) });
         n++; if (owned.has((name + "|" + year).toLowerCase())) mine++;
       });
       if (!n) { setLbMsg("No diary entries found in that file."); return; }
@@ -4260,7 +4270,10 @@ function wrapStats(films, watchLog, want, yr) {
   const all = allWatches(films, watchLog).filter((e) => e.date.startsWith(yr)).sort((a, b) => a.date.localeCompare(b.date));
   if (!all.length) return null;
   const uniq = new Map();
-  all.forEach((e) => { const k = e.film ? e.film.key : e.title + "|" + e.year; const u = uniq.get(k) || { ...e, n: 0, best: null }; u.n++; if (e.rating != null) u.best = Math.max(u.best ?? 0, e.rating); uniq.set(k, u); });
+  // A rewatch: seen in an earlier year, or flagged as a rewatch on Letterboxd (which knows about watches from before you logged).
+  const keyOf = (e) => (e.film ? e.film.key : e.title + "|" + e.year);
+  const before = new Set(allWatches(films, watchLog).filter((e) => e.date < yr + "-01-01").map(keyOf));
+  all.forEach((e) => { const k = keyOf(e); const u = uniq.get(k) || { ...e, n: 0, best: null, re: before.has(k) }; u.n++; if (e.rewatch) u.re = true; if (e.rating != null) u.best = Math.max(u.best ?? 0, e.rating); uniq.set(k, u); });
   const films_ = [...uniq.values()];
   const rated = all.filter((e) => e.rating != null);
   const owned = all.filter((e) => e.film);
@@ -4275,11 +4288,11 @@ function wrapStats(films, watchLog, want, yr) {
   for (let i = 1; i < days.length; i++) { run = (new Date(days[i]) - new Date(days[i - 1])) / 864e5 === 1 ? run + 1 : 1; best = Math.max(best, run); }
   const perDay = tally(all.map((e) => e.date))[0];
   const fives = films_.filter((f) => f.best === 5);
-  const firsts = films_.filter((f) => !(f.film && f.film.views.some((v) => v < yr + "-01-01")));
+  const firsts = films_.filter((f) => !f.re);
   const bought = films.filter((f) => f.userAdded && (f.addedAt || "").startsWith(yr));
   const gotWants = want.filter((w) => w.bought && (w.boughtAt || "").startsWith(yr)).length; // dated from Dec 2026 on
   return {
-    all, films: films_, watches: all.length, unique: films_.length, rewatches: all.length - films_.length,
+    all, films: films_, watches: all.length, unique: films_.length, rewatches: films_.reduce((n, f) => n + (f.re ? f.n : f.n - 1), 0),
     avg: rated.length ? rated.reduce((n, e) => n + e.rating, 0) / rated.length : null,
     hours: Math.round(minutes / 60), shelfShare: Math.round((owned.length / all.length) * 100),
     months, busiest: months.reduce((b, m) => (m.n > b.n ? m : b), months[0]), dirs: dirs.slice(0, 5), decades: decades.slice(0, 3),
@@ -4485,7 +4498,7 @@ function collageItems(all, start, end, min) {
   all.filter((w) => w.date >= start && w.date <= end).sort((a, b) => a.date.localeCompare(b.date)).forEach((w) => {
     const k = w.film ? w.film.key : w.title + "|" + w.year;
     const it = by.get(k) || { key: k, title: w.title, year: w.year, film: w.film, date: w.date, n: 0, rating: null, rated: [], rewatch: seenBefore.has(k) };
-    it.n++; if (w.rating != null) { it.rating = Math.max(it.rating ?? 0, w.rating); it.rated.push(w.rating); }
+    it.n++; if (w.rewatch) it.rewatch = true; if (w.rating != null) { it.rating = Math.max(it.rating ?? 0, w.rating); it.rated.push(w.rating); }
     by.set(k, it);
   });
   return [...by.values()].filter((it) => !min || (it.rating ?? 0) >= min);
@@ -4880,7 +4893,7 @@ function useLetterboxdFeed(films, D) {
           const byKey = {};
           list.forEach((e) => {
             const key = (e.tmdb && byTmdb.get(e.tmdb)) || byName.get((e.name + "|" + e.year).toLowerCase()) || e.name + "|" + e.year;
-            (byKey[key] ||= []).push(e.rating != null ? { date: e.date, rating: e.rating } : { date: e.date });
+            (byKey[key] ||= []).push({ date: e.date, ...(e.rating != null ? { rating: e.rating } : {}), ...(e.rewatch ? { rewatch: true } : {}) });
           });
           return byKey;
         };
