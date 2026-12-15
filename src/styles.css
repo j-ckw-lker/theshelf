@@ -630,6 +630,8 @@ html[data-vt="reflow"]::view-transition-old(root), html[data-vt="reflow"]::view-
 .diary-months { margin: 0 -20px; }
 .diary-month { text-transform: uppercase; letter-spacing: 0.4px; }
 .list-page .diary-month { top: calc(var(--top) + 54px); }
+/* pages with sticky section headers get a solid bar, so nothing scrolls visibly between the back button and the header */
+.list-page:has(.letter) .list-bar { background: var(--bg); }
 .diary-row { display: flex; align-items: center; gap: 14px; padding: 0 20px; min-height: 64px; width: 100%; text-align: left; color: var(--label); }
 .diary-row:active { background: var(--fill); }
 .diary-row .thumb { width: 34px; flex-shrink: 0; }

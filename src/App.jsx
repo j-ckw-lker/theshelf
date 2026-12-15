@@ -177,6 +177,18 @@ function useData() {
     addLabel: (name) => setLabels((l) => (l.includes(name) ? l : [...l, name])),
     removeLabel: (name) => setLabels((l) => l.filter((x) => x !== name)),
     // Letterboxd diary import: { filmKey: [{date, rating}] }. Anything already logged here wins on the same date.
+    // Letterboxd is the record: an app-logged watch within a day of a Letterboxd entry for the same film is the same
+    // watch logged twice (late night, or logged the morning after), so the Letterboxd date wins. Only removes.
+    reconcileDiary: (byKey) => setWatchLog((w) => {
+      let changed = false; const next = { ...w };
+      Object.entries(byKey).forEach(([k, list]) => {
+        const dates = new Set(list.map((e) => e.date));
+        const cur = entriesOf(w[k]);
+        const kept = cur.filter((e) => dates.has(e.date) || ![...dates].some((d) => Math.abs(Date.parse(d) - Date.parse(e.date)) <= 864e5));
+        if (kept.length !== cur.length) { next[k] = kept; changed = true; }
+      });
+      return changed ? next : w;
+    }),
     importDiary: (byKey) => setWatchLog((w) => {
       const next = { ...w };
       Object.entries(byKey).forEach(([k, list]) => {
@@ -1869,7 +1881,9 @@ function Diary({ films, watchLog, onOpen }) {
   const years = useMemo(() => [...new Set(entries.map((e) => e.date.slice(0, 4)))], [entries]);
   const [year, setYear] = useState(() => years[0] || String(thisYear()));
   const [view, setView] = usePref("shelf-diaryview", "list");
-  const shown = entries.filter((e) => e.date.startsWith(year));
+  const shown = useMemo(() => entries.filter((e) => e.date.startsWith(year)), [entries, year]);
+  const art = useWatchArt(shown);   // posters for films that aren't on the shelf
+  const artFor = (e) => art[e.title + "|" + e.year];
   const r = shown.filter((e) => e.rating != null);
   const avg = r.length ? r.reduce((n, e) => n + e.rating, 0) / r.length : null;
   const months = [];
@@ -1903,7 +1917,7 @@ function Diary({ films, watchLog, onOpen }) {
               return (
                 <Tag key={e.id} className={"diary-row" + (e.film ? "" : " unowned")} {...(e.film ? { "data-key": e.film.key, onClick: () => onOpen(e.film), onPointerDown: () => preloadFilm(e.film) } : {})}>
                   <span className="diary-day"><b className="tnum">{+e.date.slice(8)}</b><i>{DOW[day(e.date).getDay()]}</i></span>
-                  {e.film ? <Poster path={e.film.posterPath} title={e.title} size="w92" className="thumb" /> : <span className="thumb poster-empty" aria-hidden="true" />}
+                  {e.film ? <Poster path={e.film.posterPath} title={e.title} size="w92" className="thumb" /> : artFor(e) ? <Poster path={artFor(e)} title={e.title} size="w92" className="thumb" /> : <span className="thumb poster-empty" aria-hidden="true" />}
                   <span className="body">
                     <span className="title">{e.title} <span className="muted tnum">{e.year}</span></span>
                     <span className="meta"><span className="who">{e.film ? e.dir : "Not on your shelf"}</span>{e.rating != null && <span className="accent stars-sm rating" style={{ marginLeft: "auto" }}>{stars(e.rating)}</span>}</span>
@@ -1918,7 +1932,10 @@ function Diary({ films, watchLog, onOpen }) {
                     <span className="diary-badge tnum">{+e.date.slice(8)}</span>
                   </button>
                 ) : (
-                  <div key={e.id} className="diary-tile-unowned"><span>{e.title}</span><span className="diary-badge tnum">{+e.date.slice(8)}</span></div>
+                  <div key={e.id} className={artFor(e) ? "diary-tile-art" : "diary-tile-unowned"} aria-label={`${e.title}, ${e.date}, not on your shelf`}>
+                    {artFor(e) ? <Poster path={artFor(e)} title={e.title} size="w185" /> : <span>{e.title}</span>}
+                    <span className="diary-badge tnum">{+e.date.slice(8)}</span>
+                  </div>
                 ))}
               </div>
             )}
@@ -4163,7 +4180,7 @@ function Backup({ D, sync, films, bare }) {
         n++; if (owned.has((name + "|" + year).toLowerCase())) mine++;
       });
       if (!n) { setLbMsg("No diary entries found in that file."); return; }
-      D.importDiary(byKey);
+      D.importDiary(byKey); D.reconcileDiary(byKey);
       setLbMsg(`Imported ${n.toLocaleString()} diary entries: ${mine.toLocaleString()} for films on your shelf, ${(n - mine).toLocaleString()} for films you don't own. They're in your Diary now.`);
     };
     r.readAsText(file);
@@ -4631,16 +4648,18 @@ function useLetterboxdFeed(films, D) {
         const { entries = [] } = await r.json();
         const seen = new Set(st.ids);
         const fresh = entries.filter((e) => e.id && !seen.has(e.id));
-        if (fresh.length) {
-          const byTmdb = new Map(filmsRef.current.filter((f) => f.tmdb).map((f) => [Number(f.tmdb), f.key]));
-          const byName = new Map(filmsRef.current.map((f) => [(f.name + "|" + f.year).toLowerCase(), f.key]));
+        const byTmdb = new Map(filmsRef.current.filter((f) => f.tmdb).map((f) => [Number(f.tmdb), f.key]));
+        const byName = new Map(filmsRef.current.map((f) => [(f.name + "|" + f.year).toLowerCase(), f.key]));
+        const keyed = (list) => {
           const byKey = {};
-          fresh.forEach((e) => {
+          list.forEach((e) => {
             const key = (e.tmdb && byTmdb.get(e.tmdb)) || byName.get((e.name + "|" + e.year).toLowerCase()) || e.name + "|" + e.year;
             (byKey[key] ||= []).push(e.rating != null ? { date: e.date, rating: e.rating } : { date: e.date });
           });
-          D.importDiary(byKey);
-        }
+          return byKey;
+        };
+        if (fresh.length) D.importDiary(keyed(fresh));
+        if (entries.length) D.reconcileDiary(keyed(entries));
         const ids = [...new Set([...entries.map((e) => e.id), ...st.ids])].slice(0, 400);
         store.set(LB_SEEN, JSON.stringify({ at: Date.now(), ids, last: fresh.length, lastAt: fresh.length ? Date.now() : st.lastAt || null }));
       } catch { /* offline or Letterboxd down: try again next time */ }
