@@ -4524,8 +4524,9 @@ function collageLayout(n, bw, bh) {
     if (!best || w > best.w + 0.5 || (Math.abs(w - best.w) <= 0.5 && rows < best.rows)) best = { c, w, h, gap, rows };
   }
   if (best) return best;
-  const c = 40, gap = 3, w = (bw - (c - 1) * gap) / c;   // past 40 across it's confetti anyway
-  return { c, w, h: w * 1.5, gap, rows: Math.ceil(n / c) };
+  const c = 40, gap = 3, rows = Math.ceil(n / c);   // past 40 across it's confetti anyway, but it still has to fit
+  const w = Math.min((bw - (c - 1) * gap) / c, (bh - (rows - 1) * gap) / rows / 1.5);
+  return { c, w, h: w * 1.5, gap, rows };
 }
 // The colors and type of a look, read off the stylesheet by switching to it for an instant (no paint happens in between).
 // "" is whatever the app is wearing right now; "catalog-dark" is Catalog's dark tone.
@@ -4553,7 +4554,7 @@ const COLLAGE_LAYOUTS = [["grid", "Grid"], ["calendar", "Calendar"], ["contact",
 const layoutFits = (layout, kind) => layout !== "calendar" || kind !== "year";
 
 // Draws at 1080x1350 (sc scales it down for the picker thumbnails). `items` is one per film, `raw` one per watch.
-async function drawCollage({ items, raw, rg, opt, art, layout, look, sc = 1 }) {
+async function drawCollage({ items, raw, rg, opt, art, layout, look, min = 0, sc = 1 }) {
   const P = lookPalette(look);
   try { await Promise.all([document.fonts.load(`700 40px ${P.disp}`), document.fonts.load(`600 30px ${P.body}`)]); } catch {}
   const W = 1080, H = 1350, M = 60, top = 232, foot = 118;
@@ -4570,7 +4571,9 @@ async function drawCollage({ items, raw, rg, opt, art, layout, look, sc = 1 }) {
   const caps = ["terminal", "grindhouse", "noir"].includes(id);
   const title = caps ? rg.label.toUpperCase() : rg.label;
   g.textBaseline = "alphabetic";
-  g.fillStyle = P.acc; g.font = `600 30px ${P.body}`; g.fillText("THE SHELF · " + rg.eyebrow, M, 100);
+  g.fillStyle = P.acc; g.font = `600 30px ${P.body}`;
+  // Say when it's filtered, so a 5★-only year doesn't pass for the whole year.
+  g.fillText("THE SHELF · " + rg.eyebrow + (min === 5 ? " · 5★ ONLY" : min ? " · " + min + "★ AND UP" : ""), M, 100);
   let fs = 84; do { g.font = `800 ${fs}px ${P.disp}`; fs -= 2; } while (g.measureText(title).width > W - 2 * M && fs > 30);
   if (id === "terminal") { g.shadowColor = "rgba(255,176,0,0.6)"; g.shadowBlur = 16; }
   if (id === "grindhouse") { g.fillStyle = "#b02616"; g.fillText(title, M + 4, 194); }
@@ -4639,19 +4642,20 @@ async function drawCollage({ items, raw, rg, opt, art, layout, look, sc = 1 }) {
     });
   } else if (layout === "contact") {
     // Strips of 35mm: sprockets top and bottom, edge numbers and dates, a grease-pencil ring round the best of them.
+    // Frame size is the smaller of what the width and the height allow, so even a whole year stays inside the card.
     const n = items.length; let L = null;
-    for (let cols = 1; cols <= 16; cols++) {
-      const fw = Math.min(250, (bw - 40) / cols - 6), fh = fw * 1.5, band = Math.max(16, fw * 0.2), sh = fh + band * 2, rows = Math.ceil(n / cols);
-      if (rows * sh + (rows - 1) * 18 > bh) continue;
-      if (!L || fw > L.fw + 0.5 || (Math.abs(fw - L.fw) <= 0.5 && rows < L.rows)) L = { cols, fw, fh, band, sh, rows };
+    for (let cols = 1; cols <= 40; cols++) {
+      const rows = Math.ceil(n / cols), sg = rows > 8 ? 6 : 18;
+      const byW = Math.min(250, (bw - 40) / cols - 6), byH = (bh - (rows - 1) * sg) / (rows * 1.9);
+      const fw = Math.min(byW, byH), fh = fw * 1.5, band = fw * 0.2, sh = fh + band * 2;
+      if (!L || fw > L.fw + 0.5 || (Math.abs(fw - L.fw) <= 0.5 && rows < L.rows)) L = { cols, fw, fh, band, sh, rows, sg };
     }
-    if (!L) { const cols = 16, fw = (bw - 40) / cols - 6; L = { cols, fw, fh: fw * 1.5, band: fw * 0.2, sh: fw * 1.9, rows: Math.ceil(n / cols) }; }
     const ims = await loadAll(items, L.fw);
     const best = items.reduce((b, it, i) => (it.rating != null && (b < 0 || it.rating > items[b].rating) ? i : b), -1);
-    const y0 = top + (bh - (L.rows * L.sh + (L.rows - 1) * 18)) / 2;
+    const y0 = top + (bh - (L.rows * L.sh + (L.rows - 1) * L.sg)) / 2;
     let ring = null;
     for (let r = 0; r < L.rows; r++) {
-      const inRow = Math.min(L.cols, n - r * L.cols), sw = inRow * (L.fw + 6) + 40, sx = M + (bw - sw) / 2, sy = y0 + r * (L.sh + 18);
+      const inRow = Math.min(L.cols, n - r * L.cols), sw = inRow * (L.fw + 6) + 40, sx = M + (bw - sw) / 2, sy = y0 + r * (L.sh + L.sg);
       g.fillStyle = "#0d0c0b"; g.fillRect(sx, sy, sw, L.sh);
       const hole = L.band * 0.42, step = hole * 2;
       g.fillStyle = P.bg;
@@ -4732,7 +4736,7 @@ function Collage({ films, watchLog, init }) {
     let dead = false; setBusy(true);
     const t = setTimeout(async () => {
       try {
-        const blob = await drawCollage({ items, raw, rg, opt, art, layout, look });
+        const blob = await drawCollage({ items, raw, rg, opt, art, layout, look, min });
         if (dead) return;
         blobRef.current = blob;
         setUrl((old) => { if (old) URL.revokeObjectURL(old); return URL.createObjectURL(blob); });
@@ -4740,7 +4744,7 @@ function Collage({ films, watchLog, init }) {
       if (!dead) setBusy(false);
     }, 150);
     return () => { dead = true; clearTimeout(t); };
-  }, [items, raw, rg, opt, art, layout, look, ready]);
+  }, [items, raw, rg, opt, art, layout, look, min, ready]);
   // Small live previews of each layout, so you're choosing between pictures, not names.
   useEffect(() => {
     if (!ready) return;
@@ -4749,13 +4753,13 @@ function Collage({ films, watchLog, init }) {
       const next = {};
       for (const [k] of COLLAGE_LAYOUTS) {
         if (!layoutFits(k, range)) continue;
-        try { const b = await drawCollage({ items, raw, rg, opt, art, layout: k, look, sc: 0.3 }); next[k] = URL.createObjectURL(b); } catch {}
+        try { const b = await drawCollage({ items, raw, rg, opt, art, layout: k, look, min, sc: 0.3 }); next[k] = URL.createObjectURL(b); } catch {}
       }
       if (dead) { Object.values(next).forEach(URL.revokeObjectURL); return; }
       setThumbs((old) => { Object.values(old).forEach(URL.revokeObjectURL); return next; });
     }, 400);
     return () => { dead = true; clearTimeout(t); };
-  }, [items, raw, rg, opt, art, look, range, ready]);
+  }, [items, raw, rg, opt, art, look, range, min, ready]);
   const setR = (r) => { setRange(r); setOff(0); setMin(r === "year" ? 4 : 0); setOpt((o) => ({ ...o, dates: r !== "year" })); };
   const usable = COLLAGE_LAYOUTS.filter(([k]) => layoutFits(k, range)).map(([k]) => k);
   const swipe = useRef(null);
