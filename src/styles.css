@@ -800,3 +800,13 @@ html[data-vt="reflow"]::view-transition-old(root), html[data-vt="reflow"]::view-
 .stats .series-row .chip::after { content: none; }
 /* Year in review captions wrap to two lines (shelf captions are single-line, which chopped titles mid-letter). */
 .wrap-row .shelf-item .wrap-cap { white-space: normal; text-overflow: clip; }
+
+/* Collage maker */
+.collage { display: flex; flex-direction: column; gap: 14px; }
+.collage-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 600; font-size: 17px; }
+.collage-nav .icon-btn:disabled { opacity: 0.25; }
+.collage-chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: -4px; }
+.collage-preview { position: relative; aspect-ratio: 1080 / 1350; border-radius: 10px; overflow: hidden; background: var(--bg-2); box-shadow: 0 0 0 0.5px var(--rule); }
+.collage-preview img { width: 100%; height: 100%; display: block; transition: opacity 0.2s; }
+.collage-preview.busy img { opacity: 0.6; }
+.collage-wait { position: absolute; inset: 0; display: grid; place-items: center; font-size: 14px; }

@@ -3,7 +3,7 @@
 // Only small poster sizes, only TMDB image paths. Edge-cached for a year: a path's image never changes.
 export default async function handler(req, res) {
   const p = String(req.query.p || "");
-  const size = req.query.size === "w185" ? "w185" : "w92";
+  const size = ["w185", "w342"].includes(req.query.size) ? req.query.size : "w92";   // w342 for collage tiles
   if (!/^\/[A-Za-z0-9_-]+\.(jpg|jpeg|png|webp)$/.test(p)) return res.status(400).json({ error: "Pass ?p=/<tmdb image path>." });
   try {
     const r = await fetch(`https://image.tmdb.org/t/p/${size}${p}`);
