@@ -4641,7 +4641,7 @@ async function drawCollage({ items, raw, rg, opt, art, layout, look, min = 0, sc
       }
     });
   } else if (layout === "contact") {
-    // Strips of 35mm: sprockets top and bottom, edge numbers and dates, a grease-pencil ring round the best of them.
+    // Strips of 35mm: sprockets top and bottom, edge numbers and dates along the edge.
     // Frame size is the smaller of what the width and the height allow, so even a whole year stays inside the card.
     const n = items.length; let L = null;
     for (let cols = 1; cols <= 40; cols++) {
@@ -4651,9 +4651,7 @@ async function drawCollage({ items, raw, rg, opt, art, layout, look, min = 0, sc
       if (!L || fw > L.fw + 0.5 || (Math.abs(fw - L.fw) <= 0.5 && rows < L.rows)) L = { cols, fw, fh, band, sh, rows, sg };
     }
     const ims = await loadAll(items, L.fw);
-    const best = items.reduce((b, it, i) => (it.rating != null && (b < 0 || it.rating > items[b].rating) ? i : b), -1);
     const y0 = top + (bh - (L.rows * L.sh + (L.rows - 1) * L.sg)) / 2;
-    let ring = null;
     for (let r = 0; r < L.rows; r++) {
       const inRow = Math.min(L.cols, n - r * L.cols), sw = inRow * (L.fw + 6) + 40, sx = M + (bw - sw) / 2, sy = y0 + r * (L.sh + L.sg);
       g.fillStyle = "#0d0c0b"; g.fillRect(sx, sy, sw, L.sh);
@@ -4668,12 +4666,7 @@ async function drawCollage({ items, raw, rg, opt, art, layout, look, min = 0, sc
           const t = String(i + 1) + "▸" + (opt.dates ? "  " + new Date(it.date + "T12:00:00").toLocaleDateString([], { month: "short", day: "2-digit" }).toUpperCase() : "");
           g.fillText(t, fx + 2, sy + L.sh - L.band * 0.22);
         }
-        if (i === best && n > 1) ring = [fx, fy, L.fw, L.fh];
       }
-    }
-    if (ring) {   // two loose passes of red pencil
-      const [x, y, w, h] = ring; g.strokeStyle = "rgba(214,40,32,0.9)"; g.lineWidth = Math.max(3, w * 0.03); g.lineCap = "round";
-      [[0, 1.0], [0.18, 1.04]].forEach(([a, k]) => { g.beginPath(); g.ellipse(x + w / 2, y + h / 2, (w / 2) * 1.12 * k, (h / 2) * 1.06 * k, -0.06 + a * 0.2, a, a + Math.PI * 1.92); g.stroke(); });
     }
   } else {
     const n = items.length, L = collageLayout(n, bw, bh), ims = await loadAll(items, L.w);
