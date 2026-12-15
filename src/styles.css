@@ -811,7 +811,8 @@ html[data-vt="reflow"]::view-transition-old(root), html[data-vt="reflow"]::view-
 .collage-preview.busy img { opacity: 0.6; }
 .collage-wait { position: absolute; inset: 0; display: grid; place-items: center; font-size: 14px; }
 .collage-preview { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
-.collage-layouts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: -6px; }
+.collage-layouts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: -6px; }
+.collage-layouts .collage-thumb { font-size: 12px; text-align: center; line-height: 1.15; }
 .collage-thumb { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--label); }
 .collage-thumb-img { width: 100%; aspect-ratio: 1080 / 1350; border-radius: 8px; overflow: hidden; background: var(--bg-2); box-shadow: 0 0 0 1px var(--rule); }
 .collage-thumb-img img { width: 100%; height: 100%; display: block; }
