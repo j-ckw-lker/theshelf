@@ -219,6 +219,21 @@ function useData() {
     updateFilm: (k, u) => setUserData((d) => ({ ...d, [k]: { ...(d[k] || {}), ...u } })),
     addFilm: (f) => setAdded((a) => [...a, { addedAt: todayISO(), ...f, userAdded: true }]),
     patchAdded: (k, patch) => setAdded((a) => a.map((f) => (fkey(f) === k ? { ...f, ...patch } : f))),
+    // Watches logged before you owned a film can sit under a slightly different title or year (Letterboxd's
+    // "Se7en" vs TMDB's "Seven", a year off by one). Fold those into the film you just added.
+    adoptLog: (to, name, year) => setWatchLog((w) => {
+      const want = normTitle(name), y = +year;
+      const from = Object.keys(w).filter((k) => {
+        if (k === to) return false;
+        const i = k.lastIndexOf("|");
+        return normTitle(k.slice(0, i)) === want && Math.abs(+k.slice(i + 1) - y) <= 1;
+      });
+      if (!from.length) return w;
+      const next = { ...w }, all = [...entriesOf(w[to])];
+      from.forEach((k) => { entriesOf(w[k]).forEach((e) => { if (!all.some((x) => x.date === e.date)) all.push(e); }); delete next[k]; });
+      next[to] = all.sort((a, b) => a.date.localeCompare(b.date));
+      return next;
+    }),
     removeFilm: (k) => setAdded((a) => a.filter((f) => fkey(f) !== k)),
     logWatch: (k, date = todayISO(), rating) => {
       setWatchLog((w) => ({
@@ -5274,6 +5289,20 @@ const scoreBits = (s) => [
 // "Seen" is your Letterboxd watched list (loaded only when asked) plus anything logged here; "taste" is how you rate
 // the directors, cinematographers and composers a candidate shares with films on your shelf.
 let seenSet = null;
+// Your Letterboxd ratings and diary dates (from the Dec 2026 export), loaded only when a film is added, so a film
+// you buy after rating it arrives with your rating and watch history instead of looking unseen.
+const normTitle = (s) => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/&/g, "and").replace(/^(the|a|an) /, "").replace(/[^a-z0-9]+/g, "");
+let histIdx = null;
+const loadHistory = () => (histIdx ? Promise.resolve(histIdx) : import("./history.json").then((m) => {
+  const exact = new Map(), loose = new Map();
+  Object.entries(m.default).forEach(([k, v]) => { const i = k.lastIndexOf("|"); exact.set(k, v); loose.set(normTitle(k.slice(0, i)) + "|" + k.slice(i + 1), v); });
+  return (histIdx = { exact, loose });
+}));
+const findHistory = (idx, name, year) => {
+  const y = +year;
+  for (const yy of [y, y - 1, y + 1]) { const v = idx.exact.get((name + "|" + yy).toLowerCase()) || idx.loose.get(normTitle(name) + "|" + yy); if (v) return v; }
+  return null;
+};
 const loadSeen = () => (seenSet ? Promise.resolve(seenSet) : import("./seen.json").then((m) => {
   seenSet = new Set(m.default);
   Object.keys(readJSON("shelf-watchlog", {})).forEach((k) => seenSet.add(k.toLowerCase()));
@@ -5851,6 +5880,20 @@ export default function App() {
     });
   }, []);
   useLetterboxdFeed(films, D);
+  // Films you add (scanned or typed) pick up your Letterboxd rating and watch dates, once each.
+  useEffect(() => {
+    const todo = D.added.filter((f) => !f.histChecked);
+    if (!todo.length) return;
+    loadHistory().then((idx) => todo.forEach((f) => {
+      const v = findHistory(idx, f.name, f.year);
+      D.patchAdded(fkey(f), {
+        ...(v && f.rating == null && v[0] != null ? { rating: v[0] } : {}),
+        ...(v && v.length > 1 && !(f.views || []).length ? { views: v.slice(1) } : {}),
+        histChecked: true,
+      });
+      D.adoptLog(fkey(f), f.name, f.year);
+    })).catch(() => {});
+  }, [D.added]);
   // Offline: once the service worker is running, quietly save a small copy of every owned poster (about 3 MB),
   // so the Library and store mode still have pictures with no signal. New posters get picked up on later launches.
   useEffect(() => {
