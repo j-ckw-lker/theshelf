@@ -441,6 +441,9 @@ function deriveFilm(raw, userData, watchLog, hiddenTags = [], customFeels = []) 
     rawTags: u.tags || [],
     note: u.note || "",
     customPoster: u.poster || null,
+    // Title logo: your pick from the artwork sheet ("none" = always show the name as text), else TMDB's default
+    logo: u.logo === "none" ? null : u.logo || f.logo || null,
+    customLogo: u.logo || null,
     backdrop: u.backdrop || f.backdrop || null,
     customBackdrop: u.backdrop || null,
     backdropPos: u.backdropPos || "center",
@@ -2800,6 +2803,7 @@ function LogoTitle({ film: f0 }) {
           style={show ? undefined : { position: "absolute", width: 1, height: 1, opacity: 0, pointerEvents: "none" }} />
       )}
       {!show && <span className={film.name.length > 22 ? "long" : undefined}>{film.name}</span>}
+      {show && <span className={"logo-alt" + (film.name.length > 22 ? " long" : "")} aria-hidden="true">{film.name}</span>}
     </>
   );
 }
@@ -3171,6 +3175,7 @@ function PosterPicker({ film, startTab = "poster", onPick, onClose }) {
         setArt({
           poster: (res.posters || []).slice().sort((a, b) => pRank(a) - pRank(b) || byVotes(a, b)),
           banner: (res.backdrops || []).slice().sort((a, b) => bRank(a) - bRank(b) || byVotes(a, b)),
+          logo: (res.logos || []).slice().sort((a, b) => pRank(a) - pRank(b) || byVotes(a, b)),
         });
       })
       .catch((e) => !dead && setError(e.message));
@@ -3178,16 +3183,16 @@ function PosterPicker({ film, startTab = "poster", onPick, onClose }) {
   }, [film.tmdb, film.tmdbType]);
   useEffect(() => setShown(tab === "poster" ? 32 : 16), [tab]);
   const list = art ? art[tab] : null;
-  const current = tab === "poster" ? film.posterPath : film.backdrop;
-  const custom = tab === "poster" ? film.customPoster : film.customBackdrop;
+  const current = tab === "poster" ? film.posterPath : tab === "logo" ? film.logo : film.backdrop;
+  const custom = tab === "poster" ? film.customPoster : tab === "logo" ? film.customLogo : film.customBackdrop;
   const badge = (p) => (p.iso_639_1 == null ? "No text" : p.iso_639_1 === "en" ? null : p.iso_639_1.toUpperCase());
-  const noun = tab === "poster" ? "posters" : "banners";
+  const noun = tab === "poster" ? "posters" : tab === "logo" ? "title logos" : "banners";
 
   return (
-    <Sheet title={tab === "poster" ? "Choose a poster" : "Choose a banner"} onClose={onClose} tall
+    <Sheet title={tab === "poster" ? "Choose a poster" : tab === "logo" ? "Choose a title" : "Choose a banner"} onClose={onClose} tall
       left={custom ? <button className="left" onClick={() => onPick(tab, null)}>Use default</button> : null}>
       <div className="seg" role="tablist" aria-label="Artwork">
-        {[["poster", "Poster"], ["banner", "Banner"]].map(([k, l]) => (
+        {[["poster", "Poster"], ["banner", "Banner"], ["logo", "Title"]].map(([k, l]) => (
           <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>
         ))}
       </div>
@@ -3202,17 +3207,25 @@ function PosterPicker({ film, startTab = "poster", onPick, onClose }) {
         </div>
       )}
       <div className="muted" style={{ fontSize: 13, marginTop: -4 }}>
-        {list ? `${list.length} ${noun} on TMDB. ${tab === "poster" ? "English first, then textless." : "Textless first, which suits the banner best."}` : error ? "" : "Loading artwork…"}
+        {list ? `${list.length} ${noun} on TMDB. ${tab === "poster" ? "English first, then textless." : tab === "logo" ? "Or skip the logo and show the name as text." : "Textless first, which suits the banner best."}` : error ? "" : "Loading artwork…"}
       </div>
       {error && <div className="empty">Couldn't load artwork: {error}</div>}
       {list && list.length === 0 && <div className="empty">TMDB has no {noun} for this film yet.</div>}
+      {list && tab === "logo" && (
+        <button className={"picker-item logo-text" + (film.customLogo === "none" ? " on" : "")} aria-pressed={film.customLogo === "none"} onClick={() => onPick("logo", "none")}>
+          <span>{film.name}</span><em>Text only</em>
+          {film.customLogo === "none" && <span className="picker-check"><Icon d={I.check} size={12} sw={3} /></span>}
+        </button>
+      )}
       {list && list.length > 0 && (
         <div className={tab === "poster" ? "picker-grid" : "picker-grid wide"}>
           {list.slice(0, shown).map((p) => {
             const on = p.file_path === current;
             return (
-              <button key={p.file_path} className={"picker-item" + (on ? " on" : "")} aria-pressed={on} aria-label={tab === "poster" ? "Use this poster" : "Use this banner"} onClick={() => onPick(tab, p.file_path)}>
-                {tab === "poster" ? <Poster path={p.file_path} size="w185" /> : <img className="banner-thumb" src={img(p.file_path, "w300")} alt="" loading="lazy" />}
+              <button key={p.file_path} className={"picker-item" + (on ? " on" : "")} aria-pressed={on} aria-label={tab === "poster" ? "Use this poster" : tab === "logo" ? "Use this title logo" : "Use this banner"} onClick={() => onPick(tab, p.file_path)}>
+                {tab === "poster" ? <Poster path={p.file_path} size="w185" />
+                  : tab === "logo" ? <span className="logo-thumb"><img src={img(logoPng(p.file_path), "w300")} alt="" loading="lazy" /></span>
+                  : <img className="banner-thumb" src={img(p.file_path, "w300")} alt="" loading="lazy" />}
                 {badge(p) && <span className="picker-badge">{badge(p)}</span>}
                 {on && <span className="picker-check"><Icon d={I.check} size={12} sw={3} /></span>}
               </button>
@@ -6261,6 +6274,7 @@ export default function App() {
         <PosterPicker key={picking.key} film={byKey.get(picking.key)} startTab={picking.tab} onClose={() => setPicking(null)}
           onPick={(kind, v) => {
             if (kind === "pos") return D.updateFilm(picking.key, { backdropPos: v === "center" ? undefined : v });
+            if (kind === "logo") return D.updateFilm(picking.key, { logo: v || undefined });
             D.updateFilm(picking.key, kind === "poster" ? { poster: v } : { backdrop: v, backdropPos: undefined });
             if (kind === "poster") setPicking(null);
           }} />

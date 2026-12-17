@@ -111,6 +111,9 @@ out.append(sel(ALL, ".hero-top .brand::before") + f''' {{
 out.append(sel(ALL, ".hero-eyebrow") + " { display: inline-flex; align-items: center; gap: 7px; align-self: flex-start; margin-bottom: -4px; font-family: var(--font); font-size: 13px; font-weight: 600; letter-spacing: 0.2px; color: rgba(255, 255, 255, 0.94); text-shadow: 0 1px 8px rgba(0, 0, 0, 0.55); }")
 out.append(sel(ALL, ".hero-eyebrow::before") + " { content: \"\"; width: 7px; height: 7px; border-radius: 50%; background: var(--glyph); }")
 out.append(sel(ALL, ".hero-bottom") + " { bottom: 14px; }")
+# Size logos to their real shape (they're PNGs now), so the eyebrow sits on the logo, not on empty letterbox space above it
+out.append(sel(ALL, ".hero-title img") + " { height: auto; max-height: 92px; }")
+out.append(sel(ALL, ".film-title img") + " { height: auto; max-height: 76px; }")
 out.append(sel(ALL, ".hero-title span") + " { text-shadow: 0 2px 18px rgba(0, 0, 0, 0.6); }")
 out.append(sel(ALL, ".pick-meta") + " { font-size: 14.5px; }")
 out.append(sel(ALL, ".pick-meta span + span::before") + " { content: \"·\"; margin-right: 12px; opacity: 0.7; }")
@@ -149,7 +152,11 @@ out.append(sel(LIGHT, ".hero::after", light_only=True) + " { height: 190px; back
 out.append(sel(LIGHT, ".icon-btn.glass, .back", light_only=True) + " { color: #fff; }")
 out.append(sel(LIGHT, ".hero .caps-badge.solid", light_only=True) + " { background: #fff; color: #111; }")
 out.append(sel(LIGHT, ".pick-meta", light_only=True) + " { margin-top: 6px; }")
-out.append(sel(LIGHT, ".film-title img, .film-title img.logo-dark, .film-title img.logo-vivid", light_only=True) + " { filter: brightness(0); opacity: 0.88; }")
+# Film page title on a light page: a dark logo keeps its real colors; a light or colored logo (white, gold, yellow) would
+# vanish or turn into a black silhouette, so the film's name is set in the look's display type instead.
+out.append(sel(LIGHT, ".film-title img.logo-dark", light_only=True) + " { filter: none; }")
+out.append(sel(LIGHT, ".film-title img.logo-in:not(.logo-dark)", light_only=True) + " { display: none !important; }")
+out.append(sel(LIGHT, ".film-title img.logo-in:not(.logo-dark) + .logo-alt", light_only=True) + " { display: block !important; }")
 out.append(sel(LIGHT, ".film-title span", light_only=True) + " { text-shadow: none; }")
 out.append(sel(LIGHT, ".film-page", light_only=True) + " { box-shadow: -10px 0 30px rgba(40, 35, 25, 0.18); }")
 out.append(sel(LIGHT, ".toast", light_only=True) + " { box-shadow: 0 8px 24px rgba(40, 35, 25, 0.16); }")
@@ -222,7 +229,7 @@ html[data-look="gallery"] .film-title span { font-weight: 700; letter-spacing: -
 html[data-look="gallery"] .page-head h1 { font-weight: 700; letter-spacing: -0.9px; }
 html[data-look="gallery"] .shelf-head h2 { font-size: 23px; font-weight: 700; letter-spacing: -0.5px; }
 html[data-look="gallery"] .pick-meta .rating { color: var(--star); }
-html[data-look="gallery"] .deal-head { border-top: 0; }
+html[data-look="gallery"] .deal-head { border-top: 0; margin-top: 12px; padding-top: 4px; }
 html[data-look="gallery"] .tab.on { color: var(--label); }
 html[data-look="gallery"] .tab.on::after { content: ""; position: absolute; bottom: 3px; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--accent-text); }
 
@@ -235,7 +242,7 @@ html[data-look="softfocus"] .page-head h1 { font-weight: 700; letter-spacing: -0
 html[data-look="softfocus"] .shelf-head h2 { font-size: 23px; font-weight: 600; letter-spacing: -0.4px; }
 html[data-look="softfocus"] .btn { height: 52px; }
 html[data-look="softfocus"] .btn-row:has(> .btn-another) .btn-primary { background: transparent; border: 0; }
-html[data-look="softfocus"] .deal-head { border-top: 0; }
+html[data-look="softfocus"] .deal-head { border-top: 0; margin-top: 12px; padding-top: 4px; }
 html[data-look="softfocus"] .tab.on { color: var(--primary); }
 html[data-look="softfocus"] .tab.on svg { background: rgba(196, 181, 253, 0.16); border-radius: 14px; padding: 4px 14px; margin: -4px 0 -1px; box-sizing: content-box; }
 
@@ -250,7 +257,7 @@ html[data-look="colorfield"] .pick-meta .rating::before { display: none; }
 html[data-look="colorfield"] .pick-meta .rating { margin-left: auto; color: var(--star); font-size: 16px; letter-spacing: 1px; }
 html[data-look="colorfield"] .shelf-head h2 { font-size: 23px; font-weight: 600; }
 html[data-look="colorfield"] .btn { height: 50px; }
-html[data-look="colorfield"] .deal-head { border-top: 0; }
+html[data-look="colorfield"] .deal-head { border-top: 0; margin-top: 12px; padding-top: 4px; }
 html[data-look="colorfield"] .tab.on { color: var(--primary); }
 html[data-look="colorfield"] .tab.on svg { background: var(--selected); border-radius: 14px; padding: 4px 14px; margin: -4px 0 -1px; box-sizing: content-box; }
 ''')
