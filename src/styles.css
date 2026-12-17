@@ -833,3 +833,6 @@ html[data-vt="reflow"]::view-transition-old(root), html[data-vt="reflow"]::view-
 .hero-title img.logo-dark { filter: brightness(0) invert(1) drop-shadow(0 2px 12px rgba(0, 0, 0, 0.6)); }
 .digital-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: -6px; }
 .digital-row .tag-row { gap: 6px; }
+img.logo-in { animation: logo-in 0.35s ease-out; }
+@keyframes logo-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { img.logo-in { animation: none; } }

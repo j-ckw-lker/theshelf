@@ -2085,7 +2085,7 @@ function Prefs({ finish, setFinish, removed = [], onRestore }) {
           <PickRow label="Theme" value={LOOKS[look] ? look : "archive"} options={Object.entries(LOOKS).map(([k, L]) => [k, L.name])} onChange={setLook} />
           {(!LOOKS[look] || look === "archive") && <SegRow label="Colors" value={theme} options={[["mix", "Mix"], ["champagne", "Champagne"]]} onChange={setTheme} />}
           {look === "catalog" && <PickRow label="Appearance" value={TONES.some((t) => t[0] === tone) ? tone : "light"} options={TONES} onChange={setTone} />}
-          {look === "nowplaying" && <SegRow label="Accent" value={["green", "midnight", "oxblood", "creme"].includes(npAccent) ? npAccent : "green"} options={[["green", "Green"], ["midnight", "Midnight"], ["oxblood", "Oxblood"], ["creme", "Creme"]]} onChange={setNpAccent} />}
+          {look === "nowplaying" && <PickRow label="Accent" value={["green", "midnight", "oxblood", "creme"].includes(npAccent) ? npAccent : "green"} options={[["green", "Green"], ["midnight", "Midnight"], ["oxblood", "Oxblood"], ["creme", "Creme"]]} onChange={setNpAccent} />}
           <SegRow label="Opens as" value={view} options={[["wall", "Poster wall"], ["list", "List"]]} onChange={setView} />
           <PickRow label="Sort by" value={SORTS[sort] ? sort : "az"} options={Object.entries(SORTS).map(([k, [l]]) => [k, l])} onChange={setSort} />
           <SegRow label="Poster size" value={cols} options={[[3, "L"], [4, "M"], [5, "S"]]} onChange={setCols} />
@@ -2725,7 +2725,10 @@ function FilmTitle({ film }) {
 // so the title slot is never empty.
 // Many TMDB title logos are black, made for light posters; on the dark hero they disappear and the film looks
 // untitled. Measure the logo once: a mostly-dark one is shown as a white silhouette, an unreadable one falls back to text.
-const logoTone = new Map();
+// Tones are remembered across launches, so a logo seen once never has to be measured (or flicker) again.
+const LOGO_TONE_KEY = "shelf-logo-tones";
+const logoTone = new Map(Object.entries(readJSON(LOGO_TONE_KEY, {})));
+const saveTones = () => { try { store.set(LOGO_TONE_KEY, JSON.stringify(Object.fromEntries([...logoTone].slice(-600)))); } catch {} };
 async function measureLogo(path) {
   if (logoTone.has(path)) return logoTone.get(path);
   const tryLoad = async (src) => { try { return await loadImg(src); } catch { return null; } };
@@ -2741,6 +2744,7 @@ async function measureLogo(path) {
     } catch {}
   }
   logoTone.set(path, tone);
+  if (im) saveTones();   // don't remember a failed read as "light"
   return tone;
 }
 function LogoTitle({ film }) {
@@ -2752,17 +2756,19 @@ function LogoTitle({ film }) {
     if (el && el.complete) setState(el.naturalWidth > 0 ? "ok" : "failed");
     if (film.logo && !logoTone.has(film.logo)) measureLogo(film.logo).then(setTone);
   }, []);
-  if (tone === "empty" && state !== "failed") return <span>{film.name}</span>;
+  // The name shows until the logo has loaded AND we know how to show it, then the logo fades in once.
+  // (Before, a black logo could appear, vanish into the dark hero, then pop back white.)
+  const show = state === "ok" && !!tone && tone !== "empty";
   return (
     <>
-      {film.logo && state !== "failed" && (
+      {film.logo && state !== "failed" && tone !== "empty" && (
         <img ref={ref} src={img(film.logo, "w500")} alt={film.name}
           onLoad={(e) => setState(e.currentTarget.naturalWidth > 0 ? "ok" : "failed")}
           onError={() => setState("failed")}
-          className={tone === "dark" ? "logo-dark" : undefined}
-          style={state === "ok" ? undefined : { position: "absolute", width: 1, height: 1, opacity: 0, pointerEvents: "none" }} />
+          className={(tone === "dark" ? "logo-dark " : "") + (show ? "logo-in" : "")}
+          style={show ? undefined : { position: "absolute", width: 1, height: 1, opacity: 0, pointerEvents: "none" }} />
       )}
-      {state !== "ok" && <span>{film.name}</span>}
+      {!show && <span>{film.name}</span>}
     </>
   );
 }
