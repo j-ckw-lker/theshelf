@@ -2061,6 +2061,7 @@ function Prefs({ finish, setFinish, removed = [], onRestore }) {
   const [theme, setTheme] = usePref("shelf-theme", "mix");
   const [look, setLook] = usePref("shelf-look", "archive");
   const [tone, setTone] = usePref("shelf-catalog-tone", "light");
+  const [npAccent, setNpAccent] = usePref("shelf-np-accent", "green");
   const [view, setView] = usePref("shelf-libview", "wall");
   const [sort, setSort] = usePref("shelf-sort", "az");
   const [cols, setCols] = usePref("shelf-wallcols", 4);
@@ -2084,6 +2085,7 @@ function Prefs({ finish, setFinish, removed = [], onRestore }) {
           <PickRow label="Theme" value={LOOKS[look] ? look : "archive"} options={Object.entries(LOOKS).map(([k, L]) => [k, L.name])} onChange={setLook} />
           {(!LOOKS[look] || look === "archive") && <SegRow label="Colors" value={theme} options={[["mix", "Mix"], ["champagne", "Champagne"]]} onChange={setTheme} />}
           {look === "catalog" && <PickRow label="Appearance" value={TONES.some((t) => t[0] === tone) ? tone : "light"} options={TONES} onChange={setTone} />}
+          {look === "nowplaying" && <SegRow label="Accent" value={["green", "midnight", "oxblood"].includes(npAccent) ? npAccent : "green"} options={[["green", "Green"], ["midnight", "Midnight"], ["oxblood", "Oxblood"]]} onChange={setNpAccent} />}
           <SegRow label="Opens as" value={view} options={[["wall", "Poster wall"], ["list", "List"]]} onChange={setView} />
           <PickRow label="Sort by" value={SORTS[sort] ? sort : "az"} options={Object.entries(SORTS).map(([k, [l]]) => [k, l])} onChange={setSort} />
           <SegRow label="Poster size" value={cols} options={[[3, "L"], [4, "M"], [5, "S"]]} onChange={setCols} />
@@ -5877,6 +5879,8 @@ export default function App() {
       }, [theme]);
   const [look] = usePref("shelf-look", "archive");
   const [tone] = usePref("shelf-catalog-tone", "light");
+  const [npAccent] = usePref("shelf-np-accent", "green");
+  useEffect(() => { document.documentElement.dataset.accent = npAccent; }, [npAccent]);   // Now Playing's accent color
   useEffect(() => {
     applyLook(look, tone);
     if (look !== "catalog" || tone !== "auto" || !darkMQ) return;
