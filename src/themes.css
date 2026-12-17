@@ -29,6 +29,10 @@
 @import "@fontsource/bebas-neue/latin-400.css";
 @import "@fontsource/special-elite/latin-400.css";
 @import "@fontsource/alfa-slab-one/latin-400.css";
+@import "@fontsource/figtree/latin-500.css";
+@import "@fontsource/figtree/latin-700.css";
+@import "@fontsource/figtree/latin-800.css";
+@import "@fontsource/figtree/latin-900.css";
 
 /* The Shelf — looks. Each one is a whole identity layered over styles.css: tokens first (so every screen follows),
    then a short list of signature touches on shared parts (brand, hero, buttons, chips, shelves, tab bar).
@@ -483,3 +487,59 @@ html[data-look="grindhouse"] .tab.on { color: #e8b127; }
 /* Dark title logos turned white (see LogoTitle), beating each look's own logo filter; Terminal keeps its amber. */
 html[data-look] .hero-title img.logo-dark { filter: brightness(0) invert(1) drop-shadow(0 2px 12px rgba(0, 0, 0, 0.6)); }
 html[data-look="terminal"] .hero-title img.logo-dark { filter: brightness(0) invert(1) sepia(1) saturate(4) hue-rotate(-12deg) brightness(0.95); }
+
+/* ════════════════════════════════════════════════════════════════
+   NOW PLAYING — a streaming app's dark room. Near-black panels, one bright green, tight heavy geometric type,
+   pill buttons, and hero headers washed in the poster's own color (set from JS as --np-tint).
+   ════════════════════════════════════════════════════════════════ */
+html[data-look="nowplaying"] {
+  --bg: #121212; --bg-2: #1f1f1f; --sheet: #181818;
+  --label: #ffffff; --ink-rgb: 255, 255, 255; --bg-rgb: 18, 18, 18;
+  --label-2: #b3b3b3; --label-3: #7a7a7a;
+  --rule: rgba(255, 255, 255, 0.1); --rule-soft: rgba(255, 255, 255, 0.06);
+  --fill: rgba(255, 255, 255, 0.07); --fill-strong: rgba(255, 255, 255, 0.12);
+  --accent: #2bd46a; --accent-text: #2bd46a; --accent-rgb: 43, 212, 106;
+  --accent-soft: rgba(43, 212, 106, 0.16);
+  --star: #2bd46a; --people: #ffffff;
+  --mark-fill: rgba(43, 212, 106, 0.14); --mark-line: rgba(43, 212, 106, 0.6); --mark-ink: #2bd46a;
+  --danger: #f15e6c;
+  --bar-bg: rgba(0, 0, 0, 0.94); --float-bg: rgba(40, 40, 40, 0.96); --menu-bg: #282828;
+  --raised: #282828; --raised-2: #1f1f1f; --switch-off: #3e3e3e; --empty-a: #282828; --empty-b: #181818; --dim: #535353;
+  --font: "Figtree", system-ui, sans-serif;
+  --font-display: "Figtree", system-ui, sans-serif;
+}
+html[data-look="nowplaying"] .page-head h1 { font-size: 32px; font-weight: 800; letter-spacing: -0.8px; }
+html[data-look="nowplaying"] .shelf-head h2 { font-size: 21px; font-weight: 800; letter-spacing: -0.5px; }
+html[data-look="nowplaying"] .shelf-head p { font-size: 13px; }
+html[data-look="nowplaying"] .shelf-head .link { color: var(--label-2); font-weight: 700; font-size: 13px; }
+html[data-look="nowplaying"] .hero-top .brand { font-weight: 800; letter-spacing: -0.4px; font-size: 21px; }
+html[data-look="nowplaying"] .hero-top .brand em { font-style: normal; color: #2bd46a; }
+html[data-look="nowplaying"] .hero-title span { font-size: 42px; font-weight: 900; letter-spacing: -1.4px; line-height: 0.98; }
+html[data-look="nowplaying"] .film-title span { font-weight: 900; letter-spacing: -1px; }
+/* the playlist-header wash: the poster's color across the top, fading into the room */
+html[data-look="nowplaying"] .hero-bg::after, html[data-look="nowplaying"] .film-hero::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  background: linear-gradient(to bottom, var(--np-tint, rgba(83, 83, 83, 0.6)) 0%, transparent 62%);
+  mix-blend-mode: color; opacity: 0.9;
+}
+html[data-look="nowplaying"] .hero-bg img, html[data-look="nowplaying"] .film-hero img { filter: saturate(1.05) brightness(0.85); }
+html[data-look="nowplaying"] .btn { border-radius: 500px; height: 46px; font-weight: 700; font-size: 15px; letter-spacing: 0.1px; }
+html[data-look="nowplaying"] .btn-primary { background: #2bd46a; color: #000; }
+html[data-look="nowplaying"] .btn-primary:active { transform: scale(0.98); background: #3be477; }
+html[data-look="nowplaying"] .btn-outline { border: 1px solid #7a7a7a; color: #fff; }
+html[data-look="nowplaying"] .chip { border: 0; border-radius: 500px; background: #2a2a2a; padding: 7px 14px; font-weight: 500; }
+html[data-look="nowplaying"] .chip.on { background: #2bd46a; color: #000; font-weight: 700; }
+html[data-look="nowplaying"] .caps-badge.solid { background: #2bd46a; color: #000; border-radius: 500px; }
+html[data-look="nowplaying"] .poster { border-radius: 6px; }
+html[data-look="nowplaying"] .shelf-item .poster { box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55); }
+html[data-look="nowplaying"] .shelf-item span { font-size: 12.5px; font-weight: 500; }
+html[data-look="nowplaying"] .deal-head { border-top: 0; font-size: 13px; font-weight: 700; letter-spacing: 0.2px; color: var(--label-2); }
+html[data-look="nowplaying"] .you-group { border-radius: 10px; background: #181818; }
+html[data-look="nowplaying"] .seg { border-radius: 500px; }
+html[data-look="nowplaying"] .seg button { border-radius: 500px; }
+html[data-look="nowplaying"] .seg button.on { background: #fff; color: #000; }
+html[data-look="nowplaying"] .switch.on { background: #2bd46a; }
+html[data-look="nowplaying"] .tabbar { background: linear-gradient(to bottom, rgba(0, 0, 0, 0.82), #000 60%); border-top: 0; }
+html[data-look="nowplaying"] .tab { font-size: 10.5px; font-weight: 600; color: #a7a7a7; }
+html[data-look="nowplaying"] .tab.on { color: #fff; }
+html[data-look="nowplaying"] .collage-preview, html[data-look="nowplaying"] .collage-thumb-img { border-radius: 8px; }

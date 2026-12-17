@@ -57,7 +57,19 @@ const LOOKS = {
   terminal:    { name: "Terminal", brand: ["THE_SHELF", "▮"], another: "Run query", bar: "#050403" },
   noir:        { name: "Noir", brand: ["The", "Shelf"], another: "Next case", bar: "#000000" },
   grindhouse:  { name: "Grindhouse", brand: ["The", "Shelf"], another: "Next feature", bar: "#15100b" },
+  nowplaying:  { name: "Now Playing", brand: ["The", "Shelf"], another: "Shuffle", bar: "#121212" },
 };
+// Now Playing washes the top of a hero in its poster's color, like a playlist header.
+function useTint(lookId, path) {
+  const [tint, setTint] = useState(null);
+  useEffect(() => {
+    if (lookId !== "nowplaying" || !path) return;
+    let dead = false;
+    posterColor(path).then((c) => { if (!dead && c) setTint(`hsl(${c[0]} ${Math.min(72, 30 + c[1] * 1.4)}% ${Math.max(26, Math.min(42, c[2] * 0.7))}%)`); }).catch(() => {});
+    return () => { dead = true; };
+  }, [lookId, path]);
+  return lookId === "nowplaying" && tint ? { "--np-tint": tint } : undefined;
+}
 const lookOf = (id) => LOOKS[id] || LOOKS.archive;
 // Catalog comes light or dark: "light", "dark", or "auto" (follows the phone's appearance).
 const TONES = [["light", "Light"], ["dark", "Dark"], ["auto", "Match phone"]];
@@ -402,12 +414,19 @@ function useSync(D) {
   return { on: !!pass, status, connect, choose, disconnect, snapshots, restoreDay, syncNow: () => (jsonRef.current !== meta.current.synced ? push() : pull()) };
 }
 
+const DIGITAL_QUALITIES = ["4K", "HD", "SD"];
+const bestDigital = (qs) => DIGITAL_QUALITIES.find((q) => qs.includes(q)) || (qs.length ? "HD" : null);
 function deriveFilm(raw, userData, watchLog, hiddenTags = [], customFeels = []) {
   const key = fkey(raw);
   const u = userData[key] || {};
   const f = u.match ? { ...raw, ...u.match } : raw; // "Fix the match" swaps in another film's TMDB data
-  const copies = (u.copies || parseEdition(f.edition || "").map((c, i) => ({ ...c, id: "s" + i })))
+  const allCopies = (u.copies || parseEdition(f.edition || "").map((c, i) => ({ ...c, id: "s" + i })))
     .map((c) => (c.label ? { ...c, label: canonicalLabel(c.label) } : c));
+  // Digital isn't a copy on the shelf, it's something the film has: the best quality you own it in, from an old
+  // "Digital 4K" copy or a redeemed disc code, unless you've set it on the film page (u.digital, null = none).
+  const copies = allCopies.filter((c) => !isDigital(c));
+  const digital = u.digital !== undefined ? u.digital
+    : bestDigital([...allCopies.filter(isDigital).map((c) => c.format.replace(/^Digital\s*/, "")), ...copies.filter((c) => c.code && c.codeRedeemed).map((c) => c.code)]);
   const diary = entriesOf(watchLog[key]);
   const logged = diary.length ? diary[diary.length - 1].date : null;
   const views = f.views ? f.views.slice() : [];
@@ -437,9 +456,10 @@ function deriveFilm(raw, userData, watchLog, hiddenTags = [], customFeels = []) 
     matched: !!u.match,
     copies,
     copiesSuggested: !u.copies && copies.length > 0,
-    badges: copyBadges(copies),
-    digitalOnly: copies.length > 0 && copies.every(isDigital),
-    hasDigital: copies.some((c) => isDigital(c) || c.code),
+    badges: [...copyBadges(copies), ...(!copies.length && digital ? ["Digital only"] : [])],
+    digital,
+    digitalOnly: !copies.length && !!digital,
+    hasDigital: !!digital,
     unredeemed: copies.some((c) => c.code && !c.codeRedeemed),
     // When it joined the shelf: earliest copy purchase date, else the day it was added here, else reconstructed history.
     addedOn: copies.map((c) => c.purchased).filter(Boolean).sort()[0] || f.addedAt || f.added || null,
@@ -896,6 +916,7 @@ function Home({ films, defs, recipes, filters, home, setHome, onOpen, onSeeAll, 
   const tonight = deck.find((x) => x.tonight);
   const daily = pickFrom(eligible, home.date, home.pick);
   const pick = tonight ? tonight.f : daily;
+  const heroTint = useTint(lookId, pick?.posterPath);
   const extra = home.more || 0;
   const [deal] = usePref("shelf-deal-count", 6);
   const [pins, setPins] = useStored("shelf-pinned-shelves", []);   // shelf ids that stay at the top of Today's shelves
@@ -930,7 +951,7 @@ function Home({ films, defs, recipes, filters, home, setHome, onOpen, onSeeAll, 
       </div>
 
       <div style={{ transform: `translateY(${pull}px)`, transition: dragging ? "none" : "transform 0.3s cubic-bezier(.2,.9,.3,1)" }}>
-        <div className="hero">
+        <div className="hero" style={heroTint}>
           <div className="hero-bg">
             {pick && pick.backdrop && (
               <img key={pick.backdrop} style={{ objectPosition: "center " + pick.backdropPos }} src={img(pick.backdrop, "w780")} srcSet={`${img(pick.backdrop, "w780")} 780w, ${img(pick.backdrop, "w1280")} 1280w`}
@@ -1094,9 +1115,9 @@ const libGroups = (films, customTags, hiddenTags = [], feels = feelList(), seaso
   return [
     ["format", "Format", [
       ...formats.map((x) => [x, x, has((c) => c.format === x)]),
-      ...(films.some((f) => f.hasDigital) ? [["hasdigital", "Has digital", (f) => f.hasDigital], ["digitalonly", "Digital only", (f) => f.digitalOnly]] : []),
+      ...(films.some((f) => f.digital) ? [["digital", "Digital", (f) => !!f.digital]] : []),
       ...(films.some((f) => f.unredeemed) ? [["unredeemed", "Unredeemed code", (f) => f.unredeemed]] : []),
-      ["none", "Not filled in", (f) => !f.copies.some((c) => c.format)],
+      ["none", "Not filled in", (f) => !f.copies.some((c) => c.format) && !f.digital],
     ]],
     ["package", "Packaging", pkgs.map((x) => [x, x, has((c) => pkgsOf(c).includes(x))])],
     ["label", "Distributor", labels.map((x) => [x, x, has((c) => c.label === x)])],
@@ -1284,7 +1305,7 @@ function Library({ films: allFilms, customTags, feels, seasons, extra, setExtra,
   const [countDigital] = usePref("shelf-count-digital", false);
   const [hideSell] = usePref("shelf-hide-sell", false);
   const [sel, setSel] = useState({});
-  const wantsDigital = (sel.format || []).some((k) => k === "digitalonly" || k === "hasdigital" || /^Digital/.test(k));
+  const wantsDigital = (sel.format || []).includes("digital");
   const wantsSell = (sel.shelf || []).includes("sell");
   const films = useMemo(() => allFilms.filter((f) => (countDigital || wantsDigital || !f.digitalOnly) && (!hideSell || wantsSell || !f.tags.includes("sell"))),
     [allFilms, countDigital, wantsDigital, hideSell, wantsSell]);
@@ -2758,6 +2779,8 @@ function LogoTitle({ film }) {
 
 function FilmPage({ nav = "in", below = false, onPeek, wanted, deckItem, deckDays = 7, onDeckToggle, film, films, ix, onNight, onBuildAround, allTags, backLabel, onBack, onOpen, onPerson, onUpdate, onLog, onUnlog, onRemove, onPicker, onAddTag, onRemoveTag, onEditCopy, onEditDetails, themeDefs = ALL_THEMES, onAddFeel, seasonDefs = [], onAddSeason }) {
   const [note, setNote] = useState(film.note);
+  const [lookIdF] = usePref("shelf-look", "archive");
+  const filmTint = useTint(lookIdF, film.posterPath);
   const [newTag, setNewTag] = useState(null);
   const [editTags, setEditTags] = useState(false);
   const [editThemes, setEditThemes] = useState(false);
@@ -2795,7 +2818,7 @@ function FilmPage({ nav = "in", below = false, onPeek, wanted, deckItem, deckDay
   };
   const [mountedBelow] = useState(below); // a page that appears underneath (going back two levels) shouldn't slide in
   useSwipeBack(ref, onBack);
-  const confirmCopies = () => onUpdate(film.key, { copies: film.copies.map(({ id, ...c }) => ({ ...c, id: newId() })) });
+  const confirmCopies = () => onUpdate(film.key, { copies: film.copies.map(({ id, ...c }) => ({ ...c, id: newId() })), digital: film.digital });
 
   const today = todayISO();
   const loggedToday = film.lastWatched === today;
@@ -2815,7 +2838,7 @@ function FilmPage({ nav = "in", below = false, onPeek, wanted, deckItem, deckDay
   return (
     <div className={stackClass(nav, below, mountedBelow)} ref={ref} role="dialog" aria-label={film.name} aria-hidden={below || undefined}>
       <div className="film-inner">
-        <div className="film-hero">
+        <div className="film-hero" style={filmTint}>
           {film.posterPath && <img className="banner-blur" src={img(film.posterPath, "w92")} alt="" aria-hidden="true" />}
           {film.backdrop && <Banner key={film.backdrop} path={film.backdrop} pos={film.backdropPos} />}
           {film.tmdb && <button className="icon-btn glass banner-edit" onClick={() => onPicker("banner")} aria-label="Change banner"><Icon d={I.image} size={17} sw={2} /></button>}
@@ -2883,6 +2906,16 @@ function FilmPage({ nav = "in", below = false, onPeek, wanted, deckItem, deckDay
               </button>
             ))}
           </section>
+
+          <div className="digital-row">
+            <span className="field-label" style={{ margin: 0 }}>Digital</span>
+            <div className="tag-row">
+              {[null, ...DIGITAL_QUALITIES].map((q) => (
+                <button key={q || "none"} className={"chip" + ((film.digital || null) === q ? " on" : "")} aria-pressed={(film.digital || null) === q}
+                  onClick={() => onUpdate(film.key, { digital: q })}>{q || "None"}</button>
+              ))}
+            </div>
+          </div>
 
           {film.directors.length > 0 && <DirectorCard film={film} films={films} onOpen={onOpen} onPerson={onPerson} onPeek={onPeek} wanted={wanted} />}
 
@@ -3204,7 +3237,7 @@ function CopySheet({ film, copy, labels, onNewLabel, onSave, onClose }) {
       right={<button className="right" onClick={save}>Save</button>}
       foot={!isNew && <button className="btn btn-outline" style={{ color: "var(--danger)" }} onClick={remove}>Delete this copy</button>}>
       <div className="muted" style={{ fontSize: 14, marginTop: -4 }}>{film.name} ({film.year})</div>
-      <div><span className="field-label">Format</span><Chips k="format" opts={FORMATS} allowNone /></div>
+      <div><span className="field-label">Format</span><Chips k="format" opts={FORMATS.filter((x) => !/^Digital/.test(x))} allowNone /></div>
       {isDigital(c) ? null : (
         <div>
           <span className="field-label">Package <span className="muted">· pick all that apply</span></span>
@@ -4664,7 +4697,7 @@ function collageLayout(n, bw, bh) {
 }
 // The colors and type of a look, read off the stylesheet by switching to it for an instant (no paint happens in between).
 // "" is whatever the app is wearing right now; "catalog-dark" is Catalog's dark tone.
-const COLLAGE_LOOKS = [["archive", "Archive"], ["catalog", "Catalog"], ["catalog-dark", "Catalog dark"], ["neon", "Neon"], ["giallo", "Giallo"], ["videostore", "Video store"], ["technicolor", "Technicolor"], ["terminal", "Terminal"], ["noir", "Noir"], ["grindhouse", "Grindhouse"]];
+const COLLAGE_LOOKS = [["archive", "Archive"], ["catalog", "Catalog"], ["catalog-dark", "Catalog dark"], ["neon", "Neon"], ["giallo", "Giallo"], ["videostore", "Video store"], ["technicolor", "Technicolor"], ["terminal", "Terminal"], ["noir", "Noir"], ["grindhouse", "Grindhouse"], ["nowplaying", "Now Playing"]];
 function appLookId() {
   const r = document.documentElement.dataset;
   return r.look ? (r.look === "catalog" && r.tone === "dark" ? "catalog-dark" : r.look) : "archive";
@@ -5910,6 +5943,14 @@ export default function App() {
     });
   }, []);
   useLetterboxdFeed(films, D);
+  // Digital used to be stored as a copy; fold any such copies into the film's digital setting, once.
+  useEffect(() => {
+    Object.entries(D.userData).forEach(([k, u]) => {
+      if (!(u.copies || []).some(isDigital)) return;
+      const qs = u.copies.filter(isDigital).map((c) => c.format.replace(/^Digital\s*/, ""));
+      D.updateFilm(k, { copies: u.copies.filter((c) => !isDigital(c)), ...(u.digital === undefined ? { digital: bestDigital(qs) } : {}) });
+    });
+  }, [D.userData]);
   // Films you add (scanned or typed) pick up your Letterboxd rating and watch dates, once each.
   useEffect(() => {
     const todo = D.added.filter((f) => !f.histChecked);
@@ -6185,7 +6226,7 @@ export default function App() {
       )}
       {copyEdit && byKey.get(copyEdit.key) && (
         <CopySheet film={byKey.get(copyEdit.key)} copy={copyEdit.copy} labels={labels} onNewLabel={D.addLabel} onClose={() => setCopyEdit(null)}
-          onSave={(copies) => { D.updateFilm(copyEdit.key, { copies }); setCopyEdit(null); }} />
+          onSave={(copies) => { const f0 = byKey.get(copyEdit.key); D.updateFilm(copyEdit.key, { copies: copies.filter((c) => !isDigital(c)), ...(f0 ? { digital: f0.digital } : {}) }); setCopyEdit(null); }} />
       )}
       {detailsFor && byKey.get(detailsFor) && <DetailsSheet film={byKey.get(detailsFor)} onUpdate={D.updateFilm} onClose={() => setDetailsFor(null)} />}
       {showFilters && <FilterSheet films={films} defs={defs} filters={filters} setFilters={setFilters} onClose={() => setShowFilters(false)} />}
