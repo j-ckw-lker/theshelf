@@ -2950,8 +2950,12 @@ function inkOf(im) {
     const c = document.createElement("canvas"), w = (c.width = 120), h = (c.height = Math.max(1, Math.round((im.naturalHeight / im.naturalWidth) * 120)));
     const g = c.getContext("2d"); g.drawImage(im, 0, 0, w, h);
     const d = g.getImageData(0, 0, w, h).data; let n = 0, dark = 0;
-    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 128) { n++; if (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2] < 130) dark++; }
-    return n >= 40 && dark / n >= 0.7;
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 128) { n++; {
+      const r = d[i], gg = d[i + 1], b = d[i + 2], lum = 0.2126 * r + 0.7152 * gg + 0.0722 * b;
+      // readable on cream: dark, or a strong color that isn't pale (a red neon's glowing core is light but still red)
+      if (lum < 130 || (Math.max(r, gg, b) - Math.min(r, gg, b) > 80 && lum < 165)) dark++;
+    } }
+    return n >= 40 && dark / n >= 0.3;   // enough readable ink that the title reads (white logos with a dark outline pass too)
   } catch { return null; }
 }
 function rememberInk(path, v) {
@@ -2962,10 +2966,11 @@ function rememberInk(path, v) {
 }
 function rememberTone(path, tone) { if (tone) { logoTone.set(path, tone); saveTones(); } return tone; }
 async function measureLogo(path) {
-  if (logoTone.has(path)) return logoTone.get(path);
+  if (logoTone.has(path) && logoInk.has(path)) return logoTone.get(path);
   const tryLoad = async (src) => { try { return await loadImg(src); } catch { return null; } };
   const im = (tmdbCors !== false && await tryLoad(img(path, "w185"))) || await tryLoad("/api/img?p=" + encodeURIComponent(path) + "&size=w185");
   if (im && !logoInk.has(path)) rememberInk(path, inkOf(im));
+  if (logoTone.has(path)) return logoTone.get(path);
   return rememberTone(path, im ? toneOf(im) : null) || "unknown";
 }
 // TMDB serves every SVG logo as a PNG too (same path, .png). Safari can't size an SVG without its own width, which
@@ -2987,7 +2992,7 @@ function LogoTitleArt({ film: f0 }) {
   useEffect(() => {
     const el = ref.current;
     if (el && el.complete) setState(el.naturalWidth > 0 ? "ok" : "failed");
-    if (film.logo && !logoTone.has(film.logo)) measureLogo(film.logo).then((t) => { setTone((cur) => (cur && cur !== "unknown" ? cur : t)); bump((n) => n + 1); });
+    if (film.logo && !(logoTone.has(film.logo) && logoInk.has(film.logo))) measureLogo(film.logo).then((t) => { setTone((cur) => (cur && cur !== "unknown" ? cur : t)); bump((n) => n + 1); });
   }, []);
   // The name shows until the logo has loaded AND we know how to show it, then the logo fades in once.
   // (Before, a black logo could appear, vanish into the dark hero, then pop back white.)
