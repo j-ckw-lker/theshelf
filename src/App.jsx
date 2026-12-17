@@ -61,7 +61,7 @@ const LOOKS = {
   nowplaying:  { name: "Now Playing", brand: ["The", "Shelf"], another: "Shuffle", bar: "#121212" },
   editorial:   { name: "Editorial", brand: ["The", "Shelf"], another: "Pick another", bar: "#1a1c22", darkBar: "#15171a" },
   afterhours:  { name: "After Hours", brand: ["The", "Shelf"], another: "Pick another", bar: "#151515" },
-  videoclub:   { name: "Video Club", brand: ["the", "shelf"], another: "Pick another", bar: "#22382b" },
+  videoclub:   { name: "Video Club", brand: ["the", "shelf"], another: "Pick another", bar: "#22382b", darkBar: "#13201a" },
   gallery:     { name: "Gallery", brand: ["The", "Shelf"], another: "Pick another", bar: "#111111", darkBar: "#121312" },
   softfocus:   { name: "Soft Focus", brand: ["The", "Shelf"], another: "Pick another", bar: "#14141f" },
   colorfield:  { name: "Colorfield", brand: ["The", "Shelf"], another: "Pick another", bar: "#174a3e", darkBar: "#0f2422" },
@@ -70,7 +70,7 @@ const lookOf = (id) => LOOKS[id] || LOOKS.archive;
 // Catalog comes light or dark: "light", "dark", or "auto" (follows the phone's appearance).
 const TONES = [["light", "Light"], ["dark", "Dark"], ["auto", "Match phone"]];
 // Looks that come in light and dark (one shared Appearance setting). Their dark tokens live under html[data-tone="dark"].
-const TONED = new Set(["catalog", "editorial", "gallery", "colorfield"]);
+const TONED = new Set(["catalog", "editorial", "videoclub", "gallery", "colorfield"]);
 const darkMQ = typeof window !== "undefined" && window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
 function applyLook(id, tone = "light") {
   const root = document.documentElement;
@@ -4734,8 +4734,8 @@ function collageLayout(n, bw, bh) {
   return { c, w, h: w * 1.5, gap, rows };
 }
 // The colors and type of a look, read off the stylesheet by switching to it for an instant (no paint happens in between).
-// "" is whatever the app is wearing right now; "<look>-dark" is the dark tone of a look that has one (Catalog, Editorial, Gallery, Colorfield).
-const COLLAGE_LOOKS = [["archive", "Archive"], ["catalog", "Catalog"], ["catalog-dark", "Catalog dark"], ["neon", "Neon"], ["giallo", "Giallo"], ["videostore", "Video store"], ["technicolor", "Technicolor"], ["terminal", "Terminal"], ["noir", "Noir"], ["grindhouse", "Grindhouse"], ["nowplaying", "Now Playing"], ["editorial", "Editorial"], ["editorial-dark", "Editorial dark"], ["afterhours", "After Hours"], ["videoclub", "Video Club"], ["gallery", "Gallery"], ["gallery-dark", "Gallery dark"], ["softfocus", "Soft Focus"], ["colorfield", "Colorfield"], ["colorfield-dark", "Colorfield dark"]];
+// "" is whatever the app is wearing right now; "<look>-dark" is the dark tone of a look that has one (Catalog, Editorial, Video Club, Gallery, Colorfield).
+const COLLAGE_LOOKS = [["archive", "Archive"], ["catalog", "Catalog"], ["catalog-dark", "Catalog dark"], ["neon", "Neon"], ["giallo", "Giallo"], ["videostore", "Video store"], ["technicolor", "Technicolor"], ["terminal", "Terminal"], ["noir", "Noir"], ["grindhouse", "Grindhouse"], ["nowplaying", "Now Playing"], ["editorial", "Editorial"], ["editorial-dark", "Editorial dark"], ["afterhours", "After Hours"], ["videoclub", "Video Club"], ["videoclub-dark", "Video Club dark"], ["gallery", "Gallery"], ["gallery-dark", "Gallery dark"], ["softfocus", "Soft Focus"], ["colorfield", "Colorfield"], ["colorfield-dark", "Colorfield dark"]];
 function appLookId() {
   const r = document.documentElement.dataset;
   return r.look ? (TONED.has(r.look) && r.tone === "dark" ? r.look + "-dark" : r.look) : "archive";

@@ -151,6 +151,27 @@ html[data-look="colorfield"] {
   --font: "DM Sans", -apple-system, system-ui, sans-serif;
   --font-display: "Jost", system-ui, sans-serif;
 }
+html[data-look="videoclub"][data-tone="dark"] {
+  color-scheme: dark;
+  --bg: #13201A; --bg-2: #1C2C24; --sheet: #1C2C24;
+  --label: #F2E7D0; --hi-rgb: 242, 231, 208; --ink-rgb: 242, 231, 208; --bg-rgb: 19, 32, 26;
+  --label-2: #B5AD96; --label-3: #8C8670;
+  --rule: #2A3A31; --rule-soft: rgba(255, 255, 255, 0.07);
+  --fill: #1C2C24; --fill-strong: #22352C;
+  --accent: #F2E7D0; --accent-text: #E8806B; --accent-rgb: 232, 128, 107; --accent-soft: rgba(232, 128, 107, 0.14);
+  --star: #E8806B; --people: #F2E7D0;
+  --mark-fill: #2C4235; --mark-line: #7E8A7C; --mark-ink: #E8806B;
+  --danger: #FF8F86;
+  --bar-bg: #15231C; --float-bg: #22352C; --menu-bg: #22352C;
+  --raised: #22352C; --raised-2: #1C2C24; --switch-off: #7E8A7C;
+  --empty-a: #1C2C24; --empty-b: #2C4235; --dim: #7E8A7C;
+  --radius-poster: 6px;
+  --primary: #F2E7D0; --on-primary: #13201A; --surface: #1C2C24; --selected: #2C4235;
+  --control: #7E8A7C; --band: #13201A; --glyph: #E8806B;
+  --r-btn: 20px; --r-chip: 18px; --r-card: 14px;
+  --font: "DM Sans", -apple-system, system-ui, sans-serif;
+  --font-display: "Fraunces", Georgia, serif;
+}
 html[data-look="editorial"][data-tone="dark"] {
   color-scheme: dark;
   --bg: #15171A; --bg-2: #202329; --sheet: #202329;
@@ -274,7 +295,7 @@ html:is([data-look="editorial"], [data-look="videoclub"], [data-look="gallery"],
 html:is([data-look="editorial"], [data-look="videoclub"], [data-look="gallery"], [data-look="colorfield"]):not([data-tone="dark"]) .seg button.on { box-shadow: inset 0 0 0 1px var(--control), 0 1px 2px rgba(0, 0, 0, 0.06); }
 
 /* ---------- dark looks ---------- */
-html:is([data-look="afterhours"], [data-look="softfocus"], [data-look="editorial"][data-tone="dark"], [data-look="gallery"][data-tone="dark"], [data-look="colorfield"][data-tone="dark"]) .hero::after { height: 190px; background: linear-gradient(to bottom, rgba(var(--bg-rgb), 0), rgba(var(--bg-rgb), 0.92)); }
+html:is([data-look="afterhours"], [data-look="softfocus"], [data-look="videoclub"][data-tone="dark"], [data-look="editorial"][data-tone="dark"], [data-look="gallery"][data-tone="dark"], [data-look="colorfield"][data-tone="dark"]) .hero::after { height: 190px; background: linear-gradient(to bottom, rgba(var(--bg-rgb), 0), rgba(var(--bg-rgb), 0.92)); }
 html:is([data-look="editorial"], [data-look="afterhours"], [data-look="videoclub"], [data-look="softfocus"]) .hero-stars { display: block; position: absolute; right: 0; bottom: 12px; font-size: 17px; letter-spacing: 1.5px; color: #fff; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6); }
 html:is([data-look="editorial"], [data-look="afterhours"], [data-look="videoclub"], [data-look="softfocus"]) .pick-meta .rating { display: none; }
 html:is([data-look="editorial"], [data-look="afterhours"], [data-look="videoclub"], [data-look="softfocus"]) .hero-title { max-width: calc(100% - 112px); }
@@ -323,6 +344,9 @@ html[data-look="videoclub"] .sheet-bar h2 { font-family: "Fraunces", Georgia, se
 html[data-look="videoclub"] .shelf-item .poster { box-shadow: 0 0 0 1px rgba(37, 60, 48, 0.35), 0 4px 10px rgba(70, 50, 20, 0.16); }
 html[data-look="videoclub"] .tab.on { color: var(--accent-text); }
 html[data-look="videoclub"] .tab.on svg { background: rgba(165, 62, 50, 0.12); border-radius: 14px; padding: 4px 14px; margin: -4px 0 -1px; box-sizing: content-box; }
+html[data-look="videoclub"][data-tone="dark"] .shelf-head h2 { color: var(--label); }
+html[data-look="videoclub"][data-tone="dark"] .tab.on svg { background: rgba(232, 128, 107, 0.16); }
+html[data-look="videoclub"][data-tone="dark"] .shelf-item .poster { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 6px 14px rgba(0, 0, 0, 0.4); }
 
 /* ---------- Gallery: Inter, porcelain, ink, one vermilion ---------- */
 html[data-look="gallery"] .hero-top .brand { font-weight: 700; letter-spacing: -0.6px; font-size: 27px; }

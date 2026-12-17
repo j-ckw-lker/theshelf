@@ -43,6 +43,10 @@ LOOKS = {
 # Editorial = ink page, ivory type, a brighter cobalt; Gallery = gallery after hours, white fill, warm vermilion;
 # Colorfield = deep teal ink, bright teal fill, warm coral.
 DARKS = {
+  # Video Club "Back Room": bottle-green night, parchment buttons, brick links (Jack's pick, 2026-12-17)
+  "videoclub": dict(light=False, bg="#13201A", surface="#1C2C24", raised="#22352C", selected="#2C4235", text="#F2E7D0", text2="#B5AD96",
+    text3="#8C8670", primary="#F2E7D0", onPrimary="#13201A", accent="#E8806B", divider="#2A3A31", control="#7E8A7C", nav="#15231C",
+    danger="#FF8F86", star="#E8806B", band="#13201A", glyph="#E8806B"),
   "editorial": dict(light=False, bg="#15171A", surface="#202329", raised="#272A31", selected="#26305A", text="#EEEAE0", text2="#A9ADA6",
     text3="#868A84", primary="#4F69E0", onPrimary="#FFFFFF", accent="#93A6F7", divider="#2E3238", control="#7A8079", nav="#181A1E",
     danger="#FF8F86", star="#93A6F7", band="#15171A", glyph="#7189F2"),
@@ -221,6 +225,9 @@ html[data-look="videoclub"] .sheet-bar h2 { font-family: "Fraunces", Georgia, se
 html[data-look="videoclub"] .shelf-item .poster { box-shadow: 0 0 0 1px rgba(37, 60, 48, 0.35), 0 4px 10px rgba(70, 50, 20, 0.16); }
 html[data-look="videoclub"] .tab.on { color: var(--accent-text); }
 html[data-look="videoclub"] .tab.on svg { background: rgba(165, 62, 50, 0.12); border-radius: 14px; padding: 4px 14px; margin: -4px 0 -1px; box-sizing: content-box; }
+html[data-look="videoclub"][data-tone="dark"] .shelf-head h2 { color: var(--label); }
+html[data-look="videoclub"][data-tone="dark"] .tab.on svg { background: rgba(232, 128, 107, 0.16); }
+html[data-look="videoclub"][data-tone="dark"] .shelf-item .poster { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 6px 14px rgba(0, 0, 0, 0.4); }
 
 /* ---------- Gallery: Inter, porcelain, ink, one vermilion ---------- */
 html[data-look="gallery"] .hero-top .brand { font-weight: 700; letter-spacing: -0.6px; font-size: 27px; }
