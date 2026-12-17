@@ -543,3 +543,4 @@ html[data-look="nowplaying"] .collage-preview, html[data-look="nowplaying"] .col
 /* Now Playing's other accents (Preferences > Accent): deep fill with white text, a lighter tint for small text */
 html[data-look="nowplaying"][data-accent="midnight"] { --np-fill: #233f8f; --np-on: #fff; --np-text: #8aa4f2; --np-rgb: 138, 164, 242; }
 html[data-look="nowplaying"][data-accent="oxblood"] { --np-fill: #9b1c24; --np-on: #fff; --np-text: #e0605a; --np-rgb: 224, 96, 90; }
+html[data-look="nowplaying"][data-accent="creme"] { --np-fill: #e9dcc3; --np-on: #121212; --np-text: #e9dcc3; --np-rgb: 233, 220, 195; }
