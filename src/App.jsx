@@ -511,6 +511,7 @@ const I = {
   swap: <path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7" />,
   wall: <><rect x="3.5" y="3.5" width="7.5" height="7.5" rx="1" /><rect x="13" y="3.5" width="7.5" height="7.5" rx="1" /><rect x="3.5" y="13" width="7.5" height="7.5" rx="1" /><rect x="13" y="13" width="7.5" height="7.5" rx="1" /></>,
   sliders: <><path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" /></>,
+  palette: <><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.8-.9 1.4-1.9-.4-1 .2-2.1 1.4-2.1h1.9a3.8 3.8 0 0 0 3.8-3.8C20.5 7.6 16.7 3.5 12 3.5Z" /><circle cx="7.8" cy="11.5" r="1.2" /><circle cx="10.5" cy="7.6" r="1.2" /><circle cx="15" cy="8" r="1.2" /></>,
   you: <><circle cx="12" cy="8.5" r="4" /><path d="M4.5 20.5c1.2-3.8 4-5.8 7.5-5.8s6.3 2 7.5 5.8" /></>,
   calendar: <><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /></>,
   tag: <><path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1 1 0 0 1 0 1.4l-7.1 7.1a1 1 0 0 1-1.4 0Z" /><circle cx="8" cy="8" r="1.4" /></>,
@@ -1906,6 +1907,7 @@ function You({ films, watchLog = {}, want, programs, sync, onOpen, onPush, deck 
       <div>
         <div className="section-label caps" style={{ padding: "0 4px 8px" }}>Settings</div>
         <div className="you-group">
+          <YouRow plain icon={I.palette} label="Theme" value={lookOf(getPref("shelf-look", "archive")).name.replace(" (original)", "")} onClick={() => onPush({ kind: "themes", label: "Theme" })} />
           <YouRow plain icon={I.sliders} label="Preferences" onClick={() => onPush({ kind: "prefs", label: "Preferences" })} />
           <YouRow plain icon={I.sliders} label="Feels" onClick={() => onPush({ kind: "feels", label: "Feels" })} />
           <YouRow plain icon={I.sliders} label="Seasons" onClick={() => onPush({ kind: "seasons", label: "Seasons" })} />
@@ -2069,7 +2071,98 @@ function ServicesSheet({ onClose }) {
   );
 }
 
-function Prefs({ finish, setFinish, removed = [], onRestore }) {
+// ─── THEME PAGE ─────────────────────────────────────────────────────────
+// Every look, grouped, with a live swatch of each; plus whatever the current look lets you adjust.
+const THEME_GROUPS = [
+  ["Main features", "Clean, easy on the eyes, built for every night.", ["archive", "editorial", "gallery", "colorfield", "videoclub", "softfocus", "afterhours", "nowplaying", "catalog"]],
+  ["Midnight movies", "Loud, genre-soaked, a little unhinged.", ["neon", "giallo", "videostore", "technicolor", "terminal", "noir", "grindhouse"]],
+];
+const THEME_BLURBS = {
+  archive: "The original", editorial: "Ivory, ink and cobalt", gallery: "White walls, one red", colorfield: "Teal and coral",
+  videoclub: "Parchment and bottle green", softfocus: "Indigo and lavender", afterhours: "Graphite and amber", nowplaying: "Streaming-app sleek",
+  catalog: "Spine-number serious", neon: "Lit up after dark", giallo: "Lurid Italian red", videostore: "Friday night rental",
+  technicolor: "Three-strip saturation", terminal: "Amber CRT", noir: "Black and white", grindhouse: "Scratched double bill",
+};
+const NP_ACCENTS = [["green", "Green", "#2bd46a"], ["midnight", "Midnight", "#233f8f"], ["oxblood", "Oxblood", "#9b1c24"], ["creme", "Creme", "#e9dcc3"]];
+function ThemeSwatch({ p, className = "" }) {
+  return (
+    <span className={"tt-prev " + className} style={{ background: p.bg, color: p.ink }} aria-hidden="true">
+      <span className="tt-aa" style={{ fontFamily: p.disp }}>Aa</span>
+      <span className="tt-pill" style={{ background: p.accBg }} />
+      <span className="tt-line" style={{ background: p.acc }} />
+      <span className="tt-line short" style={{ background: p.dim }} />
+    </span>
+  );
+}
+function ThemePage() {
+  const [look, setLook] = usePref("shelf-look", "archive");
+  const [tone, setTone] = usePref("shelf-catalog-tone", "light");
+  const [colors, setColors] = usePref("shelf-theme", "mix");
+  const [npAccent, setNpAccent] = usePref("shelf-np-accent", "green");
+  const [titles, setTitles] = usePref("shelf-title-style", "logo");
+  const current = LOOKS[look] ? look : "archive";
+  // Each look's colors and type, read from its own CSS so the swatches can't drift from the real thing.
+  const palettes = useMemo(() => {
+    const out = {};
+    Object.keys(LOOKS).forEach((k) => { out[k] = lookPalette(k); if (TONED.has(k)) out[k + "-dark"] = lookPalette(k + "-dark"); });
+    return out;
+  }, [npAccent, colors]);
+  const name = (k) => LOOKS[k].name.replace(" (original)", "");
+  return (
+    <div className="page theme-page">
+      <div className="page-head"><h1>Theme</h1></div>
+      {THEME_GROUPS.map(([title, blurb, keys]) => (
+        <section key={title}>
+          <div className="section-label caps pref-sec">{title}</div>
+          <p className="muted theme-blurb">{blurb}</p>
+          <div className="theme-grid">
+            {keys.filter((k) => LOOKS[k]).map((k) => {
+              const on = current === k;
+              return (
+                <button key={k} className={"theme-tile" + (on ? " on" : "")} aria-pressed={on} onClick={() => setLook(k)}>
+                  <span className="tt-frame">
+                    <ThemeSwatch p={palettes[k]} />
+                    {TONED.has(k) && <ThemeSwatch p={palettes[k + "-dark"]} className="tt-dark" />}
+                    {on && <span className="tt-check"><Icon d={I.check} size={12} sw={3} /></span>}
+                  </span>
+                  <span className="tt-name">{name(k)}</span>
+                  <span className="tt-blurb">{THEME_BLURBS[k]}{TONED.has(k) ? " · light & dark" : ""}</span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      ))}
+      <section>
+        <div className="section-label caps pref-sec">Adjust {name(current)}</div>
+        <div className="you-group">
+          {TONED.has(current) && (
+            <div className="pref-cell pref-stack">
+              <span>Appearance</span>
+              <div className="seg" role="group" aria-label="Appearance">
+                {TONES.map(([v, l]) => <button key={v} className={(TONES.some((t) => t[0] === tone) ? tone : "light") === v ? "on" : ""} aria-pressed={tone === v} onClick={() => setTone(v)}>{l}</button>)}
+              </div>
+            </div>
+          )}
+          {current === "archive" && <SegRow label="Colors" value={colors} options={[["mix", "Mix"], ["champagne", "Champagne"]]} onChange={setColors} />}
+          {current === "nowplaying" && (
+            <div className="pref-cell">
+              <span className="grow">Accent</span>
+              <span className="np-dots" role="group" aria-label="Accent">
+                {NP_ACCENTS.map(([k, l, c]) => (
+                  <button key={k} className={"np-dot" + (npAccent === k ? " on" : "")} style={{ background: c }} aria-label={l} aria-pressed={npAccent === k} onClick={() => setNpAccent(k)} />
+                ))}
+              </span>
+            </div>
+          )}
+          <SegRow label="Film titles" value={titles === "text" ? "text" : "logo"} options={[["logo", "Logo"], ["text", "Type"]]} onChange={setTitles} />
+        </div>
+        <p className="foot pref-foot">{TONED.has(current) ? "Match phone follows your phone's dark mode. " : ""}Type sets every film's name in the theme's own font instead of the studio logo. You can also pick a single film's title from its artwork sheet.</p>
+      </section>
+    </div>
+  );
+}
+function Prefs({ finish, setFinish, removed = [], onRestore, onThemes }) {
   const [showRemoved, setShowRemoved] = useState(false);
   const [theme, setTheme] = usePref("shelf-theme", "mix");
   const [look, setLook] = usePref("shelf-look", "archive");
@@ -2095,10 +2188,7 @@ function Prefs({ finish, setFinish, removed = [], onRestore }) {
       <section>
         <div className="section-label caps pref-sec">Library</div>
         <div className="you-group">
-          <PickRow label="Theme" value={LOOKS[look] ? look : "archive"} options={Object.entries(LOOKS).map(([k, L]) => [k, L.name])} onChange={setLook} />
-          {(!LOOKS[look] || look === "archive") && <SegRow label="Colors" value={theme} options={[["mix", "Mix"], ["champagne", "Champagne"]]} onChange={setTheme} />}
-          {TONED.has(look) && <PickRow label="Appearance" value={TONES.some((t) => t[0] === tone) ? tone : "light"} options={TONES} onChange={setTone} />}
-          {look === "nowplaying" && <PickRow label="Accent" value={["green", "midnight", "oxblood", "creme"].includes(npAccent) ? npAccent : "green"} options={[["green", "Green"], ["midnight", "Midnight"], ["oxblood", "Oxblood"], ["creme", "Creme"]]} onChange={setNpAccent} />}
+          <button className="pref-cell pref-link" onClick={onThemes}><span className="grow">Theme</span><span className="muted">{lookOf(look).name.replace(" (original)", "")}{TONED.has(look) ? " · " + (TONES.find((t) => t[0] === tone) || TONES[0])[1] : ""}</span><Icon d={I.chev} size={14} sw={2.6} /></button>
           <SegRow label="Opens as" value={view} options={[["wall", "Poster wall"], ["list", "List"]]} onChange={setView} />
           <PickRow label="Sort by" value={SORTS[sort] ? sort : "az"} options={Object.entries(SORTS).map(([k, [l]]) => [k, l])} onChange={setSort} />
           <SegRow label="Poster size" value={cols} options={[[3, "L"], [4, "M"], [5, "S"]]} onChange={setCols} />
@@ -2772,7 +2862,12 @@ async function measureLogo(path) {
 // TMDB serves every SVG logo as a PNG too (same path, .png). Safari can't size an SVG without its own width, which
 // left 21 films (The Goonies, Ferris Bueller, Dressed to Kill...) with an invisible 0px title, so always use the PNG.
 const logoPng = (path) => (path ? path.replace(/\.svg$/i, ".png") : path);
-function LogoTitle({ film: f0 }) {
+// Preferences > Theme > Film titles: "logo" (the studio title art, default) or "text" (the name, set in the theme's type).
+function LogoTitle({ film }) {
+  const [style] = usePref("shelf-title-style", "logo");
+  return <LogoTitleArt key={style} film={style === "text" ? { ...film, logo: null } : film} />;
+}
+function LogoTitleArt({ film: f0 }) {
   const film = f0.logo && /\.svg$/i.test(f0.logo) ? { ...f0, logo: logoPng(f0.logo) } : f0;
   const [state, setState] = useState(film.logo ? "loading" : "failed");
   const [tone, setTone] = useState(film.logo ? logoTone.get(film.logo) : null);
@@ -6226,7 +6321,8 @@ export default function App() {
         if (typeof e !== "string" && e.kind === "collage") return page(<Collage films={films} watchLog={D.watchLog} init={e.init} />);
         if (typeof e !== "string" && e.kind === "diary") return page(<Diary films={films} watchLog={D.watchLog} onOpen={openFilm} />);
         if (typeof e !== "string" && e.kind === "stats") return page(<Stats films={shelfFilms} onPerson={onPerson} onLabel={onLabelE} onOpen={openFilm} onPeek={setPeek} onCollage={(init) => pushList({ kind: "collage", label: "Collage", init })} />);
-        if (typeof e !== "string" && e.kind === "prefs") return page(<Prefs finish={finish} setFinish={setFinish} removed={removedFilms} onRestore={restoreFilm} />);
+        if (typeof e !== "string" && e.kind === "prefs") return page(<Prefs finish={finish} setFinish={setFinish} removed={removedFilms} onRestore={restoreFilm} onThemes={() => pushList({ kind: "themes", label: "Theme" })} />);
+        if (typeof e !== "string" && e.kind === "themes") return page(<ThemePage />);
         if (typeof e !== "string" && e.kind === "tags") return page(<TagsView films={films} D={D} />);
         if (typeof e !== "string" && e.kind === "feels") return page(<FeelsView films={films} D={D} onPush={onPushE} />);
         if (typeof e !== "string" && e.kind === "feelpick") return page(<FeelPick id={e.fid} name={e.label} films={films} D={D} />);
