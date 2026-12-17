@@ -2726,28 +2726,27 @@ function FilmTitle({ film }) {
 // Many TMDB title logos are black, made for light posters; on the dark hero they disappear and the film looks
 // untitled. Measure the logo once: a mostly-dark one is shown as a white silhouette, an unreadable one falls back to text.
 // Tones are remembered across launches, so a logo seen once never has to be measured (or flicker) again.
-const LOGO_TONE_KEY = "shelf-logo-tones-v2";   // v2: outlined logos are no longer mistaken for dark ones
+const LOGO_TONE_KEY = "shelf-logo-tones-v3";   // v3: judged by how much of the logo would show on a dark hero
 const logoTone = new Map(Object.entries(readJSON(LOGO_TONE_KEY, {})));
 const saveTones = () => { try { store.set(LOGO_TONE_KEY, JSON.stringify(Object.fromEntries([...logoTone].slice(-600)))); } catch {} };
+// What matters is how much of the logo would actually be visible on the dark hero. A black logo (or dark red, navy)
+// is mostly invisible: show it as a white silhouette. A white logo with a heavy black outline (Spider-Verse) has
+// plenty showing: leave it as designed. Returns null when the image can't be read (no CORS), so we never guess.
+function toneOf(im) {
+  try {
+    const c = document.createElement("canvas"), w = (c.width = 120), h = (c.height = Math.max(1, Math.round((im.naturalHeight / im.naturalWidth) * 120)));
+    const g = c.getContext("2d"); g.drawImage(im, 0, 0, w, h);
+    const d = g.getImageData(0, 0, w, h).data; let n = 0, seen = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 128) { n++; if (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2] > 95) seen++; }
+    return n < 40 ? "empty" : seen / n < 0.3 ? "dark" : "light";
+  } catch { return null; }
+}
+function rememberTone(path, tone) { if (tone) { logoTone.set(path, tone); saveTones(); } return tone; }
 async function measureLogo(path) {
   if (logoTone.has(path)) return logoTone.get(path);
   const tryLoad = async (src) => { try { return await loadImg(src); } catch { return null; } };
   const im = (tmdbCors !== false && await tryLoad(img(path, "w185"))) || await tryLoad("/api/img?p=" + encodeURIComponent(path) + "&size=w185");
-  let tone = "light";
-  if (im) {
-    try {
-      const c = document.createElement("canvas"), w = (c.width = 120), h = (c.height = Math.max(1, Math.round((im.naturalHeight / im.naturalWidth) * 120)));
-      const g = c.getContext("2d"); g.drawImage(im, 0, 0, w, h);
-      const d = g.getImageData(0, 0, w, h).data; let lum = 0, n = 0, bright = 0;
-      for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 128) { const l = 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; lum += l; n++; if (l > 150) bright++; }
-      // Only a logo that's dark nearly everywhere gets flipped white. A light logo with a heavy black outline or shadow
-      // (Spider-Verse) averages dark too, but flipping it turns the outline white and melts the letters into a blob.
-      tone = n < 40 ? "empty" : lum / n < 70 && bright / n < 0.06 ? "dark" : "light";
-    } catch {}
-  }
-  logoTone.set(path, tone);
-  if (im) saveTones();   // don't remember a failed read as "light"
-  return tone;
+  return rememberTone(path, im ? toneOf(im) : null) || "unknown";
 }
 function LogoTitle({ film }) {
   const [state, setState] = useState(film.logo ? "loading" : "failed");
@@ -2756,16 +2755,22 @@ function LogoTitle({ film }) {
   useEffect(() => {
     const el = ref.current;
     if (el && el.complete) setState(el.naturalWidth > 0 ? "ok" : "failed");
-    if (film.logo && !logoTone.has(film.logo)) measureLogo(film.logo).then(setTone);
+    if (film.logo && !logoTone.has(film.logo)) measureLogo(film.logo).then((t) => setTone((cur) => (cur && cur !== "unknown" ? cur : t)));
   }, []);
   // The name shows until the logo has loaded AND we know how to show it, then the logo fades in once.
   // (Before, a black logo could appear, vanish into the dark hero, then pop back white.)
-  const show = state === "ok" && !!tone && tone !== "empty";
+  const show = state === "ok" && !!tone && tone !== "empty" && tone !== "unknown";   // unknown: couldn't read it, keep the name
   return (
     <>
       {film.logo && state !== "failed" && tone !== "empty" && (
-        <img ref={ref} src={img(film.logo, "w500")} alt={film.name}
-          onLoad={(e) => setState(e.currentTarget.naturalWidth > 0 ? "ok" : "failed")}
+        <img ref={ref} src={img(film.logo, "w500")} alt={film.name} crossOrigin={tmdbCors === true ? "anonymous" : undefined}
+          onLoad={(e) => {
+            const el = e.currentTarget;
+            if (!(el.naturalWidth > 0)) return setState("failed");
+            // Read the tone off the logo we just loaded when the browser allows it: no second download, no wait.
+            if (!logoTone.has(film.logo)) { const t = rememberTone(film.logo, toneOf(el)); if (t) setTone(t); }
+            setState("ok");
+          }}
           onError={() => setState("failed")}
           className={(tone === "dark" ? "logo-dark " : "") + (show ? "logo-in" : "")}
           style={show ? undefined : { position: "absolute", width: 1, height: 1, opacity: 0, pointerEvents: "none" }} />
