@@ -765,6 +765,7 @@ function Sheet({ title, onClose, left, right, tall, children, foot, sub }) {
 // puts you back (iOS can lose the position on its own). Counted, so a sheet over a film page
 // doesn't unlock the page underneath. No position:fixed on body: in the home-screen app that
 // shifts fixed elements and leaves a gap under the tab bar.
+const TAB_MEMORY_MS = 10 * 60 * 1000;
 let locks = 0, lockedY = 0;
 // Leaving for somewhere else (another tab) — land at the top instead of the old spot.
 const forgetScroll = () => { lockedY = 0; };
@@ -6296,6 +6297,7 @@ export default function App() {
   };
   // Each tab remembers how far down you were, like iOS tab bars.
   const tabScroll = useRef({});
+  const tabStack = useRef({});   // pages left open on each tab, restored if you return within TAB_MEMORY_MS
   const goTab = (t) => {
     if (t === tab) {
       // Library tab, while in the Library: from a film page, the first tap closes the pages and leaves you exactly
@@ -6323,12 +6325,22 @@ export default function App() {
     // Switching tabs is instant, even with a film open: no slide back underneath.
     document.querySelectorAll(".under, .nav-dim").forEach((e) => { e.style.transition = "none"; });
     requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll(".under, .nav-dim").forEach((e) => { e.style.transition = ""; })));
-    transition("tab", () => { setStack([]); setTab(t); }, () => window.scrollTo(0, tabScroll.current[t] || 0));
+    // Leave a tab with a page open (Preferences, a film...) and it's still open when you come back, for a while.
+    tabStack.current[tab] = stack.length && !leaving ? { stack, at: Date.now() } : null;
+    const keep = tabStack.current[t];
+    const restore = keep && Date.now() - keep.at < TAB_MEMORY_MS ? keep.stack : [];
+    tabStack.current[t] = null;
+    transition("tab", () => { setStack(restore); setTab(t); }, () => {
+      const y = tabScroll.current[t] || 0;
+      if (restore.length) lockedY = y;
+      window.scrollTo(0, y);
+    });
   };
   // From a Home shelf's "See all": the shelf's visible posters fly to their spots in the Library
   // grid and the shelf title becomes the filter chip. Anything that can't be matched just fades.
   const toLibrary = (filter, from) => {
     forgetScroll();
+    tabStack.current.library = null;
     const update = () => { setExtra(filter); setStack([]); setTab("library"); window.scrollTo(0, 0); };
     const shelf = from?.closest?.("section.shelf");
     if (!shelf) return update();
