@@ -16,6 +16,8 @@ import { flushSync, createPortal } from "react-dom";
 import "./styles.css";
 import "./themes.css";
 import "./looks.css";
+import "./accents.css";
+import { LOOK_ACCENTS } from "./accents.js";
 import { mergeDocs, entriesOf } from "./merge.js";
 
 // ════════════════════════════════════════════════════════════════════════
@@ -67,6 +69,16 @@ const LOOKS = {
   colorfield:  { name: "Colorfield", brand: ["The", "Shelf"], another: "Pick another", bar: "#174a3e", darkBar: "#0f2422" },
 };
 const lookOf = (id) => LOOKS[id] || LOOKS.archive;
+
+// Accent choices per look (Theme > Adjust): one scalar pref "look:option,look:option". Now Playing keeps its own pref.
+const accentMapOf = (raw) => Object.fromEntries(String(raw || "").split(",").map((s) => s.split(":")).filter((p) => p[0] && p[1]));
+function accentOf(look, raw = getPref("shelf-accents", "")) {
+  if (look === "nowplaying") return getPref("shelf-np-accent", "green");
+  const opts = LOOK_ACCENTS[look];
+  const v = accentMapOf(raw)[look];
+  return opts && opts.some((o) => o[0] === v) ? v : "";
+}
+const withAccent = (raw, look, v) => Object.entries({ ...accentMapOf(raw), [look]: v }).map(([k, x]) => k + ":" + x).join(",");
 // Catalog comes light or dark: "light", "dark", or "auto" (follows the phone's appearance).
 const TONES = [["light", "Light"], ["dark", "Dark"], ["auto", "Match phone"]];
 // Looks that come in light and dark (one shared Appearance setting). Their dark tokens live under html[data-tone="dark"].
@@ -2156,6 +2168,7 @@ function ThemePage() {
   const [tone, setTone] = usePref("shelf-catalog-tone", "light");
   const [colors, setColors] = usePref("shelf-theme", "mix");
   const [npAccent, setNpAccent] = usePref("shelf-np-accent", "green");
+  const [accents, setAccents] = usePref("shelf-accents", "");
   const [titles, setTitles] = usePref("shelf-title-style", "logo");
   const current = LOOKS[look] ? look : "archive";
   // Each look's colors and type, read from its own CSS so the swatches can't drift from the real thing.
@@ -2163,7 +2176,7 @@ function ThemePage() {
     const out = {};
     Object.keys(LOOKS).forEach((k) => { out[k] = lookPalette(k); if (TONED.has(k)) out[k + "-dark"] = lookPalette(k + "-dark"); });
     return out;
-  }, [npAccent, colors]);
+  }, [npAccent, colors, accents]);
   const name = (k) => LOOKS[k].name.replace(" (original)", "");
   return (
     <div className="page theme-page">
@@ -2202,6 +2215,17 @@ function ThemePage() {
             </div>
           )}
           {current === "archive" && <SegRow label="Colors" value={colors} options={[["mix", "Mix"], ["champagne", "Champagne"]]} onChange={setColors} />}
+          {LOOK_ACCENTS[current] && (
+            <div className="pref-cell">
+              <span className="grow">Accent</span>
+              <span className="np-dots" role="group" aria-label="Accent">
+                {LOOK_ACCENTS[current].map(([k, l, c]) => {
+                  const on = (accentOf(current, accents) || LOOK_ACCENTS[current][0][0]) === k;
+                  return <button key={k} className={"np-dot" + (on ? " on" : "")} style={{ background: c }} aria-label={l} aria-pressed={on} onClick={() => setAccents(withAccent(accents, current, k))} />;
+                })}
+              </span>
+            </div>
+          )}
           {current === "nowplaying" && (
             <div className="pref-cell">
               <span className="grow">Accent</span>
@@ -4918,6 +4942,8 @@ function lookPalette(id) {
   const [look, tone] = /-dark$/.test(id || "") ? [id.slice(0, -5), "dark"] : [id, null];
   if (look && look !== "archive") root.dataset.look = look; else delete root.dataset.look;
   if (tone) root.dataset.tone = tone; else delete root.dataset.tone;
+  const acc = accentOf(look || "archive"), wasAcc = root.dataset.accent;
+  if (acc) root.dataset.accent = acc; else delete root.dataset.accent;
   const css = getComputedStyle(root), v = (n, d) => (css.getPropertyValue(n) || "").trim() || d;
   const p = {
     id: id || "archive", bg: v("--bg", "#0a0a0b"), bg2: v("--bg-2", "#1a1a1c"), ink: v("--label", "#f6f4f0"), dim: v("--label-2", "#aaa"),
@@ -4926,6 +4952,7 @@ function lookPalette(id) {
   };
   if (was.look) root.dataset.look = was.look; else delete root.dataset.look;
   if (was.tone) root.dataset.tone = was.tone; else delete root.dataset.tone;
+  if (wasAcc) root.dataset.accent = wasAcc; else delete root.dataset.accent;
   return p;
 }
 const COLLAGE_LAYOUTS = [["grid", "Grid"], ["calendar", "Calendar"], ["contact", "Contact sheet"], ["billing", "Top billing"]];
@@ -6103,7 +6130,11 @@ export default function App() {
   const [look] = usePref("shelf-look", "archive");
   const [tone] = usePref("shelf-catalog-tone", "light");
   const [npAccent] = usePref("shelf-np-accent", "green");
-  useEffect(() => { document.documentElement.dataset.accent = npAccent; }, [npAccent]);   // Now Playing's accent color
+  const [accents] = usePref("shelf-accents", "");
+  useEffect(() => {   // the look's accent color: Now Playing's own pref, or the per-look choice (empty = the look's own color)
+    const a = look === "nowplaying" ? npAccent : accentOf(look, accents);
+    if (a) document.documentElement.dataset.accent = a; else delete document.documentElement.dataset.accent;
+  }, [look, npAccent, accents]);
   useEffect(() => {
     applyLook(look, tone);
     if (!TONED.has(look) || tone !== "auto" || !darkMQ) return;
