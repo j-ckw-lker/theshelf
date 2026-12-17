@@ -59,17 +59,6 @@ const LOOKS = {
   grindhouse:  { name: "Grindhouse", brand: ["The", "Shelf"], another: "Next feature", bar: "#15100b" },
   nowplaying:  { name: "Now Playing", brand: ["The", "Shelf"], another: "Shuffle", bar: "#121212" },
 };
-// Now Playing washes the top of a hero in its poster's color, like a playlist header.
-function useTint(lookId, path) {
-  const [tint, setTint] = useState(null);
-  useEffect(() => {
-    if (lookId !== "nowplaying" || !path) return;
-    let dead = false;
-    posterColor(path).then((c) => { if (!dead && c) setTint(`hsl(${c[0]} ${Math.min(72, 30 + c[1] * 1.4)}% ${Math.max(26, Math.min(42, c[2] * 0.7))}%)`); }).catch(() => {});
-    return () => { dead = true; };
-  }, [lookId, path]);
-  return lookId === "nowplaying" && tint ? { "--np-tint": tint } : undefined;
-}
 const lookOf = (id) => LOOKS[id] || LOOKS.archive;
 // Catalog comes light or dark: "light", "dark", or "auto" (follows the phone's appearance).
 const TONES = [["light", "Light"], ["dark", "Dark"], ["auto", "Match phone"]];
@@ -916,7 +905,6 @@ function Home({ films, defs, recipes, filters, home, setHome, onOpen, onSeeAll, 
   const tonight = deck.find((x) => x.tonight);
   const daily = pickFrom(eligible, home.date, home.pick);
   const pick = tonight ? tonight.f : daily;
-  const heroTint = useTint(lookId, pick?.posterPath);
   const extra = home.more || 0;
   const [deal] = usePref("shelf-deal-count", 6);
   const [pins, setPins] = useStored("shelf-pinned-shelves", []);   // shelf ids that stay at the top of Today's shelves
@@ -951,7 +939,7 @@ function Home({ films, defs, recipes, filters, home, setHome, onOpen, onSeeAll, 
       </div>
 
       <div style={{ transform: `translateY(${pull}px)`, transition: dragging ? "none" : "transform 0.3s cubic-bezier(.2,.9,.3,1)" }}>
-        <div className="hero" style={heroTint}>
+        <div className="hero">
           <div className="hero-bg">
             {pick && pick.backdrop && (
               <img key={pick.backdrop} style={{ objectPosition: "center " + pick.backdropPos }} src={img(pick.backdrop, "w780")} srcSet={`${img(pick.backdrop, "w780")} 780w, ${img(pick.backdrop, "w1280")} 1280w`}
@@ -2779,8 +2767,6 @@ function LogoTitle({ film }) {
 
 function FilmPage({ nav = "in", below = false, onPeek, wanted, deckItem, deckDays = 7, onDeckToggle, film, films, ix, onNight, onBuildAround, allTags, backLabel, onBack, onOpen, onPerson, onUpdate, onLog, onUnlog, onRemove, onPicker, onAddTag, onRemoveTag, onEditCopy, onEditDetails, themeDefs = ALL_THEMES, onAddFeel, seasonDefs = [], onAddSeason }) {
   const [note, setNote] = useState(film.note);
-  const [lookIdF] = usePref("shelf-look", "archive");
-  const filmTint = useTint(lookIdF, film.posterPath);
   const [newTag, setNewTag] = useState(null);
   const [editTags, setEditTags] = useState(false);
   const [editThemes, setEditThemes] = useState(false);
@@ -2838,7 +2824,7 @@ function FilmPage({ nav = "in", below = false, onPeek, wanted, deckItem, deckDay
   return (
     <div className={stackClass(nav, below, mountedBelow)} ref={ref} role="dialog" aria-label={film.name} aria-hidden={below || undefined}>
       <div className="film-inner">
-        <div className="film-hero" style={filmTint}>
+        <div className="film-hero">
           {film.posterPath && <img className="banner-blur" src={img(film.posterPath, "w92")} alt="" aria-hidden="true" />}
           {film.backdrop && <Banner key={film.backdrop} path={film.backdrop} pos={film.backdropPos} />}
           {film.tmdb && <button className="icon-btn glass banner-edit" onClick={() => onPicker("banner")} aria-label="Change banner"><Icon d={I.image} size={17} sw={2} /></button>}

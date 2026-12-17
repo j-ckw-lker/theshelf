@@ -490,7 +490,7 @@ html[data-look="terminal"] .hero-title img.logo-dark { filter: brightness(0) inv
 
 /* ════════════════════════════════════════════════════════════════
    NOW PLAYING — a streaming app's dark room. Near-black panels, one bright green, tight heavy geometric type,
-   pill buttons, and hero headers washed in the poster's own color (set from JS as --np-tint).
+   pill buttons.
    ════════════════════════════════════════════════════════════════ */
 html[data-look="nowplaying"] {
   --bg: #121212; --bg-2: #1f1f1f; --sheet: #181818;
@@ -516,12 +516,6 @@ html[data-look="nowplaying"] .hero-top .brand { font-weight: 800; letter-spacing
 html[data-look="nowplaying"] .hero-top .brand em { font-style: normal; color: #2bd46a; }
 html[data-look="nowplaying"] .hero-title span { font-size: 42px; font-weight: 900; letter-spacing: -1.4px; line-height: 0.98; }
 html[data-look="nowplaying"] .film-title span { font-weight: 900; letter-spacing: -1px; }
-/* the playlist-header wash: the poster's color across the top, fading into the room */
-html[data-look="nowplaying"] .hero-bg::after, html[data-look="nowplaying"] .film-hero::before {
-  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1;
-  background: linear-gradient(to bottom, var(--np-tint, rgba(83, 83, 83, 0.6)) 0%, transparent 62%);
-  mix-blend-mode: color; opacity: 0.9;
-}
 html[data-look="nowplaying"] .hero-bg img, html[data-look="nowplaying"] .film-hero img { filter: saturate(1.05) brightness(0.85); }
 html[data-look="nowplaying"] .btn { border-radius: 500px; height: 46px; font-weight: 700; font-size: 15px; letter-spacing: 0.1px; }
 html[data-look="nowplaying"] .btn-primary { background: #2bd46a; color: #000; }
