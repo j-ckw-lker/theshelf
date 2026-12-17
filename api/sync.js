@@ -7,6 +7,8 @@
 // Access: a passphrase sent in the x-shelf-pass header. The first passphrase ever used claims the
 // store; after that only the same passphrase can read or write. Only a salted hash is stored.
 // Wrong guesses are counted per network address: 8 misses in 15 minutes locks that address out for the rest of the window.
+// They're also counted across every address: 30 misses in an hour locks sync for everyone until the hour is up, so
+// rotating addresses doesn't buy unlimited guesses. (A flood of bad guesses can pause sync for an hour; data stays safe.)
 //
 // Snapshots: every save also writes that day's copy (shelf:snap:YYYY-MM-DD, expires after 8 days), so the last
 // 7 days can be restored from Backup & sync. GET ?snapshots=1 lists them; GET ?snapshot=YYYY-MM-DD returns one.
@@ -28,7 +30,7 @@ async function redis(cmd) {
 }
 
 const hashOf = (pass) => createHash("sha256").update("theshelf:v1:" + pass).digest("hex");
-const MAX_MISSES = 8, MISS_WINDOW = 900, SNAP_TTL = 8 * 86400;
+const MAX_MISSES = 8, MISS_WINDOW = 900, MAX_ALL_MISSES = 30, ALL_WINDOW = 3600, ALL_KEY = "shelf:miss:all", SNAP_TTL = 8 * 86400;
 const ipOf = (req) => String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "?").split(",")[0].trim().slice(0, 64);
 const dayOf = (ms) => new Date(ms - 6 * 3600e3).toISOString().slice(0, 10); // Central-ish day, so a late-night save lands on the right date
 
@@ -42,6 +44,7 @@ export default async function handler(req, res) {
   try {
     const missKey = "shelf:miss:" + ipOf(req);
     if (Number(await redis(["GET", missKey])) >= MAX_MISSES) return res.status(429).json({ error: "Too many wrong passphrases. Try again in 15 minutes." });
+    if (Number(await redis(["GET", ALL_KEY])) >= MAX_ALL_MISSES) return res.status(429).json({ error: "Too many wrong passphrases lately. Sync is paused for up to an hour." });
     const hash = hashOf(pass);
     let owner = await redis(["GET", "shelf:owner"]);
     if (!owner) {
@@ -51,6 +54,8 @@ export default async function handler(req, res) {
     if (owner !== hash) {
       const n = await redis(["INCR", missKey]);
       if (n === 1) await redis(["EXPIRE", missKey, MISS_WINDOW]);
+      const all = await redis(["INCR", ALL_KEY]);
+      if (all === 1) await redis(["EXPIRE", ALL_KEY, ALL_WINDOW]);
       return res.status(403).json({ error: "That passphrase doesn't match the one this Shelf was set up with." });
     }
 

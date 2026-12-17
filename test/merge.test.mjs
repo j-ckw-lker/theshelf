@@ -41,7 +41,51 @@ t("a cleared note stays cleared, an edit from elsewhere to another field is kept
   const phone = doc({ userData: { "Heat|1995": { rating: 4 } } });
   const m = mergeDocs(cloud, phone, base);
   assert.equal("note" in m.userData["Heat|1995"], false);
-  assert.equal(m.userData["Heat|1995"].rating, 4); // both had it: this device wins
+  assert.equal(m.userData["Heat|1995"].rating, 5); // only the cloud changed it: the cloud's edit is kept
+});
+t("a field both devices changed: this device wins", () => {
+  const base = doc({ userData: { "Heat|1995": { rating: 3 } } });
+  const m = mergeDocs(doc({ userData: { "Heat|1995": { rating: 5 } } }), doc({ userData: { "Heat|1995": { rating: 4 } } }), base);
+  assert.equal(m.userData["Heat|1995"].rating, 4);
+});
+t("other device's edits to untouched films and fields survive this device's own edits", () => {
+  const base = doc({ userData: { "Heat|1995": { rating: 3, tags: ["Noir"] }, "Ran|1985": { note: "x" } } });
+  const cloud = doc({ userData: { "Heat|1995": { rating: 5, tags: ["Noir"] }, "Ran|1985": { note: "x" } } });
+  const phone = doc({ userData: { "Heat|1995": { rating: 3, tags: ["Noir"] }, "Ran|1985": { note: "lent" } } });
+  const m = mergeDocs(cloud, phone, base);
+  assert.equal(m.userData["Heat|1995"].rating, 5);
+  assert.equal(m.userData["Ran|1985"].note, "lent");
+});
+t("key order doesn't count as a change", () => {
+  const base = doc({ userData: { "Heat|1995": { copies: [{ f: "4K", l: "Arrow" }] } } });
+  const cloud = doc({ userData: { "Heat|1995": { copies: [{ f: "4K", l: "Criterion" }] } } });
+  const phone = doc({ userData: { "Heat|1995": { copies: [{ l: "Arrow", f: "4K" }] } } });
+  assert.equal(mergeDocs(cloud, phone, base).userData["Heat|1995"].copies[0].l, "Criterion");
+});
+t("an edited wishlist item and watch rating from elsewhere are kept", () => {
+  const base = doc({ want: [{ film: "Heat", year: "1995", price: 30 }], watchLog: { "Heat|1995": [{ date: "2026-12-01", rating: 3 }] } });
+  const cloud = doc({ want: [{ film: "Heat", year: "1995", price: 25 }], watchLog: { "Heat|1995": [{ date: "2026-12-01", rating: 4.5 }] } });
+  const phone = doc({ want: [{ film: "Heat", year: "1995", price: 30 }, { film: "Ran", year: "1985" }], watchLog: { "Heat|1995": [{ date: "2026-12-01", rating: 3 }] } });
+  const m = mergeDocs(cloud, phone, base);
+  assert.equal(m.want.find((w) => w.film === "Heat").price, 25);
+  assert.equal(m.want.length, 2);
+  assert.equal(m.watchLog["Heat|1995"][0].rating, 4.5);
+});
+t("renames and hidden lists: whichever side changed wins", () => {
+  const base = doc({ feelPrefs: { custom: [], names: { a: "A" }, hidden: ["x"] } });
+  const cloud = doc({ feelPrefs: { custom: [], names: { a: "Cloud A" }, hidden: ["x", "y"] } });
+  const phone = doc({ feelPrefs: { custom: [], names: { a: "A" }, hidden: ["x"] } });
+  const m = mergeDocs(cloud, phone, base);
+  assert.equal(m.feelPrefs.names.a, "Cloud A");
+  assert.deepEqual(m.feelPrefs.hidden, ["x", "y"]);
+  const restored = mergeDocs(cloud, doc({ feelPrefs: { custom: [], names: { a: "A" }, hidden: [] } }), base);
+  assert.deepEqual(restored.feelPrefs.hidden, []);
+});
+t("no base: identical behaviour to before (this device wins every tie)", () => {
+  const m = mergeDocs(doc({ want: [{ film: "Heat", year: "1995", price: 25 }], userData: { "X|1": { rating: 5, note: "c" } } }),
+    doc({ want: [{ film: "Heat", year: "1995", price: 30 }], userData: { "X|1": { rating: 4 } } }));
+  assert.equal(m.want[0].price, 30);
+  assert.deepEqual(m.userData["X|1"], { rating: 4, note: "c" });
 });
 t("custom feels: a deleted one stays gone", () => {
   const base = doc({ feelPrefs: { custom: [{ id: "c1" }], names: { a: "A" }, hidden: [] } });

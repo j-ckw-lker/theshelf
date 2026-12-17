@@ -4,19 +4,34 @@
 // merge against the last copy both sides agreed on ("base", the last thing this device synced): something that was
 // in base but is gone from either side was deleted there, and stays deleted. Without a base (first connect on a new
 // device) it falls back to the union, since there's nothing to tell a deletion from a never-had.
-// Where both sides still have the same thing, this device's version wins.
+// Where both sides still have the same thing, the side that changed it since base wins; if both changed it (or
+// there's no base), this device wins. (Before Dec 2026 this device always won, which undid the other device's edits.)
 import { fkey } from "./lib.js";
 
 export const entriesOf = (v) => (Array.isArray(v) ? v : v ? [{ date: v }] : []);
 
+// Order-independent comparison, so {a,b} and {b,a} count as unchanged.
+const stable = (v) => (Array.isArray(v) ? "[" + v.map(stable).join(",") + "]"
+  : v && typeof v === "object" ? "{" + Object.keys(v).sort().map((k) => JSON.stringify(k) + ":" + stable(v[k])).join(",") + "}"
+  : JSON.stringify(v) ?? "undefined");
+const same = (a, b) => stable(a) === stable(b);
+// One value both sides have: keep the server's only if this device left it as it was in base.
+const pick = (s, l, b, hasBase) => (hasBase && !same(s, l) && same(l, b) ? s : l);
+
 // Keyed lists: result keeps every key either side has, minus keys base had that either side dropped.
-function merge3(server = [], local = [], base, key) {
+// `inner` decides a key both sides still have (default: whichever side changed it).
+function merge3(server = [], local = [], base, key, inner) {
   const S = new Map(server.map((x) => [key(x), x]));
   const L = new Map(local.map((x) => [key(x), x]));
-  const B = base ? new Set(base.map(key)) : null;
+  const B = base ? new Map(base.map((x) => [key(x), x])) : null;
   const out = new Map();
   for (const [k, v] of S) if (!(B && B.has(k) && !L.has(k))) out.set(k, v);
-  for (const [k, v] of L) if (!(B && B.has(k) && !S.has(k))) out.set(k, v);
+  for (const [k, v] of L) {
+    if (B && B.has(k) && !S.has(k)) continue;
+    if (!S.has(k)) { out.set(k, v); continue; }
+    const b = B ? B.get(k) : undefined;
+    out.set(k, inner ? inner(S.get(k), v, b, !!B && B.has(k)) : pick(S.get(k), v, b, !!B && B.has(k)));
+  }
   return [...out.values()];
 }
 const id = (x) => x;
@@ -26,23 +41,28 @@ const byK = (e) => e.k;
 // Objects keyed by film: same rule per film, and per field inside a film (so clearing a note stays cleared).
 function mergeObj3(server = {}, local = {}, base, inner) {
   const out = {};
-  merge3(objEntries(server), objEntries(local), base ? objEntries(base) : null, byK).forEach(({ k }) => {
+  merge3(objEntries(server), objEntries(local), base ? objEntries(base) : null, byK, (s, l) => s).forEach(({ k }) => {
     const s = server[k], l = local[k], b = base ? base[k] : undefined;
-    out[k] = s === undefined ? l : l === undefined ? s : inner(s, l, b);
+    out[k] = s === undefined ? l : l === undefined ? s : inner(s, l, b, !!base && k in base);
   });
   return out;
 }
-const fields3 = (s, l, b) => {
-  if (typeof s !== "object" || typeof l !== "object" || !s || !l || Array.isArray(s) || Array.isArray(l)) return l;
+const fields3 = (s, l, b, hasBase) => {
+  if (typeof s !== "object" || typeof l !== "object" || !s || !l || Array.isArray(s) || Array.isArray(l)) return pick(s, l, b, hasBase);
+  const B = hasBase && b && typeof b === "object" && !Array.isArray(b) ? b : null;
   const out = {};
-  merge3(objEntries(s), objEntries(l), b && typeof b === "object" ? objEntries(b) : null, byK).forEach(({ k }) => { out[k] = k in l ? l[k] : s[k]; });
+  merge3(objEntries(s), objEntries(l), B ? objEntries(B) : null, byK, (x) => x).forEach(({ k }) => {
+    out[k] = !(k in l) ? s[k] : !(k in s) ? l[k] : pick(s[k], l[k], B ? B[k] : undefined, !!B && k in B);
+  });
   return out;
 };
 // Watches merge one viewing at a time (film + date), so unlogging one doesn't swallow a new one logged elsewhere.
 const flatWatches = (log) => Object.entries(log || {}).flatMap(([film, v]) => entriesOf(v).map((e) => ({ film, e })));
 function watchLog3(server, local, base) {
   const out = {};
-  merge3(flatWatches(server), flatWatches(local), base ? flatWatches(base) : null, (x) => x.film + "@" + x.e.date)
+  const wk = (x) => x.film + "@" + x.e.date;
+  merge3(flatWatches(server), flatWatches(local), base ? flatWatches(base) : null, wk,
+    (s, l, b, hasBase) => ({ film: l.film, e: pick(s.e, l.e, b && b.e, hasBase) }))
     .forEach(({ film, e }) => { (out[film] = out[film] || []).push(e); });
   Object.values(out).forEach((list) => list.sort((x, y) => x.date.localeCompare(y.date)));
   return out;
@@ -50,8 +70,9 @@ function watchLog3(server, local, base) {
 
 const prefs3 = (s = {}, l = {}, b) => ({
   custom: merge3(s.custom, l.custom, b ? b.custom || [] : null, (c) => c.id),
-  names: mergeObj3(s.names, l.names, b ? b.names || {} : null, (_, lv) => lv),
-  hidden: l.hidden || s.hidden || [], // this device's choice wins, so restoring sticks
+  names: mergeObj3(s.names, l.names, b ? b.names || {} : null, (sv, lv, bv, hasBase) => pick(sv, lv, bv, hasBase)),
+  // Whole list: whichever side changed it (a restore on this device counts as a change, so it sticks).
+  hidden: (b ? pick(s.hidden || [], l.hidden || [], b.hidden || [], true) : l.hidden || s.hidden) || [],
 });
 
 export function mergeDocs(server = {}, local = {}, base = null) {

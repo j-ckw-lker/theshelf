@@ -326,23 +326,36 @@ function useSync(D) {
   // The last copy this device and the cloud agreed on: what a three-way merge compares against to spot deletions.
   const baseDoc = () => { try { return meta.current.synced ? JSON.parse(meta.current.synced) : null; } catch { return null; } };
 
+  // A save asked for while another is in flight is skipped, so every save ends by checking for edits made meanwhile.
+  const pushRef = useRef(null);
+  const pushSoon = (ms = 300) => setTimeout(() => { if (pass && jsonRef.current !== meta.current.synced) pushRef.current?.(); }, ms);
   const push = async () => {
     if (!pass || busy.current || choosing.current) return;
     busy.current = true; setStatus((s) => ({ ...s, state: "syncing" }));
     const sentJson = jsonRef.current;
+    let ok = false;
     try {
       let r = await api("PUT", { data: payloadRef.current, base: meta.current.version, device });
       if (r.conflict) {
         // Another device saved first: fold its changes in, then save the combined copy.
-        const merged = mergeDocs(r.conflict.data, payloadRef.current, baseDoc());
+        const localAtMerge = payloadRef.current;
+        const merged = mergeDocs(r.conflict.data, localAtMerge, baseDoc());
         r = await api("PUT", { data: merged, base: r.conflict.version, device });
         if (r.conflict) throw new Error("Changes are arriving from another device. Tap Sync now.");
-        adopt(merged, { version: r.version, at: r.updatedAt });
+        if (jsonRef.current === sentJson) adopt(merged, { version: r.version, at: r.updatedAt });
+        else {
+          // Edited during the round trip: keep those edits on top of the saved merge, and save again.
+          D.importAll(mergeDocs(merged, payloadRef.current, localAtMerge));
+          saveMeta({ version: r.version, at: r.updatedAt, synced: JSON.stringify(merged) });
+        }
       } else saveMeta({ version: r.version, at: r.updatedAt, synced: sentJson });
       setStatus({ state: "ok", at: r.updatedAt, checked: Date.now() });
+      ok = true;
     } catch (e) { setStatus((s) => ({ ...s, state: "error", error: e.message })); }
     busy.current = false;
+    if (ok) pushSoon();
   };
+  pushRef.current = push;
 
   const pull = async () => {
     if (!pass || busy.current || choosing.current) return;
@@ -354,8 +367,13 @@ function useSync(D) {
       if (doc.version !== meta.current.version) {
         const dirty = jsonRef.current !== meta.current.synced;
         if (!dirty) adopt(doc.data, { version: doc.version, at: doc.updatedAt });
-        else { D.importAll(mergeDocs(doc.data, payloadRef.current, baseDoc())); saveMeta({ version: doc.version }); } // the change effect saves the merge
-      }
+        else {
+          // The cloud's copy is now the common ancestor; save the merge even if it changed nothing here.
+          D.importAll(mergeDocs(doc.data, payloadRef.current, baseDoc()));
+          saveMeta({ version: doc.version, synced: JSON.stringify(doc.data) });
+          pushSoon(1500);
+        }
+      } else if (jsonRef.current !== meta.current.synced) pushSoon(); // an earlier save failed or was skipped: retry it
       setStatus({ state: "ok", at: doc.updatedAt, checked: Date.now() });
     } catch (e) { busy.current = false; setStatus((s) => ({ ...s, state: "error", error: e.message })); }
   };
@@ -411,6 +429,9 @@ function useSync(D) {
   };
   return { on: !!pass, pass, status, connect, choose, disconnect, snapshots, restoreDay, syncNow: () => (jsonRef.current !== meta.current.synced ? push() : pull()) };
 }
+
+// Store links are typed or imported: only ever open them as web pages (never javascript: or data: links).
+const webUrl = (u) => { const t = String(u || "").trim(); return /^https?:\/\/[^\s]+$/i.test(t) ? t : /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(t) ? "https://" + t : null; };
 
 const DIGITAL_QUALITIES = ["4K", "HD", "SD"];
 const bestDigital = (qs) => DIGITAL_QUALITIES.find((q) => qs.includes(q)) || (qs.length ? "HD" : null);
@@ -2731,7 +2752,7 @@ function WantSheet({ w, films, onUpdate, onRemove, onGot, onOpenFilm, onClose })
         </div>
       </div>
       <div className="btn-row want-actions">
-        {url && <a className="btn btn-primary" href={url} target="_blank" rel="noopener noreferrer">Open at {store_ || "store"}</a>}
+        {webUrl(url) && <a className="btn btn-primary" href={webUrl(url)} target="_blank" rel="noopener noreferrer">Open at {store_ || "store"}</a>}
         {!w.bought
           ? <button className={"btn " + (url ? "btn-outline" : "btn-primary")} onClick={() => { save(); onGot(); }}>{ownedFilm ? "Got it, add the new copy" : w.set ? "Got it" : "Got it, add to my shelf"}</button>
           : <button className="btn btn-outline" onClick={() => { save(); onUpdate({ bought: false }); onClose(); }}>Move back to wants</button>}
