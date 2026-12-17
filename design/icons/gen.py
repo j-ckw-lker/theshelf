@@ -81,3 +81,47 @@ if __name__ == "__main__":
         for v in PAL:
             open(os.path.join(OUT, f"{c}-{v}.svg"), "w").write(svg(c, v))
     print("ok")
+
+
+# ---- Final mark (Pull) and logo adaptations --------------------------------------------------
+# Wordmark text is outlined from Inter Display Bold (OFL), so the SVGs need no font.
+def wordmark_path(text, size, x, y, fill, track=-0.01):
+    from fontTools.ttLib import TTFont
+    from fontTools.pens.svgPathPen import SVGPathPen
+    from fontTools.pens.transformPen import TransformPen
+    f = TTFont("/usr/share/fonts/opentype/inter/InterDisplay-Bold.otf")
+    gs, cmap, upm = f.getGlyphSet(), f.getBestCmap(), f["head"].unitsPerEm
+    k = size / upm; out = []; cx = x
+    for ch in text:
+        g = cmap[ord(ch)]
+        pen = SVGPathPen(gs)
+        gs[g].draw(TransformPen(pen, (k, 0, 0, -k, cx, y)))
+        out.append(pen.getCommands())
+        cx += gs[g].width * k + track * size
+    return f'<path fill="{fill}" d="{" ".join(out)}"/>', cx - x
+
+LOGO = {  # mark on a transparent background: ink on light surfaces, paper on dark ones
+  "on-light": dict(ink="#1C1B1F", band="#4A4740", acc="#E2492F", accband="#9E2A17", text="#1C1B1F"),
+  "on-dark":  dict(ink="#F1EADF", band="#B9B1A3", acc="#E8B25C", accband="#A97A33", text="#F1EADF"),
+}
+
+def logos():
+    # mark occupies x 164..860, y 202..822 of the icon grid
+    for tone, p in LOGO.items():
+        m = pull(p)
+        open(os.path.join(OUT, f"logo-mark-{tone}.svg"), "w").write(
+            f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="132 170 760 684" width="760" height="684">{m}</svg>\n')
+        # horizontal lockup: mark at 1/3 scale beside the wordmark; cap height ~ spine height
+        s = 0.3
+        word, ww = wordmark_path("The Shelf", 150, 0, 0, p["text"])
+        mw = 696 * s; gap = 48; H = 620 * s
+        W = mw + gap + ww
+        body = (f'<g transform="translate({-164*s},{-202*s}) scale({s})">{m}</g>'
+                f'<g transform="translate({mw+gap},{(742-202)*s})">{word}</g>')
+        open(os.path.join(OUT, f"logo-horizontal-{tone}.svg"), "w").write(
+            f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-8 -8 {W+16:.0f} {H+16:.0f}" width="{W+16:.0f}" height="{H+16:.0f}">{body}</svg>\n')
+
+if __name__ == "__main__":
+    logos()
+    for v in PAL:
+        open(os.path.join(OUT, f"icon-{v}.svg"), "w").write(svg("pull", v))
