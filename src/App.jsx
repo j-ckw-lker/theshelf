@@ -2726,7 +2726,7 @@ function FilmTitle({ film }) {
 // Many TMDB title logos are black, made for light posters; on the dark hero they disappear and the film looks
 // untitled. Measure the logo once: a mostly-dark one is shown as a white silhouette, an unreadable one falls back to text.
 // Tones are remembered across launches, so a logo seen once never has to be measured (or flicker) again.
-const LOGO_TONE_KEY = "shelf-logo-tones";
+const LOGO_TONE_KEY = "shelf-logo-tones-v2";   // v2: outlined logos are no longer mistaken for dark ones
 const logoTone = new Map(Object.entries(readJSON(LOGO_TONE_KEY, {})));
 const saveTones = () => { try { store.set(LOGO_TONE_KEY, JSON.stringify(Object.fromEntries([...logoTone].slice(-600)))); } catch {} };
 async function measureLogo(path) {
@@ -2738,9 +2738,11 @@ async function measureLogo(path) {
     try {
       const c = document.createElement("canvas"), w = (c.width = 120), h = (c.height = Math.max(1, Math.round((im.naturalHeight / im.naturalWidth) * 120)));
       const g = c.getContext("2d"); g.drawImage(im, 0, 0, w, h);
-      const d = g.getImageData(0, 0, w, h).data; let lum = 0, n = 0;
-      for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 128) { lum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; n++; }
-      tone = n < 40 ? "empty" : lum / n < 70 ? "dark" : "light";
+      const d = g.getImageData(0, 0, w, h).data; let lum = 0, n = 0, bright = 0;
+      for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 128) { const l = 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; lum += l; n++; if (l > 150) bright++; }
+      // Only a logo that's dark nearly everywhere gets flipped white. A light logo with a heavy black outline or shadow
+      // (Spider-Verse) averages dark too, but flipping it turns the outline white and melts the letters into a blob.
+      tone = n < 40 ? "empty" : lum / n < 70 && bright / n < 0.06 ? "dark" : "light";
     } catch {}
   }
   logoTone.set(path, tone);
