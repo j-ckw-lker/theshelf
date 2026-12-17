@@ -2726,7 +2726,7 @@ function FilmTitle({ film }) {
 // Many TMDB title logos are black, made for light posters; on the dark hero they disappear and the film looks
 // untitled. Measure the logo once: a mostly-dark one is shown as a white silhouette, an unreadable one falls back to text.
 // Tones are remembered across launches, so a logo seen once never has to be measured (or flicker) again.
-const LOGO_TONE_KEY = "shelf-logo-tones-v4";   // v4: vivid colors (a red logo) count as visible
+const LOGO_TONE_KEY = "shelf-logo-tones-v5";   // v5: mostly-colored logos marked "vivid" so tinted themes can lift them
 const logoTone = new Map(Object.entries(readJSON(LOGO_TONE_KEY, {})));
 const saveTones = () => { try { store.set(LOGO_TONE_KEY, JSON.stringify(Object.fromEntries([...logoTone].slice(-600)))); } catch {} };
 // What matters is how much of the logo would actually be visible on the dark hero. A black logo (or dark red, navy)
@@ -2736,14 +2736,17 @@ function toneOf(im) {
   try {
     const c = document.createElement("canvas"), w = (c.width = 120), h = (c.height = Math.max(1, Math.round((im.naturalHeight / im.naturalWidth) * 120)));
     const g = c.getContext("2d"); g.drawImage(im, 0, 0, w, h);
-    const d = g.getImageData(0, 0, w, h).data; let n = 0, seen = 0;
+    const d = g.getImageData(0, 0, w, h).data; let n = 0, seen = 0, vivid = 0;
     for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 128) {
       n++;
       const r = d[i], gg = d[i + 1], b = d[i + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b);
       // visible on near-black: bright enough, or a strong color (a red title reads fine even though its luminance is low)
-      if (0.2126 * r + 0.7152 * gg + 0.0722 * b > 95 || (mx > 150 && mx - mn > 80)) seen++;
+      const strong = mx > 150 && mx - mn > 80;
+      if (strong) vivid++;
+      if (0.2126 * r + 0.7152 * gg + 0.0722 * b > 95 || strong) seen++;
     }
-    return n < 40 ? "empty" : seen / n < 0.3 ? "dark" : "light";
+    // vivid: mostly a strong color (a red title). Themes that grey logos out (Terminal, Noir) lift these first
+    return n < 40 ? "empty" : seen / n < 0.3 ? "dark" : vivid / seen > 0.5 ? "vivid" : "light";
   } catch { return null; }
 }
 function rememberTone(path, tone) { if (tone) { logoTone.set(path, tone); saveTones(); } return tone; }
@@ -2783,7 +2786,7 @@ function LogoTitle({ film: f0 }) {
             setState("ok");
           }}
           onError={() => (cors ? setCors(false) : setState("failed"))}
-          className={(tone === "dark" ? "logo-dark " : "") + (show ? "logo-in" : "")}
+          className={(tone === "dark" ? "logo-dark " : tone === "vivid" ? "logo-vivid " : "") + (show ? "logo-in" : "")}
           style={show ? undefined : { position: "absolute", width: 1, height: 1, opacity: 0, pointerEvents: "none" }} />
       )}
       {!show && <span>{film.name}</span>}

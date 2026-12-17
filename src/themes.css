@@ -487,6 +487,11 @@ html[data-look="grindhouse"] .tab.on { color: #e8b127; }
 /* Dark title logos turned white (see LogoTitle), beating each look's own logo filter; Terminal keeps its amber. */
 html[data-look] .hero-title img.logo-dark, html[data-look] .film-title img.logo-dark { filter: invert(1) hue-rotate(180deg) drop-shadow(0 2px 12px rgba(0, 0, 0, 0.6)); }
 html[data-look="terminal"] .hero-title img.logo-dark, html[data-look="terminal"] .film-title img.logo-dark { filter: invert(1) hue-rotate(180deg) grayscale(1) sepia(1) saturate(4) hue-rotate(-12deg) brightness(0.95); }
+/* Colored logos (a red title): these themes grey logos by luminance, which turns red near-black. Lift it to a light tone first. */
+html[data-look="terminal"] .hero-title img.logo-vivid, html[data-look="terminal"] .film-title img.logo-vivid, html[data-look="terminal"] .film-hero img.logo-vivid { filter: sepia(1) brightness(2.2) grayscale(1) sepia(1) saturate(4) hue-rotate(-12deg) brightness(0.75) contrast(1.2); }
+html[data-look="noir"] .hero-title img.logo-vivid, html[data-look="noir"] .film-title img.logo-vivid, html[data-look="noir"] .film-hero img.logo-vivid { filter: sepia(1) brightness(2.2) grayscale(1) contrast(1.35) brightness(0.9); }
+/* Noir is black and white: flipped dark logos (black, navy, oxblood) lose their color too */
+html[data-look="noir"] .hero-title img.logo-dark, html[data-look="noir"] .film-title img.logo-dark { filter: invert(1) hue-rotate(180deg) grayscale(1) contrast(1.35) brightness(0.9); }
 
 /* ════════════════════════════════════════════════════════════════
    NOW PLAYING — a streaming app's dark room. Near-black panels, one bright green, tight heavy geometric type,
