@@ -409,7 +409,7 @@ function useSync(D) {
     if (!doc?.data) throw new Error("That copy is empty.");
     D.importAll(doc.data);
   };
-  return { on: !!pass, status, connect, choose, disconnect, snapshots, restoreDay, syncNow: () => (jsonRef.current !== meta.current.synced ? push() : pull()) };
+  return { on: !!pass, pass, status, connect, choose, disconnect, snapshots, restoreDay, syncNow: () => (jsonRef.current !== meta.current.synced ? push() : pull()) };
 }
 
 const DIGITAL_QUALITIES = ["4K", "HD", "SD"];
@@ -4331,6 +4331,9 @@ const ago = (t) => {
 };
 function SyncPanel({ sync }) {
   const [pass, setPass] = useState("");
+  const [showPass, setShowPass] = useState(false);
+  const [confirmOff, setConfirmOff] = useState(false);
+  const [copied, setCopied] = useState(false);
   const st = sync.status;
   // Keep "x min ago" honest while the sheet stays open.
   const [, tick] = useState(0);
@@ -4373,10 +4376,28 @@ function SyncPanel({ sync }) {
       </div>
       {st.state === "error" && <p className="sync-error">{st.error}</p>}
       <p className="muted sync-note">Changes save to the cloud a moment after you make them, and the app checks for newer copies whenever you open it.{st.at && st.checked && st.state === "ok" ? ` Last change saved ${ago(st.at)}.` : ""}</p>
-      <div style={{ display: "flex", gap: 22 }}>
-        <button className="link" onClick={sync.syncNow}>Sync now</button>
-        <button className="link" style={{ color: "var(--label-2)" }} onClick={sync.disconnect}>Turn off on this device</button>
-      </div>
+      {/* The passphrase lives only on this device and in your head: let it be read back, and warn before Turn off forgets it. */}
+      {(showPass || confirmOff) && (
+        <div className="sync-pass">
+          <code>{sync.pass}</code>
+          <button className="link" onClick={() => navigator.clipboard?.writeText(sync.pass).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1800); }, () => {})}>{copied ? "Copied" : "Copy"}</button>
+        </div>
+      )}
+      {confirmOff ? (
+        <>
+          <p className="sync-error">This erases the passphrase from this device. Your cloud copy stays, but you'll need the passphrase above to turn sync back on here or on any new device. Save it somewhere first.</p>
+          <div style={{ display: "flex", gap: 22 }}>
+            <button className="link" style={{ color: "var(--danger)" }} onClick={() => { setConfirmOff(false); setShowPass(false); sync.disconnect(); }}>Turn off</button>
+            <button className="link" onClick={() => setConfirmOff(false)}>Cancel</button>
+          </div>
+        </>
+      ) : (
+        <div style={{ display: "flex", flexWrap: "wrap", columnGap: 22, rowGap: 8 }}>
+          <button className="link" onClick={sync.syncNow}>Sync now</button>
+          <button className="link" onClick={() => setShowPass((v) => !v)}>{showPass ? "Hide passphrase" : "Show passphrase"}</button>
+          <button className="link" style={{ color: "var(--label-2)" }} onClick={() => setConfirmOff(true)}>Turn off on this device</button>
+        </div>
+      )}
     </section>
   );
 }
