@@ -768,6 +768,11 @@ function Sheet({ title, onClose, left, right, tall, children, foot, sub }) {
 let locks = 0, lockedY = 0;
 // Leaving for somewhere else (another tab) — land at the top instead of the old spot.
 const forgetScroll = () => { lockedY = 0; };
+// True while a tab is restoring its remembered pages: they appear in place instead of sliding in.
+let stillMount = false;
+const setLockedY = (y) => { if (locks > 0) lockedY = y; };
+// Each bottom tab remembers where you were (open pages, scroll, the Library's search and filters) for this long.
+const TAB_MEMORY_MS = 20 * 60 * 1000;
 const useBodyLock = (on) => useLayoutEffect(() => {
   if (!on) return;
   // The iOS keyboard can nudge the page while a field is focused; put it back when the field closes.
@@ -1820,7 +1825,7 @@ const stackClass = (nav, below, still, extra = "") =>
 const ROLES = [["directors", "Directed"], ["dop", "Shot"], ["music", "Scored"], ["cast", "Acted in"]];
 function ListPage({ nav = "in", below = false, entry, films, backLabel, onBack, onOpen }) {
   const ref = useRef(null);
-  const [mountedBelow] = useState(below);
+  const [mountedBelow] = useState(below || stillMount);
   useSwipeBack(ref, onBack);
   const person = entry.kind === "person" ? entry.label : null;
   const [sort, setSort] = useState(entry.sort || (person ? "oldest" : "az"));
@@ -1881,7 +1886,7 @@ function ListPage({ nav = "in", below = false, entry, films, backLabel, onBack, 
 // A page pushed onto the stack with a back button and swipe-back: the You tab's rows open these.
 function StackPage({ nav = "in", below = false, label, backLabel, onBack, children }) {
   const ref = useRef(null);
-  const [mountedBelow] = useState(below);
+  const [mountedBelow] = useState(below || stillMount);
   useSwipeBack(ref, onBack);
   return (
     <div className={stackClass(nav, below, mountedBelow, " list-page")} ref={ref} role="dialog" aria-label={label} aria-hidden={below || undefined}>
@@ -2619,7 +2624,7 @@ function TagsView({ films, D }) {
 // Double features, pushed onto the stack from You or a film page instead of living in a tab.
 function DoublesPage({ nav = "in", below = false, entry, films, ix, programs, onNight, finish, backLabel, onBack }) {
   const ref = useRef(null);
-  const [mountedBelow] = useState(below);
+  const [mountedBelow] = useState(below || stillMount);
   useSwipeBack(ref, onBack);
   const [view, setView] = useState(entry.view || "feed");
   const [anchor, setAnchor] = useState(entry.anchor || null);
@@ -2997,7 +3002,7 @@ function FilmPage({ nav = "in", below = false, onPeek, wanted, deckItem, deckDay
     if (t) { onAddTag(t); if (!film.rawTags.includes(t)) onUpdate(film.key, { tags: [...film.rawTags, t] }); }
     setNewTag(null);
   };
-  const [mountedBelow] = useState(below); // a page that appears underneath (going back two levels) shouldn't slide in
+  const [mountedBelow] = useState(below || stillMount); // a page that appears underneath (going back two levels) shouldn't slide in
   useSwipeBack(ref, onBack);
   const confirmCopies = () => onUpdate(film.key, { copies: film.copies.map(({ id, ...c }) => ({ ...c, id: newId() })), digital: film.digital });
 
@@ -6091,6 +6096,7 @@ export default function App() {
   const [showFilters, setShowFilters] = useState(false);
   const [searchFocus, setSearchFocus] = useState(0);
   const [libReset, setLibReset] = useState(0);
+  const [restore, setRestore] = useState(null);
   const [filters, setFilters] = useStored("shelf-filters", {});
   const [home, setHome] = useHomeState();
   // Preference: a fresh Home pick every time the app opens, instead of one pick per day.
@@ -6291,8 +6297,34 @@ export default function App() {
     setLeaving(true);
     setTimeout(pop, 330);
   };
-  // Each tab remembers how far down you were, like iOS tab bars.
-  const tabScroll = useRef({});
+  // Each tab remembers where you were for TAB_MEMORY_MS: its open pages (You → Preferences), how far down you
+  // were (the page and each open page), and the Library's search and filters (that tab stays mounted).
+  // After that it resets to the tab's root.
+  const tabMem = useRef({});
+  const restoreSeq = useRef(0);
+  const leaveTab = () => {
+    const pages = [...document.querySelectorAll(".film-page:not(.leaving)")].map((el) => el.scrollTop);
+    tabMem.current[tab] = { stack: leaving ? [] : stack, y: stack.length ? lockedY : window.scrollY, pages, at: Date.now() };
+  };
+  // Land in tab t: what it remembered if that's recent, otherwise its root (and a clean Library).
+  const enterTab = (t) => {
+    const m = tabMem.current[t];
+    delete tabMem.current[t];
+    const fresh = !!m && Date.now() - m.at < TAB_MEMORY_MS;
+    if (m && !fresh && t === "library") { setExtra(null); setLibReset((n) => n + 1); }
+    stillMount = fresh && m.stack.length > 0;
+    setStack(fresh ? m.stack : []);
+    setTab(t);
+    setRestore({ n: ++restoreSeq.current, y: fresh ? m.y : 0, pages: fresh && m.stack.length ? m.pages : [] });
+  };
+  // After the new tab is on screen: put the scroll back, and bring remembered pages up without sliding in.
+  useLayoutEffect(() => {
+    if (!restore) return;
+    stillMount = false;
+    window.scrollTo(0, restore.y);
+    setLockedY(restore.y);
+    document.querySelectorAll(".film-page").forEach((el, i) => { el.scrollTop = restore.pages[i] || 0; });
+  }, [restore]);
   const goTab = (t) => {
     if (t === tab) {
       // Library tab, while in the Library: from a film page, the first tap closes the pages and leaves you exactly
@@ -6315,18 +6347,19 @@ export default function App() {
       } else window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
-    tabScroll.current[tab] = stack.length ? lockedY : window.scrollY;
+    leaveTab();
     forgetScroll();
     // Switching tabs is instant, even with a film open: no slide back underneath.
     document.querySelectorAll(".under, .nav-dim").forEach((e) => { e.style.transition = "none"; });
     requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll(".under, .nav-dim").forEach((e) => { e.style.transition = ""; })));
-    transition("tab", () => { setStack([]); setTab(t); }, () => window.scrollTo(0, tabScroll.current[t] || 0));
+    transition("tab", () => enterTab(t));
   };
   // From a Home shelf's "See all": the shelf's visible posters fly to their spots in the Library
   // grid and the shelf title becomes the filter chip. Anything that can't be matched just fades.
   const toLibrary = (filter, from) => {
+    if (tab !== "library") leaveTab();
     forgetScroll();
-    const update = () => { setExtra(filter); setStack([]); setTab("library"); window.scrollTo(0, 0); };
+    const update = () => { delete tabMem.current.library; setExtra(filter); setStack([]); setTab("library"); setRestore({ n: ++restoreSeq.current, y: 0, pages: [] }); };
     const shelf = from?.closest?.("section.shelf");
     if (!shelf) return update();
     const named = [];
