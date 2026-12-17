@@ -59,23 +59,25 @@ const LOOKS = {
   noir:        { name: "Noir", brand: ["The", "Shelf"], another: "Next case", bar: "#000000" },
   grindhouse:  { name: "Grindhouse", brand: ["The", "Shelf"], another: "Next feature", bar: "#15100b" },
   nowplaying:  { name: "Now Playing", brand: ["The", "Shelf"], another: "Shuffle", bar: "#121212" },
-  editorial:   { name: "Editorial", brand: ["The", "Shelf"], another: "Pick another", bar: "#1a1c22" },
+  editorial:   { name: "Editorial", brand: ["The", "Shelf"], another: "Pick another", bar: "#1a1c22", darkBar: "#15171a" },
   afterhours:  { name: "After Hours", brand: ["The", "Shelf"], another: "Pick another", bar: "#151515" },
   videoclub:   { name: "Video Club", brand: ["the", "shelf"], another: "Pick another", bar: "#22382b" },
-  gallery:     { name: "Gallery", brand: ["The", "Shelf"], another: "Pick another", bar: "#111111" },
+  gallery:     { name: "Gallery", brand: ["The", "Shelf"], another: "Pick another", bar: "#111111", darkBar: "#121312" },
   softfocus:   { name: "Soft Focus", brand: ["The", "Shelf"], another: "Pick another", bar: "#14141f" },
-  colorfield:  { name: "Colorfield", brand: ["The", "Shelf"], another: "Pick another", bar: "#174a3e" },
+  colorfield:  { name: "Colorfield", brand: ["The", "Shelf"], another: "Pick another", bar: "#174a3e", darkBar: "#0f2422" },
 };
 const lookOf = (id) => LOOKS[id] || LOOKS.archive;
 // Catalog comes light or dark: "light", "dark", or "auto" (follows the phone's appearance).
 const TONES = [["light", "Light"], ["dark", "Dark"], ["auto", "Match phone"]];
+// Looks that come in light and dark (one shared Appearance setting). Their dark tokens live under html[data-tone="dark"].
+const TONED = new Set(["catalog", "editorial", "gallery", "colorfield"]);
 const darkMQ = typeof window !== "undefined" && window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
 function applyLook(id, tone = "light") {
   const root = document.documentElement;
   if (id && id !== "archive" && LOOKS[id]) root.dataset.look = id; else delete root.dataset.look;
-  const dark = id === "catalog" && (tone === "dark" || (tone === "auto" && !!darkMQ?.matches));
+  const dark = TONED.has(id) && (tone === "dark" || (tone === "auto" && !!darkMQ?.matches));
   if (dark) root.dataset.tone = "dark"; else delete root.dataset.tone;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#1b1915" : lookOf(id).bar);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? lookOf(id).darkBar || "#1b1915" : lookOf(id).bar);
 }
 
 // The streaming services you subscribe to, as TMDB provider ids in one preference ("8,9,258"). Empty means "anything that streams".
@@ -2092,7 +2094,7 @@ function Prefs({ finish, setFinish, removed = [], onRestore }) {
         <div className="you-group">
           <PickRow label="Theme" value={LOOKS[look] ? look : "archive"} options={Object.entries(LOOKS).map(([k, L]) => [k, L.name])} onChange={setLook} />
           {(!LOOKS[look] || look === "archive") && <SegRow label="Colors" value={theme} options={[["mix", "Mix"], ["champagne", "Champagne"]]} onChange={setTheme} />}
-          {look === "catalog" && <PickRow label="Appearance" value={TONES.some((t) => t[0] === tone) ? tone : "light"} options={TONES} onChange={setTone} />}
+          {TONED.has(look) && <PickRow label="Appearance" value={TONES.some((t) => t[0] === tone) ? tone : "light"} options={TONES} onChange={setTone} />}
           {look === "nowplaying" && <PickRow label="Accent" value={["green", "midnight", "oxblood", "creme"].includes(npAccent) ? npAccent : "green"} options={[["green", "Green"], ["midnight", "Midnight"], ["oxblood", "Oxblood"], ["creme", "Creme"]]} onChange={setNpAccent} />}
           <SegRow label="Opens as" value={view} options={[["wall", "Poster wall"], ["list", "List"]]} onChange={setView} />
           <PickRow label="Sort by" value={SORTS[sort] ? sort : "az"} options={Object.entries(SORTS).map(([k, [l]]) => [k, l])} onChange={setSort} />
@@ -2797,7 +2799,7 @@ function LogoTitle({ film: f0 }) {
           className={(tone === "dark" ? "logo-dark " : tone === "vivid" ? "logo-vivid " : "") + (show ? "logo-in" : "")}
           style={show ? undefined : { position: "absolute", width: 1, height: 1, opacity: 0, pointerEvents: "none" }} />
       )}
-      {!show && <span>{film.name}</span>}
+      {!show && <span className={film.name.length > 22 ? "long" : undefined}>{film.name}</span>}
     </>
   );
 }
@@ -4719,15 +4721,15 @@ function collageLayout(n, bw, bh) {
   return { c, w, h: w * 1.5, gap, rows };
 }
 // The colors and type of a look, read off the stylesheet by switching to it for an instant (no paint happens in between).
-// "" is whatever the app is wearing right now; "catalog-dark" is Catalog's dark tone.
-const COLLAGE_LOOKS = [["archive", "Archive"], ["catalog", "Catalog"], ["catalog-dark", "Catalog dark"], ["neon", "Neon"], ["giallo", "Giallo"], ["videostore", "Video store"], ["technicolor", "Technicolor"], ["terminal", "Terminal"], ["noir", "Noir"], ["grindhouse", "Grindhouse"], ["nowplaying", "Now Playing"], ["editorial", "Editorial"], ["afterhours", "After Hours"], ["videoclub", "Video Club"], ["gallery", "Gallery"], ["softfocus", "Soft Focus"], ["colorfield", "Colorfield"]];
+// "" is whatever the app is wearing right now; "<look>-dark" is the dark tone of a look that has one (Catalog, Editorial, Gallery, Colorfield).
+const COLLAGE_LOOKS = [["archive", "Archive"], ["catalog", "Catalog"], ["catalog-dark", "Catalog dark"], ["neon", "Neon"], ["giallo", "Giallo"], ["videostore", "Video store"], ["technicolor", "Technicolor"], ["terminal", "Terminal"], ["noir", "Noir"], ["grindhouse", "Grindhouse"], ["nowplaying", "Now Playing"], ["editorial", "Editorial"], ["editorial-dark", "Editorial dark"], ["afterhours", "After Hours"], ["videoclub", "Video Club"], ["gallery", "Gallery"], ["gallery-dark", "Gallery dark"], ["softfocus", "Soft Focus"], ["colorfield", "Colorfield"], ["colorfield-dark", "Colorfield dark"]];
 function appLookId() {
   const r = document.documentElement.dataset;
-  return r.look ? (r.look === "catalog" && r.tone === "dark" ? "catalog-dark" : r.look) : "archive";
+  return r.look ? (TONED.has(r.look) && r.tone === "dark" ? r.look + "-dark" : r.look) : "archive";
 }
 function lookPalette(id) {
   const root = document.documentElement, was = { look: root.dataset.look, tone: root.dataset.tone };
-  const [look, tone] = id === "catalog-dark" ? ["catalog", "dark"] : [id, null];
+  const [look, tone] = /-dark$/.test(id || "") ? [id.slice(0, -5), "dark"] : [id, null];
   if (look && look !== "archive") root.dataset.look = look; else delete root.dataset.look;
   if (tone) root.dataset.tone = tone; else delete root.dataset.tone;
   const css = getComputedStyle(root), v = (n, d) => (css.getPropertyValue(n) || "").trim() || d;
@@ -5918,7 +5920,7 @@ export default function App() {
   useEffect(() => { document.documentElement.dataset.accent = npAccent; }, [npAccent]);   // Now Playing's accent color
   useEffect(() => {
     applyLook(look, tone);
-    if (look !== "catalog" || tone !== "auto" || !darkMQ) return;
+    if (!TONED.has(look) || tone !== "auto" || !darkMQ) return;
     const on = () => applyLook(look, tone);
     darkMQ.addEventListener?.("change", on);
     return () => darkMQ.removeEventListener?.("change", on);

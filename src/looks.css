@@ -151,6 +151,69 @@ html[data-look="colorfield"] {
   --font: "DM Sans", -apple-system, system-ui, sans-serif;
   --font-display: "Jost", system-ui, sans-serif;
 }
+html[data-look="editorial"][data-tone="dark"] {
+  color-scheme: dark;
+  --bg: #15171A; --bg-2: #202329; --sheet: #202329;
+  --label: #EEEAE0; --hi-rgb: 238, 234, 224; --ink-rgb: 238, 234, 224; --bg-rgb: 21, 23, 26;
+  --label-2: #A9ADA6; --label-3: #868A84;
+  --rule: #2E3238; --rule-soft: rgba(255, 255, 255, 0.07);
+  --fill: #202329; --fill-strong: #272A31;
+  --accent: #4F69E0; --accent-text: #93A6F7; --accent-rgb: 147, 166, 247; --accent-soft: rgba(147, 166, 247, 0.14);
+  --star: #93A6F7; --people: #EEEAE0;
+  --mark-fill: #26305A; --mark-line: #7A8079; --mark-ink: #93A6F7;
+  --danger: #FF8F86;
+  --bar-bg: #181A1E; --float-bg: #272A31; --menu-bg: #272A31;
+  --raised: #272A31; --raised-2: #202329; --switch-off: #7A8079;
+  --empty-a: #202329; --empty-b: #26305A; --dim: #7A8079;
+  --radius-poster: 4px;
+  --primary: #4F69E0; --on-primary: #FFFFFF; --surface: #202329; --selected: #26305A;
+  --control: #7A8079; --band: #15171A; --glyph: #7189F2;
+  --r-btn: 10px; --r-chip: 9px; --r-card: 12px;
+  --font: "Manrope", -apple-system, system-ui, sans-serif;
+  --font-display: "Lora", Georgia, serif;
+}
+html[data-look="gallery"][data-tone="dark"] {
+  color-scheme: dark;
+  --bg: #121312; --bg-2: #1E201F; --sheet: #1E201F;
+  --label: #F4F4F1; --hi-rgb: 244, 244, 241; --ink-rgb: 244, 244, 241; --bg-rgb: 18, 19, 18;
+  --label-2: #A6AAA6; --label-3: #838783;
+  --rule: #2B2D2C; --rule-soft: rgba(255, 255, 255, 0.07);
+  --fill: #1E201F; --fill-strong: #272928;
+  --accent: #F4F4F1; --accent-text: #F27060; --accent-rgb: 242, 112, 96; --accent-soft: rgba(242, 112, 96, 0.14);
+  --star: #F27060; --people: #F4F4F1;
+  --mark-fill: #323432; --mark-line: #7F837F; --mark-ink: #F27060;
+  --danger: #FF8F86;
+  --bar-bg: #151615; --float-bg: #272928; --menu-bg: #272928;
+  --raised: #272928; --raised-2: #1E201F; --switch-off: #7F837F;
+  --empty-a: #1E201F; --empty-b: #323432; --dim: #7F837F;
+  --radius-poster: 5px;
+  --primary: #F4F4F1; --on-primary: #121312; --surface: #1E201F; --selected: #323432;
+  --control: #7F837F; --band: #121312; --glyph: #FFFFFF;
+  --r-btn: 11px; --r-chip: 19px; --r-card: 12px;
+  --font: "Inter", -apple-system, system-ui, sans-serif;
+  --font-display: "Inter", system-ui, sans-serif;
+}
+html[data-look="colorfield"][data-tone="dark"] {
+  color-scheme: dark;
+  --bg: #0F2422; --bg-2: #183331; --sheet: #183331;
+  --label: #EEF3EF; --hi-rgb: 238, 243, 239; --ink-rgb: 238, 243, 239; --bg-rgb: 15, 36, 34;
+  --label-2: #A6BBB6; --label-3: #849994;
+  --rule: #24423E; --rule-soft: rgba(255, 255, 255, 0.07);
+  --fill: #183331; --fill-strong: #1F3D3A;
+  --accent: #3DB6A2; --accent-text: #F28C70; --accent-rgb: 242, 140, 112; --accent-soft: rgba(242, 140, 112, 0.14);
+  --star: #F28C70; --people: #EEF3EF;
+  --mark-fill: #1F4844; --mark-line: #6F8E87; --mark-ink: #F28C70;
+  --danger: #FF8F86;
+  --bar-bg: #112825; --float-bg: #1F3D3A; --menu-bg: #1F3D3A;
+  --raised: #1F3D3A; --raised-2: #183331; --switch-off: #6F8E87;
+  --empty-a: #183331; --empty-b: #1F4844; --dim: #6F8E87;
+  --radius-poster: 7px;
+  --primary: #3DB6A2; --on-primary: #06201C; --surface: #183331; --selected: #1F4844;
+  --control: #6F8E87; --band: #0F2422; --glyph: #F28C70;
+  --r-btn: 22px; --r-chip: 19px; --r-card: 15px;
+  --font: "DM Sans", -apple-system, system-ui, sans-serif;
+  --font-display: "Jost", system-ui, sans-serif;
+}
 
 /* ---------- shared components (all six) ---------- */
 html:is([data-look="editorial"], [data-look="afterhours"], [data-look="videoclub"], [data-look="gallery"], [data-look="softfocus"], [data-look="colorfield"]) .hero-top .brand { display: inline-flex; align-items: center; gap: 9px; font-size: 26px; color: #fff; }
@@ -191,27 +254,29 @@ html:is([data-look="editorial"], [data-look="afterhours"], [data-look="videoclub
 html:is([data-look="editorial"], [data-look="afterhours"], [data-look="videoclub"], [data-look="gallery"], [data-look="softfocus"], [data-look="colorfield"]) .tab.on { font-weight: 700; }
 
 /* ---------- light looks: dark banner, then a light page ---------- */
-html:is([data-look="editorial"], [data-look="videoclub"], [data-look="gallery"], [data-look="colorfield"]) body::after { content: ""; position: fixed; z-index: 100; top: 0; left: 0; right: 0; height: var(--top); background: var(--band); pointer-events: none; }
-html:is([data-look="editorial"], [data-look="videoclub"], [data-look="gallery"], [data-look="colorfield"]) .hero { color: #fff; }
-html:is([data-look="editorial"], [data-look="videoclub"], [data-look="gallery"], [data-look="colorfield"]) .hero-bg { background: #1c1b19; }
-html:is([data-look="editorial"], [data-look="videoclub"], [data-look="gallery"], [data-look="colorfield"]) .hero::after { height: 190px; background: linear-gradient(to bottom, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.8)); }
-html:is([data-look="editorial"], [data-look="videoclub"], [data-look="gallery"], [data-look="colorfield"]) .icon-btn.glass,
-html:is([data-look="editorial"], [data-look="videoclub"], [data-look="gallery"], [data-look="colorfield"]) .back { color: #fff; }
-html:is([data-look="editorial"], [data-look="videoclub"], [data-look="gallery"], [data-look="colorfield"]) .hero .caps-badge.solid { background: #fff; color: #111; }
-html:is([data-look="editorial"], [data-look="videoclub"], [data-look="gallery"], [data-look="colorfield"]) .pick-meta { margin-top: 6px; }
-html:is([data-look="editorial"], [data-look="videoclub"], [data-look="gallery"], [data-look="colorfield"]) .film-title img,
-html:is([data-look="editorial"], [data-look="videoclub"], [data-look="gallery"], [data-look="colorfield"]) .film-title img.logo-dark,
-html:is([data-look="editorial"], [data-look="videoclub"], [data-look="gallery"], [data-look="colorfield"]) .film-title img.logo-vivid { filter: brightness(0); opacity: 0.88; }
-html:is([data-look="editorial"], [data-look="videoclub"], [data-look="gallery"], [data-look="colorfield"]) .film-title span { text-shadow: none; }
-html:is([data-look="editorial"], [data-look="videoclub"], [data-look="gallery"], [data-look="colorfield"]) .film-page { box-shadow: -10px 0 30px rgba(40, 35, 25, 0.18); }
-html:is([data-look="editorial"], [data-look="videoclub"], [data-look="gallery"], [data-look="colorfield"]) .toast { box-shadow: 0 8px 24px rgba(40, 35, 25, 0.16); }
-html:is([data-look="editorial"], [data-look="videoclub"], [data-look="gallery"], [data-look="colorfield"]) .badge { color: var(--label); }
-html:is([data-look="editorial"], [data-look="videoclub"], [data-look="gallery"], [data-look="colorfield"]) .seg button.on { box-shadow: inset 0 0 0 1px var(--control), 0 1px 2px rgba(0, 0, 0, 0.06); }
+html:is([data-look="editorial"], [data-look="videoclub"], [data-look="gallery"], [data-look="colorfield"]):not([data-tone="dark"]) body::after { content: ""; position: fixed; z-index: 100; top: 0; left: 0; right: 0; height: var(--top); background: var(--band); pointer-events: none; }
+html:is([data-look="editorial"], [data-look="videoclub"], [data-look="gallery"], [data-look="colorfield"]):not([data-tone="dark"]) .hero { color: #fff; }
+html:is([data-look="editorial"], [data-look="videoclub"], [data-look="gallery"], [data-look="colorfield"]):not([data-tone="dark"]) .hero-bg { background: #1c1b19; }
+html:is([data-look="editorial"], [data-look="videoclub"], [data-look="gallery"], [data-look="colorfield"]):not([data-tone="dark"]) .hero::after { height: 190px; background: linear-gradient(to bottom, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.8)); }
+html:is([data-look="editorial"], [data-look="videoclub"], [data-look="gallery"], [data-look="colorfield"]):not([data-tone="dark"]) .icon-btn.glass,
+html:is([data-look="editorial"], [data-look="videoclub"], [data-look="gallery"], [data-look="colorfield"]):not([data-tone="dark"]) .back { color: #fff; }
+html:is([data-look="editorial"], [data-look="videoclub"], [data-look="gallery"], [data-look="colorfield"]):not([data-tone="dark"]) .hero .caps-badge.solid { background: #fff; color: #111; }
+html:is([data-look="editorial"], [data-look="videoclub"], [data-look="gallery"], [data-look="colorfield"]):not([data-tone="dark"]) .pick-meta { margin-top: 6px; }
+html:is([data-look="editorial"], [data-look="videoclub"], [data-look="gallery"], [data-look="colorfield"]):not([data-tone="dark"]) .film-title img,
+html:is([data-look="editorial"], [data-look="videoclub"], [data-look="gallery"], [data-look="colorfield"]):not([data-tone="dark"]) .film-title img.logo-dark,
+html:is([data-look="editorial"], [data-look="videoclub"], [data-look="gallery"], [data-look="colorfield"]):not([data-tone="dark"]) .film-title img.logo-vivid { filter: brightness(0); opacity: 0.88; }
+html:is([data-look="editorial"], [data-look="videoclub"], [data-look="gallery"], [data-look="colorfield"]):not([data-tone="dark"]) .film-title span { text-shadow: none; }
+html:is([data-look="editorial"], [data-look="videoclub"], [data-look="gallery"], [data-look="colorfield"]):not([data-tone="dark"]) .film-page { box-shadow: -10px 0 30px rgba(40, 35, 25, 0.18); }
+html:is([data-look="editorial"], [data-look="videoclub"], [data-look="gallery"], [data-look="colorfield"]):not([data-tone="dark"]) .toast { box-shadow: 0 8px 24px rgba(40, 35, 25, 0.16); }
+html:is([data-look="editorial"], [data-look="videoclub"], [data-look="gallery"], [data-look="colorfield"]):not([data-tone="dark"]) .badge { color: var(--label); }
+html:is([data-look="editorial"], [data-look="videoclub"], [data-look="gallery"], [data-look="colorfield"]):not([data-tone="dark"]) .seg button.on { box-shadow: inset 0 0 0 1px var(--control), 0 1px 2px rgba(0, 0, 0, 0.06); }
 
 /* ---------- dark looks ---------- */
-html:is([data-look="afterhours"], [data-look="softfocus"]) .hero::after { height: 190px; background: linear-gradient(to bottom, rgba(var(--bg-rgb), 0), rgba(var(--bg-rgb), 0.92)); }
+html:is([data-look="afterhours"], [data-look="softfocus"], [data-look="editorial"][data-tone="dark"], [data-look="gallery"][data-tone="dark"], [data-look="colorfield"][data-tone="dark"]) .hero::after { height: 190px; background: linear-gradient(to bottom, rgba(var(--bg-rgb), 0), rgba(var(--bg-rgb), 0.92)); }
 html:is([data-look="editorial"], [data-look="afterhours"], [data-look="videoclub"], [data-look="softfocus"]) .hero-stars { display: block; position: absolute; right: 0; bottom: 12px; font-size: 17px; letter-spacing: 1.5px; color: #fff; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6); }
 html:is([data-look="editorial"], [data-look="afterhours"], [data-look="videoclub"], [data-look="softfocus"]) .pick-meta .rating { display: none; }
+html:is([data-look="editorial"], [data-look="afterhours"], [data-look="videoclub"], [data-look="softfocus"]) .hero-title { max-width: calc(100% - 112px); }
+html:is([data-look="editorial"], [data-look="afterhours"], [data-look="videoclub"], [data-look="gallery"], [data-look="softfocus"], [data-look="colorfield"]) .hero-title span.long { font-size: 34px !important; line-height: 1.04 !important; }
 html:is([data-look="gallery"], [data-look="softfocus"], [data-look="colorfield"]) .btn-row:has(> .btn-another) .btn-another { order: -1; flex: 1.7; background: var(--primary); color: var(--on-primary); border: 0; }
 html:is([data-look="gallery"], [data-look="softfocus"], [data-look="colorfield"]) .btn-row:has(> .btn-another) .btn-primary { background: var(--surface); color: var(--label); }
 html:is([data-look="gallery"], [data-look="colorfield"]) .hero-title { max-width: 88%; }
