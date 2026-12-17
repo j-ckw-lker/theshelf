@@ -157,10 +157,9 @@ out.append(sel(LIGHT, ".icon-btn.glass, .back", light_only=True) + " { color: #f
 out.append(sel(LIGHT, ".hero .caps-badge.solid", light_only=True) + " { background: #fff; color: #111; }")
 out.append(sel(LIGHT, ".pick-meta", light_only=True) + " { margin-top: 6px; }")
 # Film page title on a light page: a dark logo keeps its real colors; a light or colored logo (white, gold, yellow) would
-# vanish or turn into a black silhouette, so the film's name is set in the look's display type instead.
+# vanish, so it is shown as dark ink (a pale logo has no detail to lose). Dark/readable logos keep their colors.
 out.append(sel(LIGHT, ".film-title img.logo-dark, .film-title img.logo-ink", light_only=True) + " { filter: none; }")
-out.append(sel(LIGHT, ".film-title img.logo-in:not(.logo-dark):not(.logo-ink)", light_only=True) + " { display: none !important; }")
-out.append(sel(LIGHT, ".film-title img.logo-in:not(.logo-dark):not(.logo-ink) + .logo-alt", light_only=True) + " { display: block !important; }")
+out.append(sel(LIGHT, ".film-title img.logo-in:not(.logo-dark):not(.logo-ink)", light_only=True) + " { filter: brightness(0) opacity(0.88); }")   # pale logos would vanish on the page: show them as dark ink, never the name instead
 out.append(sel(LIGHT, ".film-title span", light_only=True) + " { text-shadow: none; }")
 out.append(sel(LIGHT, ".film-page", light_only=True) + " { box-shadow: -10px 0 30px rgba(40, 35, 25, 0.18); }")
 out.append(sel(LIGHT, ".toast", light_only=True) + " { box-shadow: 0 8px 24px rgba(40, 35, 25, 0.16); }")
