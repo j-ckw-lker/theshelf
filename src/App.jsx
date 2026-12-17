@@ -473,6 +473,7 @@ const I = {
   search: <><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.4-4.4" /></>,
   scan: <><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16" /><path d="M7.5 8.5v7M10 8.5v7M13 8.5v7M16.5 8.5v7" /></>,
   plus: <path d="M12 5v14M5 12h14" />,
+  pin: <path d="M9 4h6l-1 6 3.5 3.5v1.5h-11v-1.5L10 10Zm3 11v5" />,
   back: <path d="m15 5-7 7 7 7" />,
   chev: <path d="m9 5 7 7-7 7" />,
   down: <path d="m6 9 6 6 6-6" />,
@@ -897,11 +898,14 @@ function Home({ films, defs, recipes, filters, home, setHome, onOpen, onSeeAll, 
   const pick = tonight ? tonight.f : daily;
   const extra = home.more || 0;
   const [deal] = usePref("shelf-deal-count", 6);
+  const [pins, setPins] = useStored("shelf-pinned-shelves", []);   // shelf ids that stay at the top of Today's shelves
   const shelves = useMemo(() => {
     const seed = hashStr(home.date) + home.seed * 104729;
-    return dealShelves(recipes, seed, deal + extra * 3);
-  }, [recipes, home.date, home.seed, extra, deal]);
-  const canDealMore = shelves.length === deal + extra * 3 && recipes.length > shelves.length;
+    return dealShelves(recipes, seed, deal + extra * 3, pins);
+  }, [recipes, home.date, home.seed, extra, deal, pins]);
+  const dealt = shelves.filter((s) => !s.pinned).length;
+  const canDealMore = dealt === deal + extra * 3 && recipes.length > shelves.length;
+  const togglePin = (id) => setPins((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
   const labels = activeFilterLabels(defs, filters);
   const filterLabel = labels.length === 0 ? "Filters" : labels.length === 1 ? labels[0] : labels[0] + " +" + (labels.length - 1);
 
@@ -986,13 +990,15 @@ function Home({ films, defs, recipes, filters, home, setHome, onOpen, onSeeAll, 
           <button className="filter-btn" style={{ fontSize: 14 }} onClick={refresh}><Icon d={I.shuffle} size={15} sw={2.2} />Shuffle shelves</button>
         </div>
         {shelves.map((s) => (
-          <section className="shelf" key={s.id} aria-label={s.title}>
+          <section className={"shelf" + (s.pinned ? " pinned" : "")} key={s.id} aria-label={s.title}>
             <div className="shelf-head">
               <div>
                 <h2>{s.title}</h2>
                 <p>{`${s.films.length} ${s.kind === "person" ? "on your shelf" : "films"}`}</p>
               </div>
               <span className="shelf-links">
+                <button className={"shelf-pin" + (s.pinned ? " on" : "")} onClick={() => togglePin(s.id)} aria-pressed={!!s.pinned}
+                  aria-label={(s.pinned ? "Unpin " : "Pin ") + s.title + (s.pinned ? "" : " to Home")}><Icon d={I.pin} size={16} sw={2} /></button>
                 <button className="link" onClick={(e) => onSeeAll(s, e.currentTarget)}>See all</button>
               </span>
             </div>
@@ -2706,19 +2712,43 @@ function FilmTitle({ film }) {
 
 // Logo art when it has really loaded, the plain-type name the rest of the time (still loading, errored, or loaded blank),
 // so the title slot is never empty.
+// Many TMDB title logos are black, made for light posters; on the dark hero they disappear and the film looks
+// untitled. Measure the logo once: a mostly-dark one is shown as a white silhouette, an unreadable one falls back to text.
+const logoTone = new Map();
+async function measureLogo(path) {
+  if (logoTone.has(path)) return logoTone.get(path);
+  const tryLoad = async (src) => { try { return await loadImg(src); } catch { return null; } };
+  const im = (tmdbCors !== false && await tryLoad(img(path, "w185"))) || await tryLoad("/api/img?p=" + encodeURIComponent(path) + "&size=w185");
+  let tone = "light";
+  if (im) {
+    try {
+      const c = document.createElement("canvas"), w = (c.width = 120), h = (c.height = Math.max(1, Math.round((im.naturalHeight / im.naturalWidth) * 120)));
+      const g = c.getContext("2d"); g.drawImage(im, 0, 0, w, h);
+      const d = g.getImageData(0, 0, w, h).data; let lum = 0, n = 0;
+      for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 128) { lum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; n++; }
+      tone = n < 40 ? "empty" : lum / n < 70 ? "dark" : "light";
+    } catch {}
+  }
+  logoTone.set(path, tone);
+  return tone;
+}
 function LogoTitle({ film }) {
   const [state, setState] = useState(film.logo ? "loading" : "failed");
+  const [tone, setTone] = useState(film.logo ? logoTone.get(film.logo) : null);
   const ref = useRef(null);
   useEffect(() => {
     const el = ref.current;
     if (el && el.complete) setState(el.naturalWidth > 0 ? "ok" : "failed");
+    if (film.logo && !logoTone.has(film.logo)) measureLogo(film.logo).then(setTone);
   }, []);
+  if (tone === "empty" && state !== "failed") return <span>{film.name}</span>;
   return (
     <>
       {film.logo && state !== "failed" && (
         <img ref={ref} src={img(film.logo, "w500")} alt={film.name}
           onLoad={(e) => setState(e.currentTarget.naturalWidth > 0 ? "ok" : "failed")}
           onError={() => setState("failed")}
+          className={tone === "dark" ? "logo-dark" : undefined}
           style={state === "ok" ? undefined : { position: "absolute", width: 1, height: 1, opacity: 0, pointerEvents: "none" }} />
       )}
       {state !== "ok" && <span>{film.name}</span>}

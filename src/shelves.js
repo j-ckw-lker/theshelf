@@ -272,10 +272,15 @@ export function buildRecipes(films, customTags = [], feelCfg = NO_FEEL_CFG, seas
 
 // Deal the first `count` shelves of today's order. Decisions only look backwards, so asking for more
 // later appends without disturbing what's already on screen. People shelves: 2 in the first six, +1 per three after.
-export function dealShelves(recipes, seed, count = 6) {
+// Pinned shelves (by id) come first, every day, and don't count toward `count`; a pinned shelf that can't be built
+// today (a season that ended, a tag with too few films) just sits out until it can.
+export function dealShelves(recipes, seed, count = 6, pinned = []) {
   const rand = rng(seed);
+  const pins = pinned.map((id) => recipes.find((r) => r.id === id)).filter(Boolean);
+  // Every recipe draws its number, pinned or not, so pinning one doesn't reshuffle the rest of today's shelves.
   const rest = recipes
     .map((r) => ({ r, k: Math.pow(rand(), 1 / (r.weight || 1)) }))
+    .filter((x) => !pinned.includes(x.r.id))
     .sort((a, b) => b.k - a.k)
     .map((x) => x.r);
   const picked = [];
@@ -286,8 +291,11 @@ export function dealShelves(recipes, seed, count = 6) {
     if (r.kind === "person") { if (people >= cap) continue; people++; }
     picked.push(r);
   }
-  return picked.slice(0, count).map((r) => {
-    const deal = shuffled(r.films, rand).slice(0, 15);
-    return { ...r, deal: r.order ? deal.sort(r.order) : deal };
-  });
+  const dealOne = (r, pinned) => {   // each shelf shuffles on its own seed, so its films don't move when another shelf comes or goes
+    let h = seed | 0; for (const ch of r.id) h = (Math.imul(h, 31) + ch.charCodeAt(0)) | 0;
+    const deal = shuffled(r.films, rng(h >>> 0)).slice(0, 15);
+    return { ...r, pinned, deal: r.order ? deal.sort(r.order) : deal };
+  };
+  const out = picked.slice(0, count).map((r) => dealOne(r, false));
+  return [...pins.map((r) => dealOne(r, true)), ...out];
 }
