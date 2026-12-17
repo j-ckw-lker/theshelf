@@ -15,6 +15,7 @@ import { streamingPartners, peekStreaming, streamLine, loadProviders, streamingL
 import { flushSync, createPortal } from "react-dom";
 import "./styles.css";
 import "./themes.css";
+import "./looks.css";
 import { mergeDocs, entriesOf } from "./merge.js";
 
 // ════════════════════════════════════════════════════════════════════════
@@ -58,6 +59,12 @@ const LOOKS = {
   noir:        { name: "Noir", brand: ["The", "Shelf"], another: "Next case", bar: "#000000" },
   grindhouse:  { name: "Grindhouse", brand: ["The", "Shelf"], another: "Next feature", bar: "#15100b" },
   nowplaying:  { name: "Now Playing", brand: ["The", "Shelf"], another: "Shuffle", bar: "#121212" },
+  editorial:   { name: "Editorial", brand: ["The", "Shelf"], another: "Pick another", bar: "#1a1c22" },
+  afterhours:  { name: "After Hours", brand: ["The", "Shelf"], another: "Pick another", bar: "#151515" },
+  videoclub:   { name: "Video Club", brand: ["the", "shelf"], another: "Pick another", bar: "#22382b" },
+  gallery:     { name: "Gallery", brand: ["The", "Shelf"], another: "Pick another", bar: "#111111" },
+  softfocus:   { name: "Soft Focus", brand: ["The", "Shelf"], another: "Pick another", bar: "#14141f" },
+  colorfield:  { name: "Colorfield", brand: ["The", "Shelf"], another: "Pick another", bar: "#174a3e" },
 };
 const lookOf = (id) => LOOKS[id] || LOOKS.archive;
 // Catalog comes light or dark: "light", "dark", or "auto" (follows the phone's appearance).
@@ -954,7 +961,7 @@ function Home({ films, defs, recipes, filters, home, setHome, onOpen, onSeeAll, 
             </span>
           </div>
           <div className="hero-bottom">
-            {tonight && <span className="caps-badge solid">Tonight</span>}
+            {tonight ? <span className="caps-badge solid">Tonight</span> : pick && <span className="hero-eyebrow">Tonight's pick</span>}
             {pick ? (
               <button className="hero-title" onClick={() => onOpen(pick)} aria-label={"Open " + pick.name}>
                 <LogoTitle key={pick.key} film={pick} />
@@ -962,6 +969,7 @@ function Home({ films, defs, recipes, filters, home, setHome, onOpen, onSeeAll, 
             ) : (
               <span style={{ fontSize: 22, fontWeight: 700 }}>Nothing on the shelf fits every filter.</span>
             )}
+            {pick && pick.rating != null && <span className="hero-stars">{stars(pick.rating)}</span>}
           </div>
         </div>
 
@@ -978,7 +986,7 @@ function Home({ films, defs, recipes, filters, home, setHome, onOpen, onSeeAll, 
                 <button className="btn btn-primary" onClick={() => onOpen(pick)}>Details</button>
                 {tonight
                   ? <button className="btn btn-outline" onClick={() => onDeckPin(tonight)}>Not tonight</button>
-                  : <button className="btn btn-outline" onClick={another} disabled={eligible.length < 2}>{look.another}</button>}
+                  : <button className="btn btn-outline btn-another" onClick={another} disabled={eligible.length < 2}><span className="btn-ico"><Icon d={I.shuffle} size={16} sw={2.2} /></span>{look.another}</button>}
               </div>
             </>
           ) : (
@@ -4712,7 +4720,7 @@ function collageLayout(n, bw, bh) {
 }
 // The colors and type of a look, read off the stylesheet by switching to it for an instant (no paint happens in between).
 // "" is whatever the app is wearing right now; "catalog-dark" is Catalog's dark tone.
-const COLLAGE_LOOKS = [["archive", "Archive"], ["catalog", "Catalog"], ["catalog-dark", "Catalog dark"], ["neon", "Neon"], ["giallo", "Giallo"], ["videostore", "Video store"], ["technicolor", "Technicolor"], ["terminal", "Terminal"], ["noir", "Noir"], ["grindhouse", "Grindhouse"], ["nowplaying", "Now Playing"]];
+const COLLAGE_LOOKS = [["archive", "Archive"], ["catalog", "Catalog"], ["catalog-dark", "Catalog dark"], ["neon", "Neon"], ["giallo", "Giallo"], ["videostore", "Video store"], ["technicolor", "Technicolor"], ["terminal", "Terminal"], ["noir", "Noir"], ["grindhouse", "Grindhouse"], ["nowplaying", "Now Playing"], ["editorial", "Editorial"], ["afterhours", "After Hours"], ["videoclub", "Video Club"], ["gallery", "Gallery"], ["softfocus", "Soft Focus"], ["colorfield", "Colorfield"]];
 function appLookId() {
   const r = document.documentElement.dataset;
   return r.look ? (r.look === "catalog" && r.tone === "dark" ? "catalog-dark" : r.look) : "archive";

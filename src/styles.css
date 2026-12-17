@@ -840,3 +840,6 @@ html[data-vt="reflow"]::view-transition-old(root), html[data-vt="reflow"]::view-
 img.logo-in { animation: logo-in 0.35s ease-out; }
 @keyframes logo-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { img.logo-in { animation: none; } }
+
+/* Hooks used by some looks only (themes.css turns them on) */
+.hero-eyebrow, .hero-stars, .btn-ico { display: none; }
