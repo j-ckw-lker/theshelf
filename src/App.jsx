@@ -2748,7 +2748,11 @@ async function measureLogo(path) {
   const im = (tmdbCors !== false && await tryLoad(img(path, "w185"))) || await tryLoad("/api/img?p=" + encodeURIComponent(path) + "&size=w185");
   return rememberTone(path, im ? toneOf(im) : null) || "unknown";
 }
-function LogoTitle({ film }) {
+// TMDB serves every SVG logo as a PNG too (same path, .png). Safari can't size an SVG without its own width, which
+// left 21 films (The Goonies, Ferris Bueller, Dressed to Kill...) with an invisible 0px title, so always use the PNG.
+const logoPng = (path) => (path ? path.replace(/\.svg$/i, ".png") : path);
+function LogoTitle({ film: f0 }) {
+  const film = f0.logo && /\.svg$/i.test(f0.logo) ? { ...f0, logo: logoPng(f0.logo) } : f0;
   const [state, setState] = useState(film.logo ? "loading" : "failed");
   const [tone, setTone] = useState(film.logo ? logoTone.get(film.logo) : null);
   // Ask for a readable (CORS) copy when TMDB allows it; if that fails (say an older cached copy that isn't), retry plainly.
