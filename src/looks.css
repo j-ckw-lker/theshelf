@@ -285,9 +285,10 @@ html:is([data-look="editorial"], [data-look="videoclub"], [data-look="gallery"],
 html:is([data-look="editorial"], [data-look="videoclub"], [data-look="gallery"], [data-look="colorfield"]):not([data-tone="dark"]) .back { color: #fff; }
 html:is([data-look="editorial"], [data-look="videoclub"], [data-look="gallery"], [data-look="colorfield"]):not([data-tone="dark"]) .hero .caps-badge.solid { background: #fff; color: #111; }
 html:is([data-look="editorial"], [data-look="videoclub"], [data-look="gallery"], [data-look="colorfield"]):not([data-tone="dark"]) .pick-meta { margin-top: 6px; }
-html:is([data-look="editorial"], [data-look="videoclub"], [data-look="gallery"], [data-look="colorfield"]):not([data-tone="dark"]) .film-title img.logo-dark { filter: none; }
-html:is([data-look="editorial"], [data-look="videoclub"], [data-look="gallery"], [data-look="colorfield"]):not([data-tone="dark"]) .film-title img.logo-in:not(.logo-dark) { display: none !important; }
-html:is([data-look="editorial"], [data-look="videoclub"], [data-look="gallery"], [data-look="colorfield"]):not([data-tone="dark"]) .film-title img.logo-in:not(.logo-dark) + .logo-alt { display: block !important; }
+html:is([data-look="editorial"], [data-look="videoclub"], [data-look="gallery"], [data-look="colorfield"]):not([data-tone="dark"]) .film-title img.logo-dark,
+html:is([data-look="editorial"], [data-look="videoclub"], [data-look="gallery"], [data-look="colorfield"]):not([data-tone="dark"]) .film-title img.logo-ink { filter: none; }
+html:is([data-look="editorial"], [data-look="videoclub"], [data-look="gallery"], [data-look="colorfield"]):not([data-tone="dark"]) .film-title img.logo-in:not(.logo-dark):not(.logo-ink) { display: none !important; }
+html:is([data-look="editorial"], [data-look="videoclub"], [data-look="gallery"], [data-look="colorfield"]):not([data-tone="dark"]) .film-title img.logo-in:not(.logo-dark):not(.logo-ink) + .logo-alt { display: block !important; }
 html:is([data-look="editorial"], [data-look="videoclub"], [data-look="gallery"], [data-look="colorfield"]):not([data-tone="dark"]) .film-title span { text-shadow: none; }
 html:is([data-look="editorial"], [data-look="videoclub"], [data-look="gallery"], [data-look="colorfield"]):not([data-tone="dark"]) .film-page { box-shadow: -10px 0 30px rgba(40, 35, 25, 0.18); }
 html:is([data-look="editorial"], [data-look="videoclub"], [data-look="gallery"], [data-look="colorfield"]):not([data-tone="dark"]) .toast { box-shadow: 0 8px 24px rgba(40, 35, 25, 0.16); }

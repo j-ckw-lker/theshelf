@@ -2941,11 +2941,31 @@ function toneOf(im) {
     return n < 40 ? "empty" : seen / n < 0.3 ? "dark" : vivid / seen > 0.5 ? "vivid" : "light";
   } catch { return null; }
 }
+// Light looks (cream/white pages) can show a logo in its own colors when most of it is dark enough to read there: a red neon
+// title, navy, black. Light and bright-yellow logos can't, so those still fall back to the name in the look's type.
+const LOGO_INK_KEY = "shelf-logo-ink-v1";
+const logoInk = new Map(Object.entries(readJSON(LOGO_INK_KEY, {})));
+function inkOf(im) {
+  try {
+    const c = document.createElement("canvas"), w = (c.width = 120), h = (c.height = Math.max(1, Math.round((im.naturalHeight / im.naturalWidth) * 120)));
+    const g = c.getContext("2d"); g.drawImage(im, 0, 0, w, h);
+    const d = g.getImageData(0, 0, w, h).data; let n = 0, dark = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 128) { n++; if (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2] < 130) dark++; }
+    return n >= 40 && dark / n >= 0.7;
+  } catch { return null; }
+}
+function rememberInk(path, v) {
+  if (v == null) return v;
+  logoInk.set(path, v);
+  try { store.set(LOGO_INK_KEY, JSON.stringify(Object.fromEntries([...logoInk].slice(-600)))); } catch {}
+  return v;
+}
 function rememberTone(path, tone) { if (tone) { logoTone.set(path, tone); saveTones(); } return tone; }
 async function measureLogo(path) {
   if (logoTone.has(path)) return logoTone.get(path);
   const tryLoad = async (src) => { try { return await loadImg(src); } catch { return null; } };
   const im = (tmdbCors !== false && await tryLoad(img(path, "w185"))) || await tryLoad("/api/img?p=" + encodeURIComponent(path) + "&size=w185");
+  if (im && !logoInk.has(path)) rememberInk(path, inkOf(im));
   return rememberTone(path, im ? toneOf(im) : null) || "unknown";
 }
 // TMDB serves every SVG logo as a PNG too (same path, .png). Safari can't size an SVG without its own width, which
@@ -2962,11 +2982,12 @@ function LogoTitleArt({ film: f0 }) {
   const [tone, setTone] = useState(film.logo ? logoTone.get(film.logo) : null);
   // Ask for a readable (CORS) copy when TMDB allows it; if that fails (say an older cached copy that isn't), retry plainly.
   const [cors, setCors] = useState(tmdbCors === true);
+  const [, bump] = useState(0);
   const ref = useRef(null);
   useEffect(() => {
     const el = ref.current;
     if (el && el.complete) setState(el.naturalWidth > 0 ? "ok" : "failed");
-    if (film.logo && !logoTone.has(film.logo)) measureLogo(film.logo).then((t) => setTone((cur) => (cur && cur !== "unknown" ? cur : t)));
+    if (film.logo && !logoTone.has(film.logo)) measureLogo(film.logo).then((t) => { setTone((cur) => (cur && cur !== "unknown" ? cur : t)); bump((n) => n + 1); });
   }, []);
   // The name shows until the logo has loaded AND we know how to show it, then the logo fades in once.
   // (Before, a black logo could appear, vanish into the dark hero, then pop back white.)
@@ -2980,10 +3001,11 @@ function LogoTitleArt({ film: f0 }) {
             if (!(el.naturalWidth > 0)) return setState("failed");
             // Read the tone off the logo we just loaded when the browser allows it: no second download, no wait.
             if (!logoTone.has(film.logo)) { const t = rememberTone(film.logo, toneOf(el)); if (t) setTone(t); }
+            if (!logoInk.has(film.logo) && rememberInk(film.logo, inkOf(el)) != null) bump((n) => n + 1);
             setState("ok");
           }}
           onError={() => (cors ? setCors(false) : setState("failed"))}
-          className={(tone === "dark" ? "logo-dark " : tone === "vivid" ? "logo-vivid " : "") + (show ? "logo-in" : "")}
+          className={(tone === "dark" ? "logo-dark " : tone === "vivid" ? "logo-vivid " : "") + (logoInk.get(film.logo) ? "logo-ink " : "") + (show ? "logo-in" : "")}
           style={show ? undefined : { position: "absolute", width: 1, height: 1, opacity: 0, pointerEvents: "none" }} />
       )}
       {!show && <span className={film.name.length > 22 ? "long" : undefined}>{film.name}</span>}
