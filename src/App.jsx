@@ -2751,6 +2751,8 @@ async function measureLogo(path) {
 function LogoTitle({ film }) {
   const [state, setState] = useState(film.logo ? "loading" : "failed");
   const [tone, setTone] = useState(film.logo ? logoTone.get(film.logo) : null);
+  // Ask for a readable (CORS) copy when TMDB allows it; if that fails (say an older cached copy that isn't), retry plainly.
+  const [cors, setCors] = useState(tmdbCors === true);
   const ref = useRef(null);
   useEffect(() => {
     const el = ref.current;
@@ -2763,7 +2765,7 @@ function LogoTitle({ film }) {
   return (
     <>
       {film.logo && state !== "failed" && tone !== "empty" && (
-        <img ref={ref} src={img(film.logo, "w500")} alt={film.name} crossOrigin={tmdbCors === true ? "anonymous" : undefined}
+        <img ref={ref} src={img(film.logo, "w500")} alt={film.name} key={cors ? "c" : "p"} crossOrigin={cors ? "anonymous" : undefined}
           onLoad={(e) => {
             const el = e.currentTarget;
             if (!(el.naturalWidth > 0)) return setState("failed");
@@ -2771,7 +2773,7 @@ function LogoTitle({ film }) {
             if (!logoTone.has(film.logo)) { const t = rememberTone(film.logo, toneOf(el)); if (t) setTone(t); }
             setState("ok");
           }}
-          onError={() => setState("failed")}
+          onError={() => (cors ? setCors(false) : setState("failed"))}
           className={(tone === "dark" ? "logo-dark " : "") + (show ? "logo-in" : "")}
           style={show ? undefined : { position: "absolute", width: 1, height: 1, opacity: 0, pointerEvents: "none" }} />
       )}
