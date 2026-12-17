@@ -485,8 +485,8 @@ html[data-look="grindhouse"] .tab { text-transform: uppercase; letter-spacing: 1
 html[data-look="grindhouse"] .tab.on { color: #e8b127; }
 
 /* Dark title logos turned white (see LogoTitle), beating each look's own logo filter; Terminal keeps its amber. */
-html[data-look] .hero-title img.logo-dark { filter: brightness(0) invert(1) drop-shadow(0 2px 12px rgba(0, 0, 0, 0.6)); }
-html[data-look="terminal"] .hero-title img.logo-dark { filter: brightness(0) invert(1) sepia(1) saturate(4) hue-rotate(-12deg) brightness(0.95); }
+html[data-look] .hero-title img.logo-dark, html[data-look] .film-title img.logo-dark { filter: invert(1) hue-rotate(180deg) drop-shadow(0 2px 12px rgba(0, 0, 0, 0.6)); }
+html[data-look="terminal"] .hero-title img.logo-dark, html[data-look="terminal"] .film-title img.logo-dark { filter: invert(1) hue-rotate(180deg) grayscale(1) sepia(1) saturate(4) hue-rotate(-12deg) brightness(0.95); }
 
 /* ════════════════════════════════════════════════════════════════
    NOW PLAYING — a streaming app's dark room. Near-black panels, one bright green, tight heavy geometric type,
