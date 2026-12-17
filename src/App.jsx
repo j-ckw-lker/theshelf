@@ -872,10 +872,18 @@ function useHomeState() {
   return [home, setHome];
 }
 
-function pickFrom(list, date, n) {
+// Shuffle bag: picks come from films not shown recently, so Pick another works through the whole eligible pool
+// before anything repeats (across days too). Seeded by date + n, so the day's pick stays put until you reroll.
+function pickFrom(list, date, n, recent) {
   if (!list.length) return null;
-  return list[Math.floor(rng(hashStr(date + ":pick") + n * 7919)() * list.length)];
+  const seen = new Set(recent || []);
+  const fresh = list.filter((f) => !seen.has(f.key));
+  const last = recent && recent[recent.length - 1];
+  // Whole pool shown: start a new round, but never hand back the film that was just on screen.
+  const pool = fresh.length ? fresh : list.length > 1 ? list.filter((f) => f.key !== last) : list;
+  return pool[Math.floor(rng(hashStr(date + ":pick") + n * 7919)() * pool.length)];
 }
+const RECENT_PICKS_MAX = 2000;
 
 function usePullToRefresh(onRefresh, enabled) {
   const [pull, setPull] = useState(0);
@@ -937,7 +945,11 @@ function Home({ films, defs, recipes, filters, home, setHome, onOpen, onSeeAll, 
   const eligible = useMemo(() => films.filter(filterTest(defs, filters)), [films, defs, filters]);
   // A film pinned for tonight from On deck takes the hero; otherwise it's the day's pick.
   const tonight = deck.find((x) => x.tonight);
-  const daily = pickFrom(eligible, home.date, home.pick);
+  const [recent, setRecent] = useStored("shelf-pick-recent", []);   // film keys already shown as the pick, oldest first
+  // The current pick is pinned by key so marking it seen doesn't reshuffle it; a new one is drawn when the day,
+  // the reroll counter or the filters move it off the shelf.
+  const held = home.key && eligible.find((f) => f.key === home.key);
+  const daily = held || pickFrom(eligible, home.date, home.pick, recent);
   const pick = tonight ? tonight.f : daily;
   const extra = home.more || 0;
   const [deal] = usePref("shelf-deal-count", 6);
@@ -952,11 +964,24 @@ function Home({ films, defs, recipes, filters, home, setHome, onOpen, onSeeAll, 
   const labels = activeFilterLabels(defs, filters);
   const filterLabel = labels.length === 0 ? "Filters" : labels.length === 1 ? labels[0] : labels[0] + " +" + (labels.length - 1);
 
+  // Remember what's been shown. When every eligible film has had its turn, start a fresh round (minus the current one).
+  useEffect(() => {
+    if (!daily) return;
+    if (home.key !== daily.key) setHome((h) => ({ ...h, key: daily.key }));
+    setRecent((r) => {
+      if (r[r.length - 1] === daily.key) return r;
+      const had = new Set(r);
+      const done = eligible.every((f) => f.key === daily.key || had.has(f.key));
+      // A finished round only forgets this pool's films, so a narrow filter doesn't wipe the rest of the history.
+      const pool = done && new Set(eligible.map((f) => f.key));
+      const next = [...r.filter((k) => k !== daily.key && !(pool && pool.has(k))), daily.key];
+      return next.length > RECENT_PICKS_MAX ? next.slice(-RECENT_PICKS_MAX) : next;
+    });
+  }, [daily && daily.key]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const another = () => {
     if (eligible.length < 2) return;
-    let n = home.pick + 1;
-    while (pickFrom(eligible, home.date, n) === pick && n < home.pick + 20) n++;
-    setHome({ ...home, pick: n });
+    setHome({ ...home, pick: home.pick + 1, key: null });
   };
   const refresh = useCallback(() => {
     setHome((h) => ({ ...h, seed: h.seed + 1, more: 0 }));
@@ -6058,7 +6083,7 @@ export default function App() {
   const [filters, setFilters] = useStored("shelf-filters", {});
   const [home, setHome] = useHomeState();
   // Preference: a fresh Home pick every time the app opens, instead of one pick per day.
-  useEffect(() => { if (getPref("shelf-random-pick", false)) setHome((h) => ({ ...h, pick: h.pick + 1 + Math.floor(Math.random() * 7) })); }, []);
+  useEffect(() => { if (getPref("shelf-random-pick", false)) setHome((h) => ({ ...h, pick: h.pick + 1 + Math.floor(Math.random() * 7), key: null })); }, []);
 
   const [theme] = usePref("shelf-theme", "mix");
   useEffect(() => {
