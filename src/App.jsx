@@ -960,7 +960,10 @@ function Home({ films, defs, recipes, filters, home, setHome, onOpen, onSeeAll, 
   }, [recipes, home.date, home.seed, extra, deal, pins]);
   const dealt = shelves.filter((s) => !s.pinned).length;
   const canDealMore = dealt === deal + extra * 3 && recipes.length > shelves.length;
-  const togglePin = (id) => setPins((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+  // Pinning moves a shelf to the top of the list. Keep the page where it was instead of letting the view follow the shelf up.
+  const pinY = useRef(null);
+  const togglePin = (id) => { pinY.current = window.scrollY; setPins((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id])); };
+  useLayoutEffect(() => { if (pinY.current != null) { window.scrollTo(0, pinY.current); pinY.current = null; } }, [pins]);
   const labels = activeFilterLabels(defs, filters);
   const filterLabel = labels.length === 0 ? "Filters" : labels.length === 1 ? labels[0] : labels[0] + " +" + (labels.length - 1);
 
