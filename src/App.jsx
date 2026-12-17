@@ -1106,12 +1106,23 @@ function FilterSheet({ films, defs, filters, setFilters, onClose }) {
   // Long groups (People, Shelf) show their first dozen plus whatever's picked, with the rest one tap away.
   const [open, setOpen] = useState({});
   const CAP = 12;
+  const shownGroups = groups.filter((g) => g.opts.length);
   return (
     <Sheet title="Tonight's filters" onClose={onClose} tall
       left={<button className="left" onClick={() => setFilters({})}>Reset</button>}
+      sub={<nav className="fjump" aria-label="Jump to a section">
+        {shownGroups.map((g) => {
+          const n = picks(g.key).length;
+          return (
+            <button key={g.key} className={n ? "on" : ""} onClick={() => document.getElementById("tf-" + g.key)?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+              {g.label.split(" ")[0]}{n > 0 && <span className="tnum"> {n}</span>}
+            </button>
+          );
+        })}
+      </nav>}
       foot={<button className="btn btn-primary" onClick={onClose} disabled={!matching}>{matching ? `Pick from ${matching} films` : "Nothing matches yet"}</button>}>
-      {groups.filter((g) => g.opts.length).map((g) => (
-        <div key={g.key}>
+      {shownGroups.map((g) => (
+        <div key={g.key} id={"tf-" + g.key} className="tf-group">
           <div className="section-label">{g.label}</div>
           <div className="tag-row">
             {g.opts.filter((x, i) => open[g.key] || i < CAP || isOn(g.key, x.o)).map(({ o, l, n }) => {
