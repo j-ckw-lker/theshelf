@@ -587,7 +587,7 @@ const warmHero = (f) => {
   if (!f || heroWarmed.has(f.key)) return;
   heroWarmed.add(f.key);
   if (f.backdrop) { const i = new Image(); i.decoding = "async"; i.sizes = HERO_SIZES; i.srcset = `${img(f.backdrop, "w780")} 780w, ${img(f.backdrop, "w1280")} 1280w`; i.src = img(f.backdrop, "w780"); }
-  if (f.logo) { const i = new Image(); i.decoding = "async"; if (tmdbCors === true) i.crossOrigin = "anonymous"; i.src = img(logoPng(f.logo), "w500"); }
+  if (f.logo) { const i = new Image(); i.decoding = "async"; i.src = img(logoPng(f.logo), "w500"); measureLogo(logoPng(f.logo)); }
 };
 
 // A banner that fades in when it arrives instead of popping.
@@ -1011,13 +1011,30 @@ function Home({ films, defs, recipes, filters, home, setHome, onOpen, onSeeAll, 
   }, [daily && daily.key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Quietly fetch the hero art for the film "Pick another" will deal next, so the banner and title are already there when you tap.
-  const nextPick = !tonight && daily && eligible.length > 1 ? pickFrom(eligible, home.date, home.pick + 1, recent) : null;
+  const nextKey = !tonight && daily && eligible.length > 1 ? pickFrom(eligible, home.date, home.pick + 1, recent)?.key : null;
   useEffect(() => {
-    if (!nextPick || !active) return;
-    const go = () => warmHero(nextPick);
-    const id = window.requestIdleCallback ? window.requestIdleCallback(go, { timeout: 4000 }) : setTimeout(go, 1500);
-    return () => (window.cancelIdleCallback && window.requestIdleCallback ? window.cancelIdleCallback(id) : clearTimeout(id));
-  }, [nextPick && nextPick.key, active]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!nextKey || !active) return;
+    let stop = false;
+    const run = () => {
+      // The next few "Pick another" films, one at a time while the phone is idle.
+      const seen = new Set([daily.key]);
+      let n = 1;
+      const step = () => {
+        if (stop || n > 5) return;
+        const f = pickFrom(eligible, home.date, home.pick + n++, recent);
+        if (f && !seen.has(f.key)) { seen.add(f.key); warmHero(f); }
+        setTimeout(step, 700);
+      };
+      step();
+    };
+    const id = window.requestIdleCallback ? window.requestIdleCallback(run, { timeout: 4000 }) : setTimeout(run, 1500);
+    return () => { stop = true; window.cancelIdleCallback && window.requestIdleCallback ? window.cancelIdleCallback(id) : clearTimeout(id); };
+  }, [nextKey, active]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Remember this hero so the next cold open can start downloading its art before the app has even booted (see index.html).
+  useEffect(() => {
+    if (!pick) return;
+    try { localStorage.setItem("shelf-hero", JSON.stringify({ b: pick.backdrop || null, l: pick.logo ? logoPng(pick.logo) : null })); } catch {}
+  }, [pick && pick.key, pick && pick.backdrop, pick && pick.logo]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const another = () => {
     if (eligible.length < 2) return;
@@ -3020,7 +3037,7 @@ function LogoTitleArt({ film: f0 }) {
   const [state, setState] = useState(film.logo ? "loading" : "failed");
   const [art, setArt] = useState(film.logo ? logoArt.get(film.logo) || null : null);
   // Ask for a readable (CORS) copy when TMDB allows it; if that fails (say an older cached copy that isn't), retry plainly.
-  const [cors, setCors] = useState(tmdbCors === true);
+  const [cors, setCors] = useState(tmdbCors === true && !(film.logo && logoArt.has(film.logo)));
   const ref = useRef(null);
   useEffect(() => {
     const el = ref.current;

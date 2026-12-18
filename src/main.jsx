@@ -26,6 +26,8 @@ class Crash extends React.Component {
 // Offline support (public/sw.js). Production only, so local dev never serves stale files.
 if ("serviceWorker" in navigator && import.meta.env.PROD) {
   window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+  // Ask the browser to keep the saved posters, banners and titles instead of evicting them when storage runs low (iOS honors this for installed apps).
+  try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
 }
 
 ReactDOM.createRoot(document.getElementById("root")).render(
