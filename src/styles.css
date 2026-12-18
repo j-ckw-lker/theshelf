@@ -550,7 +550,10 @@ html[data-vt="reflow"]::view-transition-old(root), html[data-vt="reflow"]::view-
 .banner-img.on { opacity: 1; }
 /* Until the banner arrives, the top of a film page glows with a blurred copy of the poster. */
 .film-hero .banner-blur { position: absolute; inset: -40px; width: calc(100% + 80px); height: calc(100% + 80px); object-fit: cover; filter: blur(28px) saturate(1.2); opacity: 0.55; transform: scale(1.1); }
-.film-hero .banner-img { position: relative; }
+.film-hero .banner-img { position: absolute; left: 0; top: var(--top); height: calc(100% - var(--top)); }
+.film-hero .banner-fill { position: absolute; inset: -20px; filter: blur(22px) saturate(1.2); opacity: 0; transition: opacity 0.35s ease; }   /* a wrapper, so a look's own image filter (Terminal, Noir...) still applies inside it */
+.film-hero .banner-fill img { width: 100%; height: 100%; object-fit: cover; }
+.film-hero .banner-fill.on { opacity: 1; }
 
 /* ─── Wishlist ─── */
 .wish-page { padding-bottom: 24px; }

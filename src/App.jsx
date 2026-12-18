@@ -614,7 +614,14 @@ const whenIdle = (fn, timeout = 4000) => {
 function Banner({ path, pos }) {
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(false), [path]);
-  return <img src={img(path, "w780")} alt="" className={"banner-img" + (ready ? " on" : "")} onLoad={() => setReady(true)} style={{ objectPosition: "center " + pos }} />;
+  // The picture starts below the status bar so none of it hides behind the clock; a soft blur of the same picture fills the bar zone.
+  const src = img(path, "w780");
+  return (
+    <>
+      <div className={"banner-fill" + (ready ? " on" : "")} aria-hidden="true"><img src={src} alt="" /></div>
+      <img src={src} alt="" className={"banner-img" + (ready ? " on" : "")} onLoad={() => setReady(true)} style={{ objectPosition: "center " + pos }} />
+    </>
+  );
 }
 
 // ─── MOTION ─────────────────────────────────────────────────────────────
