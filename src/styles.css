@@ -851,7 +851,7 @@ img.logo-in { animation: logo-in 0.35s ease-out; }
 @media (prefers-reduced-motion: reduce) { img.logo-in { animation: none; } }
 
 /* Hooks used by some looks only (themes.css turns them on) */
-.hero-eyebrow, .hero-stars, .btn-ico { display: none; }
+.hero-stars, .btn-ico { display: none; }
 
 /* Title tab in the artwork sheet: logos sit on a dark tile so white ones show */
 .logo-thumb { display: grid; place-items: center; aspect-ratio: 16 / 7; padding: 10px 14px; border-radius: 8px; background: radial-gradient(circle at 50% 40%, #3a3a3c, #161617); }

@@ -580,22 +580,34 @@ const logImgProblem = (url, note = "") => {
   store.set(IMG_PROBLEMS_KEY, JSON.stringify([...readImgProblems(), entry].slice(-20)));
 };
 
-// Start downloading a film's page art the moment a finger lands on it, before the tap even finishes.
+// ─── IMAGE WARMING ──────────────────────────────────────────────────────
+// Start downloading art before it's asked for. The service worker keeps what arrives, so later views come from the device.
 const warmed = new Set();
-const preloadFilm = (f) => {
-  if (!f || warmed.has(f.key)) return;
-  warmed.add(f.key);
-  [f.posterPath && img(f.posterPath, "w342"), f.backdrop && img(f.backdrop, "w780")].filter(Boolean).forEach((u) => { const i = new Image(); i.decoding = "async"; i.src = u; });
+const warmOnce = (id, load) => { if (!warmed.has(id)) { warmed.add(id); load(); } };
+const fetchImg = (src, { srcset, sizes, cors } = {}) => {
+  const i = new Image();
+  i.decoding = "async";
+  if (cors) i.crossOrigin = "anonymous";
+  if (srcset) { i.srcset = srcset; i.sizes = sizes; }
+  i.src = src;
 };
-
-// Home hero art, fetched the way the hero asks for it (same srcset, same CORS mode) so the browser reuses the download.
+// A film page's poster and banner, the moment a finger lands on it, before the tap even finishes.
+const preloadFilm = (f) => f && warmOnce("film:" + f.key, () => {
+  if (f.posterPath) fetchImg(img(f.posterPath, "w342"));
+  if (f.backdrop) fetchImg(img(f.backdrop, "w780"));
+});
+// Home hero art, requested exactly the way the hero asks for it (same srcset, same CORS mode) so the browser reuses the download.
 const HERO_SIZES = "(max-width: 560px) 100vw, 560px";
-const heroWarmed = new Set();
-const warmHero = (f) => {
-  if (!f || heroWarmed.has(f.key)) return;
-  heroWarmed.add(f.key);
-  if (f.backdrop) { const i = new Image(); i.decoding = "async"; i.sizes = HERO_SIZES; i.srcset = `${img(f.backdrop, "w780")} 780w, ${img(f.backdrop, "w1280")} 1280w`; i.src = img(f.backdrop, "w780"); }
-  if (f.logo) { const i = new Image(); i.decoding = "async"; if (tmdbCors !== false) i.crossOrigin = "anonymous"; i.src = img(logoPng(f.logo), "w500"); }
+const heroSrcSet = (path) => `${img(path, "w780")} 780w, ${img(path, "w1280")} 1280w`;
+const warmHero = (f) => f && warmOnce("hero:" + f.key, () => {
+  if (f.backdrop) fetchImg(img(f.backdrop, "w780"), { srcset: heroSrcSet(f.backdrop), sizes: HERO_SIZES });
+  if (f.logo) fetchImg(img(logoPng(f.logo), "w500"), { cors: tmdbCors !== false });
+});
+// Run fn when the phone is idle (or soon after, where there's no idle callback). Returns a cancel function.
+const whenIdle = (fn, timeout = 4000) => {
+  if (!window.requestIdleCallback) { const t = setTimeout(fn, 1500); return () => clearTimeout(t); }
+  const id = window.requestIdleCallback(fn, { timeout });
+  return () => window.cancelIdleCallback(id);
 };
 
 // A banner that fades in when it arrives instead of popping.
@@ -1020,25 +1032,20 @@ function Home({ films, defs, recipes, filters, home, setHome, onOpen, onSeeAll, 
     });
   }, [daily && daily.key]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Quietly fetch the hero art for the film "Pick another" will deal next, so the banner and title are already there when you tap.
+  // Quietly fetch the hero art for the next few "Pick another" films, one at a time while the phone is idle,
+  // so the banner and title are already there when you tap.
   const nextKey = !tonight && daily && eligible.length > 1 ? pickFrom(eligible, home.date, home.pick + 1, recent)?.key : null;
   useEffect(() => {
     if (!nextKey || !active) return;
-    let stop = false;
-    const run = () => {
-      // The next few "Pick another" films, one at a time while the phone is idle.
-      const seen = new Set([daily.key]);
-      let n = 1;
-      const step = () => {
-        if (stop || n > 5) return;
-        const f = pickFrom(eligible, home.date, home.pick + n++, recent);
-        if (f && !seen.has(f.key)) { seen.add(f.key); warmHero(f); }
-        setTimeout(step, 700);
-      };
-      step();
+    let stop = false, n = 1;
+    const step = () => {
+      if (stop || n > 5) return;
+      const f = pickFrom(eligible, home.date, home.pick + n++, recent);
+      if (f && f.key !== daily.key) warmHero(f);
+      setTimeout(step, 700);
     };
-    const id = window.requestIdleCallback ? window.requestIdleCallback(run, { timeout: 4000 }) : setTimeout(run, 1500);
-    return () => { stop = true; window.cancelIdleCallback && window.requestIdleCallback ? window.cancelIdleCallback(id) : clearTimeout(id); };
+    const cancel = whenIdle(step);
+    return () => { stop = true; cancel(); };
   }, [nextKey, active]); // eslint-disable-line react-hooks/exhaustive-deps
   // Remember this hero so the next cold open can start downloading its art before the app has even booted (see index.html).
   useEffect(() => {
@@ -1071,7 +1078,7 @@ function Home({ films, defs, recipes, filters, home, setHome, onOpen, onSeeAll, 
               <img key={pick.backdrop + heroRetry} style={{ objectPosition: "center " + pick.backdropPos }}
                 {...(heroRetry
                   ? { src: img(pick.backdrop, "w780") + "?r=" + heroRetry }   // after a failure: one plain request under a new address, so nothing stale can answer it
-                  : { src: img(pick.backdrop, "w780"), srcSet: `${img(pick.backdrop, "w780")} 780w, ${img(pick.backdrop, "w1280")} 1280w`, sizes: HERO_SIZES, fetchPriority: "high", decoding: "async" })}
+                  : { src: img(pick.backdrop, "w780"), srcSet: heroSrcSet(pick.backdrop), sizes: HERO_SIZES, fetchPriority: "high", decoding: "async" })}
                 onError={(e) => { logImgProblem(e.currentTarget.currentSrc || e.currentTarget.src, heroRetry ? "hero retry failed" : "hero"); if (!heroRetry) setFailedHero(pick.backdrop); }} alt="" />
             )}
           </div>

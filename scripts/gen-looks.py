@@ -112,10 +112,8 @@ out.append(sel(ALL, ".hero-top .brand::before") + f''' {{
   content: ""; width: 26px; height: 26px; flex: none; background: var(--glyph); filter: drop-shadow(0 1px 6px rgba(0, 0, 0, 0.35));
   -webkit-mask: url("{GLYPH}") center / contain no-repeat; mask: url("{GLYPH}") center / contain no-repeat;
 }}''')
-out.append(sel(ALL, ".hero-eyebrow") + " { display: inline-flex; align-items: center; gap: 7px; align-self: flex-start; margin-bottom: -4px; font-family: var(--font); font-size: 13px; font-weight: 600; letter-spacing: 0.2px; color: rgba(255, 255, 255, 0.94); text-shadow: 0 1px 8px rgba(0, 0, 0, 0.55); }")
-out.append(sel(ALL, ".hero-eyebrow::before") + " { content: \"\"; width: 7px; height: 7px; border-radius: 50%; background: var(--glyph); }")
 out.append(sel(ALL, ".hero-bottom") + " { bottom: 14px; }")
-# Size logos to their real shape (they're PNGs now), so the eyebrow sits on the logo, not on empty letterbox space above it
+# Size logos to their real shape (they're PNGs now), so there's no empty letterbox space around them
 out.append(sel(ALL, ".hero-title img") + " { height: auto; max-height: 92px; }")
 out.append(sel(ALL, ".film-title img") + " { height: auto; max-height: 76px; }")
 out.append(sel(ALL, ".hero-title span") + " { text-shadow: 0 2px 18px rgba(0, 0, 0, 0.6); }")
