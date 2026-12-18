@@ -89,6 +89,7 @@ function applyLook(id, tone = "light") {
   if (id && id !== "archive" && LOOKS[id]) root.dataset.look = id; else delete root.dataset.look;
   const dark = TONED.has(id) && (tone === "dark" || (tone === "auto" && !!darkMQ?.matches));
   if (dark) root.dataset.tone = "dark"; else delete root.dataset.tone;
+  root.dataset.page = TONED.has(id) && !dark ? "light" : "dark";   // what the film page is painted on: drives how title logos are drawn
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? lookOf(id).darkBar || "#1b1915" : lookOf(id).bar);
 }
 
@@ -2918,60 +2919,47 @@ function FilmTitle({ film }) {
 // Many TMDB title logos are black, made for light posters; on the dark hero they disappear and the film looks
 // untitled. Measure the logo once: a mostly-dark one is shown as a white silhouette, an unreadable one falls back to text.
 // Tones are remembered across launches, so a logo seen once never has to be measured (or flicker) again.
-const LOGO_TONE_KEY = "shelf-logo-tones-v5";   // v5: mostly-colored logos marked "vivid" so tinted themes can lift them
-const logoTone = new Map(Object.entries(readJSON(LOGO_TONE_KEY, {})));
-const saveTones = () => { try { store.set(LOGO_TONE_KEY, JSON.stringify(Object.fromEntries([...logoTone].slice(-600)))); } catch {} };
-// What matters is how much of the logo would actually be visible on the dark hero. A black logo (or dark red, navy)
-// is mostly invisible: show it as a white silhouette. A white logo with a heavy black outline (Spider-Verse) has
-// plenty showing: leave it as designed. Returns null when the image can't be read (no CORS), so we never guess.
-function toneOf(im) {
+// ---- Title logos ----
+// A logo file is drawn for a dark banner. Each one is measured once, on a canvas, and remembered ("tone:page") so every
+// page can pick a treatment. Styling lives in styles.css ("Title logos"); looks only decide what a page's background is.
+//   tone (dark pages, and the Home banner): "dark" = mostly invisible on a dark banner, so its lightness is flipped (never a silhouette);
+//        "vivid" = mostly a strong color (Terminal/Noir lift it before tinting); "light"; "empty" = nothing there.
+//   page (the film page of a light look, where the title sits on paper): "ink" = dark enough to read as drawn;
+//        "mixed" = shown in its colors with a dark outline; "pale" = white/gold/yellow, shown as solid dark ink.
+const LOGO_ART_KEY = "shelf-logo-art-v1";
+const logoArt = new Map(Object.entries(readJSON(LOGO_ART_KEY, {})));
+function rememberArt(path, art) {
+  if (!art) return art;
+  logoArt.set(path, art);
+  try { store.set(LOGO_ART_KEY, JSON.stringify(Object.fromEntries([...logoArt].slice(-700)))); } catch {}
+  return art;
+}
+// Returns "tone:page", or null when the image can't be read (no CORS), so we never guess.
+function analyseLogo(im) {
   try {
-    const c = document.createElement("canvas"), w = (c.width = 120), h = (c.height = Math.max(1, Math.round((im.naturalHeight / im.naturalWidth) * 120)));
+    // 240px wide and a low alpha cut-off: thin, letter-spaced titles (Arrival) shrink to faint pixels and used to read as "empty"
+    const c = document.createElement("canvas"), w = (c.width = 240), h = (c.height = Math.max(1, Math.round((im.naturalHeight / im.naturalWidth) * 240)));
     const g = c.getContext("2d"); g.drawImage(im, 0, 0, w, h);
-    const d = g.getImageData(0, 0, w, h).data; let n = 0, seen = 0, vivid = 0;
-    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 128) {
+    const d = g.getImageData(0, 0, w, h).data; let n = 0, seen = 0, vivid = 0, ink = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 40) {
       n++;
-      const r = d[i], gg = d[i + 1], b = d[i + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b);
+      const r = d[i], gg = d[i + 1], b = d[i + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), lum = 0.2126 * r + 0.7152 * gg + 0.0722 * b;
       // visible on near-black: bright enough, or a strong color (a red title reads fine even though its luminance is low)
       const strong = mx > 150 && mx - mn > 80;
       if (strong) vivid++;
-      if (0.2126 * r + 0.7152 * gg + 0.0722 * b > 95 || strong) seen++;
+      if (lum > 95 || strong) seen++;
+      if (lum < 150) ink++;   // readable on paper
     }
-    // vivid: mostly a strong color (a red title). Themes that grey logos out (Terminal, Noir) lift these first
-    return n < 40 ? "empty" : seen / n < 0.3 ? "dark" : vivid / seen > 0.5 ? "vivid" : "light";
+    if (n < 30) return "empty:pale";
+    const tone = seen / n < 0.3 ? "dark" : vivid / seen > 0.5 ? "vivid" : "light";
+    return tone + ":" + (ink / n >= 0.7 ? "ink" : ink / n >= 0.3 ? "mixed" : "pale");
   } catch { return null; }
 }
-// Light looks (cream/white pages) can show a logo in its own colors when most of it is dark enough to read there: a red neon
-// title, navy, black. Light and bright-yellow logos can't, so those still fall back to the name in the look's type.
-const LOGO_INK_KEY = "shelf-logo-ink-v1";
-const logoInk = new Map(Object.entries(readJSON(LOGO_INK_KEY, {})));
-function inkOf(im) {
-  try {
-    const c = document.createElement("canvas"), w = (c.width = 120), h = (c.height = Math.max(1, Math.round((im.naturalHeight / im.naturalWidth) * 120)));
-    const g = c.getContext("2d"); g.drawImage(im, 0, 0, w, h);
-    const d = g.getImageData(0, 0, w, h).data; let n = 0, dark = 0;
-    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 128) { n++; {
-      const r = d[i], gg = d[i + 1], b = d[i + 2], lum = 0.2126 * r + 0.7152 * gg + 0.0722 * b;
-      // readable on cream: dark, or a strong color that isn't pale (a red neon's glowing core is light but still red)
-      if (lum < 130 || (Math.max(r, gg, b) - Math.min(r, gg, b) > 80 && lum < 165)) dark++;
-    } }
-    return n >= 40 && dark / n >= 0.3;   // enough readable ink that the title reads (white logos with a dark outline pass too)
-  } catch { return null; }
-}
-function rememberInk(path, v) {
-  if (v == null) return v;
-  logoInk.set(path, v);
-  try { store.set(LOGO_INK_KEY, JSON.stringify(Object.fromEntries([...logoInk].slice(-600)))); } catch {}
-  return v;
-}
-function rememberTone(path, tone) { if (tone) { logoTone.set(path, tone); saveTones(); } return tone; }
 async function measureLogo(path) {
-  if (logoTone.has(path) && logoInk.has(path)) return logoTone.get(path);
+  if (logoArt.has(path)) return logoArt.get(path);
   const tryLoad = async (src) => { try { return await loadImg(src); } catch { return null; } };
   const im = (tmdbCors !== false && await tryLoad(img(path, "w185"))) || await tryLoad("/api/img?p=" + encodeURIComponent(path) + "&size=w185");
-  if (im && !logoInk.has(path)) rememberInk(path, inkOf(im));
-  if (logoTone.has(path)) return logoTone.get(path);
-  return rememberTone(path, im ? toneOf(im) : null) || "unknown";
+  return im ? rememberArt(path, analyseLogo(im)) : null;
 }
 // TMDB serves every SVG logo as a PNG too (same path, .png). Safari can't size an SVG without its own width, which
 // left 21 films (The Goonies, Ferris Bueller, Dressed to Kill...) with an invisible 0px title, so always use the PNG.
@@ -2984,19 +2972,19 @@ function LogoTitle({ film }) {
 function LogoTitleArt({ film: f0 }) {
   const film = f0.logo && /\.svg$/i.test(f0.logo) ? { ...f0, logo: logoPng(f0.logo) } : f0;
   const [state, setState] = useState(film.logo ? "loading" : "failed");
-  const [tone, setTone] = useState(film.logo ? logoTone.get(film.logo) : null);
+  const [art, setArt] = useState(film.logo ? logoArt.get(film.logo) || null : null);
   // Ask for a readable (CORS) copy when TMDB allows it; if that fails (say an older cached copy that isn't), retry plainly.
   const [cors, setCors] = useState(tmdbCors === true);
-  const [, bump] = useState(0);
   const ref = useRef(null);
   useEffect(() => {
     const el = ref.current;
     if (el && el.complete) setState(el.naturalWidth > 0 ? "ok" : "failed");
-    if (film.logo && !(logoTone.has(film.logo) && logoInk.has(film.logo))) measureLogo(film.logo).then((t) => { setTone((cur) => (cur && cur !== "unknown" ? cur : t)); bump((n) => n + 1); });
+    if (film.logo && !logoArt.has(film.logo)) measureLogo(film.logo).then((a) => a && setArt(a));
   }, []);
+  const [tone, page] = (art || ":").split(":");
   // The name shows until the logo has loaded AND we know how to show it, then the logo fades in once.
-  // (Before, a black logo could appear, vanish into the dark hero, then pop back white.)
-  const show = state === "ok" && !!tone && tone !== "empty" && tone !== "unknown";   // unknown: couldn't read it, keep the name
+  // (Before, a black logo could appear, vanish into the dark hero, then pop back white.) Unreadable image: keep the name.
+  const show = state === "ok" && !!art && tone !== "empty";
   return (
     <>
       {film.logo && state !== "failed" && tone !== "empty" && (
@@ -3004,17 +2992,15 @@ function LogoTitleArt({ film: f0 }) {
           onLoad={(e) => {
             const el = e.currentTarget;
             if (!(el.naturalWidth > 0)) return setState("failed");
-            // Read the tone off the logo we just loaded when the browser allows it: no second download, no wait.
-            if (!logoTone.has(film.logo)) { const t = rememberTone(film.logo, toneOf(el)); if (t) setTone(t); }
-            if (!logoInk.has(film.logo) && rememberInk(film.logo, inkOf(el)) != null) bump((n) => n + 1);
+            // Read it off the logo we just loaded when the browser allows it: no second download, no wait.
+            if (!logoArt.has(film.logo)) { const a = rememberArt(film.logo, analyseLogo(el)); if (a) setArt(a); }
             setState("ok");
           }}
           onError={() => (cors ? setCors(false) : setState("failed"))}
-          className={(tone === "dark" ? "logo-dark " : tone === "vivid" ? "logo-vivid " : "") + (logoInk.get(film.logo) ? "logo-ink " : "") + (show ? "logo-in" : "")}
+          className={(tone === "dark" ? "logo-dark " : tone === "vivid" ? "logo-vivid " : "") + (page ? "logo-" + page + " " : "") + (show ? "logo-in" : "")}
           style={show ? undefined : { position: "absolute", width: 1, height: 1, opacity: 0, pointerEvents: "none" }} />
       )}
       {!show && <span className={film.name.length > 22 ? "long" : undefined}>{film.name}</span>}
-      {show && <span className={"logo-alt" + (film.name.length > 22 ? " long" : "")} aria-hidden="true">{film.name}</span>}
     </>
   );
 }

@@ -834,9 +834,16 @@ html[data-vt="reflow"]::view-transition-old(root), html[data-vt="reflow"]::view-
 /* Pinned shelves and dark title logos */
 .shelf-pin { display: inline-grid; place-items: center; width: 30px; height: 30px; margin-right: 2px; border-radius: 50%; color: var(--label-3); }
 .shelf-pin.on { color: var(--accent-text); background: var(--accent-soft); }
-/* Dark logos get their lightness flipped, not flattened: invert + hue-rotate turns black lettering white but keeps any
-   banner, outline or second color as its own shape (a flat white silhouette melted Sunset Boulevard's banner into a blob). */
+/* ---- Title logos (see LogoTitleArt: each logo is measured once and tagged logo-dark / logo-vivid and logo-ink / logo-mixed / logo-pale) ----
+   Dark banner (Home, and the film page of dark looks): dark logos get their lightness flipped, not flattened: invert + hue-rotate turns
+   black lettering white but keeps any banner, outline or second color as its own shape (a flat white silhouette melted Sunset
+   Boulevard's banner into a blob). Terminal and Noir add their own tinting in themes.css. */
 .hero-title img.logo-dark, .film-title img.logo-dark { filter: invert(1) hue-rotate(180deg) drop-shadow(0 2px 12px rgba(0, 0, 0, 0.6)); }
+/* Film page on paper (html[data-page="light"]: the light tone of Catalog, Editorial, Video Club, Gallery, Colorfield): the title is read against
+   paper. Dark enough: as drawn. Middling: its colors with a dark outline. Pale (white, gold, yellow): solid dark ink. Never swap in the name. */
+html[data-page="light"][data-look] .film-title img.logo-in { filter: brightness(0) opacity(0.88); }
+html[data-page="light"][data-look] .film-title img.logo-in.logo-mixed { filter: drop-shadow(1px 0 0 #1b1b1b) drop-shadow(-1px 0 0 #1b1b1b) drop-shadow(0 1px 0 #1b1b1b) drop-shadow(0 -1px 0 #1b1b1b); }
+html[data-page="light"][data-look] .film-title img.logo-in.logo-ink { filter: none; }
 .digital-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: -6px; }
 .digital-row .tag-row { gap: 6px; }
 img.logo-in { animation: logo-in 0.35s ease-out; }
@@ -854,8 +861,6 @@ img.logo-in { animation: logo-in 0.35s ease-out; }
 .picker-item.logo-text em { font-style: normal; font-size: 13px; color: var(--label-2); }
 .picker-item.logo-text.on { box-shadow: inset 0 0 0 2px var(--accent-text); }
 
-/* The name behind a logo, kept for looks that prefer type over a logo in some places (see looks.css). Hidden everywhere else. */
-.hero-title .logo-alt, .film-title .logo-alt { display: none !important; }
 
 /* Theme page: tiles with a live swatch of each look (light/dark looks split diagonally) */
 .theme-page section + section { margin-top: 10px; }

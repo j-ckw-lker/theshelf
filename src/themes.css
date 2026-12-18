@@ -131,8 +131,7 @@ html[data-look="catalog"] .hero::after { background: linear-gradient(to bottom, 
 html[data-look="catalog"] .hero { color: #f3eee4; border-bottom: 1px solid #141414; }
 html[data-look="catalog"] .hero-bg { background: #1f1d1a; }
 html[data-look="catalog"] .icon-btn.glass, html[data-look="catalog"] .back { color: #f3eee4; }
-/* Film pages fade to paper, so logo art prints as solid ink and plain titles lose the glow meant for dark banners */
-html[data-look="catalog"] .film-title img { filter: brightness(0); opacity: 0.92; }
+/* Film pages fade to paper, so plain titles lose the glow meant for dark banners (logo art: styles.css "Title logos") */
 html[data-look="catalog"] .film-title span { text-shadow: none; }
 html[data-look="catalog"] .film-head .poster { box-shadow: 0 0 0 5px #fff, 0 0 0 6px #d8d0c2, 0 10px 24px rgba(60, 50, 30, 0.25); border-radius: 0; }
 html[data-look="catalog"] .hero .caps-badge.solid { background: #f3eee4; color: #141414; }
@@ -179,7 +178,6 @@ html[data-look="catalog"][data-tone="dark"] {
 html[data-look="catalog"][data-tone="dark"] body::after { display: none; }
 html[data-look="catalog"][data-tone="dark"] .hero { border-bottom-color: #3b362e; }
 html[data-look="catalog"][data-tone="dark"] .hero-bg { background: #12110e; }
-html[data-look="catalog"][data-tone="dark"] .film-title img { filter: drop-shadow(0 2px 12px rgba(0, 0, 0, 0.5)); opacity: 1; }
 html[data-look="catalog"][data-tone="dark"] .film-head .poster { box-shadow: 0 0 0 3px #1b1915, 0 0 0 4px #cfc3ad, 0 10px 24px rgba(0, 0, 0, 0.5); }
 html[data-look="catalog"][data-tone="dark"] .btn-primary { background: #efe8da; color: #1b1915; }
 html[data-look="catalog"][data-tone="dark"] .btn-outline { border-color: #efe8da; }
@@ -485,7 +483,7 @@ html[data-look="grindhouse"] .tab { text-transform: uppercase; letter-spacing: 1
 html[data-look="grindhouse"] .tab.on { color: var(--accent); }
 
 /* Dark title logos turned white (see LogoTitle), beating each look's own logo filter; Terminal keeps its amber. */
-html[data-look] .hero-title img.logo-dark, html[data-look] .film-title img.logo-dark { filter: invert(1) hue-rotate(180deg) drop-shadow(0 2px 12px rgba(0, 0, 0, 0.6)); }
+html[data-look] .hero-title img.logo-dark, html[data-look]:not([data-page="light"]) .film-title img.logo-dark { filter: invert(1) hue-rotate(180deg) drop-shadow(0 2px 12px rgba(0, 0, 0, 0.6)); }
 html[data-look="terminal"] .hero-title img.logo-dark, html[data-look="terminal"] .film-title img.logo-dark { filter: invert(1) hue-rotate(180deg) grayscale(1) sepia(1) saturate(4) hue-rotate(-12deg) brightness(0.95); }
 /* Colored logos (a red title): these themes grey logos by luminance, which turns red near-black. Lift it to a light tone first. */
 html[data-look="terminal"] .hero-title img.logo-vivid, html[data-look="terminal"] .film-title img.logo-vivid, html[data-look="terminal"] .film-hero img.logo-vivid { filter: sepia(1) brightness(2.2) grayscale(1) sepia(1) saturate(4) hue-rotate(-12deg) brightness(0.75) contrast(1.2); }
