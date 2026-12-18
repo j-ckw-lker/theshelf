@@ -2252,6 +2252,25 @@ function ThemePage() {
     </div>
   );
 }
+// Is a newer build live? An installed app can sit suspended on an old build for days; this asks the server which build is current.
+const BUILD = typeof __BUILD__ !== "undefined" ? __BUILD__ : { id: "dev", at: "" };
+async function liveBuildId() {
+  try { const r = await fetch("/version.json?t=" + Date.now(), { cache: "no-store" }); return r.ok ? (await r.json()).id || null : null; } catch { return null; }
+}
+function UpdateBar() {
+  const [stale, setStale] = useState(false);
+  useEffect(() => {
+    if (BUILD.id === "dev") return;
+    let alive = true;
+    const check = async () => { const id = await liveBuildId(); if (alive && id && id !== BUILD.id) setStale(true); };
+    const onVis = () => { if (document.visibilityState === "visible") check(); };
+    const t0 = setTimeout(check, 4000), tick = setInterval(check, 10 * 60 * 1000);
+    document.addEventListener("visibilitychange", onVis);
+    return () => { alive = false; clearTimeout(t0); clearInterval(tick); document.removeEventListener("visibilitychange", onVis); };
+  }, []);
+  if (!stale) return null;
+  return <div className="update-bar" role="status"><span>A new version is ready.</span><button className="link" onClick={() => location.reload()}>Reload</button></div>;
+}
 function Prefs({ finish, setFinish, removed = [], onRestore, onThemes }) {
   const [showRemoved, setShowRemoved] = useState(false);
   const [theme, setTheme] = usePref("shelf-theme", "mix");
@@ -2272,6 +2291,7 @@ function Prefs({ finish, setFinish, removed = [], onRestore, onThemes }) {
   const sellRemoved = hiddenTagsPref.split(",").includes("sell");
   const [services] = useServices();
   const [servicesOpen, setServicesOpen] = useState(false);
+  const [checked, setChecked] = useState(null);
   return (
     <div className="page prefs">
       <div className="page-head"><h1>Preferences</h1></div>
@@ -2339,6 +2359,13 @@ function Prefs({ finish, setFinish, removed = [], onRestore, onThemes }) {
           <p className="foot pref-foot">Restoring brings a film back with its copies, tags and notes. Watch history was never touched.</p>
         </section>
       )}
+      <section>
+        <div className="section-label caps pref-sec">About</div>
+        <div className="you-group">
+          <div className="pref-cell"><span className="grow">Version</span><span className="muted tnum">{BUILD.id}{BUILD.at ? " · " + new Date(BUILD.at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : ""}</span></div>
+          <div className="pref-cell"><span className="grow">{checked === null ? "Running the latest?" : checked === "same" ? "You're on the latest build" : checked === "new" ? "A newer build is live" : "Couldn't check (offline?)"}</span><button className="link" onClick={async () => { const id = await liveBuildId(); setChecked(!id ? "err" : id === BUILD.id ? "same" : "new"); if (id && id !== BUILD.id) location.reload(); }}>{checked === "new" ? "Reloading…" : "Check"}</button></div>
+        </div>
+      </section>
     </div>
   );
 }
@@ -6568,6 +6595,7 @@ export default function App() {
             onLog={() => setLogFor(f.key)} onDouble={() => buildAround(f)} onOpen={() => openFilm(f)} />
         );
       })()}
+      <UpdateBar />
       <Toast toast={toast} onAction={() => { const t = toast; setToast(null); t?.run?.(); if (t?.go === "deck" && !(top && top.kind === "deck")) pushList({ kind: "deck", label: "On deck" }); }} />
       {adding && <AddSheet prefill={adding} existing={films} onAdd={(f) => {
         if (D.userData[fkey(f)]?.removed) restoreFilm(fkey(f)); // it was removed earlier: bring it back with its notes and copies
