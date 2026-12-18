@@ -41,7 +41,7 @@ LOOKS = {
 }
 # Dark tones for the three light looks Jack wanted at night. Extrapolated from each identity (the handoff boards are light only):
 # Editorial = ink page, ivory type, a brighter cobalt; Gallery = gallery after hours, white fill, warm vermilion;
-# Colorfield = deep teal ink, bright teal fill, warm coral.
+# Colorfield = black page and charcoal cards, dark teal only on the banner strip and tab pill, bright teal fill, warm coral (Jack, Dec 18).
 DARKS = {
   # Video Club "Back Room": bottle-green night, parchment buttons, brick links (Jack's pick, 2026-12-17)
   "videoclub": dict(light=False, bg="#13201A", surface="#1C2C24", raised="#22352C", selected="#2C4235", text="#F2E7D0", text2="#B5AD96",
@@ -53,9 +53,9 @@ DARKS = {
   "gallery": dict(light=False, bg="#121312", surface="#1E201F", raised="#272928", selected="#323432", text="#F4F4F1", text2="#A6AAA6",
     text3="#838783", primary="#F4F4F1", onPrimary="#121312", accent="#F27060", divider="#2B2D2C", control="#7F837F", nav="#151615",
     danger="#FF8F86", star="#F27060", band="#121312", glyph="#FFFFFF"),
-  "colorfield": dict(light=False, bg="#0F2422", surface="#183331", raised="#1F3D3A", selected="#1F4844", text="#EEF3EF", text2="#A6BBB6",
-    text3="#849994", primary="#3DB6A2", onPrimary="#06201C", accent="#F28C70", divider="#24423E", control="#6F8E87", nav="#112825",
-    danger="#FF8F86", star="#F28C70", band="#0F2422", glyph="#F28C70"),
+  "colorfield": dict(light=False, bg="#000000", surface="#121615", raised="#1A1F1E", selected="#183331", text="#EEF3EF", text2="#A6BBB6",
+    text3="#849994", primary="#3DB6A2", onPrimary="#06201C", accent="#F28C70", divider="#222A28", control="#6F8E87", nav="#000000",
+    danger="#FF8F86", star="#F28C70", band="#000000", glyph="#F28C70"),
 }
 ALL = list(LOOKS)
 LIGHT = [k for k, v in LOOKS.items() if v["light"]]
