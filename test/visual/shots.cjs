@@ -3,7 +3,7 @@
 //
 //   npx vite build && npx vite preview --port 4173 &          (serve the build you want to test)
 //   node test/visual/shots.cjs themes 4173 out/new archive editorial gallery:dark ...   Home, shelves, film page, Library per look
-//   node test/visual/shots.cjs cover  4173 out/cov editorial videoclub:dark ...          ~24 screens per look (sheets, You, Stats...)
+//   node test/visual/shots.cjs cover  4173 out/cov editorial videoclub:dark ...          ~24 screens per look (sheets, You, Stats...); ONLY=you,film limits it
 //   node test/visual/shots.cjs logos  4173 out/logos editorial terminal ...              white/black/red/tall logos, banner + film page
 //   REAL=1 node test/visual/shots.cjs ...   lets real TMDB art through (needs image.tmdb.org reachable) to judge a look with real posters
 //   node test/visual/shots.cjs diff   out/base out/new                                   pixel diff of same-named PNGs (exit 1 if any differ)
@@ -77,7 +77,7 @@ const SCREENS = {
   const shot = async (p, name) => { await p.waitForTimeout(1000); await p.screenshot({ path: path.join(out, name + '.png') }); };
   for (const look of looks) {
     const tag = look.replace(':', '-');
-    const list = mode === 'themes' ? ['home', 'home-shelves', 'film', 'library'] : mode === 'cover' ? Object.keys(SCREENS) : [];
+    const list = mode === 'themes' ? ['home', 'home-shelves', 'film', 'library'] : mode === 'cover' ? Object.keys(SCREENS).filter((k) => !process.env.ONLY || process.env.ONLY.split(',').includes(k)) : [];
     for (const s of list) {
       const p = await open(b, port, look);
       try { await SCREENS[s](p); } catch (e) { console.log('FAIL', tag, s, e.message.split('\n')[0]); }

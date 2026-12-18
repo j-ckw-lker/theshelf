@@ -1492,10 +1492,14 @@ const SORTS = {
 };
 const isColorSort = (k) => k === "color" || k === "colorcool";
 
-// Layout families caption poster walls (title, year) when the posters are big enough to carry it
-function useWallCaptions(cols) {
+// Layout families caption poster walls (title, year, runtime) when the posters are big enough to carry it
+const WallCap = ({ f }) => (
+  <span className="wall-cap"><b>{f.name}</b><span className="tnum">{f.year}{f.runtime ? " · " + runtimeLabel(f.runtime) : ""}</span></span>
+);
+// The current look's layout family ("press", "stage") or undefined
+function useLayout() {
   const [look] = usePref("shelf-look", "archive");
-  return !!LOOKS[look]?.layout && cols <= 4;
+  return LOOKS[look]?.layout;
 }
 function Library({ films: allFilms, customTags, feels, seasons, extra, setExtra, onOpen, onAdd, searchFocus, onFocused, reset }) {
   // Preferences: digital-only films and films tagged Sell can stay out of the Library unless you go looking.
@@ -1523,7 +1527,8 @@ function Library({ films: allFilms, customTags, feels, seasons, extra, setExtra,
   const sort = SORTS[sortPref] ? sortPref : "az";
   const [view, changeView] = usePref("shelf-libview", "wall");
   const [cols, setCols] = usePref("shelf-wallcols", 4);
-  const captions = useWallCaptions(cols);
+  const layout = useLayout();
+  const wallCols = layout ? Math.max(2, cols - 1) : cols;   // layout families: captioned walls are one column wider per size (Medium = 3)
   const changeCols = (n) => setCols(Math.max(2, Math.min(6, n)));
   const pinch = useRef(null);
   const onTouchStart = (e) => {
@@ -1607,6 +1612,9 @@ function Library({ films: allFilms, customTags, feels, seasons, extra, setExtra,
           <button className={"chip chip-x filter-btn" + (nActive ? " active" : "")} onClick={() => setFiltering(true)} aria-label={nActive ? `Filter, ${nActive} on` : "Filter"}>
             <Icon d={I.sliders} size={15} sw={2} />Filter{nActive > 0 && <span className="count tnum">{nActive}</span>}
           </button>
+          {layout && ["format", "genre"].map((g) => (
+            <button key={g} className="chip lib-jump" onClick={() => setFiltering(g)}>{g === "format" ? "Format" : "Genre"}<Icon d={I.down} size={12} sw={2.2} /></button>
+          ))}
           <span className="lib-count tnum">
             {colorProgress ? `Colors ${colorProgress.done}/${colorProgress.of}` : seen ? `${list.filter((f) => seen(f) == null).length} ${due}` : list.length === films.length ? `${list.length} films` : `${list.length} of ${films.length}`}
             {(nActive > 0 || extra) && <button className="link" onClick={() => reflow(() => { setSel({}); setExtra(null); })}>Clear</button>}
@@ -1641,11 +1649,11 @@ function Library({ films: allFilms, customTags, feels, seasons, extra, setExtra,
           </div>
         )}
         {view === "wall" && list.length > 0 && (
-          <div className="wall" style={{ "--cols": cols }} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={onTouchEnd}>
+          <div className="wall" style={{ "--cols": wallCols }} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={onTouchEnd}>
             {letters.flatMap((g) => g.films.map((f, i) => (
               <button key={f.key} data-key={f.key} {...fadeProps(seen, f)} id={grouped && i === 0 ? "L-" + g.letter : undefined} onPointerDown={() => preloadFilm(f)} onClick={(e) => onOpen(f, e)} aria-label={`${f.name} (${f.year})`}>
-                <Poster path={f.posterPath} title={f.name} size={cols >= 5 ? "w185" : "w342"} />
-                {captions && <span className="wall-cap"><b>{f.name}</b><span className="tnum">{f.year}</span></span>}
+                <Poster path={f.posterPath} title={f.name} size={wallCols >= 5 ? "w185" : "w342"} />
+                {layout && wallCols <= 4 && <WallCap f={f} />}
               </button>
             )))}
           </div>
@@ -1673,7 +1681,7 @@ function Library({ films: allFilms, customTags, feels, seasons, extra, setExtra,
 
       {filtering && (
         <LibraryFilter films={extra ? allFilms.filter(extra.test) : allFilms} groups={groups} sel={sel} active={active}
-          onToggle={toggle} onReset={() => setSel({})} onClose={() => setFiltering(false)} />
+          onToggle={toggle} onReset={() => setSel({})} onClose={() => setFiltering(false)} start={typeof filtering === "string" ? filtering : null} />
       )}
 
       {grouped && list.length > 40 && (
@@ -1687,8 +1695,9 @@ function Library({ films: allFilms, customTags, feels, seasons, extra, setExtra,
 
 // Everything you can narrow the Library by, in one sheet. Counts are live: each one says
 // how many films you'd see if you tapped it, given everything else that's on.
-function LibraryFilter({ films, groups, sel, active, onToggle, onReset, onClose }) {
+function LibraryFilter({ films, groups, sel, active, onToggle, onReset, onClose, start }) {
   const [more, setMore] = useState({});
+  useEffect(() => { if (start) setTimeout(() => document.getElementById("fg-" + start)?.scrollIntoView({ block: "start" }), 60); }, [start]);
   const shown = films.filter(selTest(active)).length;
   const counts = useMemo(() => Object.fromEntries(groups.map(([g, , opts]) => {
     const base = films.filter(selTest(active, g === "feel" ? null : g)); // feel counts include the feels already picked, since each pick narrows
@@ -1972,8 +1981,9 @@ function ListPage({ nav = "in", below = false, entry, films, backLabel, onBack, 
   const avg = rated.length > 1 ? rated.reduce((n, f) => n + f.rating, 0) / rated.length : null;
   const photo = person ? peopleCache[person]?.photo : null;
   const [photoFailed, setPhotoFailed] = useState(false);
-  const [cols] = useState(() => Math.max(3, Math.min(5, +store.get("shelf-wallcols") || 4)));
-  const captions = useWallCaptions(cols);
+  const [cols0] = useState(() => Math.max(3, Math.min(5, +store.get("shelf-wallcols") || 4)));
+  const layout = useLayout();
+  const cols = layout ? cols0 - 1 : cols0;
   return (
     <div className={stackClass(nav, below, mountedBelow, " list-page")} ref={ref} role="dialog" aria-label={entry.label} aria-hidden={below || undefined}>
       <div className="film-inner">
@@ -2009,7 +2019,7 @@ function ListPage({ nav = "in", below = false, entry, films, backLabel, onBack, 
             {list.map((f) => (
               <button key={f.key} data-key={f.key} {...fadeProps(seen, f)} onPointerDown={() => preloadFilm(f)} onClick={() => onOpen(f)} aria-label={`${f.name} (${f.year})`}>
                 <Poster path={f.posterPath} title={f.name} size={cols >= 5 ? "w185" : "w342"} />
-                {captions && <span className="wall-cap"><b>{f.name}</b><span className="tnum">{f.year}</span></span>}
+                {layout && cols <= 4 && <WallCap f={f} />}
               </button>
             ))}
           </div>
@@ -2048,7 +2058,7 @@ const YouRow = ({ icon, label, value, dot, onClick, plain }) => (
   </button>
 );
 
-function You({ films, watchLog = {}, want, programs, sync, onOpen, onPush, deck = [], deckDays = 7, onDeckPin, onDeckRemove, onDeckPick, onDeckAll, onDeckOrder }) {
+function You({ films, watchLog = {}, want, programs, sync, onOpen, onPush, onAdd, deck = [], deckDays = 7, onDeckPin, onDeckRemove, onDeckPick, onDeckAll, onDeckOrder }) {
   const yr = String(thisYear());
   // Same source as the Diary: your shelf's history plus every logged or Letterboxd-synced watch, owned or not.
   const watches = useMemo(() => allWatches(films, watchLog), [films, watchLog]);
@@ -2062,6 +2072,15 @@ function You({ films, watchLog = {}, want, programs, sync, onOpen, onPush, deck 
   const st = sync.status;
   const syncVal = !sync.on ? "Off" : st.state === "error" ? "Not synced" : st.state === "syncing" ? "Syncing" : "Synced";
   const syncDot = !sync.on ? "off" : st.state === "error" ? "bad" : st.state === "syncing" ? "busy" : "ok";
+  // Layout families show the collection as a record: count, a cover, and real insights in place of the stat strip
+  const layout = useLayout();
+  const insights = useMemo(() => {
+    if (!layout) return null;
+    const tally = (pick) => { const n = {}; films.forEach((f) => pick(f).forEach((k) => { n[k] = (n[k] || 0) + 1; })); return Object.entries(n).sort((a, b) => b[1] - a[1]).map((x) => x[0]); };
+    return { formats: tally((f) => [...new Set(f.copies.map((c) => c.format).filter((x) => x && !/^Digital/.test(x)))]), director: tally((f) => f.directors)[0] };
+  }, [films, layout]);
+  const stats = () => onPush({ kind: "stats", label: "Stats" });
+  const cover = recent.find((w) => w.film?.posterPath)?.film || films.find((f) => f.posterPath);
   return (
     <div className="page you">
       <div className="page-head"><h1>You</h1></div>
@@ -2071,11 +2090,33 @@ function You({ films, watchLog = {}, want, programs, sync, onOpen, onPush, deck 
           <a className="muted" href="https://letterboxd.com/j_ck/" target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none" }}>@j_ck on Letterboxd</a>
         </span>
       </div>
-      <div className="strip you-strip">
-        <div><b>{films.length}</b><span>On the shelf</span></div>
-        <div><b>{watchedThisYear}</b><span>Watched in {yr}</span></div>
-        <div><b>{avg != null ? avg.toFixed(1) + "★" : "—"}</b><span>Your average</span></div>
-      </div>
+      {layout ? (
+        <>
+          <div className="you-record">
+            {cover && <button className="you-record-art" onClick={() => onOpen(cover)} aria-label={"Open " + cover.name}><Poster path={cover.posterPath} title={cover.name} /></button>}
+            <div className="you-record-text">
+              <span className="you-record-label">My collection</span>
+              <button className="you-record-count tnum" onClick={stats}>{films.length} films<Icon d={I.chev} size={18} sw={2} /></button>
+              <button className="btn btn-primary you-add" onClick={onAdd}>Add a film<Icon d={I.plus} size={18} sw={2} /></button>
+            </div>
+          </div>
+          <section className="you-insights">
+            <button className="you-sec-head" onClick={stats}><span>Collection insights</span><Icon d={I.chev} size={18} sw={1.8} /></button>
+            <div className="you-group">
+              <YouRow plain icon={I.wall} label="Physical formats" value={insights.formats.slice(0, 3).join(", ") || "Not filled in"} onClick={stats} />
+              <YouRow plain icon={I.you} label="Top director" value={insights.director || "—"} onClick={stats} />
+              <YouRow plain icon={I.calendar} label={"Watched in " + yr} value={String(watchedThisYear)} onClick={() => onPush({ kind: "diary", label: "Diary" })} />
+              <YouRow plain icon={I.star} label="Your average" value={avg != null ? avg.toFixed(1) + "★" : "—"} onClick={stats} />
+            </div>
+          </section>
+        </>
+      ) : (
+        <div className="strip you-strip">
+          <div><b>{films.length}</b><span>On the shelf</span></div>
+          <div><b>{watchedThisYear}</b><span>Watched in {yr}</span></div>
+          <div><b>{avg != null ? avg.toFixed(1) + "★" : "—"}</b><span>Your average</span></div>
+        </div>
+      )}
       <DeckShelf deck={deck} days={deckDays} onOpen={onOpen} onRemove={onDeckRemove} onPick={onDeckPick} onSeeAll={onDeckAll} onReorder={onDeckOrder} />
       {recent.length > 0 && (
         <section className="you-recent">
@@ -3230,6 +3271,17 @@ function FilmPage({ nav = "in", below = false, onPeek, wanted, deckItem, deckDay
   const coll = film.collection && COLLECTIONS[film.collection];
   const collOwned = coll ? coll.parts.filter((p) => owned.has(p[0])).length : 0;
   const toggleTag = (t) => onUpdate(film.key, { tags: film.rawTags.includes(t) ? film.rawTags.filter((x) => x !== t) : [...film.rawTags, t] });
+  const layout = useLayout();
+  const actions = (   // First Press sets these beside the poster; everywhere else they open the body
+    <div className="btn-row">
+      <button className={"btn " + (loggedToday ? "btn-done" : "btn-primary")} onClick={() => setLogging(true)}>
+        {loggedToday ? <><Icon d={I.check} size={16} sw={2.6} />Watched today</> : "Log a watch"}
+      </button>
+      <button className={"btn " + (deckItem ? "btn-done deck-on" : "btn-outline")} aria-pressed={!!deckItem} onClick={() => onDeckToggle(film)}>
+        <Icon d={deckItem ? I.check : I.plus} size={16} sw={2.6} />On deck
+      </button>
+    </div>
+  );
 
   return (
     <div className={stackClass(nav, below, mountedBelow)} ref={ref} role="dialog" aria-label={film.name} aria-hidden={below || undefined}>
@@ -3238,7 +3290,8 @@ function FilmPage({ nav = "in", below = false, onPeek, wanted, deckItem, deckDay
           {film.posterPath && <img className="banner-blur" src={img(film.posterPath, "w92")} alt="" aria-hidden="true" />}
           {film.backdrop && <Banner key={film.backdrop} path={film.backdrop} pos={film.backdropPos} />}
           {film.tmdb && <button className="icon-btn glass banner-edit" onClick={() => onPicker("banner")} aria-label="Change banner"><Icon d={I.image} size={17} sw={2} /></button>}
-          <button className="back" onClick={onBack}><Icon d={I.back} size={20} sw={2.4} /><span>{backLabel}</span></button>
+          <button className="back" onClick={onBack} aria-label={"Back to " + backLabel}><Icon d={I.back} size={20} sw={2.4} /><span>{backLabel}</span></button>
+          {layout && <span className="film-brand" aria-hidden="true">The Shelf</span>}
         </div>
 
         <div className="film-head">
@@ -3259,18 +3312,12 @@ function FilmPage({ nav = "in", below = false, onPeek, wanted, deckItem, deckDay
             </div>
             <ScoreLine tmdbId={film.tmdb} />
             <TrailerLink tmdbId={film.tmdb} />
+            {layout === "press" && actions}
           </div>
         </div>
 
         <div className="film-body">
-          <div className="btn-row">
-            <button className={"btn " + (loggedToday ? "btn-done" : "btn-primary")} onClick={() => setLogging(true)}>
-              {loggedToday ? <><Icon d={I.check} size={16} sw={2.6} />Watched today</> : "Log a watch"}
-            </button>
-            <button className={"btn " + (deckItem ? "btn-done deck-on" : "btn-outline")} aria-pressed={!!deckItem} onClick={() => onDeckToggle(film)}>
-              <Icon d={deckItem ? I.check : I.plus} size={16} sw={2.6} />On deck
-            </button>
-          </div>
+          {layout !== "press" && actions}
           {deckItem && <div className="deck-hint">{deckItem.tonight ? "Pinned for tonight. " : `On deck until ${deckUntil(deckItem, deckDays)}. `}Tap again to take it off.</div>}
 
           <Synopsis film={film} onUpdate={onUpdate} />
@@ -6715,7 +6762,7 @@ export default function App() {
       </main>
       {/* Tabs stay built in the background, so switching back is instant and keeps your place. */}
       <main hidden={tab !== "library"}><LibraryTab films={films} customTags={D.customTags} feels={feels} seasons={seasons} extra={extra} setExtra={setExtra} onOpen={openFilmE} onAdd={onAddE} searchFocus={searchFocus} onFocused={onFocusedE} reset={libReset} /></main>
-      <main hidden={tab !== "you"}><YouTab films={shelfFilms} watchLog={D.watchLog} want={D.want} programs={D.programs} sync={sync} onOpen={openFilmE} onPush={onPushE}
+      <main hidden={tab !== "you"}><YouTab films={shelfFilms} watchLog={D.watchLog} want={D.want} programs={D.programs} sync={sync} onOpen={openFilmE} onPush={onPushE} onAdd={onAddE}
         deck={deck} deckDays={deckDays} onDeckPin={onDeckPinE} onDeckRemove={onDeckRemoveE} onDeckPick={onDeckPickE} onDeckAll={onDeckAllE} onDeckOrder={onDeckOrderE} /></main>
       </div>
       <div className={"nav-dim" + (covered ? " on" : "")} aria-hidden="true" />

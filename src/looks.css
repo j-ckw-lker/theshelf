@@ -443,104 +443,179 @@ html[data-look="colorfield"] .tab.on svg { background: var(--selected); border-r
 
 
 /* ---------- Layout families: First Press (data-layout="press") and Intermission (data-layout="stage") ----------
-   Same features as every look; the Home pick is a poster feature instead of the banner, the film page drops its banner,
-   and titles are set in type. Only these two looks carry data-layout, so nothing here reaches the other looks. */
-html[data-layout="press"] { --dw: 600; }   /* display weight: First Press heavy high-contrast serif, Intermission medium */
+   Measured off Jack's two boards (390-pt phone). Same features as every look: the Home pick is a poster feature instead of the
+   banner, the film page drops its banner, titles are set in type, poster walls get captions. Only these two looks carry
+   data-layout, so nothing here reaches the other looks. Display weight per family: --dw. */
+html[data-layout="press"] { --dw: 600; }
 html[data-layout="stage"] { --dw: 500; }
-html[data-layout] .feature { padding: calc(var(--top) + 8px) 20px 0; display: flex; flex-direction: column; gap: 16px; }
+
+/* type everywhere */
+html[data-layout] .shelf-head h2, html[data-layout] .sheet-bar h2, html[data-layout] .page-head h1 { font-family: var(--font-display); font-weight: var(--dw); letter-spacing: -0.01em; }
+html[data-layout] .page-head h1 { font-size: 44px; line-height: 50px; }
+html[data-layout="stage"] .page-head h1 { font-size: 38px; line-height: 46px; }
+html[data-layout="press"] .page-head { padding-bottom: 12px; border-bottom: 1px solid var(--rule); }
+html[data-layout] .sheet-bar h2 { font-size: 22px; }
+html[data-layout] .shelf-head h2 { font-size: 26px; line-height: 1.1; }
+html[data-layout] .shelf-head p { font-size: 15px; color: var(--label-2); }
+html[data-layout] .page.you .section-label { font-family: var(--font-display); font-size: 24px; text-transform: none; letter-spacing: 0; font-weight: var(--dw); color: var(--label); }
+
+/* icons: thin outline like the boards; header controls plain, no glass */
+html[data-layout] .icon-btn svg, html[data-layout] .tab svg, html[data-layout] .you-ic svg { stroke-width: 1.6; }
+html[data-layout] .icon-btn { color: var(--label); }
+html[data-layout] .hero-top .icon-btn.glass { background: transparent; color: var(--label); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+html[data-layout] .hero-top .icon-btn svg { width: 24px; height: 24px; }
+html[data-layout] .tabbar { border-top: 1px solid var(--rule); }
+html[data-layout] .tab { font-size: 13px; font-weight: 500; color: var(--label); gap: 2px; }
+html[data-layout] .tab svg { width: 25px; height: 25px; }
+html[data-layout] .tab.on { color: var(--primary); font-weight: 700; }
+html[data-layout] .tab.on svg { stroke-width: 2.2; }
+
+/* ----- Home ----- */
+html[data-layout] .feature { padding: calc(var(--top) + 8px) 20px 0; display: flex; flex-direction: column; gap: 18px; }
 html[data-layout] .hero-top { position: static; }
 html[data-layout] .hero-top .brand { color: var(--label); text-shadow: none; font-family: var(--font-display); font-weight: var(--dw); }
 html[data-layout] .hero-top .brand::before { display: none; }
-html[data-layout] .hero-top .icon-btn.glass { background: transparent; color: var(--label); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
 html[data-layout] .feature-poster { display: block; padding: 0; }
 html[data-layout] .feature-poster .poster { border-radius: var(--radius-poster); }
 html[data-layout] .feature-text { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
 html[data-layout] .feature-text .caps-badge { align-self: flex-start; }
 html[data-layout] .feature-title { display: block; padding: 0; font-family: var(--font-display); font-weight: var(--dw); color: var(--label); overflow-wrap: anywhere; }
-html[data-layout] .feature .pick-meta { font-size: 15px; color: var(--label-2); flex-wrap: wrap; row-gap: 2px; }
-html[data-layout] .feature .tonight-line { margin-top: 0; }
-html[data-layout] .deal-head { margin-top: 22px; }
-html[data-layout] .shelf-head h2, html[data-layout] .sheet-bar h2, html[data-layout] .page-head h1 { font-family: var(--font-display); font-weight: var(--dw); letter-spacing: -0.01em; }
-html[data-layout] .shelf-head h2 { font-size: 25px; }
-html[data-layout] .page-head h1 { font-size: 38px; line-height: 44px; }
-html[data-layout] .sheet-bar h2 { font-size: 22px; }
-html[data-layout] .tab.on { color: var(--primary); }
-/* film page: no banner, a plain top bar with Back, then the poster and type */
-html[data-layout] .film-hero { height: calc(var(--top) + 54px); background: var(--bg); }
-html[data-layout] .film-hero::after, html[data-layout] .film-hero .banner-blur, html[data-layout] .film-hero .banner-img,
-html[data-layout] .film-hero .banner-fill, html[data-layout] .banner-edit { display: none; }
-html[data-layout] .film-hero .back { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; color: var(--label); padding-left: 0; left: 14px; }
-html[data-layout] .film-head { margin-top: 0; align-items: flex-start; }
-html[data-layout] .film-head .poster { box-shadow: none; border-radius: var(--radius-poster); width: 100%; }
-html[data-layout] .film-title span { font-weight: var(--dw); text-shadow: none; letter-spacing: -0.01em; }
+html[data-layout] .feature .pick-meta { font-size: 17px; color: var(--label); flex-wrap: wrap; row-gap: 2px; }
+html[data-layout] .feature .pick-meta .rating { display: none; }   /* boards: no stars on the pick; the film page has them */
+html[data-layout] .feature .tonight-line { margin-top: -4px; font-size: 14px; }
+html[data-layout] .shelf-row { gap: 12px; scroll-padding-inline: 20px; }
+html[data-layout] .shelf-item { width: calc((100vw - 64px) / 3); max-width: 160px; }
+html[data-layout] .shelf-item .poster { width: 100%; border-radius: var(--radius-poster); }
+html[data-layout] .shelf-item span { display: none; }   /* boards: posters only in shelf strips */
+html[data-layout] .shelf-links .link::after { content: " \2192"; }
 
-/* First Press: program notes. Poster left (~44%), serif title + meta + stacked actions right, hairline rules, navy */
+/* First Press: header rule, poster left (43%), big serif caps, meta in ink, two square navy actions with arrows */
 html[data-layout="press"] .hero-top { padding-bottom: 12px; border-bottom: 1px solid var(--rule); }
-html[data-layout="press"] .hero-top .brand { font-size: 38px; letter-spacing: -0.02em; }
-html[data-layout="press"] .feature-main { display: grid; grid-template-columns: 44% 1fr; gap: 14px; align-items: start; }
-html[data-layout="press"] .feature-title { font-size: 38px; line-height: 1.0; letter-spacing: -0.01em; text-align: left; text-transform: uppercase; }
+html[data-layout="press"] .hero-top .brand { font-size: 44px; letter-spacing: -0.02em; line-height: 1; }
+html[data-layout="press"] .hero-top .brand em { font-style: normal; }
+html[data-layout="press"] .feature-main { display: grid; grid-template-columns: 43% 1fr; gap: 18px; align-items: start; }
+html[data-layout="press"] .feature-title { font-size: 44px; line-height: 0.98; letter-spacing: -0.01em; text-align: left; text-transform: uppercase; }
+html[data-layout="press"] .feature-title.long { font-size: 24px; line-height: 1.08; }
 html[data-layout="press"] .feature .pick-meta span:nth-child(n+3) { flex-basis: 100%; }
 html[data-layout="press"] .feature .pick-meta span:nth-child(n+3)::before { display: none; }
-html[data-layout="press"] .feature .btn-row { flex-direction: column; gap: 8px; margin-top: 2px; }
-html[data-layout="press"] .feature .btn-row > .btn { flex: none; height: 46px; justify-content: space-between; padding: 0 14px 0 16px; }
-html[data-layout="press"] .feature .btn-row > .btn::after { content: "\2192"; font-size: 18px; font-weight: 400; }
+html[data-layout="press"] .feature .btn-row { flex-direction: column; gap: 10px; margin-top: 4px; }
+html[data-layout="press"] .feature .btn-row > .btn { flex: none; height: 42px; border-radius: 4px; justify-content: space-between; padding: 0 14px 0 16px; font-size: 16px; }
+html[data-layout="press"] .feature .btn-row > .btn::after { content: "\2192"; font-size: 20px; font-weight: 400; }
 html[data-layout="press"] .feature .btn-row .btn-ico { display: none; }
-html[data-layout="press"] .feature .btn-outline { background: transparent; border: 1px solid var(--primary); color: var(--primary); }
+html[data-layout="press"] .feature .btn-outline { background: transparent; border: 1px solid var(--label); color: var(--label); }
 html[data-layout="press"] .feature .tonight-line { padding-top: 12px; border-top: 1px solid var(--rule); }
-html[data-layout="press"] .deal-head { border-top: 0; padding-top: 0; margin-top: 18px; font-family: var(--font-display); font-style: italic; font-weight: 400; font-size: 24px; color: var(--label); }
+html[data-layout="press"] .deal-head { border-top: 0; padding-top: 0; margin-top: 10px; margin-bottom: 14px; font-family: var(--font-display); font-style: italic; font-weight: 400; font-size: 25px; color: var(--label); }
 html[data-layout="press"] .deal-head .filter-btn { font-family: var(--font); font-style: normal; }
-html[data-layout="press"] .shelf { border-bottom: 1px solid var(--rule); margin-left: 20px; margin-right: 20px; padding-bottom: 14px; }
-html[data-layout="press"] .shelf .shelf-head { padding-left: 0; padding-right: 0; }
-html[data-layout="press"] .shelf .shelf-row { margin-left: -20px; margin-right: -20px; }
-html[data-layout="press"] .tabbar { border-top: 1px solid var(--rule); }
-html[data-layout="press"] .film-head > button:first-child { width: 44%; flex: none; }
-html[data-layout="press"] .film-title span { font-size: 36px; line-height: 1.02; }
+html[data-layout="press"] .shelf:not(.deck-shelf) { border-bottom: 1px solid var(--rule); margin: 0 20px; padding-bottom: 16px; }
+html[data-layout="press"] .shelf:not(.deck-shelf) .shelf-head { padding-left: 0; padding-right: 0; }
+html[data-layout="press"] .shelf:not(.deck-shelf) .shelf-row { margin: 0 -20px; }
+html[data-layout="press"] .shelf-links .link { color: var(--label); font-size: 15px; }
 
-/* Intermission: a quiet screening room. Centered poster, italic serif title below, rose Pick another first, plum */
-html[data-layout="stage"] .hero-top .brand { font-size: 25px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.14em; }
+/* Intermission: letter-spaced caps wordmark, centered poster (52%), italic title, rose Pick another first */
+html[data-layout="stage"] .hero-top .brand { font-size: 30px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.16em; }
 html[data-layout="stage"] .hero-top .brand em { font-style: normal; }
-html[data-layout="stage"] .feature-main { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
-html[data-layout="stage"] .feature-poster { width: 54%; max-width: 230px; }
-html[data-layout="stage"] .feature-text { width: 100%; align-items: center; }
+html[data-layout="stage"] .feature-main { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+html[data-layout="stage"] .feature-poster { width: 52%; max-width: 230px; }
+html[data-layout="stage"] .feature-text { width: 100%; align-items: center; gap: 10px; }
 html[data-layout="stage"] .feature-text .caps-badge { align-self: center; }
-html[data-layout="stage"] .feature-title { font-size: 40px; line-height: 1.08; font-style: italic; font-weight: 600; text-align: center; }
-html[data-layout="stage"] .feature .pick-meta { justify-content: center; }
-html[data-layout="stage"] .feature .btn-row { width: 100%; margin-top: 4px; }
-html[data-layout="stage"] .btn-row:has(> .btn-another) .btn-another { order: -1; flex: 1.4; background: var(--primary); color: var(--on-primary); border: 0; }
-html[data-layout="stage"] .btn-row:has(> .btn-another) .btn-primary { background: transparent; color: var(--label); border: 1px solid var(--control); }
-html[data-layout="stage"] .feature .tonight-line { padding-bottom: 4px; }
-html[data-layout="stage"] .deal-head { border-top: 1px solid var(--rule); padding-top: 16px; font-family: var(--font-display); font-size: 24px; font-weight: 500; color: var(--label); }
-html[data-layout="stage"] .deal-head .filter-btn { font-family: var(--font); }
-html[data-layout="stage"] .film-head { flex-direction: column; align-items: center; text-align: center; gap: 14px; }
-html[data-layout="stage"] .film-head > button:first-child { width: 56%; max-width: 240px; }
-html[data-layout="stage"] .film-head > div { width: 100%; display: flex; flex-direction: column; align-items: center; }
-html[data-layout="stage"] .film-title span { font-size: 38px; line-height: 1.06; font-style: italic; font-weight: 600; }
-html[data-layout="stage"] .film-head .meta { justify-content: center; }
-/* pass 2: captioned walls, You as a collection record, edition block, shelf cards, long titles */
-html[data-layout] .wall { gap: 16px 10px; padding: 0 20px; align-items: start; }   /* start: a stretched <button> centers its content, so short captions pushed posters down */
-html[data-layout] .wall .poster { border-radius: var(--radius-poster); }
-html[data-layout] .wall-cap { display: flex; flex-direction: column; gap: 1px; margin-top: 6px; text-align: left; }
-html[data-layout] .wall-cap b { font-size: 13.5px; font-weight: 600; line-height: 1.25; color: var(--label); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-html[data-layout] .wall-cap span { font-size: 12px; color: var(--label-2); }
-html[data-layout] .you-strip { background: none; border: 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); border-radius: 0; }
-html[data-layout] .you-strip b { font-variant-numeric: lining-nums; font-family: var(--font-display); font-weight: var(--dw); font-size: 40px; line-height: 1; letter-spacing: -0.01em; }
-html[data-layout] .you-strip > div + div { border-left: 1px solid var(--rule); }
-html[data-layout] .you-id strong { font-family: var(--font-display); font-weight: var(--dw); font-size: 26px; }
-html[data-layout] .page.you .section-label { font-family: var(--font-display); font-size: 23px; text-transform: none; letter-spacing: 0; font-weight: var(--dw); color: var(--label); }
-html[data-layout] .you-group { background: none; border-radius: 0; border-top: 1px solid var(--rule); }
-html[data-layout] .you-row + .you-row .you-rb { border-top-color: var(--rule); }
-html[data-layout] .film-body section.edition .stat-head h2 { font-family: var(--font-display); font-weight: var(--dw) !important; font-size: 25px !important; }
-html[data-layout="press"] .film-body section.edition { border-top: 1px solid var(--rule); padding-top: 14px; }
-html[data-layout="stage"] .film-body section.edition { background: var(--surface); border-radius: 14px; padding: 14px 16px; }
-html[data-layout="press"] .feature-title.long { font-size: 24px; line-height: 1.08; }
+html[data-layout="stage"] .feature-title { font-size: 44px; line-height: 1.06; font-style: italic; font-weight: 600; text-align: center; }
 html[data-layout="stage"] .feature-title.long { font-size: 28px; }
-html[data-layout="press"] .film-title.long span { font-size: 26px; }
-html[data-layout="stage"] .film-title.long span { font-size: 30px; }
-html[data-layout="stage"] .teasers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px 20px 4px; }
-html[data-layout="stage"] .teaser { position: relative; aspect-ratio: 16 / 10; border-radius: 12px; overflow: hidden; background: var(--surface); border: 1px solid var(--rule); text-align: left; padding: 0; }
+html[data-layout="stage"] .feature .pick-meta { justify-content: center; }
+html[data-layout="stage"] .feature .btn-row { width: 88%; gap: 18px; margin-top: 8px; }
+html[data-layout="stage"] .feature .btn { height: 46px; border-radius: 8px; font-size: 17px; font-weight: 500; }
+html[data-layout="stage"] .feature .btn-ico { display: none; }
+html[data-layout="stage"] .btn-row:has(> .btn-another) .btn-another { order: -1; flex: 1.4; background: var(--primary); color: var(--on-primary); border: 0; }
+html[data-layout="stage"] .btn-row:has(> .btn-another) .btn-primary { background: transparent; color: var(--label); border: 1.5px solid var(--label); }
+html[data-layout="stage"] .deal-head { border-top: 1px solid var(--rule); padding-top: 18px; font-family: var(--font-display); font-size: 26px; font-weight: 600; color: var(--label); }
+html[data-layout="stage"] .deal-head .filter-btn { font-family: var(--font); font-weight: 500; }
+html[data-layout="stage"] .teasers { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 14px 20px 4px; }
+html[data-layout="stage"] .teaser { position: relative; aspect-ratio: 182 / 118; border-radius: 6px; overflow: hidden; background: var(--surface); border: 1px solid var(--rule); text-align: left; padding: 0; }
 html[data-layout="stage"] .teaser img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-html[data-layout="stage"] .teaser::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0, 0, 0, 0) 30%, rgba(0, 0, 0, 0.78)); }
-html[data-layout="stage"] .teaser-text { position: absolute; z-index: 1; left: 12px; right: 10px; bottom: 9px; display: flex; flex-direction: column; color: #fff; }
-html[data-layout="stage"] .teaser-text b { font-family: var(--font-display); font-weight: 600; font-size: 19px; line-height: 1.05; }
-html[data-layout="stage"] .teaser-text span { font-size: 12px; opacity: 0.85; margin-top: 2px; }
+html[data-layout="stage"] .teaser::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0, 0, 0, 0.05) 20%, rgba(0, 0, 0, 0.88)); }
+html[data-layout="stage"] .teaser-text { position: absolute; z-index: 1; left: 12px; right: 10px; bottom: 9px; display: flex; flex-direction: column; color: #fff; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6); }
+html[data-layout="stage"] .teaser-text b { font-family: var(--font-display); font-weight: 600; font-size: 21px; line-height: 1.02; }
+html[data-layout="stage"] .teaser-text span { font-size: 13px; opacity: 0.9; margin-top: 3px; }
+
+/* ----- Library and See all: outlined search, chips, count/sort line over a rule, 3 captioned columns ----- */
+html[data-layout] .search { background: transparent; border: 1px solid var(--control); height: 42px; color: var(--label); }
+html[data-layout] .search input::placeholder { color: var(--label-2); }
+html[data-layout="press"] .search { border-radius: 4px; border-color: var(--rule); }
+html[data-layout="stage"] .search { border-radius: 21px; }
+html[data-layout] .lib-bar { flex-wrap: wrap; row-gap: 14px; column-gap: 10px; font-size: 16px; color: var(--label); }
+html[data-layout] .lib-bar .chip { height: 40px; display: inline-flex; align-items: center; gap: 7px; padding: 0 14px; font-size: 15px; font-weight: 500; border: 1px solid var(--control); background: transparent; color: var(--label); }
+html[data-layout="press"] .lib-bar .chip { border-radius: 4px; border-color: var(--rule); }
+html[data-layout="stage"] .lib-bar .chip { border-radius: 20px; }
+html[data-layout] .lib-bar .lib-count { order: 5; flex: 1 0 auto; }
+html[data-layout] .lib-bar .density { order: 6; }
+html[data-layout] .lib-bar .sort { order: 7; color: var(--label); font-size: 16px; }
+html[data-layout] .lib-bar::after { content: ""; order: 8; flex-basis: 100%; height: 0; border-top: 1px solid var(--rule); margin-top: -4px; }
+html[data-layout="stage"] .lib-bar::after { border-top: 0; }
+html[data-layout] .wall { gap: 18px 12px; padding: 0 20px; align-items: start; }   /* start: a stretched <button> centers its content, so short captions pushed posters down */
+html[data-layout] .wall .poster { border-radius: var(--radius-poster); }
+html[data-layout] .wall-cap { display: flex; flex-direction: column; gap: 2px; margin-top: 7px; text-align: left; }
+html[data-layout] .wall-cap b { font-size: 15px; font-weight: 600; line-height: 1.25; color: var(--label); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+html[data-layout] .wall-cap span { font-size: 13px; color: var(--label); }
+html[data-layout="stage"] .wall-cap b { font-size: 16px; font-weight: 400; }
+html[data-layout="stage"] .wall-cap span { display: none; }
+
+/* ----- Film page: a plain bar (back, centered wordmark), poster + type, edition card ----- */
+html[data-layout] .film-hero { height: calc(var(--top) + 56px); background: var(--bg); }
+html[data-layout] .film-hero::after, html[data-layout] .film-hero .banner-blur, html[data-layout] .film-hero .banner-img,
+html[data-layout] .film-hero .banner-fill, html[data-layout] .banner-edit { display: none; }
+html[data-layout] .film-hero .back { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; color: var(--label); padding: 0; left: 16px; }
+html[data-layout] .film-hero .back span { display: none; }
+html[data-layout] .film-hero .back svg { width: 26px; height: 26px; stroke-width: 1.6; }
+html[data-layout] .film-brand { position: absolute; left: 60px; right: 60px; top: calc(var(--top) + 12px); text-align: center; font-family: var(--font-display); font-weight: var(--dw); font-size: 28px; line-height: 1.2; color: var(--label); }
+html[data-layout="stage"] .film-brand { font-size: 22px; text-transform: uppercase; letter-spacing: 0.16em; top: calc(var(--top) + 15px); }
+html[data-layout="press"] .film-hero { border-bottom: 1px solid var(--rule); margin: 0 20px; }
+html[data-layout="press"] .film-hero .back { left: -4px; }
+html[data-layout] .film-head { margin-top: 18px; align-items: flex-start; }
+html[data-layout] .film-head .poster { box-shadow: none; border-radius: var(--radius-poster); width: 100%; }
+html[data-layout] .film-title span { font-weight: var(--dw); text-shadow: none; letter-spacing: -0.01em; }
+html[data-layout] .film-head .who { font-size: 17px; color: var(--label); }
+html[data-layout] .film-head .meta { font-size: 16px; color: var(--label); }
+html[data-layout] .film-body section.edition .stat-head h2 { font-family: var(--font-display); font-weight: var(--dw) !important; font-size: 23px !important; }
+html[data-layout="press"] .film-head > button:first-child { width: 43%; flex: none; }
+html[data-layout="press"] .film-title span { font-size: 44px; line-height: 1.0; }
+html[data-layout="press"] .film-title.long span { font-size: 26px; line-height: 1.06; }
+html[data-layout="press"] .film-head .btn-row { flex-direction: column; gap: 10px; margin-top: 14px; }
+html[data-layout="press"] .film-head .btn-row > .btn { flex: none; height: 42px; border-radius: 4px; font-size: 16px; }
+html[data-layout="press"] .film-head .btn-outline { background: transparent; border: 1px solid var(--label); color: var(--label); }
+html[data-layout="press"] .film-body section.edition { border: 1px solid var(--rule); border-radius: 4px; padding: 12px 14px; }
+html[data-layout="stage"] .film-head { flex-direction: column; align-items: center; text-align: center; gap: 14px; }
+html[data-layout="stage"] .film-head > button:first-child { width: 57%; max-width: 240px; }
+html[data-layout="stage"] .film-head > div { width: 100%; display: flex; flex-direction: column; align-items: center; }
+html[data-layout="stage"] .film-title span { font-size: 46px; line-height: 1.06; font-style: italic; font-weight: 600; }
+html[data-layout="stage"] .film-title.long span { font-size: 30px; }
+html[data-layout="stage"] .film-head .meta { justify-content: center; }
+html[data-layout="stage"] .film-body section.edition { background: var(--surface); border-radius: 12px; padding: 14px 16px; }
+html[data-layout="stage"] .film-body > .btn-row .btn { height: 46px; border-radius: 8px; }
+
+/* ----- You: collection record, insights, plain ruled rows ----- */
+html[data-layout] .you-id strong { font-family: var(--font-display); font-weight: var(--dw); font-size: 24px; }
+html[data-layout] .you-record { display: flex; gap: 18px; align-items: center; padding-bottom: 18px; border-bottom: 1px solid var(--rule); }
+html[data-layout] .you-record-art { width: 36%; flex: none; padding: 0; }
+html[data-layout] .you-record-art .poster { border-radius: var(--radius-poster); aspect-ratio: 13 / 14; }
+html[data-layout] .you-record-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+html[data-layout] .you-record-label { font-family: var(--font-display); font-weight: var(--dw); font-size: 24px; color: var(--label); }
+html[data-layout] .you-record-count { display: flex; align-items: center; justify-content: space-between; padding: 0; font-family: var(--font-display); font-weight: 700; font-size: 40px; line-height: 1.15; color: var(--label); font-variant-numeric: lining-nums; text-align: left; }
+html[data-layout] .you-record-count svg { display: none; }
+html[data-layout] .you-add { margin-top: 12px; height: 46px; border-radius: 4px; justify-content: space-between; padding: 0 14px 0 18px; font-size: 17px; }
+html[data-layout] .you-sec-head { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 0 0 6px; font-family: var(--font-display); font-weight: var(--dw); font-size: 24px; color: var(--label); text-align: left; }
+html[data-layout] .you-group { background: none; border-radius: 0; }
+html[data-layout] .you-row { padding: 0 2px; gap: 14px; }
+html[data-layout] .you-ic, html[data-layout] .you-ic.plain { background: none; color: var(--label); width: 26px; }
+html[data-layout] .you-ic svg { width: 22px; height: 22px; }
+html[data-layout] .you-rb { min-height: 44px; }
+html[data-layout] .you-row + .you-row .you-rb { border-top: 1px solid var(--rule); }
+html[data-layout] .you-lbl { font-size: 16px; font-weight: 600; }
+html[data-layout] .you-val { font-size: 15px; color: var(--label); }
+html[data-layout="stage"] .you-record { flex-direction: column; align-items: stretch; }
+html[data-layout="stage"] .you-record-art, html[data-layout="stage"] .you-add { display: none; }
+html[data-layout="stage"] .you-record-label { font-family: var(--font); font-size: 19px; font-weight: 500; }
+html[data-layout="stage"] .you-record-count { font-family: var(--font); font-weight: 500; font-size: 44px; }
+html[data-layout="stage"] .you-record-count svg { display: block; }
+html[data-layout="stage"] .you-sec-head { font-family: var(--font); font-size: 19px; font-weight: 600; }
+html[data-layout="stage"] .you-sec-head svg { display: none; }
+html[data-layout="stage"] .you-lbl { font-weight: 400; font-size: 17px; }
 
