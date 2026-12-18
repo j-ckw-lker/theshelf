@@ -566,7 +566,7 @@ function Poster({ path, title, size = "w342", className = "", eager = false, low
       {/* The smaller copy the grid already downloaded shows instantly; the sharp one fades in over it. */}
       {low && src && !failed && !ready && [].concat(low).map((sz) => <img key={sz} className="poster-low" src={img(path, sz)} alt="" decoding="sync" />)}
       {src && !failed
-        ? <img src={src} alt="" loading={eager ? "eager" : "lazy"} decoding="async" onLoad={() => setReady(true)} onError={() => setFailed(true)} className={low ? "poster-hi" + (ready ? " on" : "") : undefined} />
+        ? <img src={src} alt="" loading={eager ? "eager" : "lazy"} fetchPriority={eager ? undefined : "low"} decoding="async" onLoad={() => setReady(true)} onError={() => setFailed(true)} className={low ? "poster-hi" + (ready ? " on" : "") : undefined} />
         : <div className="poster-empty">{title}</div>}
     </div>
   );
@@ -578,6 +578,16 @@ const preloadFilm = (f) => {
   if (!f || warmed.has(f.key)) return;
   warmed.add(f.key);
   [f.posterPath && img(f.posterPath, "w342"), f.backdrop && img(f.backdrop, "w780")].filter(Boolean).forEach((u) => { const i = new Image(); i.decoding = "async"; i.src = u; });
+};
+
+// Home hero art, fetched the way the hero asks for it (same srcset, same CORS mode) so the browser reuses the download.
+const HERO_SIZES = "(max-width: 560px) 100vw, 560px";
+const heroWarmed = new Set();
+const warmHero = (f) => {
+  if (!f || heroWarmed.has(f.key)) return;
+  heroWarmed.add(f.key);
+  if (f.backdrop) { const i = new Image(); i.decoding = "async"; i.sizes = HERO_SIZES; i.srcset = `${img(f.backdrop, "w780")} 780w, ${img(f.backdrop, "w1280")} 1280w`; i.src = img(f.backdrop, "w780"); }
+  if (f.logo) { const i = new Image(); i.decoding = "async"; if (tmdbCors === true) i.crossOrigin = "anonymous"; i.src = img(logoPng(f.logo), "w500"); }
 };
 
 // A banner that fades in when it arrives instead of popping.
@@ -1000,6 +1010,15 @@ function Home({ films, defs, recipes, filters, home, setHome, onOpen, onSeeAll, 
     });
   }, [daily && daily.key]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Quietly fetch the hero art for the film "Pick another" will deal next, so the banner and title are already there when you tap.
+  const nextPick = !tonight && daily && eligible.length > 1 ? pickFrom(eligible, home.date, home.pick + 1, recent) : null;
+  useEffect(() => {
+    if (!nextPick || !active) return;
+    const go = () => warmHero(nextPick);
+    const id = window.requestIdleCallback ? window.requestIdleCallback(go, { timeout: 4000 }) : setTimeout(go, 1500);
+    return () => (window.cancelIdleCallback && window.requestIdleCallback ? window.cancelIdleCallback(id) : clearTimeout(id));
+  }, [nextPick && nextPick.key, active]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const another = () => {
     if (eligible.length < 2) return;
     setHome({ ...home, pick: home.pick + 1, key: null });
@@ -1023,7 +1042,7 @@ function Home({ films, defs, recipes, filters, home, setHome, onOpen, onSeeAll, 
           <div className="hero-bg">
             {pick && pick.backdrop && (
               <img key={pick.backdrop} style={{ objectPosition: "center " + pick.backdropPos }} src={img(pick.backdrop, "w780")} srcSet={`${img(pick.backdrop, "w780")} 780w, ${img(pick.backdrop, "w1280")} 1280w`}
-                sizes="(max-width: 560px) 100vw, 560px" alt="" />
+                sizes={HERO_SIZES} fetchPriority="high" decoding="async" alt="" />
             )}
           </div>
           <div className="hero-top">
@@ -1034,7 +1053,7 @@ function Home({ films, defs, recipes, filters, home, setHome, onOpen, onSeeAll, 
             </span>
           </div>
           <div className="hero-bottom">
-            {tonight ? <span className="caps-badge solid">Tonight</span> : pick && <span className="hero-eyebrow">Tonight's pick</span>}
+            {tonight && <span className="caps-badge solid">Tonight</span>}
             {pick ? (
               <button className="hero-title" onClick={() => onOpen(pick)} aria-label={"Open " + pick.name}>
                 <LogoTitle key={pick.key} film={pick} />
