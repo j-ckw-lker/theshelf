@@ -839,10 +839,10 @@ html[data-vt="reflow"]::view-transition-old(root), html[data-vt="reflow"]::view-
    black lettering white but keeps any banner, outline or second color as its own shape (a flat white silhouette melted Sunset
    Boulevard's banner into a blob). Terminal and Noir add their own tinting in themes.css. */
 .hero-title img.logo-dark, .film-title img.logo-dark { filter: invert(1) hue-rotate(180deg) drop-shadow(0 2px 12px rgba(0, 0, 0, 0.6)); }
-/* Film page on paper (html[data-page="light"]: the light tone of Catalog, Editorial, Video Club, Gallery, Colorfield): the title is read against
-   paper. Dark enough: as drawn. Middling: its colors with a dark outline. Pale (white, gold, yellow): solid dark ink. Never swap in the name. */
-html[data-page="light"][data-look] .film-title img.logo-in { filter: brightness(0) opacity(0.88); }
-html[data-page="light"][data-look] .film-title img.logo-in.logo-mixed { filter: drop-shadow(1px 0 0 #1b1b1b) drop-shadow(-1px 0 0 #1b1b1b) drop-shadow(0 1px 0 #1b1b1b) drop-shadow(0 -1px 0 #1b1b1b); }
+/* Film page on paper (html[data-page="light"]: the light tone of Catalog, Editorial, Video Club, Gallery, Colorfield): always the real logo art.
+   Dark enough (ink): as drawn. Middling or pale (white, gold, yellow): its own colors with a dark outline so it holds on paper. Never a silhouette,
+   never the name swapped in. */
+html[data-page="light"][data-look] .film-title img.logo-in { filter: drop-shadow(1.5px 0 0 #1b1b1b) drop-shadow(-1.5px 0 0 #1b1b1b) drop-shadow(0 1.5px 0 #1b1b1b) drop-shadow(0 -1.5px 0 #1b1b1b) drop-shadow(0 1px 3px rgba(0, 0, 0, 0.45)); }
 html[data-page="light"][data-look] .film-title img.logo-in.logo-ink { filter: none; }
 .digital-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: -6px; }
 .digital-row .tag-row { gap: 6px; }
