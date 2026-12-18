@@ -4,10 +4,13 @@
 //   /assets/*      cache first: Vite names them by content hash, so a cached file is never stale.
 //   /api/tmdb, /api/omdb, /api/img   network first, else the last answer (film pages you've opened work offline).
 //   /api/sync, everything else under /api   never cached.
-//   TMDB images    cache first. Offline, a missing size falls back to any size of the same poster we do have.
+//   TMDB images    cache first. The worker always fetches them itself in CORS mode (TMDB allows it), so what it keeps is a real,
+//                  readable response: its status is checked, it satisfies both a plain <img> and a crossorigin one, and there is no
+//                  opaque copy that could later break a crossorigin request or hide a cached error. Offline, a missing size falls
+//                  back to any size of the same poster we do have.
 //                  The app also tucks a small copy of every owned poster away once (see warmPosters in App.jsx).
 const V = "v1";
-const SHELL = "shell-" + V, ASSETS = "assets-" + V, API = "api-" + V, IMAGES = "images-" + V;
+const SHELL = "shell-" + V, ASSETS = "assets-" + V, API = "api-" + V, IMAGES = "images-v2";   // v2: v1 held opaque copies (unknown status, unusable for crossorigin <img>)
 const KEEP = [SHELL, ASSETS, API, IMAGES];
 const MAX_IMAGES = 2500, MAX_API = 1500;
 
@@ -63,24 +66,25 @@ async function asset(req) {
 
 const SIZES = ["w92", "w154", "w185", "w300", "w342", "w500", "w780", "original"];
 async function image(req) {
-  const hit = await caches.match(req, { cacheName: IMAGES, ignoreVary: true });
+  const url = req.url;
+  const hit = await caches.match(url, { cacheName: IMAGES, ignoreVary: true });
   if (hit) return hit;
   try {
-    const res = await fetch(req);
-    if (res.ok || res.type === "opaque") put(IMAGES, req, res.clone(), MAX_IMAGES);
+    const res = await fetch(url, { mode: "cors" });
+    if (res.ok) put(IMAGES, url, res.clone(), MAX_IMAGES);   // only good answers are kept; a 404 or 5xx is passed on, never stored
     return res;
   } catch (err) {
-    // Offline: any size of the same image beats a blank tile.
-    const m = req.url.match(/\/t\/p\/([a-z0-9]+)(\/.+)$/);
+    // Offline, or the CDN refused CORS: any size of the same image beats a blank tile, else try the page's own request once.
+    const m = url.match(/\/t\/p\/([a-z0-9]+)(\/.+)$/);
     if (m) {
       const c = await caches.open(IMAGES);
       for (const s of SIZES) {
         if (s === m[1]) continue;
-        const alt = await c.match(req.url.replace("/t/p/" + m[1] + "/", "/t/p/" + s + "/"), { ignoreVary: true });
+        const alt = await c.match(url.replace("/t/p/" + m[1] + "/", "/t/p/" + s + "/"), { ignoreVary: true });
         if (alt) return alt;
       }
     }
-    throw err;
+    return fetch(req);
   }
 }
 

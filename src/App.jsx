@@ -566,11 +566,19 @@ function Poster({ path, title, size = "w342", className = "", eager = false, low
       {/* The smaller copy the grid already downloaded shows instantly; the sharp one fades in over it. */}
       {low && src && !failed && !ready && [].concat(low).map((sz) => <img key={sz} className="poster-low" src={img(path, sz)} alt="" decoding="sync" />)}
       {src && !failed
-        ? <img src={src} alt="" loading={eager ? "eager" : "lazy"} decoding="async" onLoad={() => setReady(true)} onError={() => setFailed(true)} className={low ? "poster-hi" + (ready ? " on" : "") : undefined} />
+        ? <img src={src} alt="" loading={eager ? "eager" : "lazy"} decoding="async" onLoad={() => setReady(true)} onError={() => { logImgProblem(src, "poster"); setFailed(true); }} className={low ? "poster-hi" + (ready ? " on" : "") : undefined} />
         : <div className="poster-empty">{title}</div>}
     </div>
   );
 }
+
+// Remember the last few images that failed to load (Preferences > About), so a broken banner says what actually broke.
+const IMG_PROBLEMS_KEY = "shelf-img-problems";
+const readImgProblems = () => readJSON(IMG_PROBLEMS_KEY, []);
+const logImgProblem = (url, note = "") => {
+  const entry = { t: Date.now(), url: String(url || "").replace(/^https:\/\/image\.tmdb\.org\/t\/p\//, ""), sw: !!(navigator.serviceWorker && navigator.serviceWorker.controller), online: navigator.onLine, note };
+  store.set(IMG_PROBLEMS_KEY, JSON.stringify([...readImgProblems(), entry].slice(-20)));
+};
 
 // Start downloading a film's page art the moment a finger lands on it, before the tap even finishes.
 const warmed = new Set();
@@ -973,12 +981,14 @@ function Home({ films, defs, recipes, filters, home, setHome, onOpen, onSeeAll, 
   const eligible = useMemo(() => films.filter(filterTest(defs, filters)), [films, defs, filters]);
   // A film pinned for tonight from On deck takes the hero; otherwise it's the day's pick.
   const tonight = deck.find((x) => x.tonight);
+  const [failedHero, setFailedHero] = useState(null);   // backdrop path that failed once; it gets one plain retry
   const [recent, setRecent] = useStored("shelf-pick-recent", []);   // film keys already shown as the pick, oldest first
   // The current pick is pinned by key so marking it seen doesn't reshuffle it; a new one is drawn when the day,
   // the reroll counter or the filters move it off the shelf.
   const held = home.key && eligible.find((f) => f.key === home.key);
   const daily = held || pickFrom(eligible, home.date, home.pick, recent);
   const pick = tonight ? tonight.f : daily;
+  const heroRetry = pick && failedHero === pick.backdrop ? 1 : 0;
   const extra = home.more || 0;
   const [deal] = usePref("shelf-deal-count", 6);
   const [pins, setPins] = useStored("shelf-pinned-shelves", []);   // shelf ids that stay at the top of Today's shelves
@@ -1058,8 +1068,11 @@ function Home({ films, defs, recipes, filters, home, setHome, onOpen, onSeeAll, 
         <div className="hero">
           <div className="hero-bg">
             {pick && pick.backdrop && (
-              <img key={pick.backdrop} style={{ objectPosition: "center " + pick.backdropPos }} src={img(pick.backdrop, "w780")} srcSet={`${img(pick.backdrop, "w780")} 780w, ${img(pick.backdrop, "w1280")} 1280w`}
-                sizes={HERO_SIZES} fetchPriority="high" decoding="async" alt="" />
+              <img key={pick.backdrop + heroRetry} style={{ objectPosition: "center " + pick.backdropPos }}
+                {...(heroRetry
+                  ? { src: img(pick.backdrop, "w780") + "?r=" + heroRetry }   // after a failure: one plain request under a new address, so nothing stale can answer it
+                  : { src: img(pick.backdrop, "w780"), srcSet: `${img(pick.backdrop, "w780")} 780w, ${img(pick.backdrop, "w1280")} 1280w`, sizes: HERO_SIZES, fetchPriority: "high", decoding: "async" })}
+                onError={(e) => { logImgProblem(e.currentTarget.currentSrc || e.currentTarget.src, heroRetry ? "hero retry failed" : "hero"); if (!heroRetry) setFailedHero(pick.backdrop); }} alt="" />
             )}
           </div>
           <div className="hero-top">
@@ -2293,6 +2306,22 @@ const BUILD = typeof __BUILD__ !== "undefined" ? __BUILD__ : { id: "dev", at: ""
 async function liveBuildId() {
   try { const r = await fetch("/version.json?t=" + Date.now(), { cache: "no-store" }); return r.ok ? (await r.json()).id || null : null; } catch { return null; }
 }
+// About > Image problems: the last pictures that failed to load, newest last. Cleared with one tap.
+function ImgProblemsRow() {
+  const [list, setList] = useState(readImgProblems);
+  if (!list.length) return <div className="pref-cell"><span className="grow">Image problems</span><span className="muted">None</span></div>;
+  const last = list[list.length - 1];
+  return (
+    <div className="pref-cell" style={{ alignItems: "flex-start", flexWrap: "wrap" }}>
+      <span className="grow">Image problems ({list.length})</span>
+      <button className="link" onClick={() => { store.set(IMG_PROBLEMS_KEY, "[]"); setList([]); }}>Clear</button>
+      <span className="muted" style={{ flexBasis: "100%", fontSize: 12, wordBreak: "break-all" }}>
+        {last.note} · {last.url} · {new Date(last.t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })} · {last.online ? "online" : "offline"} · {last.sw ? "SW on" : "SW off"}
+      </span>
+    </div>
+  );
+}
+
 function UpdateBar() {
   const [stale, setStale] = useState(false);
   useEffect(() => {
@@ -2400,6 +2429,7 @@ function Prefs({ finish, setFinish, removed = [], onRestore, onThemes }) {
         <div className="you-group">
           <div className="pref-cell"><span className="grow">Version</span><span className="muted tnum">{BUILD.id}{BUILD.at ? " · " + new Date(BUILD.at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : ""}</span></div>
           <div className="pref-cell"><span className="grow">{checked === null ? "Running the latest?" : checked === "same" ? "You're on the latest build" : checked === "new" ? "A newer build is live" : "Couldn't check (offline?)"}</span><button className="link" onClick={async () => { const id = await liveBuildId(); setChecked(!id ? "err" : id === BUILD.id ? "same" : "new"); if (id && id !== BUILD.id) location.reload(); }}>{checked === "new" ? "Reloading…" : "Check"}</button></div>
+          <ImgProblemsRow />
         </div>
       </section>
     </div>
