@@ -43,10 +43,10 @@ LOOKS = {
 # Editorial = ink page, ivory type, a brighter cobalt; Gallery = gallery after hours, white fill, warm vermilion;
 # Colorfield = black page and charcoal cards, dark teal only on the banner strip and tab pill, bright teal fill, warm coral (Jack, Dec 18).
 DARKS = {
-  # Video Club "Back Room": bottle-green night, parchment buttons, brick links (Jack's pick, 2026-12-17)
-  "videoclub": dict(light=False, bg="#13201A", surface="#1C2C24", raised="#22352C", selected="#2C4235", text="#F2E7D0", text2="#B5AD96",
-    text3="#8C8670", primary="#F2E7D0", onPrimary="#13201A", accent="#E8806B", divider="#2A3A31", control="#7E8A7C", nav="#15231C",
-    danger="#FF8F86", star="#E8806B", band="#13201A", glyph="#E8806B"),
+  # Video Club "Back Room": black page, charcoal cards, bottle green only on selected, parchment buttons, brick links (Jack, Dec 17; black Dec 18)
+  "videoclub": dict(light=False, bg="#000000", surface="#141513", raised="#1C1E1B", selected="#1C2C24", text="#F2E7D0", text2="#B5AD96",
+    text3="#8C8670", primary="#F2E7D0", onPrimary="#13201A", accent="#E8806B", divider="#252723", control="#7E8A7C", nav="#000000",
+    danger="#FF8F86", star="#E8806B", band="#000000", glyph="#E8806B"),
   "editorial": dict(light=False, bg="#15171A", surface="#202329", raised="#272A31", selected="#26305A", text="#EEEAE0", text2="#A9ADA6",
     text3="#868A84", primary="#4F69E0", onPrimary="#FFFFFF", accent="#93A6F7", divider="#2E3238", control="#7A8079", nav="#181A1E",
     danger="#FF8F86", star="#93A6F7", band="#15171A", glyph="#7189F2"),
