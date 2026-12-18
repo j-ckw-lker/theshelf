@@ -93,4 +93,14 @@ t("custom feels: a deleted one stays gone", () => {
   assert.deepEqual(m.feelPrefs.custom, []);
   assert.deepEqual(m.feelPrefs.names, {});
 });
+t("deck reordered on this device keeps this device's order; server order otherwise", () => {
+  const base = doc({ deck: [{ key: "A" }, { key: "B" }, { key: "C" }] });
+  const cloud = doc({ deck: [{ key: "A" }, { key: "B" }, { key: "C" }, { key: "D" }] });
+  const phone = doc({ deck: [{ key: "C" }, { key: "A" }, { key: "B" }] });
+  assert.deepEqual(mergeDocs(cloud, phone, base).deck.map((d) => d.key), ["C", "A", "B", "D"]);
+  const untouched = doc({ deck: [{ key: "A" }, { key: "B" }, { key: "C" }, { key: "E" }] });
+  const cloud2 = doc({ deck: [{ key: "B" }, { key: "A" }, { key: "C" }] });
+  assert.deepEqual(mergeDocs(cloud2, untouched, base).deck.map((d) => d.key), ["B", "A", "C", "E"]);
+});
+
 console.log(`\n${n} passed`);

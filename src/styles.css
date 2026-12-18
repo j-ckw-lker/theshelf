@@ -682,6 +682,13 @@ html[data-vt="reflow"]::view-transition-old(root), html[data-vt="reflow"]::view-
 .deck-tile .shelf-item .poster { transition: box-shadow 0.2s, transform 0.15s; }
 .deck-tile.tonight .shelf-item .poster { box-shadow: 0 0 0 2px var(--accent); }
 .deck-tile.tonight .shelf-item span { color: var(--accent-text); font-weight: 600; }
+/* Press-and-hold reorder (You → On deck): the held tile rides the finger, the rest slide out of its way. */
+.deck-shelf .shelf-row.reordering { scroll-snap-type: none; }
+.reordering .deck-tile { transition: transform 0.18s ease; }
+.deck-tile.lifted { z-index: 2; transition: none; }
+.deck-tile.lifted .shelf-item .poster { transform: scale(1.07); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35); }
+.reordering .deck-x { opacity: 0; pointer-events: none; }
+.deck-shelf .shelf-row { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .deck-x { position: absolute; top: 5px; right: 5px; width: 26px; height: 26px; border-radius: 13px; background: rgba(0, 0, 0, 0.65); color: #fff; display: grid; place-items: center; }
 .deck-x::after { content: ""; position: absolute; inset: -9px; } /* a bigger target than it looks */
 .deck-empty { margin: 0; padding: 4px 20px 0; font-size: 14px; color: var(--label-2); }

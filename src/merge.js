@@ -20,6 +20,8 @@ const pick = (s, l, b, hasBase) => (hasBase && !same(s, l) && same(l, b) ? s : l
 
 // Keyed lists: result keeps every key either side has, minus keys base had that either side dropped.
 // `inner` decides a key both sides still have (default: whichever side changed it).
+// Order follows the server, unless this device reordered since base: then this device's order wins (On deck can be
+// rearranged by hand, and a plain server-order merge would quietly undo that on the next sync).
 function merge3(server = [], local = [], base, key, inner) {
   const S = new Map(server.map((x) => [key(x), x]));
   const L = new Map(local.map((x) => [key(x), x]));
@@ -32,8 +34,21 @@ function merge3(server = [], local = [], base, key, inner) {
     const b = B ? B.get(k) : undefined;
     out.set(k, inner ? inner(S.get(k), v, b, !!B && B.has(k)) : pick(S.get(k), v, b, !!B && B.has(k)));
   }
-  return [...out.values()];
+  const keys = [...out.keys()];
+  if (B && reordered([...L.keys()], [...B.keys()])) {
+    // Keys this device has take their slots in this device's order; server-only keys stay where they are.
+    const mine = [...L.keys()].filter((k) => out.has(k));
+    let i = 0;
+    keys.forEach((k, j) => { if (L.has(k)) keys[j] = mine[i++]; });
+  }
+  return keys.map((k) => out.get(k));
 }
+// Did the keys both lists share change their relative order?
+const reordered = (a, b) => {
+  const inB = new Set(b), inA = new Set(a);
+  const x = a.filter((k) => inB.has(k)), y = b.filter((k) => inA.has(k));
+  return x.some((k, i) => k !== y[i]);
+};
 const id = (x) => x;
 const objEntries = (o) => Object.entries(o || {}).map(([k, v]) => ({ k, v }));
 const byK = (e) => e.k;

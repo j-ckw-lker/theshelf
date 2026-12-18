@@ -194,6 +194,11 @@ function useData() {
     },
     toggleDeck: (k) => setDeck((d) => (d.some((x) => x.key === k) ? d.filter((x) => x.key !== k) : [...d, { key: k, added: todayISO() }])),
     removeDeck: (k) => setDeck((d) => d.filter((x) => x.key !== k)),
+    // Hand-arranged order: `keys` is the visible deck, front to back; anything not in it keeps its place at the end.
+    orderDeck: (keys) => setDeck((d) => {
+      const at = new Map(keys.map((k, i) => [k, i]));
+      return [...d].sort((a, b) => (at.get(a.key) ?? keys.length) - (at.get(b.key) ?? keys.length));
+    }),
     keepDeck: (k) => setDeck((d) => d.map((x) => (x.key === k ? { ...x, added: todayISO() } : x))),
     // Only one film is "tonight" at a time; pinning another unpins the first.
     pinTonight: (k) => setDeck((d) => d.map((x) => {
@@ -1990,7 +1995,7 @@ const YouRow = ({ icon, label, value, dot, onClick, plain }) => (
   </button>
 );
 
-function You({ films, watchLog = {}, want, programs, sync, onOpen, onPush, deck = [], deckDays = 7, onDeckPin, onDeckRemove, onDeckPick, onDeckAll }) {
+function You({ films, watchLog = {}, want, programs, sync, onOpen, onPush, deck = [], deckDays = 7, onDeckPin, onDeckRemove, onDeckPick, onDeckAll, onDeckOrder }) {
   const yr = String(thisYear());
   // Same source as the Diary: your shelf's history plus every logged or Letterboxd-synced watch, owned or not.
   const watches = useMemo(() => allWatches(films, watchLog), [films, watchLog]);
@@ -2018,7 +2023,7 @@ function You({ films, watchLog = {}, want, programs, sync, onOpen, onPush, deck 
         <div><b>{watchedThisYear}</b><span>Watched in {yr}</span></div>
         <div><b>{avg != null ? avg.toFixed(1) + "★" : "—"}</b><span>Your average</span></div>
       </div>
-      <DeckShelf deck={deck} days={deckDays} onOpen={onOpen} onRemove={onDeckRemove} onPick={onDeckPick} onSeeAll={onDeckAll} />
+      <DeckShelf deck={deck} days={deckDays} onOpen={onOpen} onRemove={onDeckRemove} onPick={onDeckPick} onSeeAll={onDeckAll} onReorder={onDeckOrder} />
       {recent.length > 0 && (
         <section className="you-recent">
           <div className="dir-sub">
@@ -6030,8 +6035,92 @@ function DeckPairCard({ pair, finish, onPair }) {
   );
 }
 
+// Press and hold a tile to lift it, slide it along the row, let go to drop it there. The row scrolls itself when
+// the tile nears an edge. Touch only (it's a phone app); the global long-press menu skips [data-reorder] rows.
+function useDragReorder(row, keys, onReorder) {
+  const keysRef = useRef(keys); keysRef.current = keys;
+  const cb = useEvent(onReorder);
+  useEffect(() => {
+    if (!row) return;
+    let timer = null, start = null, drag = null, raf = 0;
+    const tiles = () => [...row.children];
+    const place = () => {
+      const { tile, from, step, x, x0, scroll0, ts } = drag;
+      const dx = x - x0 + row.scrollLeft - scroll0;
+      drag.to = Math.max(0, Math.min(ts.length - 1, from + Math.round(dx / step)));
+      ts.forEach((t, i) => {
+        if (t === tile) t.style.transform = `translateX(${dx}px)`;
+        else t.style.transform = from < i && i <= drag.to ? `translateX(${-step}px)` : drag.to <= i && i < from ? `translateX(${step}px)` : "";
+      });
+    };
+    const edge = () => {   // auto-scroll while the finger rests near either end of the row
+      if (!drag) return;
+      const r = row.getBoundingClientRect(), zone = 44;
+      const v = drag.x < r.left + zone ? -(r.left + zone - drag.x) / 4 : drag.x > r.right - zone ? (drag.x - r.right + zone) / 4 : 0;
+      if (v) { row.scrollLeft += v; place(); }
+      raf = requestAnimationFrame(edge);
+    };
+    const lift = (tile) => {
+      const ts = tiles();
+      const from = ts.indexOf(tile);
+      const step = ts.length > 1 ? ts[1].offsetLeft - ts[0].offsetLeft : tile.offsetWidth;
+      drag = { tile, ts, from, to: from, step, x: start.x, x0: start.x, scroll0: row.scrollLeft };
+      row.classList.add("reordering"); tile.classList.add("lifted");
+      navigator.vibrate?.(8);
+      raf = requestAnimationFrame(edge);
+    };
+    const drop = () => {
+      cancelAnimationFrame(raf);
+      const { ts, from, to, tile } = drag;
+      drag = null;
+      const order = [...keysRef.current];
+      if (to !== from) order.splice(to, 0, order.splice(from, 1)[0]);
+      // Commit the new order and clear the offsets in the same frame, so nothing jumps back for a beat.
+      if (to !== from) flushSync(() => cb(order));
+      row.classList.remove("reordering"); tile.classList.remove("lifted");
+      ts.forEach((t) => { t.style.transition = "none"; t.style.transform = ""; });
+      requestAnimationFrame(() => ts.forEach((t) => { t.style.transition = ""; }));
+    };
+    const onStart = (e) => {
+      const tile = e.target.closest(".deck-tile");
+      if (!tile || e.target.closest(".deck-x") || e.touches.length > 1) return;
+      start = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      clearTimeout(timer);
+      timer = setTimeout(() => { timer = null; lift(tile); }, 420);
+    };
+    const onMove = (e) => {
+      const p = e.touches[0];
+      if (drag) { e.preventDefault(); drag.x = p.clientX; place(); return; }
+      if (timer && Math.hypot(p.clientX - start.x, p.clientY - start.y) > 9) { clearTimeout(timer); timer = null; }
+    };
+    const onEnd = (e) => {
+      clearTimeout(timer); timer = null;
+      if (!drag) return;
+      if (e.cancelable) e.preventDefault();   // no film page opening from the drop
+      drop();
+    };
+    const opts = { passive: false };
+    row.addEventListener("touchstart", onStart, { passive: true });
+    row.addEventListener("touchmove", onMove, opts);
+    row.addEventListener("touchend", onEnd, opts);
+    row.addEventListener("touchcancel", onEnd);
+    const onCtx = (e) => e.preventDefault();   // no iOS callout under the held finger
+    row.addEventListener("contextmenu", onCtx);
+    return () => {
+      clearTimeout(timer); cancelAnimationFrame(raf);
+      row.removeEventListener("touchstart", onStart);
+      row.removeEventListener("touchmove", onMove, opts);
+      row.removeEventListener("touchend", onEnd, opts);
+      row.removeEventListener("touchcancel", onEnd);
+      row.removeEventListener("contextmenu", onCtx);
+    };
+  }, [row]);
+}
+
 // On Home the deck's own pair suggestion stays on the On deck page; Double features is right below.
-function DeckShelf({ deck, days, onOpen, onRemove, onPick, onSeeAll }) {
+function DeckShelf({ deck, days, onOpen, onRemove, onPick, onSeeAll, onReorder }) {
+  const [row, setRow] = useState(null);   // the row only exists while the deck has films
+  useDragReorder(row, deck.map((x) => x.key), onReorder);
   return (
     <section className="shelf deck-shelf" aria-label="On deck">
       <div className="shelf-head">
@@ -6045,7 +6134,7 @@ function DeckShelf({ deck, days, onOpen, onRemove, onPick, onSeeAll }) {
         </span>
       </div>
       {deck.length ? (
-        <div className="shelf-row">
+        <div className="shelf-row" data-reorder ref={setRow}>
           {deck.map((x) => {
             const fading = dayDiff(x.added) >= days - 1 && days > 2;
             return (
@@ -6194,7 +6283,7 @@ function useLongPress(onPress) {
   useEffect(() => {
     let timer = null, start = null, fired = false;
     const cancel = () => { clearTimeout(timer); timer = null; };
-    const target = (e) => { const t = e.target.closest?.("[data-key]"); return t && !t.closest(".press-scrim") ? t : null; };
+    const target = (e) => { const t = e.target.closest?.("[data-key]"); return t && !t.closest(".press-scrim, [data-reorder]") ? t : null; };
     const onStart = (e) => {
       fired = false;
       const t = target(e);
@@ -6556,6 +6645,7 @@ export default function App() {
   const onDeckRemoveE = useEvent((x) => D.removeDeck(x.key));
   const onDeckPickE = useEvent(pickDeck);
   const onDeckAllE = useEvent(() => pushList({ kind: "deck", label: "On deck" }));
+  const onDeckOrderE = useEvent((keys) => D.orderDeck(keys));
 
   return (
     <div className="app">
@@ -6570,7 +6660,7 @@ export default function App() {
       {/* Tabs stay built in the background, so switching back is instant and keeps your place. */}
       <main hidden={tab !== "library"}><LibraryTab films={films} customTags={D.customTags} feels={feels} seasons={seasons} extra={extra} setExtra={setExtra} onOpen={openFilmE} onAdd={onAddE} searchFocus={searchFocus} onFocused={onFocusedE} reset={libReset} /></main>
       <main hidden={tab !== "you"}><YouTab films={shelfFilms} watchLog={D.watchLog} want={D.want} programs={D.programs} sync={sync} onOpen={openFilmE} onPush={onPushE}
-        deck={deck} deckDays={deckDays} onDeckPin={onDeckPinE} onDeckRemove={onDeckRemoveE} onDeckPick={onDeckPickE} onDeckAll={onDeckAllE} /></main>
+        deck={deck} deckDays={deckDays} onDeckPin={onDeckPinE} onDeckRemove={onDeckRemoveE} onDeckPick={onDeckPickE} onDeckAll={onDeckAllE} onDeckOrder={onDeckOrderE} /></main>
       </div>
       <div className={"nav-dim" + (covered ? " on" : "")} aria-hidden="true" />
       {tab === "library" && !top && <BackToTop key={tab} />}
