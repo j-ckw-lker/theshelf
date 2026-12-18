@@ -39,9 +39,10 @@ const PREF_EVENT = "shelf-pref";
 const getPref = (key, def) => { const v = store.get(key); return v == null || v === "" ? def : typeof def === "number" ? (Number.isFinite(+v) ? +v : def) : typeof def === "boolean" ? v === "1" : v; };
 const setPrefValue = (key, v) => { store.set(key, typeof v === "boolean" ? (v ? "1" : "0") : String(v)); window.dispatchEvent(new CustomEvent(PREF_EVENT, { detail: key })); };
 function usePref(key, def) {
-  const [v, setV] = useState(() => getPref(key, def));
+  const [state, setState] = useState(() => ({ key, v: getPref(key, def) }));
+  const v = state.key === key ? state.v : getPref(key, def);   // the key can change (per-look settings): read the new one at once
   useEffect(() => {
-    const on = (e) => { if (e.detail === key) setV(getPref(key, def)); };
+    const on = (e) => { if (e.detail === key) setState({ key, v: getPref(key, def) }); };
     window.addEventListener(PREF_EVENT, on);
     return () => window.removeEventListener(PREF_EVENT, on);
   }, [key]);
@@ -52,17 +53,11 @@ function usePref(key, def) {
 // every other look lives in themes.css under html[data-look] (fonts bundled there, fetched only when a look uses them).
 const LOOKS = {
   archive:     { name: "Archive (original)", brand: ["The", "Shelf"], another: "Pick another", bar: "#0a0a0b" },
-  neon:        { name: "Neon", brand: ["The", "Shelf"], another: "Pick another", bar: "#000000" },
-  catalog:     { name: "Catalog", brand: ["The", "Shelf"], another: "Pick another", bar: "#141414" },
-  giallo:      { name: "Giallo", brand: ["La", "Mensola"], another: "Another victim", bar: "#0b0606" },
   videostore:  { name: "Video store", brand: ["The", "Shelf"], another: "Roll again", bar: "#141210" },
-  technicolor: { name: "Technicolor", brand: ["The", "Shelf"], another: "Pick another", bar: "#0f2e28" },
   terminal:    { name: "Terminal", brand: ["THE_SHELF", "▮"], another: "Run query", bar: "#050403" },
-  noir:        { name: "Noir", brand: ["The", "Shelf"], another: "Next case", bar: "#000000" },
   grindhouse:  { name: "Grindhouse", brand: ["The", "Shelf"], another: "Next feature", bar: "#15100b" },
   nowplaying:  { name: "Now Playing", brand: ["The", "Shelf"], another: "Shuffle", bar: "#121212" },
   editorial:   { name: "Editorial", brand: ["The", "Shelf"], another: "Pick another", bar: "#1a1c22", darkBar: "#15171a" },
-  afterhours:  { name: "After Hours", brand: ["The", "Shelf"], another: "Pick another", bar: "#151515" },
   videoclub:   { name: "Video Club", brand: ["the", "shelf"], another: "Pick another", bar: "#22382b", darkBar: "#000000" },
   gallery:     { name: "Gallery", brand: ["The", "Shelf"], another: "Pick another", bar: "#111111", darkBar: "#121312" },
   softfocus:   { name: "Soft Focus", brand: ["The", "Shelf"], another: "Pick another", bar: "#14141f" },
@@ -82,7 +77,7 @@ const withAccent = (raw, look, v) => Object.entries({ ...accentMapOf(raw), [look
 // Catalog comes light or dark: "light", "dark", or "auto" (follows the phone's appearance).
 const TONES = [["light", "Light"], ["dark", "Dark"], ["auto", "Match phone"]];
 // Looks that come in light and dark (one shared Appearance setting). Their dark tokens live under html[data-tone="dark"].
-const TONED = new Set(["catalog", "editorial", "videoclub", "gallery", "colorfield"]);
+const TONED = new Set(["editorial", "videoclub", "gallery", "colorfield"]);
 const darkMQ = typeof window !== "undefined" && window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
 function applyLook(id, tone = "light") {
   const root = document.documentElement;
@@ -2220,14 +2215,13 @@ function ServicesSheet({ onClose }) {
 // ─── THEME PAGE ─────────────────────────────────────────────────────────
 // Every look, grouped, with a live swatch of each; plus whatever the current look lets you adjust.
 const THEME_GROUPS = [
-  ["Main features", "Clean, easy on the eyes, built for every night.", ["archive", "editorial", "gallery", "colorfield", "videoclub", "softfocus", "afterhours", "nowplaying", "catalog"]],
-  ["Midnight movies", "Loud, genre-soaked, a little unhinged.", ["neon", "giallo", "videostore", "technicolor", "terminal", "noir", "grindhouse"]],
+  ["Main features", "Clean, easy on the eyes, built for every night.", ["archive", "editorial", "gallery", "colorfield", "videoclub", "softfocus", "nowplaying"]],
+  ["Midnight movies", "Loud, genre-soaked, a little unhinged.", ["videostore", "terminal", "grindhouse"]],
 ];
 const THEME_BLURBS = {
   archive: "The original", editorial: "Ivory, ink and cobalt", gallery: "White walls, one red", colorfield: "Teal and coral",
-  videoclub: "Parchment and bottle green", softfocus: "Indigo and lavender", afterhours: "Graphite and amber", nowplaying: "Streaming-app sleek",
-  catalog: "Spine-number serious", neon: "Lit up after dark", giallo: "Lurid Italian red", videostore: "Friday night rental",
-  technicolor: "Three-strip saturation", terminal: "Amber CRT", noir: "Black and white", grindhouse: "Scratched double bill",
+  videoclub: "Parchment and bottle green", softfocus: "Indigo and lavender", nowplaying: "Streaming-app sleek",
+  videostore: "Friday night rental", terminal: "Amber CRT", grindhouse: "Scratched double bill",
 };
 const NP_ACCENTS = [["green", "Green", "#2bd46a"], ["midnight", "Midnight", "#233f8f"], ["oxblood", "Oxblood", "#9b1c24"], ["creme", "Creme", "#e9dcc3"]];
 function ThemeSwatch({ p, className = "" }) {
@@ -5068,7 +5062,10 @@ function collageLayout(n, bw, bh) {
 }
 // The colors and type of a look, read off the stylesheet by switching to it for an instant (no paint happens in between).
 // "" is whatever the app is wearing right now; "<look>-dark" is the dark tone of a look that has one (Catalog, Editorial, Video Club, Gallery, Colorfield).
-const COLLAGE_LOOKS = [["archive", "Archive"], ["catalog", "Catalog"], ["catalog-dark", "Catalog dark"], ["neon", "Neon"], ["giallo", "Giallo"], ["videostore", "Video store"], ["technicolor", "Technicolor"], ["terminal", "Terminal"], ["noir", "Noir"], ["grindhouse", "Grindhouse"], ["nowplaying", "Now Playing"], ["editorial", "Editorial"], ["editorial-dark", "Editorial dark"], ["afterhours", "After Hours"], ["videoclub", "Video Club"], ["videoclub-dark", "Video Club dark"], ["gallery", "Gallery"], ["gallery-dark", "Gallery dark"], ["softfocus", "Soft Focus"], ["colorfield", "Colorfield"], ["colorfield-dark", "Colorfield dark"]];
+const COLLAGE_LOOKS = Object.entries(LOOKS).flatMap(([k, l]) => {
+  const name = l.name.replace(" (original)", "");
+  return TONED.has(k) ? [[k, name], [k + "-dark", name + " dark"]] : [[k, name]];
+});
 function appLookId() {
   const r = document.documentElement.dataset;
   return r.look ? (TONED.has(r.look) && r.tone === "dark" ? r.look + "-dark" : r.look) : "archive";
@@ -5104,12 +5101,10 @@ async function drawCollage({ items, raw, rg, opt, art, layout, look, min = 0, sc
   g.fillStyle = P.bg; g.fillRect(0, 0, W, H);
   const id = P.id;
   // A little of each look's personality behind the posters.
-  if (id === "noir") { g.save(); g.translate(W / 2, H / 2); g.rotate(-0.24); g.fillStyle = "rgba(255,255,255,0.045)"; for (let y = -H; y < H; y += 46) g.fillRect(-W, y, W * 2, 22); g.restore(); }
-  if (id === "technicolor") { g.strokeStyle = P.accBg; g.lineWidth = 2; g.strokeRect(22, 22, W - 44, H - 44); g.lineWidth = 1; g.strokeRect(30, 30, W - 60, H - 60); }
   if (id === "videostore") { g.fillStyle = "#1fa39a"; g.fillRect(0, 214, W, 8); }
   if (id === "grindhouse") { g.fillStyle = "#b02616"; g.fillRect(0, 210, W, 6); g.fillStyle = P.accBg; g.fillRect(0, 216, W, 4); }
   const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
-  const caps = ["terminal", "grindhouse", "noir"].includes(id);
+  const caps = ["terminal", "grindhouse"].includes(id);
   const title = caps ? rg.label.toUpperCase() : rg.label;
   g.textBaseline = "alphabetic";
   g.fillStyle = P.acc; g.font = `600 30px ${P.body}`;

@@ -31,7 +31,8 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
 
 ## Themes
 - Registry: `LOOKS` in App.jsx (name, brand words, "pick another" wording, status-bar colors). Two-tone looks: `TONED`
-  (catalog, editorial, videoclub, gallery, colorfield) get `html[data-tone="dark"]`.
+  (editorial, videoclub, gallery, colorfield) get `html[data-tone="dark"]`.
+- Cut looks (Neon, Catalog, Giallo, Technicolor, Noir, After Hours) live in `archive/looks/` (not bundled) with restore steps.
 - Applied as `html[data-look=<id>]` (+ `data-tone`, `data-accent` for Now Playing). Everything reads CSS variables
   (--bg, --label, --accent, --accent-text, …), so new screens theme themselves if they use the variables.
 - Theme page (You → Theme): tiles grouped "Main features" / "Midnight movies" (`THEME_GROUPS`), swatches read from each look's own CSS

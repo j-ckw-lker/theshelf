@@ -22,21 +22,11 @@ ACCENTS = {
     ("green", "Green", T("#33ff66", "#021a08", "#66ff8a"), None),
     ("white", "Paper white", T("#d8e6ff", "#05080f", "#e8f0ff"), None),
     ("cyan", "Cyan", T("#35d6ff", "#02141a", "#6fe3ff"), None)]),
-  "noir": dict(mode="full", kind="orig", opts=[
-    ("bone", "Bone", T("#f1eee6", "#000000", "#f1eee6"), None),
-    ("blood", "Blood", T("#d63a2e", "#ffffff", "#f0685c"), None),
-    ("brass", "Brass", T("#c9a35a", "#000000", "#dcba78"), None),
-    ("steel", "Steel", T("#9fb4c7", "#000000", "#bcd0e0"), None)]),
   "grindhouse": dict(mode="full", kind="orig", opts=[
     ("gold", "Marquee gold", T("#e8b127", "#15100b", "#f2c64d"), None),
     ("blood", "Blood", T("#d6381f", "#ffffff", "#ff6a4d"), None),
     ("teal", "Drive-in teal", T("#2fb3a3", "#04201c", "#5fd6c6"), None),
     ("pink", "Hot pink", T("#ff4f9a", "#1a0610", "#ff80b6"), None)]),
-  "afterhours": dict(mode="full", kind="hand", opts=[
-    ("amber", "Amber", T("#E9B454", "#191B1A", "#E9B454"), None),
-    ("mint", "Mint", T("#7FD6A8", "#0f2018", "#7FD6A8"), None),
-    ("rose", "Rose", T("#F08AA0", "#26101a", "#F08AA0"), None),
-    ("ice", "Ice", T("#8CC4FF", "#0e1c2a", "#8CC4FF"), None)]),
   "softfocus": dict(mode="full", kind="hand", opts=[
     ("lavender", "Lavender", T("#C4B5FD", "#191328", "#C4B5FD"), None),
     ("peach", "Peach", T("#FFC2A1", "#2a160c", "#FFC2A1"), None),
@@ -56,11 +46,6 @@ ACCENTS = {
     ("brick", "Brick", T(text="#A53E32"), T(text="#E8806B")),
     ("mustard", "Mustard", T(text="#A87612"), T(text="#E3B04A")),
     ("teal", "Teal", T(text="#1F7A72"), T(text="#5CC7B8")),
-    ("plum", "Plum", T(text="#7A3560"), T(text="#D08ABA"))]),
-  "catalog": dict(mode="text", kind="orig", toned=True, opts=[
-    ("rust", "Rust", T(text="#8a3b2e"), T(text="#d0735f")),
-    ("cobalt", "Cobalt", T(text="#2947B8"), T(text="#8EA2F5")),
-    ("forest", "Forest", T(text="#2D6A4A"), T(text="#6FC594")),
     ("plum", "Plum", T(text="#7A3560"), T(text="#D08ABA"))]),
 }
 

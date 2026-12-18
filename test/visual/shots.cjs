@@ -3,8 +3,9 @@
 //
 //   npx vite build && npx vite preview --port 4173 &          (serve the build you want to test)
 //   node test/visual/shots.cjs themes 4173 out/new archive editorial gallery:dark ...   Home, shelves, film page, Library per look
-//   node test/visual/shots.cjs cover  4173 out/cov editorial videoclub:dark ...          ~24 screens per look (sheets, You, Stats...)
-//   node test/visual/shots.cjs logos  4173 out/logos editorial afterhours ...            white/black/red/tall logos, banner + film page
+//   node test/visual/shots.cjs cover  4173 out/cov editorial videoclub:dark ...          ~24 screens per look (sheets, You, Stats...); ONLY=you,film limits it
+//   node test/visual/shots.cjs logos  4173 out/logos editorial terminal ...            white/black/red/tall logos, banner + film page
+//   REAL=1 node test/visual/shots.cjs ...   lets real TMDB art through (needs image.tmdb.org reachable) to judge a look with real posters
 //   node test/visual/shots.cjs diff   out/base out/new                                   pixel diff of same-named PNGs (exit 1 if any differ)
 //
 // "look:dark" sets Appearance to Dark for looks that have it. Workflow for any visual change: shoot `themes` for ALL looks on the
@@ -12,8 +13,8 @@
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const [, , mode, a1, a2, ...rest] = process.argv;
-const LOOKS_ALL = ['archive', 'neon', 'catalog', 'catalog:dark', 'giallo', 'videostore', 'technicolor', 'terminal', 'noir', 'grindhouse', 'nowplaying',
-  'editorial', 'editorial:dark', 'afterhours', 'videoclub', 'videoclub:dark', 'gallery', 'gallery:dark', 'softfocus', 'colorfield', 'colorfield:dark'];
+const LOOKS_ALL = ['archive', 'videostore', 'terminal', 'grindhouse', 'nowplaying',
+  'editorial', 'editorial:dark', 'videoclub', 'videoclub:dark', 'gallery', 'gallery:dark', 'softfocus', 'colorfield', 'colorfield:dark'];
 const hash = (s) => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 const posterSvg = (u) => { const h = hash(u) % 360; return `<svg xmlns="http://www.w3.org/2000/svg" width="342" height="513" viewBox="0 0 342 513"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="hsl(${h},55%,45%)"/><stop offset="1" stop-color="hsl(${(h + 40) % 360},60%,15%)"/></linearGradient></defs><rect width="342" height="513" fill="url(#g)"/><circle cx="171" cy="210" r="90" fill="hsl(${(h + 180) % 360},70%,60%)" opacity=".55"/><text x="24" y="470" font-family="Georgia" font-size="40" fill="#fff">FILM ${hash(u) % 97}</text></svg>`; };
 const heroSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6b5a3e"/><stop offset=".6" stop-color="#2a3340"/><stop offset="1" stop-color="#111"/></linearGradient></defs><rect width="1280" height="720" fill="url(#g)"/><circle cx="420" cy="300" r="190" fill="#c9a27a" opacity=".5"/><rect x="760" y="140" width="380" height="420" fill="#8a2c22" opacity=".45"/></svg>`;
@@ -26,7 +27,7 @@ async function open(b, port, look, { logo = null, scheme = 'light' } = {}) {
   const [k, tone] = look.split(':');
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: 'block', colorScheme: scheme });
   const p = await ctx.newPage(); p.errs = []; p.on('pageerror', (e) => p.errs.push(e.message));
-  await p.route('**/image.tmdb.org/**', (r) => { const u = r.request().url(); const m = u.match(/\/t\/p\/(\w+)(\/[^?]+)/);
+  if (!process.env.REAL) await p.route('**/image.tmdb.org/**', (r) => { const u = r.request().url(); const m = u.match(/\/t\/p\/(\w+)(\/[^?]+)/);
     if (m && /\.(png|svg)$/.test(m[2])) return logo ? svg(r, LOGOS[logo]) : r.fulfill({ status: 404, body: '' });
     return svg(r, m && /w780|w1280|original/.test(m[1]) ? heroSvg : posterSvg(u)); });
   await p.route('**/api/**', (r) => r.fulfill({ status: 503, json: {} }));
@@ -76,7 +77,7 @@ const SCREENS = {
   const shot = async (p, name) => { await p.waitForTimeout(1000); await p.screenshot({ path: path.join(out, name + '.png') }); };
   for (const look of looks) {
     const tag = look.replace(':', '-');
-    const list = mode === 'themes' ? ['home', 'home-shelves', 'film', 'library'] : mode === 'cover' ? Object.keys(SCREENS) : [];
+    const list = mode === 'themes' ? ['home', 'home-shelves', 'film', 'library'] : mode === 'cover' ? Object.keys(SCREENS).filter((k) => !process.env.ONLY || process.env.ONLY.split(',').includes(k)) : [];
     for (const s of list) {
       const p = await open(b, port, look);
       try { await SCREENS[s](p); } catch (e) { console.log('FAIL', tag, s, e.message.split('\n')[0]); }

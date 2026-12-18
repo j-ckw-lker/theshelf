@@ -2,12 +2,9 @@
 // look -> [[id, label, swatch color]]; the first entry is the look's own accent.
 export const LOOK_ACCENTS = {
   terminal: [["amber", "Amber", "#ffb000"], ["green", "Green", "#33ff66"], ["white", "Paper white", "#d8e6ff"], ["cyan", "Cyan", "#35d6ff"]],
-  noir: [["bone", "Bone", "#f1eee6"], ["blood", "Blood", "#d63a2e"], ["brass", "Brass", "#c9a35a"], ["steel", "Steel", "#9fb4c7"]],
   grindhouse: [["gold", "Marquee gold", "#e8b127"], ["blood", "Blood", "#d6381f"], ["teal", "Drive-in teal", "#2fb3a3"], ["pink", "Hot pink", "#ff4f9a"]],
-  afterhours: [["amber", "Amber", "#E9B454"], ["mint", "Mint", "#7FD6A8"], ["rose", "Rose", "#F08AA0"], ["ice", "Ice", "#8CC4FF"]],
   softfocus: [["lavender", "Lavender", "#C4B5FD"], ["peach", "Peach", "#FFC2A1"], ["mint", "Mint", "#9FE3C8"], ["sky", "Sky", "#9CC9FF"]],
   editorial: [["cobalt", "Cobalt", "#2947B8"], ["oxblood", "Oxblood", "#8E2430"], ["forest", "Forest", "#2D6A4A"], ["ochre", "Ochre", "#A8741A"]],
   gallery: [["vermilion", "Vermilion", "#C14032"], ["cobalt", "Cobalt", "#2B4FD8"], ["forest", "Forest", "#2F7A52"], ["ochre", "Ochre", "#B27A12"]],
   videoclub: [["brick", "Brick", "#A53E32"], ["mustard", "Mustard", "#A87612"], ["teal", "Teal", "#1F7A72"], ["plum", "Plum", "#7A3560"]],
-  catalog: [["rust", "Rust", "#8a3b2e"], ["cobalt", "Cobalt", "#2947B8"], ["forest", "Forest", "#2D6A4A"], ["plum", "Plum", "#7A3560"]],
 };
