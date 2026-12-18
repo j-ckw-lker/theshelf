@@ -39,9 +39,10 @@ const PREF_EVENT = "shelf-pref";
 const getPref = (key, def) => { const v = store.get(key); return v == null || v === "" ? def : typeof def === "number" ? (Number.isFinite(+v) ? +v : def) : typeof def === "boolean" ? v === "1" : v; };
 const setPrefValue = (key, v) => { store.set(key, typeof v === "boolean" ? (v ? "1" : "0") : String(v)); window.dispatchEvent(new CustomEvent(PREF_EVENT, { detail: key })); };
 function usePref(key, def) {
-  const [v, setV] = useState(() => getPref(key, def));
+  const [state, setState] = useState(() => ({ key, v: getPref(key, def) }));
+  const v = state.key === key ? state.v : getPref(key, def);   // the key can change (per-look settings): read the new one at once
   useEffect(() => {
-    const on = (e) => { if (e.detail === key) setV(getPref(key, def)); };
+    const on = (e) => { if (e.detail === key) setState({ key, v: getPref(key, def) }); };
     window.addEventListener(PREF_EVENT, on);
     return () => window.removeEventListener(PREF_EVENT, on);
   }, [key]);
@@ -52,24 +53,18 @@ function usePref(key, def) {
 // every other look lives in themes.css under html[data-look] (fonts bundled there, fetched only when a look uses them).
 const LOOKS = {
   archive:     { name: "Archive (original)", brand: ["The", "Shelf"], another: "Pick another", bar: "#0a0a0b" },
-  neon:        { name: "Neon", brand: ["The", "Shelf"], another: "Pick another", bar: "#000000" },
-  catalog:     { name: "Catalog", brand: ["The", "Shelf"], another: "Pick another", bar: "#141414" },
-  giallo:      { name: "Giallo", brand: ["La", "Mensola"], another: "Another victim", bar: "#0b0606" },
   videostore:  { name: "Video store", brand: ["The", "Shelf"], another: "Roll again", bar: "#141210" },
-  technicolor: { name: "Technicolor", brand: ["The", "Shelf"], another: "Pick another", bar: "#0f2e28" },
   terminal:    { name: "Terminal", brand: ["THE_SHELF", "▮"], another: "Run query", bar: "#050403" },
-  noir:        { name: "Noir", brand: ["The", "Shelf"], another: "Next case", bar: "#000000" },
   grindhouse:  { name: "Grindhouse", brand: ["The", "Shelf"], another: "Next feature", bar: "#15100b" },
   nowplaying:  { name: "Now Playing", brand: ["The", "Shelf"], another: "Shuffle", bar: "#121212" },
   editorial:   { name: "Editorial", brand: ["The", "Shelf"], another: "Pick another", bar: "#1a1c22", darkBar: "#15171a" },
-  afterhours:  { name: "After Hours", brand: ["The", "Shelf"], another: "Pick another", bar: "#151515" },
   videoclub:   { name: "Video Club", brand: ["the", "shelf"], another: "Pick another", bar: "#22382b", darkBar: "#000000" },
   gallery:     { name: "Gallery", brand: ["The", "Shelf"], another: "Pick another", bar: "#111111", darkBar: "#121312" },
   softfocus:   { name: "Soft Focus", brand: ["The", "Shelf"], another: "Pick another", bar: "#14141f" },
   colorfield:  { name: "Colorfield", brand: ["The", "Shelf"], another: "Pick another", bar: "#174a3e", darkBar: "#000000" },
   // Layout families: same features, different shape (Home pick as a poster feature, film page without a banner). See data-layout.
   firstpress:  { name: "First Press", brand: ["The", "Shelf"], another: "Pick another", bar: "#f4f1e8", darkBar: "#20221f", layout: "press" },
-  intermission: { name: "Intermission", brand: ["The", "Shelf"], another: "Pick another", bar: "#f5efea", darkBar: "#211b28", layout: "stage" },
+  intermission: { name: "Intermission", brand: ["The", "Shelf"], another: "Pick another", bar: "#f5efea", darkBar: "#211b28", layout: "stage", tone: "dark" },
 };
 const lookOf = (id) => LOOKS[id] || LOOKS.archive;
 
@@ -84,8 +79,10 @@ function accentOf(look, raw = getPref("shelf-accents", "")) {
 const withAccent = (raw, look, v) => Object.entries({ ...accentMapOf(raw), [look]: v }).map(([k, x]) => k + ":" + x).join(",");
 // Catalog comes light or dark: "light", "dark", or "auto" (follows the phone's appearance).
 const TONES = [["light", "Light"], ["dark", "Dark"], ["auto", "Match phone"]];
+// Appearance: one shared setting for the older two-tone looks; each layout family keeps its own (Intermission starts dark).
+const useTone = (look) => usePref(LOOKS[look]?.layout ? "shelf-tone-" + look : "shelf-catalog-tone", LOOKS[look]?.tone || "light");
 // Looks that come in light and dark (one shared Appearance setting). Their dark tokens live under html[data-tone="dark"].
-const TONED = new Set(["catalog", "editorial", "videoclub", "gallery", "colorfield", "firstpress", "intermission"]);
+const TONED = new Set(["editorial", "videoclub", "gallery", "colorfield", "firstpress", "intermission"]);
 const darkMQ = typeof window !== "undefined" && window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
 function applyLook(id, tone = "light") {
   const root = document.documentElement;
@@ -1180,7 +1177,21 @@ function Home({ films, defs, recipes, filters, home, setHome, onOpen, onSeeAll, 
           <span>Today's shelves</span>
           <button className="filter-btn" style={{ fontSize: 14 }} onClick={refresh}><Icon d={I.shuffle} size={15} sw={2.2} />Shuffle shelves</button>
         </div>
-        {shelves.map((s) => (
+        {look.layout === "stage" && (
+          // Intermission: shelves as two-up cards (first film's backdrop, name, count); a tap opens the whole shelf
+          <div className="teasers">
+            {shelves.map((s) => {
+              const art = s.films.find((f) => f.backdrop);
+              return (
+                <button key={s.id} className="teaser" onClick={(e) => onSeeAll(s, e.currentTarget)} aria-label={`${s.title}, ${s.films.length} films`}>
+                  {art && <img src={img(art.backdrop, "w780")} alt="" loading="lazy" style={{ objectPosition: "center " + art.backdropPos }} />}
+                  <span className="teaser-text"><b>{s.title}</b><span>{s.films.length} {s.kind === "person" ? "on your shelf" : "films"}</span></span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+        {look.layout !== "stage" && shelves.map((s) => (
           <section className={"shelf" + (s.pinned ? " pinned" : "")} key={s.id} aria-label={s.title}>
             <div className="shelf-head">
               <div>
@@ -1481,6 +1492,11 @@ const SORTS = {
 };
 const isColorSort = (k) => k === "color" || k === "colorcool";
 
+// Layout families caption poster walls (title, year) when the posters are big enough to carry it
+function useWallCaptions(cols) {
+  const [look] = usePref("shelf-look", "archive");
+  return !!LOOKS[look]?.layout && cols <= 4;
+}
 function Library({ films: allFilms, customTags, feels, seasons, extra, setExtra, onOpen, onAdd, searchFocus, onFocused, reset }) {
   // Preferences: digital-only films and films tagged Sell can stay out of the Library unless you go looking.
   const [countDigital] = usePref("shelf-count-digital", false);
@@ -1507,6 +1523,7 @@ function Library({ films: allFilms, customTags, feels, seasons, extra, setExtra,
   const sort = SORTS[sortPref] ? sortPref : "az";
   const [view, changeView] = usePref("shelf-libview", "wall");
   const [cols, setCols] = usePref("shelf-wallcols", 4);
+  const captions = useWallCaptions(cols);
   const changeCols = (n) => setCols(Math.max(2, Math.min(6, n)));
   const pinch = useRef(null);
   const onTouchStart = (e) => {
@@ -1628,6 +1645,7 @@ function Library({ films: allFilms, customTags, feels, seasons, extra, setExtra,
             {letters.flatMap((g) => g.films.map((f, i) => (
               <button key={f.key} data-key={f.key} {...fadeProps(seen, f)} id={grouped && i === 0 ? "L-" + g.letter : undefined} onPointerDown={() => preloadFilm(f)} onClick={(e) => onOpen(f, e)} aria-label={`${f.name} (${f.year})`}>
                 <Poster path={f.posterPath} title={f.name} size={cols >= 5 ? "w185" : "w342"} />
+                {captions && <span className="wall-cap"><b>{f.name}</b><span className="tnum">{f.year}</span></span>}
               </button>
             )))}
           </div>
@@ -1955,6 +1973,7 @@ function ListPage({ nav = "in", below = false, entry, films, backLabel, onBack, 
   const photo = person ? peopleCache[person]?.photo : null;
   const [photoFailed, setPhotoFailed] = useState(false);
   const [cols] = useState(() => Math.max(3, Math.min(5, +store.get("shelf-wallcols") || 4)));
+  const captions = useWallCaptions(cols);
   return (
     <div className={stackClass(nav, below, mountedBelow, " list-page")} ref={ref} role="dialog" aria-label={entry.label} aria-hidden={below || undefined}>
       <div className="film-inner">
@@ -1990,6 +2009,7 @@ function ListPage({ nav = "in", below = false, entry, films, backLabel, onBack, 
             {list.map((f) => (
               <button key={f.key} data-key={f.key} {...fadeProps(seen, f)} onPointerDown={() => preloadFilm(f)} onClick={() => onOpen(f)} aria-label={`${f.name} (${f.year})`}>
                 <Poster path={f.posterPath} title={f.name} size={cols >= 5 ? "w185" : "w342"} />
+                {captions && <span className="wall-cap"><b>{f.name}</b><span className="tnum">{f.year}</span></span>}
               </button>
             ))}
           </div>
@@ -2254,15 +2274,14 @@ function ServicesSheet({ onClose }) {
 // Every look, grouped, with a live swatch of each; plus whatever the current look lets you adjust.
 const THEME_GROUPS = [
   ["New layouts", "A different shape, not just new colors.", ["firstpress", "intermission"]],
-  ["Main features", "Clean, easy on the eyes, built for every night.", ["archive", "editorial", "gallery", "colorfield", "videoclub", "softfocus", "afterhours", "nowplaying", "catalog"]],
-  ["Midnight movies", "Loud, genre-soaked, a little unhinged.", ["neon", "giallo", "videostore", "technicolor", "terminal", "noir", "grindhouse"]],
+  ["Main features", "Clean, easy on the eyes, built for every night.", ["archive", "editorial", "gallery", "colorfield", "videoclub", "softfocus", "nowplaying"]],
+  ["Midnight movies", "Loud, genre-soaked, a little unhinged.", ["videostore", "terminal", "grindhouse"]],
 ];
 const THEME_BLURBS = {
   firstpress: "Program notes: poster beside the title", intermission: "Plum and rose: poster center stage",
   archive: "The original", editorial: "Ivory, ink and cobalt", gallery: "White walls, one red", colorfield: "Teal and coral",
-  videoclub: "Parchment and bottle green", softfocus: "Indigo and lavender", afterhours: "Graphite and amber", nowplaying: "Streaming-app sleek",
-  catalog: "Spine-number serious", neon: "Lit up after dark", giallo: "Lurid Italian red", videostore: "Friday night rental",
-  technicolor: "Three-strip saturation", terminal: "Amber CRT", noir: "Black and white", grindhouse: "Scratched double bill",
+  videoclub: "Parchment and bottle green", softfocus: "Indigo and lavender", nowplaying: "Streaming-app sleek",
+  videostore: "Friday night rental", terminal: "Amber CRT", grindhouse: "Scratched double bill",
 };
 const NP_ACCENTS = [["green", "Green", "#2bd46a"], ["midnight", "Midnight", "#233f8f"], ["oxblood", "Oxblood", "#9b1c24"], ["creme", "Creme", "#e9dcc3"]];
 function ThemeSwatch({ p, className = "" }) {
@@ -2277,7 +2296,7 @@ function ThemeSwatch({ p, className = "" }) {
 }
 function ThemePage() {
   const [look, setLook] = usePref("shelf-look", "archive");
-  const [tone, setTone] = usePref("shelf-catalog-tone", "light");
+  const [tone, setTone] = useTone(look);
   const [colors, setColors] = usePref("shelf-theme", "mix");
   const [npAccent, setNpAccent] = usePref("shelf-np-accent", "green");
   const [accents, setAccents] = usePref("shelf-accents", "");
@@ -2394,7 +2413,7 @@ function Prefs({ finish, setFinish, removed = [], onRestore, onThemes }) {
   const [showRemoved, setShowRemoved] = useState(false);
   const [theme, setTheme] = usePref("shelf-theme", "mix");
   const [look, setLook] = usePref("shelf-look", "archive");
-  const [tone, setTone] = usePref("shelf-catalog-tone", "light");
+  const [tone, setTone] = useTone(look);
   const [npAccent, setNpAccent] = usePref("shelf-np-accent", "green");
   const [view, setView] = usePref("shelf-libview", "wall");
   const [sort, setSort] = usePref("shelf-sort", "az");
@@ -3055,7 +3074,7 @@ const toggleSeasonOf = (film, id, onUpdate) => {
 // The title as the Home picker shows it: the film's own logo over the banner, plain bold type when there isn't one.
 function FilmTitle({ film }) {
   return (
-    <h1 className="film-title">
+    <h1 className={"film-title" + (film.name.length > 26 ? " long" : "")}>
       <LogoTitle key={film.key} film={film} />
     </h1>
   );
@@ -3256,7 +3275,7 @@ function FilmPage({ nav = "in", below = false, onPeek, wanted, deckItem, deckDay
 
           <Synopsis film={film} onUpdate={onUpdate} />
 
-          <section>
+          <section className="edition">
             <div className="stat-head" style={{ marginBottom: 8 }}>
               <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>On your shelf</h2>
               <button className="link" onClick={() => onEditCopy(null)}>Add a copy</button>
@@ -5103,8 +5122,11 @@ function collageLayout(n, bw, bh) {
   return { c, w, h: w * 1.5, gap, rows };
 }
 // The colors and type of a look, read off the stylesheet by switching to it for an instant (no paint happens in between).
-// "" is whatever the app is wearing right now; "<look>-dark" is the dark tone of a look that has one (Catalog, Editorial, Video Club, Gallery, Colorfield).
-const COLLAGE_LOOKS = [["archive", "Archive"], ["catalog", "Catalog"], ["catalog-dark", "Catalog dark"], ["neon", "Neon"], ["giallo", "Giallo"], ["videostore", "Video store"], ["technicolor", "Technicolor"], ["terminal", "Terminal"], ["noir", "Noir"], ["grindhouse", "Grindhouse"], ["nowplaying", "Now Playing"], ["editorial", "Editorial"], ["editorial-dark", "Editorial dark"], ["afterhours", "After Hours"], ["videoclub", "Video Club"], ["videoclub-dark", "Video Club dark"], ["gallery", "Gallery"], ["gallery-dark", "Gallery dark"], ["softfocus", "Soft Focus"], ["colorfield", "Colorfield"], ["colorfield-dark", "Colorfield dark"]];
+// "" is whatever the app is wearing right now; "<look>-dark" is the dark tone of a look that has one (Editorial, Video Club, Gallery, Colorfield, First Press, Intermission).
+const COLLAGE_LOOKS = Object.entries(LOOKS).flatMap(([k, l]) => {
+  const name = l.name.replace(" (original)", "");
+  return TONED.has(k) ? [[k, name], [k + "-dark", name + " dark"]] : [[k, name]];
+});
 function appLookId() {
   const r = document.documentElement.dataset;
   return r.look ? (TONED.has(r.look) && r.tone === "dark" ? r.look + "-dark" : r.look) : "archive";
@@ -5140,12 +5162,10 @@ async function drawCollage({ items, raw, rg, opt, art, layout, look, min = 0, sc
   g.fillStyle = P.bg; g.fillRect(0, 0, W, H);
   const id = P.id;
   // A little of each look's personality behind the posters.
-  if (id === "noir") { g.save(); g.translate(W / 2, H / 2); g.rotate(-0.24); g.fillStyle = "rgba(255,255,255,0.045)"; for (let y = -H; y < H; y += 46) g.fillRect(-W, y, W * 2, 22); g.restore(); }
-  if (id === "technicolor") { g.strokeStyle = P.accBg; g.lineWidth = 2; g.strokeRect(22, 22, W - 44, H - 44); g.lineWidth = 1; g.strokeRect(30, 30, W - 60, H - 60); }
   if (id === "videostore") { g.fillStyle = "#1fa39a"; g.fillRect(0, 214, W, 8); }
   if (id === "grindhouse") { g.fillStyle = "#b02616"; g.fillRect(0, 210, W, 6); g.fillStyle = P.accBg; g.fillRect(0, 216, W, 4); }
   const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
-  const caps = ["terminal", "grindhouse", "noir"].includes(id);
+  const caps = ["terminal", "grindhouse"].includes(id);
   const title = caps ? rg.label.toUpperCase() : rg.label;
   g.textBaseline = "alphabetic";
   g.fillStyle = P.acc; g.font = `600 30px ${P.body}`;
@@ -6385,7 +6405,7 @@ export default function App() {
     document.documentElement.dataset.theme = theme === "champagne" ? "champagne" : "mix";
       }, [theme]);
   const [look] = usePref("shelf-look", "archive");
-  const [tone] = usePref("shelf-catalog-tone", "light");
+  const [tone] = useTone(look);
   const [npAccent] = usePref("shelf-np-accent", "green");
   const [accents] = usePref("shelf-accents", "");
   useEffect(() => {   // the look's accent color: Now Playing's own pref, or the per-look choice (empty = the look's own color)

@@ -13,7 +13,7 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
 
 ## Stack and layout
 - React 18 + Vite, plain CSS, no router. One big `src/App.jsx` (~6.5k lines): grep for the component, read slices, don't read it whole.
-- `src/styles.css` base styles; `src/themes.css` the original looks; `src/looks.css` the six handoff looks — **generated**:
+- `src/styles.css` base styles; `src/themes.css` the original looks; `src/looks.css` the handoff looks + the First Press / Intermission layout families — **generated**:
   edit `scripts/gen-looks.py` and run `python3 scripts/gen-looks.py`. Never hand-edit looks.css.
 - `src/shelves.js` Home shelf recipes and dealing; `src/pairs.js` double features; `src/seasons.js`; `src/streaming.js`;
   `src/imports.js` Letterboxd/CSV imports; `src/merge.js` three-way sync merge; `src/history.json` ratings/diary from the Letterboxd export.
@@ -26,23 +26,26 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
 - Film = bundled data + user overrides `u` (poster, backdrop, backdropPos, logo, tags, rating, copies, digital, …) + optional `u.match`
   (TMDB re-match). `u.logo`: chosen title logo path, or `"none"` for text only. Copies are physical; Digital is a film-level setting.
 - Prefs: `usePref(key, default)` stores scalar strings only (no function updaters). Arrays/objects → `useStored` (JSON, updaters).
-- Key prefs: `shelf-look` (theme id), `shelf-catalog-tone` (light/dark/auto, shared by all two-tone looks), `shelf-theme` (Archive Mix/Champagne),
+- Key prefs: `shelf-look` (theme id), `shelf-catalog-tone` (light/dark/auto, shared by the older two-tone looks; First Press/Intermission keep `shelf-tone-<id>`, Intermission defaults dark), `shelf-theme` (Archive Mix/Champagne),
   `shelf-np-accent`, `shelf-title-style` (logo/text), `shelf-pinned-shelves`.
 
 ## Themes
 - Registry: `LOOKS` in App.jsx (name, brand words, "pick another" wording, status-bar colors). Two-tone looks: `TONED`
-  (catalog, editorial, videoclub, gallery, colorfield) get `html[data-tone="dark"]`.
+  (editorial, videoclub, gallery, colorfield, firstpress, intermission) get `html[data-tone="dark"]`.
+- Layout families: a `LOOKS` entry with `layout: "press"|"stage"` sets `html[data-layout]`; Home shows a poster `.feature` instead of the
+  banner, the film page drops its banner, titles are set in type, walls get captions. Their rules sit at the end of gen-looks.py.
+- Cut looks (Neon, Catalog, Giallo, Technicolor, Noir, After Hours) live in `archive/looks/` (not bundled) with restore steps.
 - Applied as `html[data-look=<id>]` (+ `data-tone`, `data-accent` for Now Playing). Everything reads CSS variables
   (--bg, --label, --accent, --accent-text, …), so new screens theme themselves if they use the variables.
 - Theme page (You → Theme): tiles grouped "Main features" / "Midnight movies" (`THEME_GROUPS`), swatches read from each look's own CSS
   via `lookPalette()`. Collage and year-in-review look pickers use the same palettes.
-- The six handoff looks follow Jack's "The Shelf Claude Design Specs" (palettes, fonts, radii; kept in the Claude project's knowledge,
+- The handoff looks follow Jack's "The Shelf Claude Design Specs" (palettes, fonts, radii; kept in the Claude project's knowledge,
   not the repo) except: the Home banner stays full-bleed in every look (Jack's call). Dark tones of the light looks are extrapolated.
 
 ## Title logos (lots of past bugs here — test all cases)
 - `LogoTitle` → `LogoTitleArt`. TMDB `.svg` logos are always requested as `.png` (Safari can't size SVGs; 0px titles).
 - Each logo's tone is measured on a canvas and cached in localStorage (`shelf-logo-tones-v5`): `dark` → flipped light with
-  `invert(1) hue-rotate(180deg)` (never a silhouette), `vivid` (mostly strong color) → Terminal/Noir lift it before tinting, `light`, `empty`.
+  `invert(1) hue-rotate(180deg)` (never a silhouette), `vivid` (mostly strong color) → Terminal lifts it before tinting, `light`, `empty`.
 - Light looks' film page: dark logos keep their colors; light/vivid logos are replaced by the name in the look's type (`.logo-alt`).
 - Always check: white, black, outlined, banner-backed, red, navy, tall logos × several looks. `test/visual/shots.cjs logos` does this.
 

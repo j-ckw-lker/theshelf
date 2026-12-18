@@ -1,0 +1,302 @@
+/* Cut looks: Neon, Catalog (light + dark), Giallo, Technicolor, Noir. Removed from the app Dec 18 2026 (Jack's call),
+   kept here verbatim so any of them can come back. NOT imported by the app. See archive/looks/README.md. */
+@import "@fontsource/archivo-black/latin-400.css";
+@import "@fontsource/libre-caslon-display/latin-400.css";
+@import "@fontsource/libre-caslon-text/latin-400.css";
+@import "@fontsource/libre-caslon-text/latin-400-italic.css";
+@import "@fontsource/anton/latin-400.css";
+@import "@fontsource/playfair-display/latin-700-italic.css";
+@import "@fontsource/josefin-sans/latin-400.css";
+@import "@fontsource/josefin-sans/latin-600.css";
+@import "@fontsource/josefin-sans/latin-700.css";
+@import "@fontsource/limelight/latin-400.css";
+@import "@fontsource/bebas-neue/latin-400.css";
+@import "@fontsource/special-elite/latin-400.css";
+
+/* ════════════════════════════════════════════════════════════════
+   NEON — black, acid green / hot pink / cyan, square and loud.
+   Each element gets one color: green = action, pink = frame, cyan = links.
+   ════════════════════════════════════════════════════════════════ */
+html[data-look="neon"] {
+  --bg: #000000; --bg-2: #0e0e0e; --sheet: #0c0c0c;
+  --label: #ffffff; --ink-rgb: 255, 255, 255; --bg-rgb: 0, 0, 0;
+  --label-2: #bdbdbd; --label-3: #8a8a8a;
+  --rule: #2a2a2a; --rule-soft: #1c1c1c;
+  --fill: #161616; --fill-strong: #2a2a2a;
+  --accent: #b6ff00; --accent-text: #00e5ff; --accent-rgb: 182, 255, 0;
+  --star: #b6ff00; --people: #ff2e88;
+  --mark-fill: transparent; --mark-line: #ff2e88; --mark-ink: #ff2e88;
+  --bar-bg: #000000; --float-bg: #000000; --menu-bg: #0c0c0c;
+  --raised: #141414; --raised-2: #141414; --switch-off: #2a2a2a; --empty-a: #161616; --empty-b: #0a0a0a; --dim: #6a6a6a;
+  --font: "Space Grotesk", system-ui, sans-serif;
+  --font-display: "Archivo Black", "Arial Black", sans-serif;
+}
+html[data-look="neon"] .page-head h1,
+html[data-look="neon"] .shelf-head h2,
+html[data-look="neon"] .hero-top .brand,
+html[data-look="neon"] .hero-title span,
+html[data-look="neon"] .film-title span { font-weight: 400; text-transform: uppercase; letter-spacing: -0.5px; }
+html[data-look="neon"] .hero-top .brand em { color: #ff2e88; }
+html[data-look="neon"] .hero { border-bottom: 2px solid #ff2e88; }
+html[data-look="neon"] .hero::after { height: 150px; }
+html[data-look="neon"] .icon-btn.glass { border-radius: 0; border: 2px solid #00e5ff; color: #00e5ff; background: #000; }
+html[data-look="neon"] .btn { border-radius: 0; font-family: var(--font-display); font-weight: 400; text-transform: uppercase; letter-spacing: 0.3px; }
+html[data-look="neon"] .btn-primary { background: #b6ff00; color: #000; }
+html[data-look="neon"] .btn-outline { border: 2px solid #fff; }
+html[data-look="neon"] .chip { border-radius: 0; border: 1.5px solid #3a3a3a; }
+html[data-look="neon"] .chip.on { background: #b6ff00; border-color: #b6ff00; color: #000; }
+html[data-look="neon"] .caps-badge.solid { background: #ff2e88; color: #000; border-radius: 0; }
+html[data-look="neon"] .shelf-links .link { color: #ff2e88; font-weight: 700; }
+html[data-look="neon"] .poster, html[data-look="neon"] .poster.thumb { border-radius: 0; }
+html[data-look="neon"] .shelf-item .poster { outline: 2px solid transparent; transition: outline-color 0.15s, transform 0.15s; }
+html[data-look="neon"] .shelf-item:active .poster { outline-color: #b6ff00; }
+html[data-look="neon"] .deal-head { border-top: 2px solid #222; }
+html[data-look="neon"] .you-group { border-radius: 0; border: 1.5px solid #222; background: #000; }
+html[data-look="neon"] .seg, html[data-look="neon"] .seg button, html[data-look="neon"] .search { border-radius: 0; }
+html[data-look="neon"] .seg button.on { background: #b6ff00; color: #000; }
+html[data-look="neon"] .switch.on { background: #b6ff00; }
+html[data-look="neon"] .sheet { border-radius: 0; border-top: 2px solid #ff2e88; }
+html[data-look="neon"] .tabbar { background: #000; -webkit-backdrop-filter: none; backdrop-filter: none; border-top: 2px solid #ff2e88; }
+html[data-look="neon"] .tab { color: #8a8a8a; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+html[data-look="neon"] .tab.on { color: #b6ff00; }
+html[data-look="neon"] .toast { border-radius: 0; border: 2px solid #b6ff00; background: #000; }
+
+/* ════════════════════════════════════════════════════════════════
+   CATALOG — cream paper, black ink, Caslon. The calm grown-up.
+   The only light look: the Home hero stays a dark plate so poster logos read.
+   ════════════════════════════════════════════════════════════════ */
+html[data-look="catalog"] {
+  color-scheme: light;
+  --bg: #f3eee4; --bg-2: #e7e0d2; --sheet: #f7f3eb;
+  --label: #141414; --hi-rgb: 20, 20, 20; --ink-rgb: 20, 20, 20; --bg-rgb: 243, 238, 228;
+  --label-2: #6b6257; --label-3: #8f8678;
+  --rule: #cfc6b6; --rule-soft: #ddd5c7;
+  --fill: rgba(20, 20, 20, 0.07); --fill-strong: #ffffff;
+  --accent: #141414; --accent-text: #8a3b2e; --accent-rgb: 138, 59, 46;
+  --accent-soft: rgba(138, 59, 46, 0.1);
+  --star: #8a3b2e; --people: #33402e;
+  --mark-fill: transparent; --mark-line: #b9ae9b; --mark-ink: #141414;
+  --danger: #b3261e;
+  --bar-bg: rgba(243, 238, 228, 0.94); --float-bg: rgba(247, 243, 235, 0.94); --menu-bg: #fbf8f2;
+  --raised: #ffffff; --raised-2: #e7e0d2; --switch-off: #d8d0c2; --empty-a: #e7e0d2; --empty-b: #d8d0c2; --dim: #a39a8c;
+  --font: "Inter", -apple-system, system-ui, sans-serif;
+  --font-display: "Libre Caslon Display", "Libre Caslon Text", Georgia, serif;
+}
+/* Status bar text stays white on iOS (it's fixed at install), so give it an ink band to sit on */
+html[data-look="catalog"] body::after { content: ""; position: fixed; z-index: 100; top: 0; left: 0; right: 0; height: var(--top); background: #141414; pointer-events: none; }
+html[data-look="catalog"] .page-head h1,
+html[data-look="catalog"] .shelf-head h2,
+html[data-look="catalog"] .hero-top .brand,
+html[data-look="catalog"] .hero-title span,
+html[data-look="catalog"] .film-title span { font-weight: 400; letter-spacing: 0.3px; }
+html[data-look="catalog"] .page-head h1 { font-size: 32px; }
+html[data-look="catalog"] .shelf-head h2 { font-size: 21px; }
+html[data-look="catalog"] .shelf-head p, html[data-look="catalog"] .pick-meta { font-family: "Libre Caslon Text", Georgia, serif; font-style: italic; }
+html[data-look="catalog"] .hero::after { background: linear-gradient(to bottom, rgba(20, 20, 20, 0), rgba(20, 20, 20, 0.88)); }
+html[data-look="catalog"] .hero { color: #f3eee4; border-bottom: 1px solid #141414; }
+html[data-look="catalog"] .hero-bg { background: #1f1d1a; }
+html[data-look="catalog"] .icon-btn.glass, html[data-look="catalog"] .back { color: #f3eee4; }
+/* Film pages fade to paper, so plain titles lose the glow meant for dark banners (logo art: styles.css "Title logos") */
+html[data-look="catalog"] .film-title span { text-shadow: none; }
+html[data-look="catalog"] .film-head .poster { box-shadow: 0 0 0 5px #fff, 0 0 0 6px #d8d0c2, 0 10px 24px rgba(60, 50, 30, 0.25); border-radius: 0; }
+html[data-look="catalog"] .hero .caps-badge.solid { background: #f3eee4; color: #141414; }
+html[data-look="catalog"] .btn { border-radius: 0; font-weight: 500; letter-spacing: 1.4px; text-transform: uppercase; font-size: 13px; }
+html[data-look="catalog"] .btn-primary { background: #141414; color: #f3eee4; }
+html[data-look="catalog"] .btn-outline { border: 1px solid #141414; }
+html[data-look="catalog"] .chip { border-radius: 0; border: 1px solid #b9ae9b; }
+html[data-look="catalog"] .chip.on { background: #141414; border-color: #141414; color: #f3eee4; }
+html[data-look="catalog"] .caps-badge.solid { border-radius: 0; }
+html[data-look="catalog"] .poster { border-radius: 0; }
+html[data-look="catalog"] .shelf-item .poster { outline: 5px solid #ffffff; outline-offset: -5px; box-shadow: 0 0 0 1px #d8d0c2; }
+html[data-look="catalog"] .shelf-row { padding-top: 1px; padding-bottom: 1px; }
+html[data-look="catalog"] .deal-head { border-top: 1px solid #141414; text-transform: uppercase; letter-spacing: 1.6px; font-size: 11px; }
+html[data-look="catalog"] .you-group { border-radius: 0; background: #fbf8f2; border: 1px solid #ddd5c7; }
+html[data-look="catalog"] .seg, html[data-look="catalog"] .seg button, html[data-look="catalog"] .search { border-radius: 0; }
+html[data-look="catalog"] .seg button.on { box-shadow: 0 0 0 1px #cfc6b6; }
+html[data-look="catalog"] .switch.on { background: #141414; }
+html[data-look="catalog"] .sheet { border-radius: 0; }
+html[data-look="catalog"] .film-page { box-shadow: -10px 0 30px rgba(60, 50, 30, 0.18); }
+html[data-look="catalog"] .badge { color: #141414; }
+html[data-look="catalog"] .tabbar { border-top: 1px solid #141414; }
+html[data-look="catalog"] .tab svg { display: none; }
+html[data-look="catalog"] .tab { font-size: 12px; font-weight: 500; letter-spacing: 1.6px; text-transform: uppercase; color: #8f8678; }
+html[data-look="catalog"] .tab.on { color: #141414; text-decoration: underline; text-underline-offset: 6px; }
+html[data-look="catalog"] .toast { border-radius: 0; color: #141414; border: 1px solid #cfc6b6; box-shadow: 0 8px 24px rgba(60, 50, 30, 0.18); }
+
+/* Catalog, dark: same type, edges and frames on warm inky charcoal, like the back of a booklet. Cream does the work
+   black did in the light version (primary buttons, active chips, frames); oxblood stays for links and ratings. */
+html[data-look="catalog"][data-tone="dark"] {
+  color-scheme: dark;
+  --bg: #1b1915; --bg-2: #24211c; --sheet: #211e1a;
+  --label: #efe8da; --hi-rgb: 239, 232, 218; --ink-rgb: 239, 232, 218; --bg-rgb: 27, 25, 21;
+  --label-2: #b3a894; --label-3: #8a806f;
+  --rule: #3b362e; --rule-soft: #2e2a24;
+  --fill: rgba(239, 232, 218, 0.07); --fill-strong: rgba(239, 232, 218, 0.15);
+  --accent: #efe8da; --accent-text: #d0735f; --accent-rgb: 208, 115, 95;
+  --accent-soft: rgba(208, 115, 95, 0.14);
+  --star: #d0735f; --people: #a7b59b;
+  --mark-fill: transparent; --mark-line: #5a5244; --mark-ink: #efe8da;
+  --danger: #ff7a6e;
+  --bar-bg: rgba(27, 25, 21, 0.95); --float-bg: rgba(36, 33, 28, 0.95); --menu-bg: #24211c;
+  --raised: #2c2822; --raised-2: #24211c; --switch-off: #3b362e; --empty-a: #2c2822; --empty-b: #211e1a; --dim: #6f665a;
+}
+html[data-look="catalog"][data-tone="dark"] body::after { display: none; }
+html[data-look="catalog"][data-tone="dark"] .hero { border-bottom-color: #3b362e; }
+html[data-look="catalog"][data-tone="dark"] .hero-bg { background: #12110e; }
+html[data-look="catalog"][data-tone="dark"] .film-head .poster { box-shadow: 0 0 0 3px #1b1915, 0 0 0 4px #cfc3ad, 0 10px 24px rgba(0, 0, 0, 0.5); }
+html[data-look="catalog"][data-tone="dark"] .btn-primary { background: #efe8da; color: #1b1915; }
+html[data-look="catalog"][data-tone="dark"] .btn-outline { border-color: #efe8da; }
+html[data-look="catalog"][data-tone="dark"] .chip { border-color: #4a443a; }
+html[data-look="catalog"][data-tone="dark"] .chip.on { background: #efe8da; border-color: #efe8da; color: #1b1915; }
+html[data-look="catalog"][data-tone="dark"] .shelf-item .poster { outline: none; box-shadow: 0 0 0 3px #1b1915, 0 0 0 4px #cfc3ad; }
+html[data-look="catalog"][data-tone="dark"] .shelf-row { padding-top: 5px; padding-bottom: 5px; }
+html[data-look="catalog"][data-tone="dark"] .deal-head { border-top-color: rgba(239, 232, 218, 0.5); }
+html[data-look="catalog"][data-tone="dark"] .you-group { background: #211e1a; border-color: #2e2a24; }
+html[data-look="catalog"][data-tone="dark"] .seg button.on { box-shadow: 0 0 0 1px #4a443a; }
+html[data-look="catalog"][data-tone="dark"] .switch.on { background: #a34a3a; }
+html[data-look="catalog"][data-tone="dark"] .film-page { box-shadow: -14px 0 36px rgba(0, 0, 0, 0.5); }
+html[data-look="catalog"][data-tone="dark"] .badge { color: #efe8da; }
+html[data-look="catalog"][data-tone="dark"] .tabbar { border-top-color: #3b362e; }
+html[data-look="catalog"][data-tone="dark"] .tab { color: #8a806f; }
+html[data-look="catalog"][data-tone="dark"] .tab.on { color: #efe8da; }
+html[data-look="catalog"][data-tone="dark"] .toast { color: #efe8da; border-color: #3b362e; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); }
+
+/* ════════════════════════════════════════════════════════════════
+   GIALLO — near-black, blood red, yellow. Condensed type, Playfair italics, Italian credits.
+   ════════════════════════════════════════════════════════════════ */
+html[data-look="giallo"] {
+  --bg: #0b0606; --bg-2: #1c0d0d; --sheet: #170a0a;
+  --label: #f5ece0; --ink-rgb: 245, 236, 224; --bg-rgb: 11, 6, 6;
+  --label-2: #cbb8a8; --label-3: #9c8a7e;
+  --rule: rgba(193, 18, 31, 0.45); --rule-soft: rgba(245, 236, 224, 0.1);
+  --fill: rgba(245, 236, 224, 0.08); --fill-strong: rgba(245, 236, 224, 0.16);
+  --accent: #c1121f; --accent-text: #f4c20d; --accent-rgb: 193, 18, 31;
+  --accent-soft: rgba(244, 194, 13, 0.14);
+  --star: #f4c20d; --people: #ffd9d2;
+  --mark-fill: rgba(193, 18, 31, 0.16); --mark-line: rgba(193, 18, 31, 0.7); --mark-ink: #f5ece0;
+  --danger: #ff4d4d;
+  --bar-bg: rgba(11, 6, 6, 0.94); --float-bg: rgba(28, 13, 13, 0.92); --menu-bg: #1c0d0d;
+  --raised: #241010; --raised-2: #1c0d0d; --switch-off: #3a1a1a; --empty-a: #2a1010; --empty-b: #150808; --dim: #7a605a;
+  --font: "Oswald", "Arial Narrow", system-ui, sans-serif;
+  --font-display: "Anton", "Oswald", Impact, sans-serif;
+}
+html[data-look="giallo"] body { letter-spacing: 0.2px; }
+html[data-look="giallo"] .page-head h1,
+html[data-look="giallo"] .shelf-head h2,
+html[data-look="giallo"] .hero-title span,
+html[data-look="giallo"] .film-title span { font-weight: 400; text-transform: uppercase; letter-spacing: 0.5px; }
+html[data-look="giallo"] .hero-title span { color: #f4c20d; font-size: 40px; line-height: 0.98; }
+html[data-look="giallo"] .hero-top .brand { font-family: "Playfair Display", Georgia, serif; font-style: italic; font-weight: 700; }
+html[data-look="giallo"] .hero-top .brand em { color: #f4c20d; }
+html[data-look="giallo"] .shelf-head p, html[data-look="giallo"] .pick-meta { font-family: "Playfair Display", Georgia, serif; font-style: italic; }
+html[data-look="giallo"] .hero { border-bottom: 3px solid #c1121f; }
+html[data-look="giallo"] .btn { border-radius: 2px; font-family: var(--font-display); font-weight: 400; letter-spacing: 1px; text-transform: uppercase; font-size: 16px; }
+html[data-look="giallo"] .btn-primary { background: #c1121f; color: #f5ece0; }
+html[data-look="giallo"] .btn-outline { border: 1.5px solid #f4c20d; color: #f4c20d; }
+html[data-look="giallo"] .chip { border-radius: 2px; }
+html[data-look="giallo"] .chip.on { background: #f4c20d; border-color: #f4c20d; color: #0b0606; }
+html[data-look="giallo"] .caps-badge.solid { background: #f4c20d; color: #0b0606; border-radius: 0; }
+html[data-look="giallo"] .poster { border-radius: 0; }
+html[data-look="giallo"] .shelf-item .poster { box-shadow: 0 3px 0 #c1121f; }
+html[data-look="giallo"] .deal-head { border-top: 1px solid #c1121f; text-transform: uppercase; letter-spacing: 1.4px; }
+html[data-look="giallo"] .you-group { border-radius: 2px; }
+html[data-look="giallo"] .seg button.on, html[data-look="giallo"] .switch.on { background: #c1121f; }
+html[data-look="giallo"] .tabbar { border-top: 2px solid #c1121f; }
+html[data-look="giallo"] .tab { text-transform: uppercase; letter-spacing: 1px; font-size: 11px; }
+html[data-look="giallo"] .tab.on { color: #f4c20d; }
+
+/* ════════════════════════════════════════════════════════════════
+   TECHNICOLOR — emerald, ruby, gold. Deco type, gilt-framed lobby cards.
+   ════════════════════════════════════════════════════════════════ */
+html[data-look="technicolor"] {
+  --bg: #0f2e28; --bg-2: #17423a; --sheet: #133830;
+  --label: #f7ebd3; --ink-rgb: 247, 235, 211; --bg-rgb: 15, 46, 40;
+  --label-2: #cdbf9f; --label-3: #a9a08a;
+  --rule: rgba(226, 182, 82, 0.4); --rule-soft: rgba(247, 235, 211, 0.12);
+  --fill: rgba(247, 235, 211, 0.09); --fill-strong: rgba(247, 235, 211, 0.18);
+  --accent: #e2b652; --accent-text: #f3cf7a; --accent-rgb: 226, 182, 82;
+  --star: #e2b652; --people: #f0cfc9;
+  --mark-fill: rgba(142, 27, 46, 0.35); --mark-line: rgba(226, 182, 82, 0.55); --mark-ink: #f7ebd3;
+  --danger: #ff7a7a;
+  --bar-bg: rgba(11, 35, 31, 0.95); --float-bg: rgba(19, 56, 48, 0.94); --menu-bg: #133830;
+  --raised: #1c4d43; --raised-2: #17423a; --switch-off: #2a5a50; --empty-a: #1c4d43; --empty-b: #0f2e28; --dim: #7f8f80;
+  --font: "Josefin Sans", system-ui, sans-serif;
+  --font-display: "Limelight", Georgia, serif;
+}
+html[data-look="technicolor"] .page-head h1,
+html[data-look="technicolor"] .shelf-head h2,
+html[data-look="technicolor"] .hero-top .brand,
+html[data-look="technicolor"] .hero-title span,
+html[data-look="technicolor"] .film-title span { font-weight: 400; letter-spacing: 0.4px; }
+html[data-look="technicolor"] .hero-top .brand { color: #e2b652; }
+html[data-look="technicolor"] .hero-title span { color: #f3cf7a; }
+html[data-look="technicolor"] .hero { border-bottom: 1px solid #e2b652; box-shadow: 0 3px 0 #0f2e28, 0 4px 0 #e2b652; }
+html[data-look="technicolor"] .shelf-head p, html[data-look="technicolor"] .pick-meta { letter-spacing: 0.6px; }
+html[data-look="technicolor"] .btn { border-radius: 2px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.6px; font-size: 14px; padding-top: 2px; }
+html[data-look="technicolor"] .btn-primary { background: #e2b652; color: #1a1408; }
+html[data-look="technicolor"] .btn-outline { border: 1px solid #e2b652; color: #f3cf7a; }
+html[data-look="technicolor"] .chip { border-radius: 2px; }
+html[data-look="technicolor"] .chip.on { background: #e2b652; border-color: #e2b652; color: #1a1408; }
+html[data-look="technicolor"] .caps-badge.solid { background: #8e1b2e; color: #f3cf7a; border-radius: 0; border: 1px solid #e2b652; }
+html[data-look="technicolor"] .poster { border-radius: 0; }
+html[data-look="technicolor"] .shelf-item .poster { box-shadow: 0 0 0 2px #0f2e28, 0 0 0 3px #e2b652; }
+html[data-look="technicolor"] .shelf-row { padding-top: 3px; padding-bottom: 3px; }
+html[data-look="technicolor"] .deal-head { border-top: 1px solid #e2b652; text-transform: uppercase; letter-spacing: 2px; font-size: 11px; color: #e2b652; }
+html[data-look="technicolor"] .you-group { border-radius: 2px; border: 1px solid rgba(226, 182, 82, 0.3); }
+html[data-look="technicolor"] .seg button.on { background: #8e1b2e; }
+html[data-look="technicolor"] .switch.on { background: #e2b652; }
+html[data-look="technicolor"] .tabbar { border-top: 1px solid #e2b652; }
+html[data-look="technicolor"] .tab { text-transform: uppercase; letter-spacing: 1.2px; font-weight: 600; }
+html[data-look="technicolor"] .tab.on { color: #e2b652; }
+
+/* ════════════════════════════════════════════════════════════════
+   NOIR — black, silver and bone. Venetian-blind shadows over a black-and-white hero; the posters are the only color.
+   ════════════════════════════════════════════════════════════════ */
+html[data-look="noir"] {
+  --bg: #000000; --bg-2: #121212; --sheet: #0b0b0b;
+  --label: #f1eee6; --ink-rgb: 241, 238, 230; --bg-rgb: 0, 0, 0;
+  --label-2: #a9a59c; --label-3: #77746d;
+  --rule: rgba(241, 238, 230, 0.3); --rule-soft: rgba(241, 238, 230, 0.1);
+  --fill: rgba(241, 238, 230, 0.08); --fill-strong: rgba(241, 238, 230, 0.16);
+  --accent: #f1eee6; --accent-text: #f1eee6; --accent-rgb: 241, 238, 230;
+  --accent-soft: rgba(var(--accent-rgb), 0.12);
+  --star: var(--accent-text); --people: #d9d4c7;
+  --mark-fill: rgba(var(--accent-rgb), 0.1); --mark-line: rgba(var(--accent-rgb), 0.55); --mark-ink: var(--accent);
+  --danger: #e04a3a;
+  --bar-bg: rgba(0, 0, 0, 0.95); --float-bg: rgba(18, 18, 18, 0.94); --menu-bg: #121212;
+  --raised: #1c1c1c; --raised-2: #121212; --switch-off: #333; --empty-a: #1c1c1c; --empty-b: #080808; --dim: #5e5b55;
+  --font: "Inter", system-ui, sans-serif;
+  --font-display: "Bebas Neue", "Oswald", Impact, sans-serif;
+}
+html[data-look="noir"] .page-head h1,
+html[data-look="noir"] .shelf-head h2,
+html[data-look="noir"] .hero-top .brand,
+html[data-look="noir"] .hero-title span,
+html[data-look="noir"] .film-title span { font-weight: 400; letter-spacing: 1.5px; }
+html[data-look="noir"] .page-head h1 { font-size: 40px; }
+html[data-look="noir"] .shelf-head h2 { font-size: 24px; }
+html[data-look="noir"] .hero-top .brand { font-size: 30px; letter-spacing: 3px; }
+html[data-look="noir"] .hero-top .brand em { font-style: normal; color: #a9a59c; }
+html[data-look="noir"] .hero-title span { font-size: 54px; line-height: 0.9; }
+html[data-look="noir"] .shelf-head p, html[data-look="noir"] .pick-meta, html[data-look="noir"] .deal-head { font-family: "Special Elite", "Courier New", monospace; }
+html[data-look="noir"] .hero-bg img, html[data-look="noir"] .hero-title img, html[data-look="noir"] .film-hero img { filter: grayscale(1) contrast(1.35) brightness(0.9); }
+html[data-look="noir"] .film-hero::before { z-index: 1; }
+html[data-look="noir"] .hero-bg::after, html[data-look="noir"] .film-hero::before { content: ""; position: absolute; inset: -20%; background: repeating-linear-gradient(-14deg, rgba(0, 0, 0, 0) 0 26px, rgba(0, 0, 0, 0.62) 26px 46px); pointer-events: none; }
+html[data-look="noir"] .btn { border-radius: 0; font-family: var(--font-display); font-weight: 400; letter-spacing: 2px; font-size: 19px; padding-top: 3px; }
+html[data-look="noir"] .btn-primary { background: var(--accent); color: var(--on-primary, #000); }
+html[data-look="noir"] .btn-outline { border: 1px solid var(--accent); color: var(--accent); }
+html[data-look="noir"] .chip { border-radius: 0; }
+html[data-look="noir"] .chip.on { background: var(--accent); border-color: var(--accent); color: var(--on-primary, #000); }
+html[data-look="noir"] .caps-badge.solid { background: var(--accent); color: var(--on-primary, #000); border-radius: 0; }
+html[data-look="noir"] .poster { border-radius: 0; }
+html[data-look="noir"] .shelf-item .poster { box-shadow: 0 10px 18px rgba(0, 0, 0, 0.9); }
+html[data-look="noir"] .deal-head { border-top: 1px solid rgba(var(--accent-rgb), 0.3); text-transform: uppercase; letter-spacing: 1px; font-size: 12px; }
+html[data-look="noir"] .you-group { border-radius: 0; }
+html[data-look="noir"] .seg button.on, html[data-look="noir"] .switch.on { background: var(--accent); color: var(--on-primary, #000); }
+html[data-look="noir"] .tabbar { border-top: 1px solid rgba(var(--accent-rgb), 0.35); }
+html[data-look="noir"] .tab { font-family: var(--font-display); font-size: 15px; letter-spacing: 2px; }
+
+/* Noir logo handling (was in the Grindhouse section of themes.css) */
+html[data-look="noir"] .hero-title img.logo-vivid, html[data-look="noir"] .film-title img.logo-vivid, html[data-look="noir"] .film-hero img.logo-vivid { filter: sepia(1) brightness(2.2) grayscale(1) contrast(1.35) brightness(0.9); }
+/* Noir is black and white: flipped dark logos (black, navy, oxblood) lose their color too */
+html[data-look="noir"] .hero-title img.logo-dark, html[data-look="noir"] .film-title img.logo-dark { filter: invert(1) hue-rotate(180deg) grayscale(1) contrast(1.35) brightness(0.9); }

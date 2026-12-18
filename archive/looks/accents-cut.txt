@@ -1,0 +1,17 @@
+Accent choices of the cut looks (Theme > Adjust). Restore by pasting into ACCENTS in scripts/gen-accents.py and running it.
+
+  "noir": dict(mode="full", kind="orig", opts=[
+    ("bone", "Bone", T("#f1eee6", "#000000", "#f1eee6"), None),
+    ("blood", "Blood", T("#d63a2e", "#ffffff", "#f0685c"), None),
+    ("brass", "Brass", T("#c9a35a", "#000000", "#dcba78"), None),
+    ("steel", "Steel", T("#9fb4c7", "#000000", "#bcd0e0"), None)]),
+  "afterhours": dict(mode="full", kind="hand", opts=[
+    ("amber", "Amber", T("#E9B454", "#191B1A", "#E9B454"), None),
+    ("mint", "Mint", T("#7FD6A8", "#0f2018", "#7FD6A8"), None),
+    ("rose", "Rose", T("#F08AA0", "#26101a", "#F08AA0"), None),
+    ("ice", "Ice", T("#8CC4FF", "#0e1c2a", "#8CC4FF"), None)]),
+  "catalog": dict(mode="text", kind="orig", toned=True, opts=[
+    ("rust", "Rust", T(text="#8a3b2e"), T(text="#d0735f")),
+    ("cobalt", "Cobalt", T(text="#2947B8"), T(text="#8EA2F5")),
+    ("forest", "Forest", T(text="#2D6A4A"), T(text="#6FC594")),
+    ("plum", "Plum", T(text="#7A3560"), T(text="#D08ABA"))]),

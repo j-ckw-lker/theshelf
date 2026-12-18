@@ -1,0 +1,17 @@
+Registry and code lines removed from src/App.jsx when these looks were cut (Dec 18 2026).
+
+neon:        { name: "Neon", brand: ["The", "Shelf"], another: "Pick another", bar: "#000000" },
+catalog:     { name: "Catalog", brand: ["The", "Shelf"], another: "Pick another", bar: "#141414" },
+giallo:      { name: "Giallo", brand: ["La", "Mensola"], another: "Another victim", bar: "#0b0606" },
+technicolor: { name: "Technicolor", brand: ["The", "Shelf"], another: "Pick another", bar: "#0f2e28" },
+noir:        { name: "Noir", brand: ["The", "Shelf"], another: "Next case", bar: "#000000" },
+afterhours:  { name: "After Hours", brand: ["The", "Shelf"], another: "Pick another", bar: "#151515" },
+const COLLAGE_LOOKS = [["archive", "Archive"], ["catalog", "Catalog"], ["catalog-dark", "Catalog dark"], ["neon", "Neon"], ["giallo", "Giallo"], ["videostore", "Video store"], ["technicolor", "Technicolor"], ["terminal", "Terminal"], ["noir", "Noir"], ["grindhouse", "Grindhouse"], ["nowplaying", "Now Playing"], ["editorial", "Editorial"], ["editorial-dark", "Editorial dark"], ["afterhours", "After Hours"], ["videoclub", "Video Club"], ["videoclub-dark", "Video Club dark"], ["gallery", "Gallery"], ["gallery-dark", "Gallery dark"], ["softfocus", "Soft Focus"], ["colorfield", "Colorfield"], ["colorfield-dark", "Colorfield dark"]];
+  if (id === "noir") { g.save(); g.translate(W / 2, H / 2); g.rotate(-0.24); g.fillStyle = "rgba(255,255,255,0.045)"; for (let y = -H; y < H; y += 46) g.fillRect(-W, y, W * 2, 22); g.restore(); }
+  if (id === "technicolor") { g.strokeStyle = P.accBg; g.lineWidth = 2; g.strokeRect(22, 22, W - 44, H - 44); g.lineWidth = 1; g.strokeRect(30, 30, W - 60, H - 60); }
+afterhours: "Graphite and amber",
+catalog: "Spine-number serious", neon: "Lit up after dark", giallo: "Lurid Italian red",
+technicolor: "Three-strip saturation",
+noir: "Black and white",
+
+Also: "catalog" was in TONED (light + dark), and "noir" in the collage caps list (drawCollage).
