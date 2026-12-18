@@ -13,7 +13,8 @@ const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const [, , mode, a1, a2, ...rest] = process.argv;
 const LOOKS_ALL = ['archive', 'neon', 'catalog', 'catalog:dark', 'giallo', 'videostore', 'technicolor', 'terminal', 'noir', 'grindhouse', 'nowplaying',
-  'editorial', 'editorial:dark', 'afterhours', 'videoclub', 'videoclub:dark', 'gallery', 'gallery:dark', 'softfocus', 'colorfield', 'colorfield:dark'];
+  'editorial', 'editorial:dark', 'afterhours', 'videoclub', 'videoclub:dark', 'gallery', 'gallery:dark', 'softfocus', 'colorfield', 'colorfield:dark',
+  'firstpress', 'firstpress:dark', 'intermission', 'intermission:dark'];
 const hash = (s) => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 const posterSvg = (u) => { const h = hash(u) % 360; return `<svg xmlns="http://www.w3.org/2000/svg" width="342" height="513" viewBox="0 0 342 513"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="hsl(${h},55%,45%)"/><stop offset="1" stop-color="hsl(${(h + 40) % 360},60%,15%)"/></linearGradient></defs><rect width="342" height="513" fill="url(#g)"/><circle cx="171" cy="210" r="90" fill="hsl(${(h + 180) % 360},70%,60%)" opacity=".55"/><text x="24" y="470" font-family="Georgia" font-size="40" fill="#fff">FILM ${hash(u) % 97}</text></svg>`; };
 const heroSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6b5a3e"/><stop offset=".6" stop-color="#2a3340"/><stop offset="1" stop-color="#111"/></linearGradient></defs><rect width="1280" height="720" fill="url(#g)"/><circle cx="420" cy="300" r="190" fill="#c9a27a" opacity=".5"/><rect x="760" y="140" width="380" height="420" fill="#8a2c22" opacity=".45"/></svg>`;
@@ -43,10 +44,10 @@ const SCREENS = {
   'library-list': async (p) => { await tab(p, 1); await B(p, 'Show as list').click(); },
   'library-noresults': async (p) => { await tab(p, 1); await p.fill('.search input', 'zzzqqq'); },
   'add-film': async (p) => { await tab(p, 1); await B(p, 'Add a film').click(); },
-  film: async (p) => p.click('.hero-title'), 'film-lower': async (p) => { await p.click('.hero-title'); await p.waitForTimeout(800); await p.mouse.wheel(0, 700); },
-  'log-sheet': async (p) => { await p.click('.hero-title'); await p.waitForTimeout(800); await B(p, 'Log a watch').click(); },
-  'copy-sheet': async (p) => { await p.click('.hero-title'); await p.waitForTimeout(800); await p.getByText('Add a copy', { exact: true }).first().click(); },
-  'artwork-sheet': async (p) => { await p.click('.hero-title'); await p.waitForTimeout(800); await p.click('button[aria-label="Change banner"]'); },
+  film: async (p) => p.click('.hero-title, .feature-title'), 'film-lower': async (p) => { await p.click('.hero-title, .feature-title'); await p.waitForTimeout(800); await p.mouse.wheel(0, 700); },
+  'log-sheet': async (p) => { await p.click('.hero-title, .feature-title'); await p.waitForTimeout(800); await B(p, 'Log a watch').click(); },
+  'copy-sheet': async (p) => { await p.click('.hero-title, .feature-title'); await p.waitForTimeout(800); await p.getByText('Add a copy', { exact: true }).first().click(); },
+  'artwork-sheet': async (p) => { await p.click('.hero-title, .feature-title'); await p.waitForTimeout(800); await p.click('button[aria-label="Change banner"]'); },
   you: async (p) => tab(p, 2), 'you-lower': async (p) => { await tab(p, 2); await p.mouse.wheel(0, 900); },
   theme: you(/^Theme/), preferences: you(/^Preferences/), diary: you(/this year/), wishlist: you(/^Wishlist/), stats: you(/^Stats/),
   'year-review': you(/in review/), feels: you(/^Feels/), tags: you(/^Tags & labels/),
@@ -85,7 +86,7 @@ const SCREENS = {
     if (mode === 'logos') for (const lg of Object.keys(LOGOS)) {
       const p = await open(b, port, look, { logo: lg });
       await p.screenshot({ path: path.join(out, `${tag}--${lg}-banner.png`), clip: { x: 0, y: 150, width: 390, height: 200 } });
-      await p.click('.hero-title'); await p.waitForTimeout(1200);
+      await p.click('.hero-title, .feature-title'); await p.waitForTimeout(1200);
       await p.screenshot({ path: path.join(out, `${tag}--${lg}-film.png`), clip: { x: 0, y: 120, width: 390, height: 190 } }); await p.ctx.close();
     }
     console.log('done', tag);

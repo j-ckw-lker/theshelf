@@ -67,6 +67,9 @@ const LOOKS = {
   gallery:     { name: "Gallery", brand: ["The", "Shelf"], another: "Pick another", bar: "#111111", darkBar: "#121312" },
   softfocus:   { name: "Soft Focus", brand: ["The", "Shelf"], another: "Pick another", bar: "#14141f" },
   colorfield:  { name: "Colorfield", brand: ["The", "Shelf"], another: "Pick another", bar: "#174a3e", darkBar: "#000000" },
+  // Layout families: same features, different shape (Home pick as a poster feature, film page without a banner). See data-layout.
+  firstpress:  { name: "First Press", brand: ["The", "Shelf"], another: "Pick another", bar: "#f4f1e8", darkBar: "#20221f", layout: "press" },
+  intermission: { name: "Intermission", brand: ["The", "Shelf"], another: "Pick another", bar: "#f5efea", darkBar: "#211b28", layout: "stage" },
 };
 const lookOf = (id) => LOOKS[id] || LOOKS.archive;
 
@@ -82,13 +85,14 @@ const withAccent = (raw, look, v) => Object.entries({ ...accentMapOf(raw), [look
 // Catalog comes light or dark: "light", "dark", or "auto" (follows the phone's appearance).
 const TONES = [["light", "Light"], ["dark", "Dark"], ["auto", "Match phone"]];
 // Looks that come in light and dark (one shared Appearance setting). Their dark tokens live under html[data-tone="dark"].
-const TONED = new Set(["catalog", "editorial", "videoclub", "gallery", "colorfield"]);
+const TONED = new Set(["catalog", "editorial", "videoclub", "gallery", "colorfield", "firstpress", "intermission"]);
 const darkMQ = typeof window !== "undefined" && window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
 function applyLook(id, tone = "light") {
   const root = document.documentElement;
   if (id && id !== "archive" && LOOKS[id]) root.dataset.look = id; else delete root.dataset.look;
   const dark = TONED.has(id) && (tone === "dark" || (tone === "auto" && !!darkMQ?.matches));
   if (dark) root.dataset.tone = "dark"; else delete root.dataset.tone;
+  if (LOOKS[id]?.layout) root.dataset.layout = LOOKS[id].layout; else delete root.dataset.layout;
   root.dataset.page = TONED.has(id) && !dark ? "light" : "dark";   // what the film page is painted on: drives how title logos are drawn
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? lookOf(id).darkBar || "#1b1915" : lookOf(id).bar);
 }
@@ -1074,6 +1078,45 @@ function Home({ films, defs, recipes, filters, home, setHome, onOpen, onSeeAll, 
   }, [setHome]);
   const { pull, refreshing, dragging } = usePullToRefresh(refresh, active);
 
+  // Pieces shared by the banner hero and the layout families' feature
+  const heroTop = (
+    <div className="hero-top">
+      <span className="brand">{look === LOOKS.archive ? "The Shelf" : <>{look.brand[0]} <em>{look.brand[1]}</em></>}</span>
+      <span style={{ display: "flex", gap: 10 }}>
+        <button className="icon-btn glass" onClick={onScan} aria-label="Store mode: scan a barcode"><Icon d={I.scan} size={18} sw={2} /></button>
+        <button className="icon-btn glass" onClick={onSearch} aria-label="Search the library"><Icon d={I.search} size={17} sw={2.2} /></button>
+      </span>
+    </div>
+  );
+  const noFit = <span style={{ fontSize: 22, fontWeight: 700 }}>Nothing on the shelf fits every filter.</span>;
+  const pickPanel = pick ? (
+    <>
+      <div className="pick-meta tnum">
+        <span>{pick.year}</span>
+        {pick.runtime && <span>{runtimeLabel(pick.runtime)}</span>}
+        {pick.directors.length > 0 && <span>{peopleLabel(pick.directors)}</span>}
+        {pick.rating != null && <span className="accent rating">{stars(pick.rating)}</span>}
+      </div>
+      <div className="btn-row">
+        <button className="btn btn-primary" onClick={() => onOpen(pick)}>Details</button>
+        {tonight
+          ? <button className="btn btn-outline" onClick={() => onDeckPin(tonight)}>Not tonight</button>
+          : <button className="btn btn-outline btn-another" onClick={another} disabled={eligible.length < 2}><span className="btn-ico"><Icon d={I.shuffle} size={16} sw={2.2} /></span>{look.another}</button>}
+      </div>
+    </>
+  ) : (
+    <div className="btn-row">
+      <button className="btn btn-primary" onClick={onFilters}>Loosen filters</button>
+      <button className="btn btn-outline" onClick={() => onFilters("reset")}>Reset all</button>
+    </div>
+  );
+  const tonightLine = (
+    <div className="tonight-line">
+      <span className="tnum">{eligible.length === 1 ? "1 film fits" : eligible.length + " films fit"}{labels.length ? "" : " tonight"}</span>
+      <button className="filter-btn" onClick={onFilters}>{filterLabel}<Icon d={I.down} size={11} sw={2.8} /></button>
+    </div>
+  );
+
   return (
     <>
       <div className="ptr" aria-live="polite" style={{ opacity: refreshing ? 1 : Math.min(1, pull / 64) }}>
@@ -1084,63 +1127,53 @@ function Home({ films, defs, recipes, filters, home, setHome, onOpen, onSeeAll, 
       </div>
 
       <div style={{ transform: `translateY(${pull}px)`, transition: dragging ? "none" : "transform 0.3s cubic-bezier(.2,.9,.3,1)" }}>
-        <div className="hero">
-          <div className="hero-bg">
-            {pick && pick.backdrop && (
-              <img key={pick.backdrop + heroRetry} style={{ objectPosition: "center " + pick.backdropPos }}
-                {...(heroRetry
-                  ? { src: img(pick.backdrop, "w780") + "?r=" + heroRetry }   // after a failure: one plain request under a new address, so nothing stale can answer it
-                  : { src: img(pick.backdrop, "w780"), srcSet: heroSrcSet(pick.backdrop), sizes: HERO_SIZES, fetchPriority: "high", decoding: "async" })}
-                onError={(e) => { logImgProblem(e.currentTarget.currentSrc || e.currentTarget.src, heroRetry ? "hero retry failed" : "hero"); if (!heroRetry) setFailedHero(pick.backdrop); }} alt="" />
-            )}
-          </div>
-          <div className="hero-top">
-            <span className="brand">{look === LOOKS.archive ? "The Shelf" : <>{look.brand[0]} <em>{look.brand[1]}</em></>}</span>
-            <span style={{ display: "flex", gap: 10 }}>
-              <button className="icon-btn glass" onClick={onScan} aria-label="Store mode: scan a barcode"><Icon d={I.scan} size={18} sw={2} /></button>
-              <button className="icon-btn glass" onClick={onSearch} aria-label="Search the library"><Icon d={I.search} size={17} sw={2.2} /></button>
-            </span>
-          </div>
-          <div className="hero-bottom">
-            {tonight && <span className="caps-badge solid">Tonight</span>}
-            {pick ? (
-              <button className="hero-title" onClick={() => onOpen(pick)} aria-label={"Open " + pick.name}>
-                <LogoTitle key={pick.key} film={pick} />
-              </button>
-            ) : (
-              <span style={{ fontSize: 22, fontWeight: 700 }}>Nothing on the shelf fits every filter.</span>
-            )}
-            {pick && pick.rating != null && <span className="hero-stars">{stars(pick.rating)}</span>}
-          </div>
-        </div>
-
-        <div style={{ padding: "6px 20px 0", display: "flex", flexDirection: "column", gap: 14 }}>
-          {pick ? (
-            <>
-              <div className="pick-meta tnum">
-                <span>{pick.year}</span>
-                {pick.runtime && <span>{runtimeLabel(pick.runtime)}</span>}
-                {pick.directors.length > 0 && <span>{peopleLabel(pick.directors)}</span>}
-                {pick.rating != null && <span className="accent rating">{stars(pick.rating)}</span>}
+        {look.layout ? (
+          // Layout families: the pick as a poster feature (First Press: poster left, text right; Intermission: centered), no banner
+          <div className="feature">
+            {heroTop}
+            <div className="feature-main">
+              {pick && (
+                <button className="feature-poster" onClick={() => onOpen(pick)} aria-label={"Open " + pick.name}>
+                  <Poster key={pick.key} path={pick.posterPath} title={pick.name} eager low={["w92", "w185"]} />
+                </button>
+              )}
+              <div className="feature-text">
+                {tonight && <span className="caps-badge solid">Tonight</span>}
+                {pick ? <button className={"feature-title" + (pick.name.length > 26 ? " long" : "")} onClick={() => onOpen(pick)}>{pick.name}</button> : noFit}
+                {pickPanel}
               </div>
-              <div className="btn-row">
-                <button className="btn btn-primary" onClick={() => onOpen(pick)}>Details</button>
-                {tonight
-                  ? <button className="btn btn-outline" onClick={() => onDeckPin(tonight)}>Not tonight</button>
-                  : <button className="btn btn-outline btn-another" onClick={another} disabled={eligible.length < 2}><span className="btn-ico"><Icon d={I.shuffle} size={16} sw={2.2} /></span>{look.another}</button>}
-              </div>
-            </>
-          ) : (
-            <div className="btn-row">
-              <button className="btn btn-primary" onClick={onFilters}>Loosen filters</button>
-              <button className="btn btn-outline" onClick={() => onFilters("reset")}>Reset all</button>
             </div>
-          )}
-          <div className="tonight-line">
-            <span className="tnum">{eligible.length === 1 ? "1 film fits" : eligible.length + " films fit"}{labels.length ? "" : " tonight"}</span>
-            <button className="filter-btn" onClick={onFilters}>{filterLabel}<Icon d={I.down} size={11} sw={2.8} /></button>
+            {tonightLine}
           </div>
-        </div>
+        ) : (
+          <>
+            <div className="hero">
+              <div className="hero-bg">
+                {pick && pick.backdrop && (
+                  <img key={pick.backdrop + heroRetry} style={{ objectPosition: "center " + pick.backdropPos }}
+                    {...(heroRetry
+                      ? { src: img(pick.backdrop, "w780") + "?r=" + heroRetry }   // after a failure: one plain request under a new address, so nothing stale can answer it
+                      : { src: img(pick.backdrop, "w780"), srcSet: heroSrcSet(pick.backdrop), sizes: HERO_SIZES, fetchPriority: "high", decoding: "async" })}
+                    onError={(e) => { logImgProblem(e.currentTarget.currentSrc || e.currentTarget.src, heroRetry ? "hero retry failed" : "hero"); if (!heroRetry) setFailedHero(pick.backdrop); }} alt="" />
+                )}
+              </div>
+              {heroTop}
+              <div className="hero-bottom">
+                {tonight && <span className="caps-badge solid">Tonight</span>}
+                {pick ? (
+                  <button className="hero-title" onClick={() => onOpen(pick)} aria-label={"Open " + pick.name}>
+                    <LogoTitle key={pick.key} film={pick} />
+                  </button>
+                ) : noFit}
+                {pick && pick.rating != null && <span className="hero-stars">{stars(pick.rating)}</span>}
+              </div>
+            </div>
+            <div style={{ padding: "6px 20px 0", display: "flex", flexDirection: "column", gap: 14 }}>
+              {pickPanel}
+              {tonightLine}
+            </div>
+          </>
+        )}
 
 
         <div className="deal-head">
@@ -2220,10 +2253,12 @@ function ServicesSheet({ onClose }) {
 // ─── THEME PAGE ─────────────────────────────────────────────────────────
 // Every look, grouped, with a live swatch of each; plus whatever the current look lets you adjust.
 const THEME_GROUPS = [
+  ["New layouts", "A different shape, not just new colors.", ["firstpress", "intermission"]],
   ["Main features", "Clean, easy on the eyes, built for every night.", ["archive", "editorial", "gallery", "colorfield", "videoclub", "softfocus", "afterhours", "nowplaying", "catalog"]],
   ["Midnight movies", "Loud, genre-soaked, a little unhinged.", ["neon", "giallo", "videostore", "technicolor", "terminal", "noir", "grindhouse"]],
 ];
 const THEME_BLURBS = {
+  firstpress: "Program notes: poster beside the title", intermission: "Plum and rose: poster center stage",
   archive: "The original", editorial: "Ivory, ink and cobalt", gallery: "White walls, one red", colorfield: "Teal and coral",
   videoclub: "Parchment and bottle green", softfocus: "Indigo and lavender", afterhours: "Graphite and amber", nowplaying: "Streaming-app sleek",
   catalog: "Spine-number serious", neon: "Lit up after dark", giallo: "Lurid Italian red", videostore: "Friday night rental",
@@ -3079,7 +3114,8 @@ const logoPng = (path) => (path ? path.replace(/\.svg$/i, ".png") : path);
 // Preferences > Theme > Film titles: "logo" (the studio title art, default) or "text" (the name, set in the theme's type).
 function LogoTitle({ film }) {
   const [style] = usePref("shelf-title-style", "logo");
-  return <LogoTitleArt key={style} film={style === "text" ? { ...film, logo: null } : film} />;
+  const text = style === "text" || !!document.documentElement.dataset.layout;   // layout families set every title in their own type
+  return <LogoTitleArt key={text} film={text ? { ...film, logo: null } : film} />;
 }
 function LogoTitleArt({ film: f0 }) {
   const film = f0.logo && /\.svg$/i.test(f0.logo) ? { ...f0, logo: logoPng(f0.logo) } : f0;
