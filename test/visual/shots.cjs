@@ -5,6 +5,7 @@
 //   node test/visual/shots.cjs themes 4173 out/new archive editorial gallery:dark ...   Home, shelves, film page, Library per look
 //   node test/visual/shots.cjs cover  4173 out/cov editorial videoclub:dark ...          ~24 screens per look (sheets, You, Stats...)
 //   node test/visual/shots.cjs logos  4173 out/logos editorial terminal ...              white/black/red/tall logos, banner + film page
+//   REAL=1 node test/visual/shots.cjs ...   lets real TMDB art through (needs image.tmdb.org reachable) to judge a look with real posters
 //   node test/visual/shots.cjs diff   out/base out/new                                   pixel diff of same-named PNGs (exit 1 if any differ)
 //
 // "look:dark" sets Appearance to Dark for looks that have it. Workflow for any visual change: shoot `themes` for ALL looks on the
@@ -26,7 +27,7 @@ async function open(b, port, look, { logo = null, scheme = 'light' } = {}) {
   const [k, tone] = look.split(':');
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: 'block', colorScheme: scheme });
   const p = await ctx.newPage(); p.errs = []; p.on('pageerror', (e) => p.errs.push(e.message));
-  await p.route('**/image.tmdb.org/**', (r) => { const u = r.request().url(); const m = u.match(/\/t\/p\/(\w+)(\/[^?]+)/);
+  if (!process.env.REAL) await p.route('**/image.tmdb.org/**', (r) => { const u = r.request().url(); const m = u.match(/\/t\/p\/(\w+)(\/[^?]+)/);
     if (m && /\.(png|svg)$/.test(m[2])) return logo ? svg(r, LOGOS[logo]) : r.fulfill({ status: 404, body: '' });
     return svg(r, m && /w780|w1280|original/.test(m[1]) ? heroSvg : posterSvg(u)); });
   await p.route('**/api/**', (r) => r.fulfill({ status: 503, json: {} }));
