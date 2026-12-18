@@ -38,7 +38,7 @@ LOOKS = {
   "firstpress": dict(light=True, bg="#F4F1E8", surface="#EAE6DB", raised="#FCF9F1", selected="#DCE4E8", text="#222220", text2="#59584F",
     text3="#6E685D", primary="#173343", onPrimary="#FFFFFF", accent="#173343", divider="#C9C3B6", control="#807A6D", nav="#F4F1E8",
     danger="#A42829", star="#173343", band="#222220", glyph="#222220",
-    body='"Manrope"', display='"Instrument Serif", Georgia, serif', poster=4, btn=7, chip=7, card=9),
+    body='"Inter"', display='"Playfair Display", Georgia, serif', poster=4, btn=7, chip=7, card=9),
   "intermission": dict(light=True, bg="#F5EFEA", surface="#EDE4E6", raised="#FFF9F5", selected="#EAD5DF", text="#2B222C", text2="#665460",
     text3="#75656D", primary="#633C58", onPrimary="#FFF8F4", accent="#633C58", divider="#D4C5CB", control="#8A7383", nav="#F5EFEA",
     danger="#A42829", star="#633C58", band="#2B222C", glyph="#633C58",
@@ -87,7 +87,7 @@ for f in ["lora/latin-400", "lora/latin-500", "lora/latin-600", "manrope/latin-4
           "space-grotesk/latin-600", "dm-mono/latin-400", "dm-mono/latin-500", "fraunces/latin-600", "fraunces/latin-700",
           "dm-sans/latin-400", "dm-sans/latin-500", "dm-sans/latin-600", "dm-sans/latin-700", "jost/latin-500", "jost/latin-600", "jost/latin-700",
           "inter/latin-700", "inter/latin-800",
-          "instrument-serif/latin-400", "instrument-serif/latin-400-italic", "newsreader/latin-400", "newsreader/latin-500", "newsreader/latin-400-italic", "newsreader/latin-500-italic"]:
+          "playfair-display/latin-500", "playfair-display/latin-600", "playfair-display/latin-500-italic", "newsreader/latin-400", "newsreader/latin-500", "newsreader/latin-400-italic", "newsreader/latin-500-italic", "newsreader/latin-600", "newsreader/latin-600-italic"]:
     out.append(f'@import "@fontsource/{f}.css";')
 
 out.append("\n/* ---------- tokens ---------- */")
@@ -265,20 +265,22 @@ out.append(r'''
 /* ---------- Layout families: First Press (data-layout="press") and Intermission (data-layout="stage") ----------
    Same features as every look; the Home pick is a poster feature instead of the banner, the film page drops its banner,
    and titles are set in type. Only these two looks carry data-layout, so nothing here reaches the other looks. */
+html[data-layout="press"] { --dw: 600; }   /* display weight: First Press heavy high-contrast serif, Intermission medium */
+html[data-layout="stage"] { --dw: 500; }
 html[data-layout] .feature { padding: calc(var(--top) + 8px) 20px 0; display: flex; flex-direction: column; gap: 16px; }
 html[data-layout] .hero-top { position: static; }
-html[data-layout] .hero-top .brand { color: var(--label); text-shadow: none; font-family: var(--font-display); font-weight: 400; }
+html[data-layout] .hero-top .brand { color: var(--label); text-shadow: none; font-family: var(--font-display); font-weight: var(--dw); }
 html[data-layout] .hero-top .brand::before { display: none; }
 html[data-layout] .hero-top .icon-btn.glass { background: transparent; color: var(--label); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
 html[data-layout] .feature-poster { display: block; padding: 0; }
 html[data-layout] .feature-poster .poster { border-radius: var(--radius-poster); }
 html[data-layout] .feature-text { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
 html[data-layout] .feature-text .caps-badge { align-self: flex-start; }
-html[data-layout] .feature-title { display: block; padding: 0; font-family: var(--font-display); font-weight: 400; color: var(--label); overflow-wrap: anywhere; }
+html[data-layout] .feature-title { display: block; padding: 0; font-family: var(--font-display); font-weight: var(--dw); color: var(--label); overflow-wrap: anywhere; }
 html[data-layout] .feature .pick-meta { font-size: 15px; color: var(--label-2); flex-wrap: wrap; row-gap: 2px; }
 html[data-layout] .feature .tonight-line { margin-top: 0; }
 html[data-layout] .deal-head { margin-top: 22px; }
-html[data-layout] .shelf-head h2, html[data-layout] .sheet-bar h2, html[data-layout] .page-head h1 { font-family: var(--font-display); font-weight: 400; letter-spacing: -0.01em; }
+html[data-layout] .shelf-head h2, html[data-layout] .sheet-bar h2, html[data-layout] .page-head h1 { font-family: var(--font-display); font-weight: var(--dw); letter-spacing: -0.01em; }
 html[data-layout] .shelf-head h2 { font-size: 25px; }
 html[data-layout] .page-head h1 { font-size: 38px; line-height: 44px; }
 html[data-layout] .sheet-bar h2 { font-size: 22px; }
@@ -290,13 +292,13 @@ html[data-layout] .film-hero .banner-fill, html[data-layout] .banner-edit { disp
 html[data-layout] .film-hero .back { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; color: var(--label); padding-left: 0; left: 14px; }
 html[data-layout] .film-head { margin-top: 0; align-items: flex-start; }
 html[data-layout] .film-head .poster { box-shadow: none; border-radius: var(--radius-poster); width: 100%; }
-html[data-layout] .film-title span { font-weight: 400; text-shadow: none; letter-spacing: -0.01em; }
+html[data-layout] .film-title span { font-weight: var(--dw); text-shadow: none; letter-spacing: -0.01em; }
 
 /* First Press: program notes. Poster left (~44%), serif title + meta + stacked actions right, hairline rules, navy */
 html[data-layout="press"] .hero-top { padding-bottom: 12px; border-bottom: 1px solid var(--rule); }
 html[data-layout="press"] .hero-top .brand { font-size: 38px; letter-spacing: -0.02em; }
 html[data-layout="press"] .feature-main { display: grid; grid-template-columns: 44% 1fr; gap: 14px; align-items: start; }
-html[data-layout="press"] .feature-title { font-size: 38px; line-height: 1.0; letter-spacing: -0.015em; text-align: left; }
+html[data-layout="press"] .feature-title { font-size: 38px; line-height: 1.0; letter-spacing: -0.01em; text-align: left; text-transform: uppercase; }
 html[data-layout="press"] .feature .pick-meta span:nth-child(n+3) { flex-basis: 100%; }
 html[data-layout="press"] .feature .pick-meta span:nth-child(n+3)::before { display: none; }
 html[data-layout="press"] .feature .btn-row { flex-direction: column; gap: 8px; margin-top: 2px; }
@@ -305,7 +307,7 @@ html[data-layout="press"] .feature .btn-row > .btn::after { content: "\2192"; fo
 html[data-layout="press"] .feature .btn-row .btn-ico { display: none; }
 html[data-layout="press"] .feature .btn-outline { background: transparent; border: 1px solid var(--primary); color: var(--primary); }
 html[data-layout="press"] .feature .tonight-line { padding-top: 12px; border-top: 1px solid var(--rule); }
-html[data-layout="press"] .deal-head { border-top: 0; padding-top: 0; margin-top: 18px; font-family: var(--font-display); font-style: italic; font-size: 24px; color: var(--label); }
+html[data-layout="press"] .deal-head { border-top: 0; padding-top: 0; margin-top: 18px; font-family: var(--font-display); font-style: italic; font-weight: 400; font-size: 24px; color: var(--label); }
 html[data-layout="press"] .deal-head .filter-btn { font-family: var(--font); font-style: normal; }
 html[data-layout="press"] .shelf { border-bottom: 1px solid var(--rule); margin-left: 20px; margin-right: 20px; padding-bottom: 14px; }
 html[data-layout="press"] .shelf .shelf-head { padding-left: 0; padding-right: 0; }
@@ -321,7 +323,7 @@ html[data-layout="stage"] .feature-main { display: flex; flex-direction: column;
 html[data-layout="stage"] .feature-poster { width: 54%; max-width: 230px; }
 html[data-layout="stage"] .feature-text { width: 100%; align-items: center; }
 html[data-layout="stage"] .feature-text .caps-badge { align-self: center; }
-html[data-layout="stage"] .feature-title { font-size: 40px; line-height: 1.08; font-style: italic; text-align: center; }
+html[data-layout="stage"] .feature-title { font-size: 40px; line-height: 1.08; font-style: italic; font-weight: 600; text-align: center; }
 html[data-layout="stage"] .feature .pick-meta { justify-content: center; }
 html[data-layout="stage"] .feature .btn-row { width: 100%; margin-top: 4px; }
 html[data-layout="stage"] .btn-row:has(> .btn-another) .btn-another { order: -1; flex: 1.4; background: var(--primary); color: var(--on-primary); border: 0; }
@@ -332,7 +334,7 @@ html[data-layout="stage"] .deal-head .filter-btn { font-family: var(--font); }
 html[data-layout="stage"] .film-head { flex-direction: column; align-items: center; text-align: center; gap: 14px; }
 html[data-layout="stage"] .film-head > button:first-child { width: 56%; max-width: 240px; }
 html[data-layout="stage"] .film-head > div { width: 100%; display: flex; flex-direction: column; align-items: center; }
-html[data-layout="stage"] .film-title span { font-size: 38px; line-height: 1.06; font-style: italic; }
+html[data-layout="stage"] .film-title span { font-size: 38px; line-height: 1.06; font-style: italic; font-weight: 600; }
 html[data-layout="stage"] .film-head .meta { justify-content: center; }
 /* pass 2: captioned walls, You as a collection record, edition block, shelf cards, long titles */
 html[data-layout] .wall { gap: 16px 10px; padding: 0 20px; align-items: start; }   /* start: a stretched <button> centers its content, so short captions pushed posters down */
@@ -341,25 +343,25 @@ html[data-layout] .wall-cap { display: flex; flex-direction: column; gap: 1px; m
 html[data-layout] .wall-cap b { font-size: 13.5px; font-weight: 600; line-height: 1.25; color: var(--label); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 html[data-layout] .wall-cap span { font-size: 12px; color: var(--label-2); }
 html[data-layout] .you-strip { background: none; border: 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); border-radius: 0; }
-html[data-layout] .you-strip b { font-family: var(--font-display); font-weight: 400; font-size: 40px; line-height: 1; letter-spacing: -0.01em; }
+html[data-layout] .you-strip b { font-variant-numeric: lining-nums; font-family: var(--font-display); font-weight: var(--dw); font-size: 40px; line-height: 1; letter-spacing: -0.01em; }
 html[data-layout] .you-strip > div + div { border-left: 1px solid var(--rule); }
-html[data-layout] .you-id strong { font-family: var(--font-display); font-weight: 400; font-size: 26px; }
-html[data-layout] .page.you .section-label { font-family: var(--font-display); font-size: 23px; text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--label); }
+html[data-layout] .you-id strong { font-family: var(--font-display); font-weight: var(--dw); font-size: 26px; }
+html[data-layout] .page.you .section-label { font-family: var(--font-display); font-size: 23px; text-transform: none; letter-spacing: 0; font-weight: var(--dw); color: var(--label); }
 html[data-layout] .you-group { background: none; border-radius: 0; border-top: 1px solid var(--rule); }
 html[data-layout] .you-row + .you-row .you-rb { border-top-color: var(--rule); }
-html[data-layout] .film-body section.edition .stat-head h2 { font-family: var(--font-display); font-weight: 400 !important; font-size: 25px !important; }
+html[data-layout] .film-body section.edition .stat-head h2 { font-family: var(--font-display); font-weight: var(--dw) !important; font-size: 25px !important; }
 html[data-layout="press"] .film-body section.edition { border-top: 1px solid var(--rule); padding-top: 14px; }
 html[data-layout="stage"] .film-body section.edition { background: var(--surface); border-radius: 14px; padding: 14px 16px; }
-html[data-layout="press"] .feature-title.long { font-size: 26px; line-height: 1.05; }
+html[data-layout="press"] .feature-title.long { font-size: 24px; line-height: 1.08; }
 html[data-layout="stage"] .feature-title.long { font-size: 28px; }
-html[data-layout="press"] .film-title.long span { font-size: 28px; }
+html[data-layout="press"] .film-title.long span { font-size: 26px; }
 html[data-layout="stage"] .film-title.long span { font-size: 30px; }
 html[data-layout="stage"] .teasers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px 20px 4px; }
 html[data-layout="stage"] .teaser { position: relative; aspect-ratio: 16 / 10; border-radius: 12px; overflow: hidden; background: var(--surface); border: 1px solid var(--rule); text-align: left; padding: 0; }
 html[data-layout="stage"] .teaser img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 html[data-layout="stage"] .teaser::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0, 0, 0, 0) 30%, rgba(0, 0, 0, 0.78)); }
 html[data-layout="stage"] .teaser-text { position: absolute; z-index: 1; left: 12px; right: 10px; bottom: 9px; display: flex; flex-direction: column; color: #fff; }
-html[data-layout="stage"] .teaser-text b { font-family: var(--font-display); font-weight: 500; font-size: 19px; line-height: 1.05; }
+html[data-layout="stage"] .teaser-text b { font-family: var(--font-display); font-weight: 600; font-size: 19px; line-height: 1.05; }
 html[data-layout="stage"] .teaser-text span { font-size: 12px; opacity: 0.85; margin-top: 2px; }
 ''')
 
