@@ -566,7 +566,7 @@ function Poster({ path, title, size = "w342", className = "", eager = false, low
       {/* The smaller copy the grid already downloaded shows instantly; the sharp one fades in over it. */}
       {low && src && !failed && !ready && [].concat(low).map((sz) => <img key={sz} className="poster-low" src={img(path, sz)} alt="" decoding="sync" />)}
       {src && !failed
-        ? <img src={src} alt="" loading={eager ? "eager" : "lazy"} fetchPriority={eager ? undefined : "low"} decoding="async" onLoad={() => setReady(true)} onError={() => setFailed(true)} className={low ? "poster-hi" + (ready ? " on" : "") : undefined} />
+        ? <img src={src} alt="" loading={eager ? "eager" : "lazy"} decoding="async" onLoad={() => setReady(true)} onError={() => setFailed(true)} className={low ? "poster-hi" + (ready ? " on" : "") : undefined} />
         : <div className="poster-empty">{title}</div>}
     </div>
   );
@@ -587,7 +587,7 @@ const warmHero = (f) => {
   if (!f || heroWarmed.has(f.key)) return;
   heroWarmed.add(f.key);
   if (f.backdrop) { const i = new Image(); i.decoding = "async"; i.sizes = HERO_SIZES; i.srcset = `${img(f.backdrop, "w780")} 780w, ${img(f.backdrop, "w1280")} 1280w`; i.src = img(f.backdrop, "w780"); }
-  if (f.logo) { const i = new Image(); i.decoding = "async"; i.src = img(logoPng(f.logo), "w500"); measureLogo(logoPng(f.logo)); }
+  if (f.logo) { const i = new Image(); i.decoding = "async"; if (tmdbCors !== false) i.crossOrigin = "anonymous"; i.src = img(logoPng(f.logo), "w500"); }
 };
 
 // A banner that fades in when it arrives instead of popping.
@@ -3037,7 +3037,10 @@ function LogoTitleArt({ film: f0 }) {
   const [state, setState] = useState(film.logo ? "loading" : "failed");
   const [art, setArt] = useState(film.logo ? logoArt.get(film.logo) || null : null);
   // Ask for a readable (CORS) copy when TMDB allows it; if that fails (say an older cached copy that isn't), retry plainly.
-  const [cors, setCors] = useState(tmdbCors === true && !(film.logo && logoArt.has(film.logo)));
+  // Ask for the readable (CORS) copy from the first request unless we already know this logo's art or know TMDB won't allow it:
+  // then one download is both the picture and its measurement. (Before, an unknown tmdbCors meant a plain load, which couldn't be measured,
+  // so the title waited for a second download that queued behind every poster on screen.)
+  const [cors, setCors] = useState(tmdbCors !== false && !(film.logo && logoArt.has(film.logo)));
   const ref = useRef(null);
   useEffect(() => {
     const el = ref.current;

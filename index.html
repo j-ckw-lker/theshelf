@@ -22,7 +22,7 @@
       try {
         var hh = JSON.parse(localStorage.getItem("shelf-hero") || "null"), T = "https://image.tmdb.org/t/p/";
         if (hh && /^\/[\w-]+\.(jpg|png)$/.test(hh.b || "")) { var a = document.createElement("link"); a.rel = "preload"; a.as = "image"; a.href = T + "w780" + hh.b; a.setAttribute("imagesrcset", T + "w780" + hh.b + " 780w, " + T + "w1280" + hh.b + " 1280w"); a.setAttribute("imagesizes", "(max-width: 560px) 100vw, 560px"); document.head.appendChild(a); }
-        if (hh && /^\/[\w-]+\.png$/.test(hh.l || "")) { var l = document.createElement("link"); l.rel = "preload"; l.as = "image"; l.href = T + "w500" + hh.l; document.head.appendChild(l); }
+        if (hh && /^\/[\w-]+\.png$/.test(hh.l || "")) { var l = document.createElement("link"); l.rel = "preload"; l.as = "image"; l.crossOrigin = "anonymous"; l.href = T + "w500" + hh.l; document.head.appendChild(l); }
       } catch (e) {}
     </script>
   </head>
