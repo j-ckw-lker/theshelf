@@ -7,8 +7,8 @@ import {
   sortKey, peopleLabel, hashStr, rng, shuffled, yearsSince, copyLine, money,
   FORMATS, PACKAGES, pkgsOf, REGIONS, KNOWN_LABELS, canonicalLabel, newId, isDigital, CODE_QUALITIES,
 } from "./lib.js";
-import { SEASONS, NO_SEASON_CFG, seasonList, seasonOptions } from "./seasons.js";
-import { TAGS, THEMES, ALL_THEMES, FEELS, feelList, feelOptions, NO_FEEL_CFG, makeFilters, filterTest, activeFilterLabels, buildRecipes, dealShelves } from "./shelves.js";
+import { SEASONS, seasonList, seasonOptions } from "./seasons.js";
+import { TAGS, THEMES, ALL_THEMES, FEELS, feelList, feelOptions, makeFilters, filterTest, activeFilterLabels, buildRecipes, dealShelves } from "./shelves.js";
 import { pairIndex, bestPairs, partnersFor, scorePair, nightPlan, reasonLine } from "./pairs.js";
 import { streamingPartners, peekStreaming, streamLine, loadProviders, streamingLike, peekLike, pool } from "./streaming.js";
 import { flushSync, createPortal } from "react-dom";
@@ -17,10 +17,8 @@ import "./themes.css";
 import "./looks.css";
 import "./accents.css";
 import { LOOK_ACCENTS } from "./accents.js";
-import { mergeDocs, entriesOf } from "./merge.js";
-import { hasPersonalDeviceData, mergeWishlist, seedWishlist } from "./sync-data.js";
-import { BACKUP_FIELDS, backupSummary, validateBackup } from "./backup-data.js";
-import { reconcileDiaryLog } from "./diary.js";
+import { entriesOf } from "./merge.js";
+import { backupSummary, validateBackup } from "./backup-data.js";
 import { loadBundledReviews, combineReviews, reviewOrder, unent, lbFilmUrl, lbReviewUrl } from "./reviews.js";
 import { warmPosterCache } from "./offline.js";
 import { wantId } from "./wantlist.js";
@@ -33,35 +31,15 @@ import { useWatchArt, useWantArt, wantArt } from "./services/art.js";
 import { lookupUpc, rememberUpc, UPC_KEY } from "./services/upc.js";
 import { LB_SEEN, useLetterboxdFeed } from "./services/letterboxd.js";
 import { byColor, usePosterColors } from "./services/poster-colors.js";
+import { useEvent } from "./hooks.js";
+import { getPref, useStored, usePref, useServices } from "./data/prefs.js";
+import { useData } from "./data/useData.js";
+import { useSync } from "./data/sync.js";
 
 // ════════════════════════════════════════════════════════════════════════
 //  THE SHELF — j_ck's physical collection. "Archive" design.
 //  Film data and images from TMDB (proxied through /api/tmdb).
 // ════════════════════════════════════════════════════════════════════════
-
-// ─── STORED DATA ────────────────────────────────────────────────────────
-// A callback whose identity never changes but always runs the latest code, so memoized tabs
-// don't re-render just because the parent made a new function.
-function useEvent(fn) {
-  const ref = useRef(fn);
-  ref.current = fn;
-  return useCallback((...args) => ref.current(...args), []);
-}
-
-// Preferences: one value per key in localStorage, shared live between every component that reads it.
-const PREF_EVENT = "shelf-pref";
-const getPref = (key, def) => { const v = store.get(key); return v == null || v === "" ? def : typeof def === "number" ? (Number.isFinite(+v) ? +v : def) : typeof def === "boolean" ? v === "1" : v; };
-const setPrefValue = (key, v) => { store.set(key, typeof v === "boolean" ? (v ? "1" : "0") : String(v)); window.dispatchEvent(new CustomEvent(PREF_EVENT, { detail: key })); };
-function usePref(key, def) {
-  const [state, setState] = useState(() => ({ key, v: getPref(key, def) }));
-  const v = state.key === key ? state.v : getPref(key, def);   // the key can change (per-look settings): read the new one at once
-  useEffect(() => {
-    const on = (e) => { if (e.detail === key) setState({ key, v: getPref(key, def) }); };
-    window.addEventListener(PREF_EVENT, on);
-    return () => window.removeEventListener(PREF_EVENT, on);
-  }, [key]);
-  return [v, useCallback((n) => setPrefValue(key, n), [key])];
-}
 
 // Looks: whole visual identities (color, type, shape, a little copy). "archive" is the original and keeps its Colors setting;
 // every other look lives in themes.css under html[data-look] (fonts bundled there, fetched only when a look uses them).
@@ -102,26 +80,6 @@ function applyLook(id, tone = "light") {
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? lookOf(id).darkBar || "#1b1915" : lookOf(id).bar);
 }
 
-// The streaming services you subscribe to, as TMDB provider ids in one preference ("8,9,258"). Empty means "anything that streams".
-const parseServices = (raw) => [...new Set(String(raw || "").split(",").map(Number).filter(Boolean))];
-function useServices() {
-  const [raw, setRaw] = usePref("shelf-services", "");
-  const list = useMemo(() => parseServices(raw), [raw]);
-  return [list, useCallback((ids) => setRaw(ids.join(",")), [setRaw])];
-}
-
-function useStored(key, initial) {
-  const [value, setValue] = useState(() => readJSON(key, typeof initial === "function" ? initial() : initial));
-  const save = useCallback((next) => {
-    setValue((prev) => {
-      const v = typeof next === "function" ? next(prev) : next;
-      store.set(key, JSON.stringify(v));
-      return v;
-    });
-  }, [key]);
-  return [value, save];
-}
-
 // RFC 4180-ish CSV: quoted fields, doubled quotes, commas and newlines inside quotes.
 function parseCSV(text) {
   const rows = []; let row = [], cur = "", q = false;
@@ -137,323 +95,6 @@ function parseCSV(text) {
   if (cur || row.length) { row.push(cur); rows.push(row); }
   return rows.filter((r) => r.some((x) => x.trim()));
 }
-// Watch log: per film, a list of { date, rating? }. Older saves stored a single date string.
-
-function useData() {
-  const [userData, setUserData] = useStored("shelf-userdata", {});
-  const [added, setAdded] = useStored("shelf-added", []);
-  const [want, setWant] = useStored("shelf-want", seedWishlist);
-  const [watchLog, setWatchLog] = useStored("shelf-watchlog", {});
-  const [customTags, setCustomTags] = useStored("shelf-customtags", []);
-  const [programs, setPrograms] = useStored("shelf-programs", []);
-  const [seasonPrefs, setSeasonPrefs] = useStored("shelf-seasons", NO_SEASON_CFG); // same shape as feelPrefs
-  const [feelPrefs, setFeelPrefs] = useStored("shelf-feels", NO_FEEL_CFG); // { custom: [{id, name}], names: {id: name}, hidden: [id] }
-  const [labels, setLabels] = useStored("shelf-labels", []); // labels you've typed, offered as chips from then on
-  // On deck: a short running pool of films you might watch this week. { key, added, tonight? }
-  const [deck, setDeck] = useStored("shelf-deck", []);
-  // Reviews written here, plus ones the Letterboxd feed brought in (shape in reviews.js).
-  const [reviews, setReviews] = useStored("shelf-reviews", []);
-  const retag = (fn) => setUserData((d) => Object.fromEntries(Object.entries(d).map(([k, u]) => [k, u.tags ? { ...u, tags: fn(u.tags) } : u])));
-  return {
-    userData, added, want, watchLog, customTags, programs, labels, deck, feelPrefs, seasonPrefs, reviews,
-    setDeck,
-    saveReview: (r) => setReviews((rs) => {
-      const next = { ...r, updated: new Date().toISOString() };
-      return rs.some((x) => x.id === r.id) ? rs.map((x) => (x.id === r.id ? next : x)) : [next, ...rs];
-    }),
-    removeReview: (id) => setReviews((rs) => rs.filter((x) => x.id !== id)),
-    // From the Letterboxd feed: add the ones not here yet, and pick up edits made there.
-    importReviews: (list) => setReviews((rs) => {
-      const at = new Map(rs.map((x, i) => [x.id, i]));
-      const next = [...rs];
-      let changed = false;
-      list.forEach((r) => {
-        const i = at.get(r.id);
-        if (i === undefined) { next.push(r); changed = true; }
-        else if (next[i].text !== r.text || next[i].rating !== r.rating || !!next[i].spoiler !== !!r.spoiler) { next[i] = { ...next[i], ...r }; changed = true; }
-      });
-      return changed ? next : rs;
-    }),
-    // Feel: built-ins can be renamed or removed (films keep them quietly); your own live under "c:" ids on films' themesAdd.
-    addFeel: (name) => {
-      const lower = name.toLowerCase();
-      const have = [...feelList(feelPrefs), ...FEELS.map((f) => [f[0], f[1]])].find((x) => x[1].toLowerCase() === lower);
-      if (have) return have[0];
-      const id = "c:" + newId();
-      setFeelPrefs((p) => ({ ...NO_FEEL_CFG, ...p, custom: [...(p.custom || []), { id, name }] }));
-      return id;
-    },
-    renameFeel: (id, name) => setFeelPrefs((p) => {
-      const base = FEELS.find((f) => f[0] === id);
-      if (!base) return { ...NO_FEEL_CFG, ...p, custom: (p.custom || []).map((c) => (c.id === id ? { ...c, name } : c)) };
-      const names = { ...(p.names || {}) };
-      if (name === base[1]) delete names[id]; else names[id] = name;
-      return { ...NO_FEEL_CFG, ...p, names };
-    }),
-    hideFeel: (id) => setFeelPrefs((p) => ({ ...NO_FEEL_CFG, ...p, hidden: [...new Set([...(p.hidden || []), id])] })),
-    restoreFeel: (id) => setFeelPrefs((p) => ({ ...NO_FEEL_CFG, ...p, hidden: (p.hidden || []).filter((x) => x !== id) })),
-    removeFeel: (id) => {
-      setFeelPrefs((p) => ({ ...NO_FEEL_CFG, ...p, custom: (p.custom || []).filter((c) => c.id !== id) }));
-      setUserData((d) => Object.fromEntries(Object.entries(d).map(([k, u]) => [k, (u.themesAdd || u.themesOff) ? { ...u, themesAdd: (u.themesAdd || []).filter((x) => x !== id), themesOff: (u.themesOff || []).filter((x) => x !== id) } : u])));
-    },
-    // Season: same model as Feel. Built-ins rename or hide (films keep them quietly); your own have "s:" ids.
-    addSeason: (name) => {
-      const lower = name.toLowerCase();
-      const have = seasonList(seasonPrefs).concat(SEASONS.map((x) => [x[0], x[1]])).find((x) => x[1].toLowerCase() === lower);
-      if (have) return have[0];
-      const id = "s:" + newId();
-      setSeasonPrefs((p) => ({ ...NO_SEASON_CFG, ...p, custom: [...(p.custom || []), { id, name }] }));
-      return id;
-    },
-    renameSeason: (id, name) => setSeasonPrefs((p) => {
-      const base = SEASONS.find((x) => x[0] === id);
-      if (!base) return { ...NO_SEASON_CFG, ...p, custom: (p.custom || []).map((c) => (c.id === id ? { ...c, name } : c)) };
-      const names = { ...(p.names || {}) };
-      if (name === base[1]) delete names[id]; else names[id] = name;
-      return { ...NO_SEASON_CFG, ...p, names };
-    }),
-    hideSeason: (id) => setSeasonPrefs((p) => ({ ...NO_SEASON_CFG, ...p, hidden: [...new Set([...(p.hidden || []), id])] })),
-    restoreSeason: (id) => setSeasonPrefs((p) => ({ ...NO_SEASON_CFG, ...p, hidden: (p.hidden || []).filter((x) => x !== id) })),
-    removeSeason: (id) => {
-      setSeasonPrefs((p) => ({ ...NO_SEASON_CFG, ...p, custom: (p.custom || []).filter((c) => c.id !== id) }));
-      setUserData((d) => Object.fromEntries(Object.entries(d).map(([k, u]) => [k, Array.isArray(u.seasons) ? { ...u, seasons: u.seasons.filter((x) => x !== id) } : u])));
-    },
-    toggleDeck: (k) => setDeck((d) => (d.some((x) => x.key === k) ? d.filter((x) => x.key !== k) : [...d, { key: k, added: todayISO() }])),
-    removeDeck: (k) => setDeck((d) => d.filter((x) => x.key !== k)),
-    // Hand-arranged order: `keys` is the visible deck, front to back; anything not in it keeps its place at the end.
-    orderDeck: (keys) => setDeck((d) => {
-      const at = new Map(keys.map((k, i) => [k, i]));
-      return [...d].sort((a, b) => (at.get(a.key) ?? keys.length) - (at.get(b.key) ?? keys.length));
-    }),
-    keepDeck: (k) => setDeck((d) => d.map((x) => (x.key === k ? { ...x, added: todayISO() } : x))),
-    // Only one film is "tonight" at a time; pinning another unpins the first.
-    pinTonight: (k) => setDeck((d) => d.map((x) => {
-      const { tonight, ...rest } = x;
-      return x.key === k ? { ...rest, tonight: todayISO() } : rest;
-    })),
-    addLabel: (name) => setLabels((l) => (l.includes(name) ? l : [...l, name])),
-    removeLabel: (name) => setLabels((l) => l.filter((x) => x !== name)),
-    // Letterboxd can correct rating/rewatch metadata for an exact dated watch. Adjacent dates are kept: without a
-    // source ID they may be genuine consecutive-day watches, and silently deleting one is worse than a visible duplicate.
-    reconcileDiary: (byKey) => setWatchLog((w) => reconcileDiaryLog(w, byKey)),
-    importDiary: (byKey) => setWatchLog((w) => {
-      const next = { ...w };
-      Object.entries(byKey).forEach(([k, list]) => {
-        next[k] = unionBy(list, entriesOf(next[k]), (e) => e.date).sort((a, b) => a.date.localeCompare(b.date));
-      });
-      return next;
-    }),
-    saveProgram: (p) => setPrograms((ps) => (ps.some((x) => x.id === p.id) ? ps.map((x) => (x.id === p.id ? { ...x, ...p } : x)) : [{ ...p, created: todayISO() }, ...ps])),
-    removeProgram: (id) => setPrograms((ps) => ps.filter((x) => x.id !== id)),
-    addTag: (name) => setCustomTags((t) => (t.includes(name) || TAGS[name] ? t : [...t, name])),
-    renameTag: (from, to) => {
-      setCustomTags((t) => t.map((x) => (x === from ? to : x)).filter((x, i, a) => a.indexOf(x) === i));
-      retag((tags) => [...new Set(tags.map((x) => (x === from ? to : x)))]);
-    },
-    removeTag: (name) => { setCustomTags((t) => t.filter((x) => x !== name)); retag((tags) => tags.filter((x) => x !== name)); },
-    updateFilm: (k, u) => setUserData((d) => ({ ...d, [k]: { ...(d[k] || {}), ...u } })),
-    addFilm: (f) => setAdded((a) => [...a, { addedAt: todayISO(), ...f, userAdded: true }]),
-    patchAdded: (k, patch) => setAdded((a) => a.map((f) => (fkey(f) === k ? { ...f, ...patch } : f))),
-    // Watches logged before you owned a film can sit under a slightly different title or year (Letterboxd's
-    // "Se7en" vs TMDB's "Seven", a year off by one). Fold those into the film you just added.
-    adoptLog: (to, name, year) => setWatchLog((w) => {
-      const want = normTitle(name), y = +year;
-      const from = Object.keys(w).filter((k) => {
-        if (k === to) return false;
-        const i = k.lastIndexOf("|");
-        return normTitle(k.slice(0, i)) === want && Math.abs(+k.slice(i + 1) - y) <= 1;
-      });
-      if (!from.length) return w;
-      const next = { ...w }, all = [...entriesOf(w[to])];
-      from.forEach((k) => { entriesOf(w[k]).forEach((e) => { if (!all.some((x) => x.date === e.date)) all.push(e); }); delete next[k]; });
-      next[to] = all.sort((a, b) => a.date.localeCompare(b.date));
-      return next;
-    }),
-    removeFilm: (k) => setAdded((a) => a.filter((f) => fkey(f) !== k)),
-    logWatch: (k, date = todayISO(), rating) => {
-      setWatchLog((w) => ({
-        ...w,
-        [k]: [...entriesOf(w[k]).filter((e) => e.date !== date), { date, ...(rating != null ? { rating } : {}) }].sort((a, b) => a.date.localeCompare(b.date)),
-      }));
-      // Watched it: it comes off deck (unless the watch you logged predates putting it there).
-      setDeck((d) => (d.some((x) => x.key === k && date >= x.added) ? d.filter((x) => !(x.key === k && date >= x.added)) : d));
-    },
-    unlogWatch: (k, date) => setWatchLog((w) => {
-      const left = date ? entriesOf(w[k]).filter((e) => e.date !== date) : [];
-      const { [k]: _, ...rest } = w;
-      return left.length ? { ...rest, [k]: left } : rest;
-    }),
-    setWant,
-    addWant: (w) => setWant((ws) => (ws.some((x) => wantId(x) === wantId(w)) ? ws : [{ added: todayISO(), bought: false, kind: "new", ...w }, ...ws])),
-    updateWant: (id, patch) => setWant((ws) => ws.map((x) => (wantId(x) === id ? { ...x, ...patch } : x))),
-    removeWant: (id) => setWant((ws) => ws.filter((x) => wantId(x) !== id)),
-    // Merge an outside list (Orbit, Amazon): new titles go on top, existing ones only gain the fields they lack.
-    importWants: (list, options) => setWant((ws) => mergeWishlist(ws, list, options)),
-    importAll: (p) => {
-      p = validateBackup(p);
-      if (p.userData) setUserData(p.userData);
-      if (p.added) setAdded(p.added);
-      if (p.want) setWant(p.want);
-      if (p.watchLog) setWatchLog(p.watchLog);
-      if (p.customTags) setCustomTags(p.customTags);
-      if (p.programs) setPrograms(p.programs);
-      if (p.labels) setLabels(p.labels);
-      if (p.deck) setDeck(p.deck);
-      if (p.feelPrefs) setFeelPrefs({ ...NO_FEEL_CFG, ...p.feelPrefs });
-      if (p.seasonPrefs) setSeasonPrefs({ ...NO_SEASON_CFG, ...p.seasonPrefs });
-      if (p.reviews) setReviews(p.reviews);
-    },
-    exportPayload: () => ({ userData, added, want, watchLog, customTags, programs, labels, deck, feelPrefs, seasonPrefs, reviews }),
-  };
-}
-
-// ─── SYNC ───────────────────────────────────────────────────────────────
-// Keeps a copy of everything personal on the server (api/sync.js), locked with a passphrase:
-// saves a moment after each change, checks for newer copies when the app opens or comes back,
-// and merges when two devices both changed things. A new install just enters the passphrase.
-const SYNC_FIELDS = BACKUP_FIELDS;
-// Merging lives in merge.js (three-way, so deletions stick).
-const unionBy = (a = [], b = [], key) => { const m = new Map(); a.forEach((x) => m.set(key(x), x)); b.forEach((x) => m.set(key(x), x)); return [...m.values()]; };
-
-function useSync(D) {
-  const payload = useMemo(() => Object.fromEntries(SYNC_FIELDS.map((k) => [k, D[k]])), SYNC_FIELDS.map((k) => D[k]));
-  const json = useMemo(() => JSON.stringify(payload), [payload]);
-  const payloadRef = useRef(payload); payloadRef.current = payload;
-  const jsonRef = useRef(json); jsonRef.current = json;
-  const [pass, setPass] = useState(() => store.get("shelf-sync-pass") || "");
-  const [status, setStatus] = useState(() => ({ state: store.get("shelf-sync-pass") ? "idle" : "off", at: readJSON("shelf-sync-meta", {}).at || null }));
-  const meta = useRef(readJSON("shelf-sync-meta", { version: null, at: null, synced: null }));
-  const saveMeta = (m) => { meta.current = { ...meta.current, ...m }; store.set("shelf-sync-meta", JSON.stringify(meta.current)); };
-  const adoptNext = useRef(false);   // the next local change came from the server: remember it as synced, don't send it back
-  const choosing = useRef(null);     // first connect found data both here and in the cloud: wait for a decision
-  const busy = useRef(false);
-  const device = useMemo(() => { let d = store.get("shelf-device"); if (!d) { d = newId(); store.set("shelf-device", d); } return d; }, []);
-
-  const api = async (method, body, p = pass, query = "") => {
-    const r = await fetch("/api/sync" + query, { method, headers: { "x-shelf-pass": p, "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
-    const j = await r.json().catch(() => null);
-    const checkedDoc = (doc) => {
-      if (!doc || !Number.isInteger(doc.version) || !Number.isFinite(doc.updatedAt)) throw new Error("Sync returned an invalid cloud copy.");
-      return { ...doc, data: validateBackup(doc.data) };
-    };
-    if (r.status === 409) return { conflict: checkedDoc(j?.doc) };
-    if (!r.ok) throw new Error(j?.error || "Couldn't reach sync (" + r.status + ").");
-    if (!j || typeof j !== "object") throw new Error("Sync returned an invalid response.");
-    if (method === "GET" && query !== "?snapshots=1") {
-      if (!Object.hasOwn(j, "doc")) throw new Error("Sync returned no cloud copy information.");
-      if (j.doc !== null) return { ...j, doc: checkedDoc(j.doc) };
-    }
-    return j;
-  };
-  const adopt = (data, extra) => { D.importAll(data); adoptNext.current = true; saveMeta(extra); };
-  // The last copy this device and the cloud agreed on: what a three-way merge compares against to spot deletions.
-  const baseDoc = () => { try { return meta.current.synced ? JSON.parse(meta.current.synced) : null; } catch { return null; } };
-
-  // A save asked for while another is in flight is skipped, so every save ends by checking for edits made meanwhile.
-  const pushRef = useRef(null);
-  const pushSoon = (ms = 300) => setTimeout(() => { if (pass && jsonRef.current !== meta.current.synced) pushRef.current?.(); }, ms);
-  const push = async () => {
-    if (!pass || busy.current || choosing.current) return;
-    busy.current = true; setStatus((s) => ({ ...s, state: "syncing" }));
-    const sentJson = jsonRef.current;
-    let ok = false;
-    try {
-      let r = await api("PUT", { data: payloadRef.current, base: meta.current.version, device });
-      if (r.conflict) {
-        // Another device saved first: fold its changes in, then save the combined copy.
-        const localAtMerge = payloadRef.current;
-        const merged = mergeDocs(r.conflict.data, localAtMerge, baseDoc());
-        r = await api("PUT", { data: merged, base: r.conflict.version, device });
-        if (r.conflict) throw new Error("Changes are arriving from another device. Tap Sync now.");
-        if (jsonRef.current === sentJson) adopt(merged, { version: r.version, at: r.updatedAt });
-        else {
-          // Edited during the round trip: keep those edits on top of the saved merge, and save again.
-          D.importAll(mergeDocs(merged, payloadRef.current, localAtMerge));
-          saveMeta({ version: r.version, at: r.updatedAt, synced: JSON.stringify(merged) });
-        }
-      } else saveMeta({ version: r.version, at: r.updatedAt, synced: sentJson });
-      setStatus({ state: "ok", at: r.updatedAt, checked: Date.now() });
-      ok = true;
-    } catch (e) { setStatus((s) => ({ ...s, state: "error", error: e.message })); }
-    busy.current = false;
-    if (ok) pushSoon();
-  };
-  pushRef.current = push;
-
-  const pull = async () => {
-    if (!pass || busy.current || choosing.current) return;
-    busy.current = true; setStatus((s) => ({ ...s, state: "syncing" }));
-    try {
-      const { doc } = await api("GET");
-      busy.current = false;
-      if (!doc) { if (await hasPersonalDeviceData(payloadRef.current)) { saveMeta({ version: null, synced: null }); return push(); } return setStatus({ state: "ok", at: Date.now(), checked: Date.now() }); }
-      if (doc.version !== meta.current.version) {
-        const dirty = jsonRef.current !== meta.current.synced;
-        if (!dirty) adopt(doc.data, { version: doc.version, at: doc.updatedAt });
-        else {
-          // The cloud's copy is now the common ancestor; save the merge even if it changed nothing here.
-          D.importAll(mergeDocs(doc.data, payloadRef.current, baseDoc()));
-          saveMeta({ version: doc.version, synced: JSON.stringify(doc.data) });
-          pushSoon(1500);
-        }
-      } else if (jsonRef.current !== meta.current.synced) pushSoon(); // an earlier save failed or was skipped: retry it
-      setStatus({ state: "ok", at: doc.updatedAt, checked: Date.now() });
-    } catch (e) { busy.current = false; setStatus((s) => ({ ...s, state: "error", error: e.message })); }
-  };
-
-  // Save a moment after each change.
-  useEffect(() => {
-    if (!pass) return;
-    if (adoptNext.current) { adoptNext.current = false; saveMeta({ synced: json }); return; }
-    if (json === meta.current.synced || choosing.current) return;
-    const t = setTimeout(push, 1500);
-    return () => clearTimeout(t);
-  }, [json, pass]);
-
-  // Check for a newer copy on launch and whenever the app comes back to the foreground.
-  useEffect(() => {
-    if (!pass) return;
-    pull();
-    const onVis = () => document.visibilityState === "visible" && pull();
-    document.addEventListener("visibilitychange", onVis);
-    return () => document.removeEventListener("visibilitychange", onVis);
-  }, [pass]);
-
-  const connect = async (p) => {
-    setStatus({ state: "syncing" });
-    try {
-      const { doc } = await api("GET", null, p);
-      store.set("shelf-sync-pass", p);
-      if (!doc) { saveMeta({ version: null, synced: null }); setPass(p); return; }               // empty cloud: this phone uploads
-      const local = payloadRef.current;
-      if (!await hasPersonalDeviceData(local) && local === payloadRef.current) { adopt(doc.data, { version: doc.version, at: doc.updatedAt }); setPass(p); setStatus({ state: "ok", at: doc.updatedAt, restored: true }); return; }
-      choosing.current = doc; setPass(p); setStatus({ state: "choose", doc });                  // both have data: ask
-    } catch (e) { setStatus({ state: "off", error: e.message }); }
-  };
-  const choose = (mode) => {
-    const doc = choosing.current; choosing.current = null;
-    if (!doc) return;
-    if (mode === "cloud") { adopt(doc.data, { version: doc.version, at: doc.updatedAt }); setStatus({ state: "ok", at: doc.updatedAt }); return; }
-    if (mode === "merge") D.importAll(mergeDocs(doc.data, payloadRef.current));
-    saveMeta({ version: doc.version, synced: null });
-    setStatus({ state: "syncing" });
-    setTimeout(push, 50);
-  };
-  const disconnect = () => {
-    store.set("shelf-sync-pass", ""); store.set("shelf-sync-meta", "");
-    meta.current = { version: null, at: null, synced: null }; choosing.current = null;
-    setPass(""); setStatus({ state: "off" });
-  };
-  // The cloud keeps one copy per day for a week (api/sync.js). Restoring one replaces everything here, then saves.
-  const snapshots = () => api("GET", null, pass, "?snapshots=1").then((j) => j.snapshots || []);
-  const restoreDay = async (day) => {
-    const { doc } = await api("GET", null, pass, "?snapshot=" + day);
-    if (!doc?.data) throw new Error("That copy is empty.");
-    D.importAll(doc.data);
-  };
-  return { on: !!pass, pass, status, connect, choose, disconnect, snapshots, restoreDay, syncNow: () => (jsonRef.current !== meta.current.synced ? push() : pull()) };
-}
-
 // Store links are typed or imported: only ever open them as web pages (never javascript: or data: links).
 const webUrl = (u) => { const t = String(u || "").trim(); return /^https?:\/\/[^\s]+$/i.test(t) ? t : /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(t) ? "https://" + t : null; };
 
