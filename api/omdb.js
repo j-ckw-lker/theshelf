@@ -12,8 +12,9 @@ async function imdbIdFor(tmdbId) {
   const headers = { accept: "application/json" };
   if (key.length > 40) headers.authorization = "Bearer " + key; else url.searchParams.set("api_key", key);
   const r = await fetch(url, { headers });
-  if (!r.ok) return null;
-  const j = await r.json();
+  if (!r.ok) throw new Error("Couldn't reach TMDB for the IMDb id.");
+  const j = await r.json().catch(() => null);
+  if (!j || typeof j !== "object") throw new Error("TMDB returned an invalid IMDb id response.");
   return j.imdb_id || null;
 }
 
@@ -39,7 +40,9 @@ export default async function handler(req, res) {
     const imdb = await imdbIdFor(tmdb);
     if (!imdb) { res.setHeader("Cache-Control", "public, s-maxage=604800"); return res.status(200).json({ found: false }); }
     const r = await fetch(`https://www.omdbapi.com/?apikey=${encodeURIComponent(key)}&i=${encodeURIComponent(imdb)}`);
-    const j = await r.json().catch(() => ({}));
+    if (!r.ok) return res.status(502).json({ error: "Couldn't reach OMDb." });
+    const j = await r.json().catch(() => null);
+    if (!j || !["True", "False"].includes(j.Response)) return res.status(502).json({ error: "OMDb returned an invalid response." });
     if (j.Response === "False") {
       // Bad key or daily limit: say so without caching; a missing film: cache the miss.
       if (/key|limit/i.test(j.Error || "")) return res.status(502).json({ error: j.Error });
