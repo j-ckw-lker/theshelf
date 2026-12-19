@@ -6,16 +6,16 @@ import { useState, useEffect } from "react";
 // ─── CRITIC SCORES ──────────────────────────────────────────────────────
 // IMDb, Rotten Tomatoes and Metascore from OMDb, through api/omdb.js. Until OMDB_API_KEY is set in
 // Vercel the function answers 503 and every score in the app stays hidden. Cached here for a month.
-export const scoreCache = readJSON("shelf-scores", {});
-export const SCORE_TTL = 30 * 864e5;
-export const scoreState = { off: false, subs: new Set(), inflight: new Map(), saveT: null };
-export const scoreNotify = () => scoreState.subs.forEach((f) => f());
-export const scoreSave = () => {
+const scoreCache = readJSON("shelf-scores", {});
+const SCORE_TTL = 30 * 864e5;
+const scoreState = { off: false, subs: new Set(), inflight: new Map(), saveT: null };
+const scoreNotify = () => scoreState.subs.forEach((f) => f());
+const scoreSave = () => {
   clearTimeout(scoreState.saveT);
   scoreState.saveT = setTimeout(() => store.set("shelf-scores", JSON.stringify(scoreCache)), 400);
 };
 export const scoreFresh = (id) => { const c = scoreCache[id]; return c && Date.now() - c.at < SCORE_TTL ? c : null; };
-export function fetchScore(tmdbId) {
+function fetchScore(tmdbId) {
   const id = String(tmdbId || "");
   if (!/^\d+$/.test(id) || scoreState.off) return Promise.resolve(null);
   const hit = scoreFresh(id);

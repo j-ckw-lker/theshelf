@@ -10,9 +10,9 @@ export const logImgProblem = (url, note = "") => {
 };
 // ─── IMAGE WARMING ──────────────────────────────────────────────────────
 // Start downloading art before it's asked for. The service worker keeps what arrives, so later views come from the device.
-export const warmed = new Set();
-export const warmOnce = (id, load) => { if (!warmed.has(id)) { warmed.add(id); load(); } };
-export const fetchImg = (src, { srcset, sizes, cors } = {}) => {
+const warmed = new Set();
+const warmOnce = (id, load) => { if (!warmed.has(id)) { warmed.add(id); load(); } };
+const fetchImg = (src, { srcset, sizes, cors } = {}) => {
   const i = new Image();
   i.decoding = "async";
   if (cors) i.crossOrigin = "anonymous";

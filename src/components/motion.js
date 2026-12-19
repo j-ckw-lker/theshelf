@@ -12,7 +12,7 @@ export const reduceMotion = () => !!window.matchMedia?.("(prefers-reduced-motion
 if (typeof document !== "undefined" && document.startViewTransition && !reduceMotion()) document.documentElement.dataset.vtOn = "";
 // Native-feeling navigation: tab switches, See all and filter changes are instant, the way iOS
 // apps behave. Film pages animate with the push below instead. Add a kind here to animate it again.
-export const ANIMATED_KINDS = new Set();
+const ANIMATED_KINDS = new Set();
 export function transition(kind, update, after) {
   if (!ANIMATED_KINDS.has(kind) || !document.startViewTransition || reduceMotion()) { update(); after?.(); return; }
   const root = document.documentElement;

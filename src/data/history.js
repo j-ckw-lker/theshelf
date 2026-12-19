@@ -4,11 +4,11 @@ import { readJSON } from "../lib.js";
 // Films like this, streaming: on request from a film page (see streamingLike for the ranking).
 // "Seen" is your Letterboxd watched list (loaded only when asked) plus anything logged here; "taste" is how you rate
 // the directors, cinematographers and composers a candidate shares with films on your shelf.
-export let seenSet = null;
+let seenSet = null;
 // Your Letterboxd ratings and diary dates (from the Dec 2026 export), loaded only when a film is added, so a film
 // you buy after rating it arrives with your rating and watch history instead of looking unseen.
 export const normTitle = (s) => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/&/g, "and").replace(/^(the|a|an) /, "").replace(/[^a-z0-9]+/g, "");
-export let histIdx = null;
+let histIdx = null;
 export const loadHistory = () => (histIdx ? Promise.resolve(histIdx) : import("../history.json").then((m) => {
   const exact = new Map(), loose = new Map();
   Object.entries(m.default).forEach(([k, v]) => { const i = k.lastIndexOf("|"); exact.set(k, v); loose.set(normTitle(k.slice(0, i)) + "|" + k.slice(i + 1), v); });

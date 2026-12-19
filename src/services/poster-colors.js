@@ -9,14 +9,14 @@ import { useState, useEffect } from "react";
 // Most posters are black with a splash of color, so the hue comes only from genuinely colored pixels, and
 // mostly from how much of the poster a color covers: a red cape on a big blue poster is still a blue poster.
 // Posters with too little color count as black-and-white. (v2: area-weighted; v1 let small vivid accents win.)
-export const COLOR_KEY = "shelf-colors-v2";
+const COLOR_KEY = "shelf-colors-v2";
 store.set("shelf-colors", "");
 // the v1 readings, no longer used
-export const posterColors = readJSON(COLOR_KEY, {});
+const posterColors = readJSON(COLOR_KEY, {});
 // Saved as it goes (every couple dozen posters), so leaving the app mid-read loses almost nothing.
-export const saveColors = () => store.set(COLOR_KEY, JSON.stringify(posterColors));
+const saveColors = () => store.set(COLOR_KEY, JSON.stringify(posterColors));
 // tmdb: does TMDB let us read pixels directly? Learned on the first poster, then the proxy if not
-export function readColor(im) {
+function readColor(im) {
   const W = 24, H = 36;
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
   const cx = cv.getContext("2d", { willReadFrequently: true });
@@ -44,12 +44,12 @@ export function readColor(im) {
   return [Math.round((hue + 360) % 360), Math.round((vivid / n) * 100), Math.round((light / n) * 100)];
 }
 // Home and the Library can both be reading at once; share one read per poster.
-export const colorReads = new Map();
-export const posterColor = (path) => {
+const colorReads = new Map();
+const posterColor = (path) => {
   if (!colorReads.has(path)) colorReads.set(path, readPosterColor(path).finally(() => colorReads.delete(path)));
   return colorReads.get(path);
 };
-export async function readPosterColor(path) {
+async function readPosterColor(path) {
   if (!path) return null;
   const direct = img(path, "w92"), proxied = "/api/img?p=" + encodeURIComponent(path);
   const attempt = async (src) => readColor(await loadImg(src));
@@ -88,8 +88,8 @@ export function usePosterColors(films, on) {
 // alternating dark→light and light→dark, so each band hands off to the next at a similar brightness
 // instead of strobing. The last band ends light, right where the black-and-white posters begin
 // (light to dark). Anything without a readable poster goes last.
-export const HUE_START = 345, NEUTRAL = 5, BAND = 24;
-export const colorRank = (f) => {
+const HUE_START = 345, NEUTRAL = 5, BAND = 24;
+const colorRank = (f) => {
   const c = posterColors[f.posterPath];
   if (!c) return 20000;
   if (c[1] < NEUTRAL) return 10000 + (100 - c[2]);

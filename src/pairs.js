@@ -159,3 +159,5 @@ export function nightPlan(a, b, finishHour = 23, breakMin = 15) {
 }
 
 export const reasonLine = (p, n = 2) => p.reasons.slice(0, n).map((r) => r.text).join(" · ").replace(/^\w/, (c) => c.toUpperCase());
+
+export const FINISH = [[22, "10 PM"], [23, "11 PM"], [24, "Midnight"], [25, "1 AM"]];

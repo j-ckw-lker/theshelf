@@ -3,9 +3,9 @@ import { store, readJSON } from "../lib.js";
 import { useState, useEffect, useCallback, useMemo } from "react";
 
 // Preferences: one value per key in localStorage, shared live between every component that reads it.
-export const PREF_EVENT = "shelf-pref";
+const PREF_EVENT = "shelf-pref";
 export const getPref = (key, def) => { const v = store.get(key); return v == null || v === "" ? def : typeof def === "number" ? (Number.isFinite(+v) ? +v : def) : typeof def === "boolean" ? v === "1" : v; };
-export const setPrefValue = (key, v) => { store.set(key, typeof v === "boolean" ? (v ? "1" : "0") : String(v)); window.dispatchEvent(new CustomEvent(PREF_EVENT, { detail: key })); };
+const setPrefValue = (key, v) => { store.set(key, typeof v === "boolean" ? (v ? "1" : "0") : String(v)); window.dispatchEvent(new CustomEvent(PREF_EVENT, { detail: key })); };
 export function usePref(key, def) {
   const [state, setState] = useState(() => ({ key, v: getPref(key, def) }));
   const v = state.key === key ? state.v : getPref(key, def);   // the key can change (per-look settings): read the new one at once
@@ -17,7 +17,7 @@ export function usePref(key, def) {
   return [v, useCallback((n) => setPrefValue(key, n), [key])];
 }
 // The streaming services you subscribe to, as TMDB provider ids in one preference ("8,9,258"). Empty means "anything that streams".
-export const parseServices = (raw) => [...new Set(String(raw || "").split(",").map(Number).filter(Boolean))];
+const parseServices = (raw) => [...new Set(String(raw || "").split(",").map(Number).filter(Boolean))];
 export function useServices() {
   const [raw, setRaw] = usePref("shelf-services", "");
   const list = useMemo(() => parseServices(raw), [raw]);

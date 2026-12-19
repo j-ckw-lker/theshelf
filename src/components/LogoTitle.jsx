@@ -17,16 +17,16 @@ import { useState, useEffect, useRef } from "react";
 //        "vivid" = mostly a strong color (Terminal/Noir lift it before tinting); "light"; "empty" = nothing there.
 //   page (the film page of a light look, where the title sits on paper): "ink" = dark enough to read as drawn;
 //        "mixed" = shown in its colors with a dark outline; "pale" = white/gold/yellow, shown as solid dark ink.
-export const LOGO_ART_KEY = "shelf-logo-art-v1";
-export const logoArt = new Map(Object.entries(readJSON(LOGO_ART_KEY, {})));
-export function rememberArt(path, art) {
+const LOGO_ART_KEY = "shelf-logo-art-v1";
+const logoArt = new Map(Object.entries(readJSON(LOGO_ART_KEY, {})));
+function rememberArt(path, art) {
   if (!art) return art;
   logoArt.set(path, art);
   try { store.set(LOGO_ART_KEY, JSON.stringify(Object.fromEntries([...logoArt].slice(-700)))); } catch {}
   return art;
 }
 // Returns "tone:page", or null when the image can't be read (no CORS), so we never guess.
-export function analyseLogo(im) {
+function analyseLogo(im) {
   try {
     // 240px wide and a low alpha cut-off: thin, letter-spaced titles (Arrival) shrink to faint pixels and used to read as "empty"
     const c = document.createElement("canvas"), w = (c.width = 240), h = (c.height = Math.max(1, Math.round((im.naturalHeight / im.naturalWidth) * 240)));
@@ -46,7 +46,7 @@ export function analyseLogo(im) {
     return tone + ":" + (ink / n >= 0.7 ? "ink" : ink / n >= 0.3 ? "mixed" : "pale");
   } catch { return null; }
 }
-export async function measureLogo(path) {
+async function measureLogo(path) {
   if (logoArt.has(path)) return logoArt.get(path);
   const tryLoad = async (src) => { try { return await loadImg(src); } catch { return null; } };
   const im = (imgCors.tmdb !== false && await tryLoad(img(path, "w185"))) || await tryLoad("/api/img?p=" + encodeURIComponent(path) + "&size=w185");
@@ -57,7 +57,7 @@ export function LogoTitle({ film }) {
   const [style] = usePref("shelf-title-style", "logo");
   return <LogoTitleArt key={style} film={style === "text" ? { ...film, logo: null } : film} />;
 }
-export function LogoTitleArt({ film: f0 }) {
+function LogoTitleArt({ film: f0 }) {
   const film = f0.logo && /\.svg$/i.test(f0.logo) ? { ...f0, logo: logoPng(f0.logo) } : f0;
   const [state, setState] = useState(film.logo ? "loading" : "failed");
   const [art, setArt] = useState(film.logo ? logoArt.get(film.logo) || null : null);

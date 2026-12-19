@@ -8,7 +8,7 @@ export { LOOKS, TONED };
 
 export const lookOf = (id) => LOOKS[id] || LOOKS.archive;
 // Accent choices per look (Theme > Adjust): one scalar pref "look:option,look:option". Now Playing keeps its own pref.
-export const accentMapOf = (raw) => Object.fromEntries(String(raw || "").split(",").map((s) => s.split(":")).filter((p) => p[0] && p[1]));
+const accentMapOf = (raw) => Object.fromEntries(String(raw || "").split(",").map((s) => s.split(":")).filter((p) => p[0] && p[1]));
 export function accentOf(look, raw = getPref("shelf-accents", "")) {
   if (look === "nowplaying") return getPref("shelf-np-accent", "green");
   const opts = LOOK_ACCENTS[look];

@@ -6,7 +6,7 @@ import { useState, useEffect } from "react";
 // Photo, dates and a short bio from TMDB (looked up once per person, then kept on the device),
 // plus what your own shelf says about them.
 export const peopleCache = readJSON("shelf-people", {});
-export const PEOPLE_V = 2;
+const PEOPLE_V = 2;
 // bump to refetch cached people (v2 added their filmography)
 export function useDirector(film) {
   const name = film.directors[0];
@@ -38,11 +38,11 @@ export function useDirector(film) {
 }
 // Trailer: TMDB's video list, best official YouTube trailer first (English before other languages, newest first).
 // Looked up once per film and kept, including "none", so a film with no trailer doesn't ask again.
-export const TRAILER_KEY = "shelf-trailers-2";
+const TRAILER_KEY = "shelf-trailers-2";
 // v2: re-picked with the trailer-over-sizzle rule
-export const trailerCache = readJSON(TRAILER_KEY, {});
-export const trailerAsks = new Map();
-export function pickTrailer(videos = []) {
+const trailerCache = readJSON(TRAILER_KEY, {});
+const trailerAsks = new Map();
+function pickTrailer(videos = []) {
   const yt = videos.filter((v) => v.site === "YouTube" && v.key && (v.type === "Trailer" || v.type === "Teaser"));
   // An actual "Trailer" (by type and by name) beats sizzle reels and teasers; the original release trailer beats re-release ones.
   const score = (v) => (v.type === "Trailer" ? 4 : 0) + (/trailer/i.test(v.name || "") ? 2 : 0) + (/original|theatrical/i.test(v.name || "") ? 1 : 0)
@@ -71,8 +71,8 @@ export function useTrailer(tmdbId) {
 // TMDB's overview for a film, fetched when its page opens and kept on this device. A synopsis you write
 // yourself (film.synopsis, stored with the film's other edits) wins over TMDB's; clear it to go back.
 // TMDB's blurbs are sometimes blank or marketing sludge, which is what the edit button is for.
-export const overviewCache = readJSON("shelf-overviews", {});
-export const OVERVIEW_RETRY = 30 * 864e5;
+const overviewCache = readJSON("shelf-overviews", {});
+const OVERVIEW_RETRY = 30 * 864e5;
 // a blank overview gets another look after a month; real ones stay
 export const overviewState = { inflight: new Map(), subs: new Set(), saveT: null };
 export const overviewFresh = (id) => { const c = overviewCache[id]; return c && (c.t || Date.now() - c.at < OVERVIEW_RETRY) ? c : null; };

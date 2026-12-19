@@ -186,3 +186,8 @@ export function copyBadges(copies) {
 
 export const copyLine = (c) => (isDigital(c) ? c.label || "Digital copy" : [...pkgsOf(c), c.label || null].filter(Boolean).join(" · ") || "Standard");
 export const money = (n) => (n == null || n === "" ? "" : "$" + Number(n).toFixed(Number(n) % 1 ? 2 : 0));
+
+export const usd = (n) => "$" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export const runtimeShort = (m) => `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}m`;
+export const dayDiff = (iso) => Math.round((Date.parse(todayISO() + "T12:00:00") - Date.parse(iso + "T12:00:00")) / 864e5);
+export const filmsWord = (n) => n + (n === 1 ? " film" : " films");

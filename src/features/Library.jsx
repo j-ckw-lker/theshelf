@@ -1,0 +1,422 @@
+// The Library: the poster wall, search, sort, filters, fade-watched, and person/label lists.
+import { yearsSince, FORMATS, PACKAGES, pkgsOf, thisYear, dayDiff, stars, store, img } from "../lib.js";
+import { seasonList, seasonOptions } from "../seasons.js";
+import { THEMES, feelList, feelOptions } from "../shelves.js";
+import { usePref } from "../data/prefs.js";
+import { byColor, usePosterColors } from "../services/poster-colors.js";
+import { useState, useEffect, useMemo, useRef } from "react";
+import { preloadFilm } from "../services/images.js";
+import { reflow } from "../components/motion.js";
+import { Icon, I } from "../components/Icon.jsx";
+import { Poster } from "../components/Poster.jsx";
+import { useBodyLock, Sheet, stillMount } from "../components/Sheet.jsx";
+import { peopleCache } from "../services/film-info.js";
+import { useSwipeBack } from "../hooks.js";
+import { stackClass } from "../components/StackPage.jsx";
+
+// One filter model: OR within a group (except Feel, which is AND), AND across groups. The chip row only shows shortcuts into it.
+const byCount = (lists) => {
+  const m = new Map();
+  lists.forEach((l) => [...new Set(l)].forEach((v) => m.set(v, (m.get(v) || 0) + 1)));
+  return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map((x) => x[0]);
+};
+const GENRE_NAMES = { "Science Fiction": "Sci-fi" };
+// Groups that get long show their biggest few, with an "All N" to open the rest.
+const GROUP_CAP = { label: 10, genre: 12, theme: 10, feel: 8, season: 8, country: 8, director: 10 };
+let regionNames = null;
+const countryName = (code) => {
+  if (code === "US") return "US";
+  if (code === "GB") return "UK";
+  try { regionNames ||= new Intl.DisplayNames(["en"], { type: "region" }); return regionNames.of(code) || code; } catch { return code; }
+};
+const libGroups = (films, customTags, hiddenTags = [], feels = feelList(), seasons = seasonList()) => {
+  const has = (fn) => (f) => f.copies.some(fn);
+  const formats = FORMATS.filter((x) => films.some(has((c) => c.format === x)));
+  const pkgs = PACKAGES.filter((x) => x !== "Standard" && films.some(has((c) => pkgsOf(c).includes(x))));
+  const labels = byCount(films.map((f) => f.copies.map((c) => c.label).filter(Boolean)));
+  const atLeast = (n, lists) => { const all = byCount(lists); return all.filter((v) => lists.filter((l) => l.includes(v)).length >= n); };
+  const decades = [...new Set(films.map((f) => Math.floor(f.yearNum / 10) * 10).filter(Boolean))].sort((a, b) => b - a);
+  const genres = atLeast(2, films.map((f) => f.genres));
+  const countries = atLeast(2, films.map((f) => f.countries));
+  const directors = atLeast(2, films.map((f) => f.directors));
+  return [
+    ["format", "Format", [
+      ...formats.map((x) => [x, x, has((c) => c.format === x)]),
+      ...(films.some((f) => f.digital) ? [["digital", "Digital", (f) => !!f.digital]] : []),
+      ...(films.some((f) => f.unredeemed) ? [["unredeemed", "Unredeemed code", (f) => f.unredeemed]] : []),
+      ["none", "Not filled in", (f) => !f.copies.some((c) => c.format) && !f.digital],
+    ]],
+    ["package", "Packaging", pkgs.map((x) => [x, x, has((c) => pkgsOf(c).includes(x))])],
+    ["label", "Distributor", labels.map((x) => [x, x, has((c) => c.label === x)])],
+    ["decade", "Decade", decades.map((d) => [String(d), d + "s", (f) => f.yearNum >= d && f.yearNum < d + 10])],
+    ["genre", "Genre", genres.map((g) => [g, GENRE_NAMES[g] || g, (f) => f.genres.includes(g)])],
+    ["theme", "Theme", THEMES.map(([k, l]) => [k, l, (f) => f.themes.includes(k), films.filter((f) => f.themes.includes(k)).length]).filter((o) => o[3] > 0).sort((a, b) => b[3] - a[3]).map(([k, l, t]) => [k, l, t])],
+    ["feel", "Feel", feelOptions(feels, (t) => films.some(t))],
+    ["season", "Season", seasonOptions(seasons, (t) => films.some(t))],
+    ["country", "Country & language", [
+      ...countries.map((c) => [c, countryName(c), (f) => f.countries.includes(c)]),
+      ["foreign", "Not in English", (f) => f.lang && f.lang !== "en"],
+    ]],
+    ["director", "Director", directors.map((d) => [d, d, (f) => f.directors.includes(d)])],
+    ["shelf", "Collection", [
+      ["recent", "Recently added", (f) => f.recentRank <= 30],
+      ["special", "Special editions", (f) => f.special],
+      ["multi", "More than one copy", (f) => f.copies.length > 1],
+      ["added", "Added in the app", (f) => !!f.userAdded],
+      ...(hiddenTags.includes("sell") ? [] : [["sell", "Marked to sell", (f) => f.tags.includes("sell")]]),
+    ]],
+    ["watch", "Watching", [
+      ["five", "5 stars", (f) => f.rating === 5],
+      ["four", "4 stars and up", (f) => (f.rating ?? 0) >= 4],
+      ["never", "Never logged", (f) => !f.lastWatched],
+      ["dusty", "Not seen in 2+ years", (f) => f.lastWatched && yearsSince(f.lastWatched) > 2],
+    ]],
+    ["length", "Runtime", [
+      ["u100", "Under 100 min", (f) => f.runtime && f.runtime < 100],
+      ["u120", "Under 2 hours", (f) => f.runtime && f.runtime < 120],
+      ["epic", "2½ hours+", (f) => f.runtime >= 150],
+    ]],
+  ].filter((g) => g[2].length);
+};
+// Selected options that still exist (a deleted tag or label quietly drops out).
+const activeOpts = (groups, sel) => groups.map(([g, name, opts]) => [g, name, opts.filter((o) => (sel[g] || []).includes(o[0]))]).filter((x) => x[2].length);
+// Feel is the one group that narrows: pick Dialogue and Dread and you get films with both. Every other group widens (any of).
+const selTest = (active, skip) => (f) => active.every(([g, , opts]) => g === skip || (g === "feel" ? opts.every((o) => o[2](f)) : opts.some((o) => o[2](f))));
+// Fade watched: posters dim by how recently you've watched them, so what's due a watch stands out.
+// "recent" (the default) is a gradient: last month nearly gone, two years+ or never at full strength.
+// "ever" and "year" are the blunt Letterboxd-style versions. The eye button in the Library flips it on/off.
+export const FADE_MODES = [["off", "Off"], ["recent", "By how recently"], ["ever", "Watched ever"], ["year", "Watched this year"]];
+const FADE_DUE = { recent: "due", ever: "unseen", year: "to go" };
+export function useFade() {
+  const [fade, setFade] = usePref("shelf-fade", "off");
+  const [lastMode, setLastMode] = usePref("shelf-fade-mode", "recent");
+  const yr = String(thisYear());
+  // Returns how visible a poster should be (null = full strength, not faded).
+  const level = fade === "ever" ? (f) => (f.lastWatched ? 0.26 : null)
+    : fade === "year" ? (f) => (f.views.some((v) => v.startsWith(yr)) || (f.lastWatched || "").startsWith(yr) ? 0.26 : null)
+    : fade === "recent" ? (f) => {
+      if (!f.lastWatched) return null;
+      const d = dayDiff(f.lastWatched);
+      return d <= 30 ? 0.18 : d <= 90 ? 0.3 : d <= 180 ? 0.45 : d <= 365 ? 0.65 : d <= 730 ? 0.85 : null;
+    }
+    : null;
+  const toggle = () => (fade === "off" ? setFade(lastMode) : setFade("off"));
+  const choose = (m) => { setFade(m); if (m !== "off") setLastMode(m); };
+  return { fade, seen: level, due: FADE_DUE[fade], toggle, choose };
+}
+const fadeProps = (seen, f) => { const v = seen && seen(f); return v == null || v === false ? {} : { className: "seen", style: { "--fade": v } }; };
+export const SORTS = {
+  az: ["Title A–Z", (a, b) => a.sortKey.localeCompare(b.sortKey)],
+  newest: ["Newest", (a, b) => b.yearNum - a.yearNum || a.sortKey.localeCompare(b.sortKey)],
+  oldest: ["Oldest", (a, b) => a.yearNum - b.yearNum || a.sortKey.localeCompare(b.sortKey)],
+  rating: ["Top rated", (a, b) => (b.rating ?? -1) - (a.rating ?? -1) || a.sortKey.localeCompare(b.sortKey)],
+  recent: ["Recently added", (a, b) => b.recency - a.recency],
+  long: ["Longest runtime", (a, b) => (b.runtime || 0) - (a.runtime || 0)],
+  // Watch order: most recent first (never-watched last), or the reverse for what's gone longest without a watch.
+  watched: ["Recently watched", (a, b) => (b.lastWatched || "").localeCompare(a.lastWatched || "") || a.sortKey.localeCompare(b.sortKey), "Recent watches"],
+  overdue: ["Longest since watched", (a, b) => (a.lastWatched ? 1 : 0) - (b.lastWatched ? 1 : 0) || (a.lastWatched || "").localeCompare(b.lastWatched || "") || a.sortKey.localeCompare(b.sortKey), "Longest since"],
+  color: ["Color: warm to cool", byColor(1), "Warm to cool"],
+  colorcool: ["Color: cool to warm", byColor(-1), "Cool to warm"],
+};
+const isColorSort = (k) => k === "color" || k === "colorcool";
+export function Library({ films: allFilms, customTags, feels, seasons, extra, setExtra, onOpen, onAdd, searchFocus, onFocused, reset }) {
+  // Preferences: digital-only films and films tagged Sell can stay out of the Library unless you go looking.
+  const [countDigital] = usePref("shelf-count-digital", false);
+  const [hideSell] = usePref("shelf-hide-sell", false);
+  const [sel, setSel] = useState({});
+  const wantsDigital = (sel.format || []).includes("digital");
+  const wantsSell = (sel.shelf || []).includes("sell");
+  const films = useMemo(() => allFilms.filter((f) => (countDigital || wantsDigital || !f.digitalOnly) && (!hideSell || wantsSell || !f.tags.includes("sell"))),
+    [allFilms, countDigital, wantsDigital, hideSell, wantsSell]);
+  const [hiddenTagsPref] = usePref("shelf-hidden-tags", "");
+  const groups = useMemo(() => libGroups(allFilms, customTags, hiddenTagsPref.split(",").filter(Boolean), feels, seasons), [allFilms, customTags, hiddenTagsPref, feels, seasons]);
+  const active = useMemo(() => activeOpts(groups, sel), [groups, sel]);
+  const nActive = active.reduce((n, g) => n + g[2].length, 0);
+  const toggle = (g, k) => setSel((s) => {
+    const cur = s[g] || [];
+    return { ...s, [g]: cur.includes(k) ? cur.filter((x) => x !== k) : [...cur, k] };
+  });
+  const isOn = (g, k) => (sel[g] || []).includes(k);
+  const [filtering, setFiltering] = useState(false);
+  useBodyLock(filtering);
+  const [q, setQ] = useState("");
+  const byRecent = isOn("shelf", "recent");
+  const [sortPref, setSort] = usePref("shelf-sort", "az");
+  const sort = SORTS[sortPref] ? sortPref : "az";
+  const [view, changeView] = usePref("shelf-libview", "wall");
+  const [cols, setCols] = usePref("shelf-wallcols", 4);
+  const changeCols = (n) => setCols(Math.max(2, Math.min(6, n)));
+  const pinch = useRef(null);
+  const onTouchStart = (e) => {
+    if (e.touches.length === 2) pinch.current = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+  };
+  const onTouchMove = (e) => {
+    if (pinch.current == null || e.touches.length !== 2) return;
+    const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+    if (d / pinch.current > 1.25) { changeCols(cols - 1); pinch.current = d; }
+    else if (d / pinch.current < 0.8) { changeCols(cols + 1); pinch.current = d; }
+  };
+  const onTouchEnd = (e) => { if (e.touches.length < 2) pinch.current = null; };
+  // The letter rail only appears once the header has scrolled away, so it never sits on the controls.
+  const listTop = useRef(null);
+  const [railOn, setRailOn] = useState(false);
+  useEffect(() => {
+    const el = listTop.current;
+    if (!el || !("IntersectionObserver" in window)) return;
+    const io = new IntersectionObserver(([e]) => setRailOn(!e.isIntersecting && e.boundingClientRect.top < 0));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  const inputRef = useRef(null);
+  useEffect(() => { if (searchFocus) { inputRef.current?.focus(); onFocused(); } }, [searchFocus]);
+  // Library tab tapped while open: back to the untouched Library.
+  useEffect(() => { if (reset) { setQ(""); setSel({}); setFiltering(false); inputRef.current?.blur(); } }, [reset]);
+
+  const colorProgress = usePosterColors(films, isColorSort(sort) && !byRecent);
+  const { seen, due, toggle: toggleFade } = useFade();
+  const query = q.trim().toLowerCase();
+  const list = useMemo(() => {
+    const test = selTest(active);
+    return films
+      .filter((f) => test(f) && (!extra || extra.test(f)))
+      .filter((f) => !query || f.name.toLowerCase().includes(query) || f.year === query
+        || [...f.directors, ...f.cast, ...f.dop, ...f.music].some((n) => n.toLowerCase().includes(query)))
+      .sort(SORTS[byRecent ? "recent" : sort][1]);
+  }, [films, active, extra, query, sort, byRecent, colorProgress]);
+  const grouped = sort === "az" && !byRecent;
+  const letters = useMemo(() => {
+    if (!grouped) return [{ letter: null, films: list }];
+    const out = [];
+    list.forEach((f) => {
+      const g = out[out.length - 1];
+      if (g && g.letter === f.letter) g.films.push(f); else out.push({ letter: f.letter, films: [f] });
+    });
+    return out;
+  }, [list, grouped]);
+
+  const jump = (letter) => document.getElementById("L-" + letter)?.scrollIntoView({ block: "start" });
+
+  return (
+    <>
+      <div className="page">
+        <div className="page-head">
+          <h1>Library</h1>
+          <div style={{ display: "flex", gap: 4 }}>
+            <button className={"icon-btn fade-btn" + (seen ? " on" : "")} onClick={toggleFade} aria-pressed={!!seen}
+              aria-label={seen ? "Stop fading watched films" : "Fade watched films"}>
+              <Icon d={I.eye} size={22} sw={1.9} />
+            </button>
+            <button className="icon-btn" onClick={() => changeView(view === "wall" ? "list" : "wall")} aria-label={view === "wall" ? "Show as list" : "Show as poster wall"}>
+              <Icon d={view === "wall" ? I.list : I.wall} size={22} sw={1.9} />
+            </button>
+            <button className="icon-btn" onClick={onAdd} aria-label="Add a film"><Icon d={I.plus} size={24} sw={2.2} /></button>
+          </div>
+        </div>
+        <label className="search">
+          <Icon d={I.search} size={16} sw={2.2} />
+          <input ref={inputRef} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Title, year or anyone in the credits" aria-label="Search the library" />
+          {q && <button onClick={() => setQ("")} aria-label="Clear search" style={{ color: "var(--label-2)", display: "grid" }}><Icon d={I.close} size={14} sw={2.4} /></button>}
+        </label>
+        {extra && (
+          <div className="lib-filter">
+            <button className="chip on chip-x" onClick={() => reflow(() => setExtra(null))} aria-label={"Remove filter " + extra.label}>
+              <span className="extra-label">{extra.label}</span><Icon d={I.close} size={12} sw={2.6} />
+            </button>
+          </div>
+        )}
+        <div className="lib-bar">
+          <button className={"chip chip-x filter-btn" + (nActive ? " active" : "")} onClick={() => setFiltering(true)} aria-label={nActive ? `Filter, ${nActive} on` : "Filter"}>
+            <Icon d={I.sliders} size={15} sw={2} />Filter{nActive > 0 && <span className="count tnum">{nActive}</span>}
+          </button>
+          <span className="lib-count tnum">
+            {colorProgress ? `Colors ${colorProgress.done}/${colorProgress.of}` : seen ? `${list.filter((f) => seen(f) == null).length} ${due}` : list.length === films.length ? `${list.length} films` : `${list.length} of ${films.length}`}
+            {(nActive > 0 || extra) && <button className="link" onClick={() => reflow(() => { setSel({}); setExtra(null); })}>Clear</button>}
+          </span>
+          {view === "wall" && !(nActive > 0 || extra) && (
+            <span className="density" role="group" aria-label="Poster size">
+              {[["Large", 3], ["Medium", 4], ["Small", 5]].map(([l, n]) => (
+                <button key={n} className={cols === n ? "on" : ""} aria-pressed={cols === n} onClick={() => changeCols(n)} aria-label={l + " posters"}>
+                  <i style={{ width: 4 + (6 - n) * 2, height: 6 + (6 - n) * 3 }} />
+                </button>
+              ))}
+            </span>
+          )}
+          <label className="sort">
+            {(([l, , short]) => short || l)(SORTS[byRecent ? "recent" : sort])}<Icon d={I.down} size={12} sw={2.6} />
+            <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort by">
+              {Object.entries(SORTS).map(([k, [l]]) => <option key={k} value={k}>{l}</option>)}
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div ref={listTop} aria-hidden="true" style={{ height: 1, marginTop: 7 }} />
+      <div>
+        {list.length === 0 && (
+          <div className="empty">
+            No films match{query ? ` "${q.trim()}"` : ""}.
+            <div style={{ marginTop: 12, display: "flex", gap: 18, justifyContent: "center" }}>
+              {(q || nActive > 0 || extra) && <button className="link" onClick={() => reflow(() => { setQ(""); setSel({}); setExtra(null); })}>Clear filters</button>}
+              <button className="link" onClick={onAdd}>Add a film</button>
+            </div>
+          </div>
+        )}
+        {view === "wall" && list.length > 0 && (
+          <div className="wall" style={{ "--cols": cols }} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={onTouchEnd}>
+            {letters.flatMap((g) => g.films.map((f, i) => (
+              <button key={f.key} data-key={f.key} {...fadeProps(seen, f)} id={grouped && i === 0 ? "L-" + g.letter : undefined} onPointerDown={() => preloadFilm(f)} onClick={(e) => onOpen(f, e)} aria-label={`${f.name} (${f.year})`}>
+                <Poster path={f.posterPath} title={f.name} size={cols >= 5 ? "w185" : "w342"} />
+              </button>
+            )))}
+          </div>
+        )}
+        {view === "list" && letters.map((g) => (
+          <div key={g.letter || "all"}>
+            {g.letter && <div className="letter" id={"L-" + g.letter}>{g.letter}</div>}
+            {g.films.map((f) => (
+              <button key={f.key} data-key={f.key} className={"film-row" + (seen && seen(f) != null ? " seen" : "")} style={seen && seen(f) != null ? { "--fade": Math.max(0.35, seen(f)) } : undefined} onPointerDown={() => preloadFilm(f)} onClick={(e) => onOpen(f, e)}>
+                <Poster path={f.posterPath} title={f.name} size="w92" className="thumb" />
+                <span className="body">
+                  <span className="title">{f.name}</span>
+                  <span className="meta tnum">
+                    <span>{f.year}</span>
+                    {f.directors[0] && <span className="who">{f.directors[0]}</span>}
+                    {f.rating != null && <span className="accent rating">{stars(f.rating)}</span>}
+                    {f.badges.slice(0, 1).map((b) => <span key={b} className="badge">{b}</span>)}
+                  </span>
+                </span>
+              </button>
+            ))}
+          </div>
+        ))}
+      </div>
+
+      {filtering && (
+        <LibraryFilter films={extra ? allFilms.filter(extra.test) : allFilms} groups={groups} sel={sel} active={active}
+          onToggle={toggle} onReset={() => setSel({})} onClose={() => setFiltering(false)} />
+      )}
+
+      {grouped && list.length > 40 && (
+        <nav className={"rail" + (railOn ? " on" : "")} aria-label="Jump to letter" aria-hidden={!railOn}>
+          {letters.map((g) => <button key={g.letter} onClick={() => jump(g.letter)} aria-label={"Jump to " + g.letter}>{g.letter}</button>)}
+        </nav>
+      )}
+    </>
+  );
+}
+// Everything you can narrow the Library by, in one sheet. Counts are live: each one says
+// how many films you'd see if you tapped it, given everything else that's on.
+function LibraryFilter({ films, groups, sel, active, onToggle, onReset, onClose }) {
+  const [more, setMore] = useState({});
+  const shown = films.filter(selTest(active)).length;
+  const counts = useMemo(() => Object.fromEntries(groups.map(([g, , opts]) => {
+    const base = films.filter(selTest(active, g === "feel" ? null : g)); // feel counts include the feels already picked, since each pick narrows
+    return [g, Object.fromEntries(opts.map(([k, , t]) => [k, base.filter(t).length]))];
+  })), [films, groups, active]);
+  const on = (g, k) => (sel[g] || []).includes(k);
+  const jumpNav = (
+    <nav className="fjump" aria-label="Jump to a section">
+        {groups.map(([g, name]) => {
+          const n = (sel[g] || []).filter((k) => groups.find((x) => x[0] === g)[2].some((o) => o[0] === k)).length;
+          return (
+            <button key={g} className={n ? "on" : ""} onClick={() => document.getElementById("fg-" + g)?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+              {name.split(" ")[0]}{n > 0 && <span className="tnum"> {n}</span>}
+            </button>
+          );
+        })}
+    </nav>
+  );
+  return (
+    <Sheet title="Filter" onClose={onClose} tall
+      left={active.length ? <button className="left" onClick={onReset}>Reset</button> : null}
+      sub={jumpNav}
+      foot={<button className="btn btn-primary" onClick={onClose}>{shown ? `Show ${shown} film${shown === 1 ? "" : "s"}` : "No films match"}</button>}>
+      {groups.map(([g, name, opts]) => {
+        const cap = more[g] ? Infinity : GROUP_CAP[g] || Infinity;
+        const visible = opts.filter((o, i) => i < cap || on(g, o[0]));
+        const picked = (sel[g] || []).filter((k) => opts.some((o) => o[0] === k)).length;
+        return (
+          <section key={g} id={"fg-" + g} className="fgroup">
+            <div className="fgroup-head">
+              <h3>{name}</h3>
+              {picked > 1 && <span className="muted">Any of {picked}</span>}
+            </div>
+            <div className="fchips">
+              {visible.map(([k, l]) => {
+                const n = counts[g][k];
+                return (
+                  <button key={k} className={"chip fchip" + (on(g, k) ? " on" : "")} aria-pressed={on(g, k)} disabled={!n && !on(g, k)} onClick={() => onToggle(g, k)}>
+                    {l}<span className="n tnum">{n}</span>
+                  </button>
+                );
+              })}
+              {opts.length > visible.length && <button className="chip fchip more" onClick={() => setMore((m) => ({ ...m, [g]: true }))}>All {opts.length}</button>}
+            </div>
+          </section>
+        );
+      })}
+    </Sheet>
+  );
+}
+// A list pushed onto the stack: everything on the shelf by a person, on a label, or on a Home shelf.
+// It slides in and swipes back exactly like a film page, so drilling Film → Director → Film → … always
+// has a way back.
+const ROLES = [["directors", "Directed"], ["dop", "Shot"], ["music", "Scored"], ["cast", "Acted in"]];
+export function ListPage({ nav = "in", below = false, entry, films, backLabel, onBack, onOpen }) {
+  const ref = useRef(null);
+  const [mountedBelow] = useState(below || stillMount);
+  useSwipeBack(ref, onBack);
+  const person = entry.kind === "person" ? entry.label : null;
+  const [sort, setSort] = useState(entry.sort || (person ? "oldest" : "az"));
+  const colorProgress = usePosterColors(films, isColorSort(sort));
+  const { seen } = useFade();
+  const list = useMemo(() => films.filter(entry.test).sort(SORTS[sort][1]), [films, entry, sort, colorProgress]);
+  const roles = person ? ROLES.map(([k, l]) => [l, list.filter((f) => f[k].includes(person)).length]).filter(([, n]) => n) : [];
+  const rated = list.filter((f) => f.rating != null);
+  const avg = rated.length > 1 ? rated.reduce((n, f) => n + f.rating, 0) / rated.length : null;
+  const photo = person ? peopleCache[person]?.photo : null;
+  const [photoFailed, setPhotoFailed] = useState(false);
+  const [cols] = useState(() => Math.max(3, Math.min(5, +store.get("shelf-wallcols") || 4)));
+  return (
+    <div className={stackClass(nav, below, mountedBelow, " list-page")} ref={ref} role="dialog" aria-label={entry.label} aria-hidden={below || undefined}>
+      <div className="film-inner">
+        <div className="list-bar">
+          <button className="back" onClick={() => onBack()}><Icon d={I.back} size={20} sw={2.4} /><span>{backLabel}</span></button>
+        </div>
+        <div className="list-head">
+          {person && (
+            <span className="director-photo">
+              {photo && !photoFailed ? <img src={img(photo, "w185")} alt="" onError={() => setPhotoFailed(true)} /> : <span>{person.split(" ").map((w) => w[0]).slice(0, 2).join("")}</span>}
+            </span>
+          )}
+          <div className="list-title">
+            <h1>{entry.label}</h1>
+            <span className="director-stats tnum">
+              <span><b>{list.length}</b> on your shelf</span>
+              {avg != null && <span><b>{avg.toFixed(1)}★</b> your average</span>}
+            </span>
+            {roles.length > 1 && <span className="muted tnum list-roles">{roles.map(([l, n]) => `${l} ${n}`).join(" · ")}</span>}
+          </div>
+        </div>
+        <div className="lib-bar list-sort">
+          <span className="lib-count tnum muted">{list.length === 1 ? "1 film" : list.length + " films"}</span>
+          <label className="sort">
+            {SORTS[sort][2] || SORTS[sort][0]}<Icon d={I.down} size={12} sw={2.6} />
+            <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort by">
+              {Object.entries(SORTS).map(([k, [l]]) => <option key={k} value={k}>{l}</option>)}
+            </select>
+          </label>
+        </div>
+        {list.length === 0 ? <div className="empty">Nothing on the shelf here any more.</div> : (
+          <div className="wall" style={{ "--cols": cols }}>
+            {list.map((f) => (
+              <button key={f.key} data-key={f.key} {...fadeProps(seen, f)} onPointerDown={() => preloadFilm(f)} onClick={() => onOpen(f)} aria-label={`${f.name} (${f.year})`}>
+                <Poster path={f.posterPath} title={f.name} size={cols >= 5 ? "w185" : "w342"} />
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

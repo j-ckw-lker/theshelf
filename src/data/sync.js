@@ -9,7 +9,7 @@ import { hasPersonalDeviceData } from "../sync-data.js";
 // Keeps a copy of everything personal on the server (api/sync.js), locked with a passphrase:
 // saves a moment after each change, checks for newer copies when the app opens or comes back,
 // and merges when two devices both changed things. A new install just enters the passphrase.
-export const SYNC_FIELDS = BACKUP_FIELDS;
+const SYNC_FIELDS = BACKUP_FIELDS;
 export function useSync(D) {
   const payload = useMemo(() => Object.fromEntries(SYNC_FIELDS.map((k) => [k, D[k]])), SYNC_FIELDS.map((k) => D[k]));
   const json = useMemo(() => JSON.stringify(payload), [payload]);

@@ -31,7 +31,7 @@ export function useWantArt(list) {
 }
 // Posters for watched films you don't own (they only exist in the diary as a title and year): looked up on TMDB
 // the first time they're shown, then remembered, including "none found".
-export const WATCH_ART = "shelf-watch-art";
+const WATCH_ART = "shelf-watch-art";
 export function useWatchArt(items) {
   const [art, setArt] = useState(() => readJSON(WATCH_ART, {}));
   useEffect(() => {
