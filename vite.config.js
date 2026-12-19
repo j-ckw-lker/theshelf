@@ -1,10 +1,14 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { execSync } from "node:child_process";
+import { LOOKS, TONED } from "./src/theme/looks.js";
 
 // Build id shown in Preferences and checked against /version.json, so an installed app can tell it is running an old build.
 const sha = (process.env.VERCEL_GIT_COMMIT_SHA || (() => { try { return execSync("git rev-parse HEAD").toString().trim(); } catch { return "dev"; } })()).slice(0, 7);
 const BUILD = { id: sha, at: new Date().toISOString() };
+// index.html's boot script paints the saved look before the app starts; it gets the look list from the same registry the app uses.
+const lookBoot = JSON.stringify({ looks: Object.fromEntries(Object.entries(LOOKS).map(([k, l]) => [k, [l.bar, l.darkBar || ""]])), toned: [...TONED] });
+const bootLooks = { name: "boot-looks", transformIndexHtml: (html) => html.replace("__LOOK_BOOT__", lookBoot) };
 const versionFile = { name: "version-file", generateBundle() { this.emitFile({ type: "asset", fileName: "version.json", source: JSON.stringify(BUILD) }); } };
 
-export default defineConfig({ plugins: [react(), versionFile], define: { __BUILD__: JSON.stringify(BUILD) }, build: { chunkSizeWarningLimit: 800 } });
+export default defineConfig({ plugins: [react(), versionFile, bootLooks], define: { __BUILD__: JSON.stringify(BUILD) }, build: { chunkSizeWarningLimit: 800 } });

@@ -2,21 +2,10 @@
 // the collage and year-in-review read from each look's own CSS. CSS lives next to this file; looks.css and accents.* are generated.
 import { LOOK_ACCENTS } from "./accents.js";
 import { getPref } from "../data/prefs.js";
+import { LOOKS, TONED } from "./looks.js";
 
-// Looks: whole visual identities (color, type, shape, a little copy). "archive" is the original and keeps its Colors setting;
-// every other look lives in themes.css under html[data-look] (fonts bundled there, fetched only when a look uses them).
-export const LOOKS = {
-  archive:     { name: "Archive (original)", brand: ["The", "Shelf"], another: "Pick another", bar: "#0a0a0b" },
-  videostore:  { name: "Video store", brand: ["The", "Shelf"], another: "Roll again", bar: "#141210" },
-  terminal:    { name: "Terminal", brand: ["THE_SHELF", "▮"], another: "Run query", bar: "#050403" },
-  grindhouse:  { name: "Grindhouse", brand: ["The", "Shelf"], another: "Next feature", bar: "#15100b" },
-  nowplaying:  { name: "Now Playing", brand: ["The", "Shelf"], another: "Shuffle", bar: "#121212" },
-  editorial:   { name: "Editorial", brand: ["The", "Shelf"], another: "Pick another", bar: "#1a1c22", darkBar: "#15171a" },
-  videoclub:   { name: "Video Club", brand: ["the", "shelf"], another: "Pick another", bar: "#22382b", darkBar: "#000000" },
-  gallery:     { name: "Gallery", brand: ["The", "Shelf"], another: "Pick another", bar: "#111111", darkBar: "#121312" },
-  softfocus:   { name: "Soft Focus", brand: ["The", "Shelf"], another: "Pick another", bar: "#14141f" },
-  colorfield:  { name: "Colorfield", brand: ["The", "Shelf"], another: "Pick another", bar: "#174a3e", darkBar: "#000000" },
-};
+export { LOOKS, TONED };
+
 export const lookOf = (id) => LOOKS[id] || LOOKS.archive;
 // Accent choices per look (Theme > Adjust): one scalar pref "look:option,look:option". Now Playing keeps its own pref.
 export const accentMapOf = (raw) => Object.fromEntries(String(raw || "").split(",").map((s) => s.split(":")).filter((p) => p[0] && p[1]));
@@ -29,8 +18,6 @@ export function accentOf(look, raw = getPref("shelf-accents", "")) {
 export const withAccent = (raw, look, v) => Object.entries({ ...accentMapOf(raw), [look]: v }).map(([k, x]) => k + ":" + x).join(",");
 // Catalog comes light or dark: "light", "dark", or "auto" (follows the phone's appearance).
 export const TONES = [["light", "Light"], ["dark", "Dark"], ["auto", "Match phone"]];
-// Looks that come in light and dark (one shared Appearance setting). Their dark tokens live under html[data-tone="dark"].
-export const TONED = new Set(["editorial", "videoclub", "gallery", "colorfield"]);
 export const darkMQ = typeof window !== "undefined" && window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
 export function applyLook(id, tone = "light") {
   const root = document.documentElement;
