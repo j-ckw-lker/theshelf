@@ -11,7 +11,7 @@ import { SEASONS, seasonList, seasonOptions } from "./seasons.js";
 import { TAGS, THEMES, ALL_THEMES, FEELS, feelList, feelOptions, makeFilters, filterTest, activeFilterLabels, buildRecipes, dealShelves } from "./shelves.js";
 import { pairIndex, bestPairs, partnersFor, scorePair, nightPlan, reasonLine } from "./pairs.js";
 import { streamingPartners, peekStreaming, streamLine, loadProviders, streamingLike, peekLike, pool } from "./streaming.js";
-import { flushSync, createPortal } from "react-dom";
+import { flushSync } from "react-dom";
 import "./theme/styles.css";
 import "./theme/themes.css";
 import "./theme/looks.css";
@@ -31,11 +31,17 @@ import { useWatchArt, useWantArt, wantArt } from "./services/art.js";
 import { lookupUpc, rememberUpc, UPC_KEY } from "./services/upc.js";
 import { LB_SEEN, useLetterboxdFeed } from "./services/letterboxd.js";
 import { byColor, usePosterColors } from "./services/poster-colors.js";
-import { useEvent } from "./hooks.js";
+import { useEvent, useSwipeBack, useLongPress } from "./hooks.js";
 import { getPref, useStored, usePref, useServices } from "./data/prefs.js";
 import { useData } from "./data/useData.js";
 import { useSync } from "./data/sync.js";
 import { LOOKS, lookOf, accentOf, withAccent, TONES, TONED, THEME_GROUPS, THEME_BLURBS, NP_ACCENTS, lookPalette, appLookId, COLLAGE_LOOKS, darkMQ, applyLook } from "./theme/registry.js";
+import { reduceMotion, reflow, transition, posterFor, onScreen } from "./components/motion.js";
+import { Icon, I } from "./components/Icon.jsx";
+import { Poster, Banner } from "./components/Poster.jsx";
+import { Sheet, useBodyLock, stillMount, lockedY, forgetScroll, setStillMount, setLockedY } from "./components/Sheet.jsx";
+import { SegRow, Switch, PickRow, StarPicker, Bars, BackToTop, PressMenu, Toast } from "./components/controls.jsx";
+import { LogoTitle } from "./components/LogoTitle.jsx";
 
 // ════════════════════════════════════════════════════════════════════════
 //  THE SHELF — j_ck's physical collection. "Archive" design.
@@ -60,298 +66,8 @@ function parseCSV(text) {
 // Store links are typed or imported: only ever open them as web pages (never javascript: or data: links).
 const webUrl = (u) => { const t = String(u || "").trim(); return /^https?:\/\/[^\s]+$/i.test(t) ? t : /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(t) ? "https://" + t : null; };
 
-// ─── ICONS ──────────────────────────────────────────────────────────────
-const Icon = ({ d, size = 24, sw = 1.8, fill = "none" }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill={fill} stroke="currentColor" strokeWidth={sw}
-    strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>
-);
-const I = {
-  play: <path d="M8 5.5v13l10.5-6.5Z" />,
-  home: <path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1Z" />,
-  library: <path d="M5 3.5h4.5a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1Zm9 2 4.3-1.2a1 1 0 0 1 1.2.7l3.7 13.6a1 1 0 0 1-.7 1.2l-4.3 1.2a1 1 0 0 1-1.2-.7L13.3 6.7a1 1 0 0 1 .7-1.2Z" />,
-  stats: <path d="M4 20h16M6.5 20v-6M11 20V8M15.5 20v-9M20 20V5" />,
-  backup: <path d="M4 13.5 6.2 5.6A1.5 1.5 0 0 1 7.6 4.5h8.8a1.5 1.5 0 0 1 1.4 1.1L20 13.5M4 13.5h4.5l1.2 2.5h4.6l1.2-2.5H20v5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5Z" />,
-  search: <><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.4-4.4" /></>,
-  scan: <><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16" /><path d="M7.5 8.5v7M10 8.5v7M13 8.5v7M16.5 8.5v7" /></>,
-  plus: <path d="M12 5v14M5 12h14" />,
-  pin: <path d="M9 4h6l-1 6 3.5 3.5v1.5h-11v-1.5L10 10Zm3 11v5" />,
-  back: <path d="m15 5-7 7 7 7" />,
-  chev: <path d="m9 5 7 7-7 7" />,
-  down: <path d="m6 9 6 6 6-6" />,
-  check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
-  close: <path d="M7 7l10 10M17 7 7 17" />,
-  shuffle: <path d="M3 7h3.5c2.5 0 4 1.3 5.5 5s3 5 5.5 5H21M3 17h3.5c1.6 0 2.8-.6 3.8-1.8M13.7 8.8C14.7 7.6 15.9 7 17.5 7H21m-2.5-2.5L21 7l-2.5 2.5m0 5L21 17l-2.5 2.5" />,
-  arrow: <path d="M12 5v14M6 13l6 6 6-6" />,
-  up: <path d="M12 19V5M6 11l6-6 6 6" />,
-  star: <path d="m12 4.2 2.3 4.9 5.3.6-3.9 3.6 1.1 5.3L12 15.9l-4.8 2.7 1.1-5.3-3.9-3.6 5.3-.6Z" />,
-  heart: <path d="M12 20.3s-7.6-4.5-7.6-10.3A4.2 4.2 0 0 1 12 7.4 4.2 4.2 0 0 1 19.6 10c0 5.8-7.6 10.3-7.6 10.3Z" />,
-  doubles: <><rect x="2.75" y="5" width="8.5" height="14" rx="1.5" /><rect x="12.75" y="5" width="8.5" height="14" rx="1.5" /></>,
-  gear: <><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" /></>,
-  image: <><rect x="3.5" y="5" width="17" height="14" rx="2" /><circle cx="9" cy="10" r="1.6" /><path d="m4 17 5-4.5 3.5 3 3-2.5 4.5 4" /></>,
-  swap: <path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7" />,
-  wall: <><rect x="3.5" y="3.5" width="7.5" height="7.5" rx="1" /><rect x="13" y="3.5" width="7.5" height="7.5" rx="1" /><rect x="3.5" y="13" width="7.5" height="7.5" rx="1" /><rect x="13" y="13" width="7.5" height="7.5" rx="1" /></>,
-  sliders: <><path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" /></>,
-  palette: <><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.8-.9 1.4-1.9-.4-1 .2-2.1 1.4-2.1h1.9a3.8 3.8 0 0 0 3.8-3.8C20.5 7.6 16.7 3.5 12 3.5Z" /><circle cx="7.8" cy="11.5" r="1.2" /><circle cx="10.5" cy="7.6" r="1.2" /><circle cx="15" cy="8" r="1.2" /></>,
-  you: <><circle cx="12" cy="8.5" r="4" /><path d="M4.5 20.5c1.2-3.8 4-5.8 7.5-5.8s6.3 2 7.5 5.8" /></>,
-  pen: <path d="M4 20h4L19.3 8.7a2 2 0 0 0 0-2.8l-1.2-1.2a2 2 0 0 0-2.8 0L4 16Zm9.5-13.5 4 4" />,
-  calendar: <><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /></>,
-  tag: <><path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1 1 0 0 1 0 1.4l-7.1 7.1a1 1 0 0 1-1.4 0Z" /><circle cx="8" cy="8" r="1.4" /></>,
-  eye: <><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" /><circle cx="12" cy="12" r="3" /></>,
-  moon: <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z" />,
-  cloud: <path d="M7 18a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 8.5a4 4 0 0 1-.5 9.5Z" />,
-  list: <><path d="M9 6h11M9 12h11M9 18h11" /><circle cx="4.5" cy="6" r="1" fill="currentColor" /><circle cx="4.5" cy="12" r="1" fill="currentColor" /><circle cx="4.5" cy="18" r="1" fill="currentColor" /></>,
-};
-
-// ─── SHARED BITS ────────────────────────────────────────────────────────
-function Poster({ path, title, size = "w342", className = "", eager = false, low }) {
-  const [failed, setFailed] = useState(false);
-  const [ready, setReady] = useState(false);
-  useEffect(() => { setFailed(false); setReady(false); }, [path]);
-  const src = img(path, size);
-  return (
-    <div className={"poster " + className}>
-      {/* The smaller copy the grid already downloaded shows instantly; the sharp one fades in over it. */}
-      {low && src && !failed && !ready && [].concat(low).map((sz) => <img key={sz} className="poster-low" src={img(path, sz)} alt="" decoding="sync" />)}
-      {src && !failed
-        ? <img src={src} alt="" loading={eager ? "eager" : "lazy"} decoding="async" onLoad={() => setReady(true)} onError={() => { logImgProblem(src, "poster"); setFailed(true); }} className={low ? "poster-hi" + (ready ? " on" : "") : undefined} />
-        : <div className="poster-empty">{title}</div>}
-    </div>
-  );
-}
-
-// A banner that fades in when it arrives instead of popping.
-function Banner({ path, pos }) {
-  const [ready, setReady] = useState(false);
-  useEffect(() => setReady(false), [path]);
-  // The picture starts below the status bar so none of it hides behind the clock; a soft blur of the same picture fills the bar zone.
-  const src = img(path, "w780");
-  return (
-    <>
-      <div className={"banner-fill" + (ready ? " on" : "")} aria-hidden="true"><img src={src} alt="" /></div>
-      <img src={src} alt="" className={"banner-img" + (ready ? " on" : "")} onLoad={() => setReady(true)} style={{ objectPosition: "center " + pos }} />
-    </>
-  );
-}
-
-// ─── MOTION ─────────────────────────────────────────────────────────────
-// Screen changes run through the View Transitions API where the browser has it (iOS 18+):
-// the poster you tapped flies into the film page and back, tabs crossfade, the tab bar stays put.
-// Older browsers and Reduce Motion just get the instant change (plus the CSS push on film pages).
-const reduceMotion = () => !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-// Where view transitions run, they own the film-page entrance; the CSS slide-in is only a fallback.
-// (Toggling it per transition replayed the slide-in the moment a transition ended: a visible jitter.)
-if (typeof document !== "undefined" && document.startViewTransition && !reduceMotion()) document.documentElement.dataset.vtOn = "";
-// Native-feeling navigation: tab switches, See all and filter changes are instant, the way iOS
-// apps behave. Film pages animate with the push below instead. Add a kind here to animate it again.
-const ANIMATED_KINDS = new Set();
-function transition(kind, update, after) {
-  if (!ANIMATED_KINDS.has(kind) || !document.startViewTransition || reduceMotion()) { update(); after?.(); return; }
-  const root = document.documentElement;
-  root.dataset.vt = kind;
-  let t;
-  try {
-    t = document.startViewTransition(() => { flushSync(update); after?.(); });
-  } catch { delete root.dataset.vt; update(); return; }
-  t.finished.finally(() => { if (root.dataset.vt === kind) delete root.dataset.vt; });
-  return t;
-}
-const posterFor = (key) => {
-  const el = document.querySelector(`main:not([hidden]) [data-key="${CSS.escape(key)}"] .poster`);
-  if (!el) return null;
-  const r = el.getBoundingClientRect();
-  return r.bottom > 0 && r.top < window.innerHeight && r.width > 0 ? el : null;
-};
-
-// Change the Library's contents while keeping track of the posters on screen: each one glides to
-// its new spot (or fades if it's no longer in view), and newly revealed posters fade in.
-const onScreen = (el) => { const r = el.getBoundingClientRect(); return r.right > 0 && r.left < window.innerWidth && r.bottom > 0 && r.top < window.innerHeight; };
-function reflow(update) {
-  const named = [];
-  const name = (el, n) => { if (el) { el.style.viewTransitionName = n; named.push(el); } };
-  const clear = () => named.splice(0).forEach((el) => { el.style.viewTransitionName = ""; });
-  const find = (k) => document.querySelector(`main:not([hidden]) [data-key="${CSS.escape(k)}"] .poster`);
-  const keys = [...document.querySelectorAll("main:not([hidden]) [data-key]")].filter(onScreen).slice(0, 60).map((b) => b.dataset.key);
-  // Anchor on the top-most film you could see: after the change, scroll so it sits exactly where it was.
-  const anchorKey = keys.find((k) => find(k)?.getBoundingClientRect().top >= 0) || keys[0];
-  const anchorTop = anchorKey ? find(anchorKey).getBoundingClientRect().top : 0;
-  keys.forEach((k) => name(find(k), "r" + hashStr(k)));
-  const t = transition("reflow", () => { clear(); update(); }, () => {
-    const el = anchorKey && find(anchorKey);
-    if (el) window.scrollBy(0, el.getBoundingClientRect().top - anchorTop);
-    keys.forEach((k) => name(posterFor(k), "r" + hashStr(k)));
-  });
-  if (t) t.finished.finally(clear); else clear();
-}
-
-function Sheet({ title, onClose, left, right, tall, children, foot, sub }) {
-  const sheetRef = useRef(null);
-  const [leaving, setLeaving] = useState(false);
-  // Close with a slide down instead of vanishing.
-  const close = useCallback(() => {
-    if (reduceMotion()) return onClose();
-    setLeaving(true);
-    setTimeout(onClose, 270);
-  }, [onClose]);
-  useEffect(() => {
-    const onKey = (e) => e.key === "Escape" && close();
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [close]);
-  const onCloseRef = useRef(onClose); onCloseRef.current = onClose;
-  // Drag down to dismiss, from the header only (grabber and title bar). The body just scrolls,
-  // so scrolling back up through a form can never close the sheet by accident. The sheet trails
-  // your finger with some resistance and needs a real pull (or a hard flick) to let go.
-  useEffect(() => {
-    const el = sheetRef.current;
-    if (!el) return;
-    let y0 = 0, t0 = 0, dy = 0, raw = 0, mode = null;
-    const start = (e) => {
-      if (e.touches.length !== 1 || !e.target.closest(".sheet-head") || e.target.closest("button, input, .fjump")) { mode = "off"; return; }
-      y0 = e.touches[0].clientY; t0 = Date.now(); dy = 0; raw = 0; mode = null;
-    };
-    const move = (e) => {
-      if (mode === "off") return;
-      const d = e.touches[0].clientY - y0;
-      if (mode == null) { if (Math.abs(d) < 8) return; mode = d > 0 ? "drag" : "off"; if (mode === "off") return; }
-      raw = Math.max(0, d);
-      dy = raw * 0.75; // a little weight
-      if (e.cancelable) e.preventDefault();
-      el.style.transition = "none";
-      el.style.transform = `translateY(${dy}px)`;
-    };
-    const end = () => {
-      if (mode !== "drag") { mode = null; if (el.style.transform && !el.parentElement.classList.contains("leaving")) { el.style.transition = "transform 0.3s cubic-bezier(.2,.9,.3,1)"; el.style.transform = ""; } return; }
-      mode = null;
-      const fast = raw / Math.max(1, Date.now() - t0) > 1 && raw > 90;
-      el.style.transition = "transform 0.3s cubic-bezier(.2,.9,.3,1)";
-      if (raw > Math.max(170, el.offsetHeight * 0.33) || fast) {
-        el.style.transform = "translateY(100%)";
-        el.parentElement.classList.add("leaving");
-        setTimeout(() => onCloseRef.current(), 260);
-      } else el.style.transform = "";
-    };
-    el.addEventListener("touchstart", start, { passive: true });
-    el.addEventListener("touchmove", move, { passive: false });
-    el.addEventListener("touchend", end);
-    el.addEventListener("touchcancel", end);
-    return () => {
-      el.removeEventListener("touchstart", start);
-      el.removeEventListener("touchmove", move);
-      el.removeEventListener("touchend", end);
-      el.removeEventListener("touchcancel", end);
-    };
-  }, []);
-  // iOS hands a scroll to the whole screen whenever the sheet's list can't scroll any further that way
-  // (already at the top, or too short to scroll at all), and the whole sheet slides down with your finger,
-  // worst with the keyboard up. So inside a sheet, a vertical drag only ever scrolls the sheet's list: at
-  // its ends, or anywhere outside it, the drag is swallowed. Sideways drags (chip rows) pass through.
-  const scrimRef = useRef(null);
-  useEffect(() => {
-    const scrim = scrimRef.current;
-    if (!scrim) return;
-    let x = 0, y = 0, body = null, axis = null;
-    const ts = (e) => {
-      if (e.touches.length !== 1) return;
-      x = e.touches[0].clientX; y = e.touches[0].clientY; axis = null;
-      body = e.target.closest(".sheet-body");
-    };
-    const tm = (e) => {
-      if (!e.cancelable || e.touches.length !== 1) return;
-      const nx = e.touches[0].clientX, ny = e.touches[0].clientY;
-      const dx = nx - x, dy = ny - y;
-      if (axis == null && Math.abs(dx) + Math.abs(dy) > 4) axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
-      x = nx; y = ny;
-      if (axis !== "y") return;
-      if (e.target.closest(".sheet-head")) return; // the header's own drag-to-dismiss handles itself
-      const ta = e.target.closest("textarea");
-      if (ta && ta.scrollHeight > ta.clientHeight) return;
-      if (!body) { e.preventDefault(); return; }
-      const atTop = body.scrollTop <= 0;
-      const atEnd = body.scrollTop + body.clientHeight >= body.scrollHeight - 1;
-      if ((dy > 0 && atTop) || (dy < 0 && atEnd)) e.preventDefault();
-    };
-    scrim.addEventListener("touchstart", ts, { passive: true });
-    scrim.addEventListener("touchmove", tm, { passive: false });
-    return () => { scrim.removeEventListener("touchstart", ts); scrim.removeEventListener("touchmove", tm); };
-  }, []);
-  // When the keyboard is up, iOS shrinks only the *visible* part of the screen and shoves the page up to
-  // make room, which pushed the sheet's header off the top. Pin the sheet's backdrop to exactly the
-  // visible area above the keyboard instead, so the whole sheet fits and nothing needs to move.
-  useEffect(() => {
-    const vv = window.visualViewport, scrim = scrimRef.current;
-    if (!vv || !scrim) return;
-    const fit = () => {
-      const full = document.documentElement.clientHeight || window.innerHeight;
-      const kb = full - vv.height > 80;
-      scrim.classList.toggle("kb", kb);
-      if (kb) {
-        scrim.style.top = vv.offsetTop + "px";
-        scrim.style.height = vv.height + "px";
-        scrim.style.bottom = "auto";
-        scrim.style.setProperty("--vvh", vv.height + "px");
-      } else {
-        scrim.style.top = scrim.style.height = scrim.style.bottom = "";
-        scrim.style.removeProperty("--vvh");
-      }
-    };
-    fit();
-    vv.addEventListener("resize", fit);
-    vv.addEventListener("scroll", fit);
-    return () => { vv.removeEventListener("resize", fit); vv.removeEventListener("scroll", fit); };
-  }, []);
-  // Rendered at the top of the page, so a sheet opened from inside a film page still covers the tab bar.
-  return createPortal(
-    <div ref={scrimRef} className={"scrim" + (leaving ? " leaving" : "")} onClick={close}>
-      <div ref={sheetRef} className={"sheet" + (tall ? " tall" : "") + (leaving ? " leaving" : "")} role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
-        <div className="sheet-head">
-          <div className="grabber" />
-          <div className="sheet-bar">
-            <span>{left}</span>
-            <h2>{title}</h2>
-            <span style={{ justifySelf: "end" }}>{right || <button className="right" onClick={close}>Done</button>}</span>
-          </div>
-          {sub}
-        </div>
-        <div className="sheet-body">{children}</div>
-        {foot && <div className="sheet-foot">{foot}</div>}
-      </div>
-    </div>,
-    document.body
-  );
-}
-
-// Freeze the page behind overlays, and remember exactly where you were so closing the overlay
-// puts you back (iOS can lose the position on its own). Counted, so a sheet over a film page
-// doesn't unlock the page underneath. No position:fixed on body: in the home-screen app that
-// shifts fixed elements and leaves a gap under the tab bar.
-let locks = 0, lockedY = 0;
-// Leaving for somewhere else (another tab) — land at the top instead of the old spot.
-const forgetScroll = () => { lockedY = 0; };
-// True while a tab is restoring its remembered pages: they appear in place instead of sliding in.
-let stillMount = false;
-const setLockedY = (y) => { if (locks > 0) lockedY = y; };
 // Each bottom tab remembers where you were (open pages, scroll, the Library's search and filters) for this long.
 const TAB_MEMORY_MS = 20 * 60 * 1000;
-const useBodyLock = (on) => useLayoutEffect(() => {
-  if (!on) return;
-  // The iOS keyboard can nudge the page while a field is focused; put it back when the field closes.
-  const settle = () => setTimeout(() => { if (locks > 0 && Math.abs(window.scrollY - lockedY) > 1) window.scrollTo(0, lockedY); }, 60);
-  document.addEventListener("focusout", settle);
-  if (locks++ === 0) {
-    lockedY = window.scrollY;
-    document.documentElement.style.overflow = "hidden";
-    document.body.style.overflow = "hidden";
-  }
-  return () => {
-    document.removeEventListener("focusout", settle);
-    if (--locks === 0) {
-      document.documentElement.style.overflow = "";
-      document.body.style.overflow = "";
-      window.scrollTo(0, lockedY);
-    }
-  };
-}, [on]);
-
 // iOS (notably iOS 26) sometimes leaves everything pinned to the bottom of the screen (tab bar, toasts,
 // pages) stranded partway up after the keyboard closes, until something forces a re-layout. Self-heal:
 // an invisible marker pinned to the bottom tells us where iOS thinks the bottom is; when that's above the
@@ -405,23 +121,6 @@ function useViewportDrift() {
       window.removeEventListener("pageshow", afterKeyboard); window.removeEventListener("orientationchange", afterKeyboard);
     };
   }, []);
-}
-
-// Floating "back to top" once you're a couple of screens down.
-function BackToTop() {
-  const [show, setShow] = useState(false);
-  useEffect(() => {
-    const on = () => setShow(window.scrollY > window.innerHeight * 1.5);
-    on();
-    window.addEventListener("scroll", on, { passive: true });
-    return () => window.removeEventListener("scroll", on);
-  }, []);
-  return (
-    <button className={"to-top" + (show ? " on" : "")} aria-label="Back to top" aria-hidden={!show} tabIndex={show ? 0 : -1}
-      onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>
-      <Icon d={I.up} size={15} sw={2.6} />Top
-    </button>
-  );
 }
 
 // ─── HOME ───────────────────────────────────────────────────────────────
@@ -1159,112 +858,6 @@ function LibraryFilter({ films, groups, sel, active, onToggle, onReset, onClose 
   );
 }
 
-// Swipe-back for anything pushed on the navigation stack (film pages, people, labels, shelves).
-function useSwipeBack(ref, onBack) {
-  // Swipe right anywhere on the page to go back, like iOS. The listeners are attached once and read
-  // the latest onBack through a ref: re-attaching them on every render (a photo loading, a sync check)
-  // could drop a swipe midway and leave the page stuck half off screen.
-  const onBackRef = useRef(onBack); onBackRef.current = onBack;
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    let sx = 0, sy = 0, t0 = 0, mode = null, dx = 0, leaving = false, uEl = null;
-    // The screen underneath (previous film page, or the tabs) slides back in step with your finger.
-    const under = () => {
-      const prev = el.previousElementSibling;
-      return prev && prev.classList.contains("film-page") ? prev : document.querySelector(".under");
-    };
-    const set = (x, animate, done) => {
-      const w = el.clientWidth || window.innerWidth;
-      const t = animate ? "0.3s cubic-bezier(.2,.9,.3,1)" : "0s";
-      el.style.transition = `transform ${t}`;
-      el.style.transform = x ? `translateX(${x}px)` : "";
-      // Remember what was underneath when the swipe began: once this page is gone it has no sibling to ask.
-      const u = uEl || (uEl = under());
-      if (!u) return;
-      const dim = u.classList.contains("under") ? document.querySelector(".nav-dim") : null;
-      const parts = [u, dim].filter(Boolean);
-      if (done === "reset" || (x === 0 && !done)) {
-        parts.forEach((p) => { p.style.transition = done === "reset" ? "" : `transform ${t}, filter ${t}, opacity ${t}`; p.style.transform = ""; p.style.filter = ""; p.style.opacity = ""; p.style.visibility = ""; });
-        if (done === "reset") uEl = null;
-        else setTimeout(() => parts.forEach((p) => { p.style.transition = ""; }), 320);
-        return;
-      }
-      const k = Math.min(1, x / w);
-      parts.forEach((p) => { p.style.transition = `transform ${t}, filter ${t}, opacity ${t}`; });
-      u.style.transform = `translateX(${-28 * (1 - k)}%)`;
-      u.style.visibility = "visible";
-      if (dim) dim.style.opacity = String(1 - k);
-      else u.style.filter = `brightness(${0.7 + 0.3 * k})`;
-    };
-    let tgt = null;
-    const follow = (t) => {
-      unfollow();
-      tgt = t;
-      tgt.addEventListener("touchmove", move, { passive: false });
-      tgt.addEventListener("touchend", end);
-      tgt.addEventListener("touchcancel", end);
-    };
-    const unfollow = () => {
-      if (!tgt) return;
-      tgt.removeEventListener("touchmove", move);
-      tgt.removeEventListener("touchend", end);
-      tgt.removeEventListener("touchcancel", end);
-      tgt = null;
-    };
-    // Belt and braces: if a page is ever left parked to the side, the next touch anywhere puts it back.
-    const rescue = (e) => {
-      if (e.touches.length !== 1 || leaving || !el.style.transform) return;
-      unfollow(); mode = null; set(0, true); // a new first finger means any earlier swipe is long over
-    };
-    const start = (e) => {
-      if (e.touches.length !== 1 || e.target.closest(".shelf-row, input, textarea, select, .scrim")) { mode = "off"; return; }
-      sx = e.touches[0].clientX; sy = e.touches[0].clientY; t0 = Date.now(); mode = null; dx = 0;
-      if (!leaving) uEl = null;
-      // Follow the rest of this touch on the element it started on. iOS keeps sending a touch's events
-      // to that element even if it's swapped out of the page mid-swipe (a poster or banner finishing
-      // loading), and a removed element's events never reach the page, so the page used to get
-      // stranded half off screen. Listening on the target itself always hears the end of the swipe.
-      follow(e.target);
-    };
-    const move = (e) => {
-      if (mode === "off" || mode === "v") return;
-      const x = e.touches[0].clientX - sx, y = e.touches[0].clientY - sy;
-      if (mode == null) {
-        if (Math.abs(x) < 10 && Math.abs(y) < 10) return;
-        mode = x > 0 && Math.abs(x) > Math.abs(y) * 1.4 ? "h" : "v";
-        if (mode === "v") return;
-      }
-      dx = Math.max(0, x);
-      if (e.cancelable) e.preventDefault();
-      set(dx, false);
-    };
-    const end = () => {
-      unfollow();
-      if (mode !== "h") {
-        mode = null;
-        if (!leaving && el.style.transform) set(0, true); // never leave the page parked off to the side
-        return;
-      }
-      mode = null;
-      const w = el.clientWidth || window.innerWidth;
-      const fast = dx / Math.max(1, Date.now() - t0) > 0.5 && dx > 40;
-      if (dx > w * 0.33 || fast) {
-        leaving = true;
-        set(w, true, "finish");
-        setTimeout(() => { el.style.transition = "none"; onBackRef.current({ swiped: true }); setTimeout(() => set(0, false, "reset"), 30); }, 260);
-      } else set(0, true);
-    };
-    el.addEventListener("touchstart", start, { passive: true });
-    document.addEventListener("touchstart", rescue, { passive: true, capture: true });
-    return () => {
-      unfollow();
-      el.removeEventListener("touchstart", start);
-      document.removeEventListener("touchstart", rescue, { capture: true });
-    };
-  }, []);
-}
-
 const stackClass = (nav, below, still, extra = "") =>
   "film-page" + extra + (nav === "leaving" ? " leaving" : "") + (below ? " below" : "") + (still ? " still" : "");
 
@@ -1520,29 +1113,6 @@ function Diary({ films, watchLog, onOpen }) {
   );
 }
 
-// iOS-style switch and value pickers for Preferences.
-const Switch = ({ on, onChange, label }) => (
-  <button className="pref-cell" role="switch" aria-checked={on} onClick={() => onChange(!on)}>
-    <span className="grow">{label}</span><span className={"switch" + (on ? " on" : "")}><i /></span>
-  </button>
-);
-const PickRow = ({ label, value, options, onChange }) => (
-  <label className="pref-cell">
-    <span className="grow">{label}</span>
-    <span className="pref-val">{options.find((o) => String(o[0]) === String(value))?.[1]}<Icon d={I.down} size={12} sw={2.6} /></span>
-    <select value={value} onChange={(e) => onChange(typeof options[0][0] === "number" ? +e.target.value : e.target.value)} aria-label={label}>
-      {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-    </select>
-  </label>
-);
-const SegRow = ({ label, value, options, onChange }) => (
-  <div className="pref-cell">
-    <span className="grow">{label}</span>
-    <div className="seg pref-seg" role="group" aria-label={label}>
-      {options.map(([v, l]) => <button key={v} className={value === v ? "on" : ""} aria-pressed={value === v} onClick={() => onChange(v)}>{l}</button>)}
-    </div>
-  </div>
-);
 // Pick the streaming services you have. The list is TMDB's own for your region, most prominent first.
 function ServicesSheet({ onClose }) {
   const [picked, setPicked] = useServices();
@@ -2354,97 +1924,6 @@ function FilmTitle({ film }) {
   );
 }
 
-// Logo art when it has really loaded, the plain-type name the rest of the time (still loading, errored, or loaded blank),
-// so the title slot is never empty.
-// Many TMDB title logos are black, made for light posters; on the dark hero they disappear and the film looks
-// untitled. Measure the logo once: a mostly-dark one is shown as a white silhouette, an unreadable one falls back to text.
-// Tones are remembered across launches, so a logo seen once never has to be measured (or flicker) again.
-// ---- Title logos ----
-// A logo file is drawn for a dark banner. Each one is measured once, on a canvas, and remembered ("tone:page") so every
-// page can pick a treatment. Styling lives in styles.css ("Title logos"); looks only decide what a page's background is.
-//   tone (dark pages, and the Home banner): "dark" = mostly invisible on a dark banner, so its lightness is flipped (never a silhouette);
-//        "vivid" = mostly a strong color (Terminal/Noir lift it before tinting); "light"; "empty" = nothing there.
-//   page (the film page of a light look, where the title sits on paper): "ink" = dark enough to read as drawn;
-//        "mixed" = shown in its colors with a dark outline; "pale" = white/gold/yellow, shown as solid dark ink.
-const LOGO_ART_KEY = "shelf-logo-art-v1";
-const logoArt = new Map(Object.entries(readJSON(LOGO_ART_KEY, {})));
-function rememberArt(path, art) {
-  if (!art) return art;
-  logoArt.set(path, art);
-  try { store.set(LOGO_ART_KEY, JSON.stringify(Object.fromEntries([...logoArt].slice(-700)))); } catch {}
-  return art;
-}
-// Returns "tone:page", or null when the image can't be read (no CORS), so we never guess.
-function analyseLogo(im) {
-  try {
-    // 240px wide and a low alpha cut-off: thin, letter-spaced titles (Arrival) shrink to faint pixels and used to read as "empty"
-    const c = document.createElement("canvas"), w = (c.width = 240), h = (c.height = Math.max(1, Math.round((im.naturalHeight / im.naturalWidth) * 240)));
-    const g = c.getContext("2d"); g.drawImage(im, 0, 0, w, h);
-    const d = g.getImageData(0, 0, w, h).data; let n = 0, seen = 0, vivid = 0, ink = 0;
-    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 40) {
-      n++;
-      const r = d[i], gg = d[i + 1], b = d[i + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), lum = 0.2126 * r + 0.7152 * gg + 0.0722 * b;
-      // visible on near-black: bright enough, or a strong color (a red title reads fine even though its luminance is low)
-      const strong = mx > 150 && mx - mn > 80;
-      if (strong) vivid++;
-      if (lum > 95 || strong) seen++;
-      if (lum < 150) ink++;   // readable on paper
-    }
-    if (n < 30) return "empty:pale";
-    const tone = seen / n < 0.3 ? "dark" : vivid / seen > 0.5 ? "vivid" : "light";
-    return tone + ":" + (ink / n >= 0.7 ? "ink" : ink / n >= 0.3 ? "mixed" : "pale");
-  } catch { return null; }
-}
-async function measureLogo(path) {
-  if (logoArt.has(path)) return logoArt.get(path);
-  const tryLoad = async (src) => { try { return await loadImg(src); } catch { return null; } };
-  const im = (imgCors.tmdb !== false && await tryLoad(img(path, "w185"))) || await tryLoad("/api/img?p=" + encodeURIComponent(path) + "&size=w185");
-  return im ? rememberArt(path, analyseLogo(im)) : null;
-}
-// Preferences > Theme > Film titles: "logo" (the studio title art, default) or "text" (the name, set in the theme's type).
-function LogoTitle({ film }) {
-  const [style] = usePref("shelf-title-style", "logo");
-  return <LogoTitleArt key={style} film={style === "text" ? { ...film, logo: null } : film} />;
-}
-function LogoTitleArt({ film: f0 }) {
-  const film = f0.logo && /\.svg$/i.test(f0.logo) ? { ...f0, logo: logoPng(f0.logo) } : f0;
-  const [state, setState] = useState(film.logo ? "loading" : "failed");
-  const [art, setArt] = useState(film.logo ? logoArt.get(film.logo) || null : null);
-  // Ask for a readable (CORS) copy when TMDB allows it; if that fails (say an older cached copy that isn't), retry plainly.
-  // Ask for the readable (CORS) copy from the first request unless we already know this logo's art or know TMDB won't allow it:
-  // then one download is both the picture and its measurement. (Before, an unknown imgCors.tmdb meant a plain load, which couldn't be measured,
-  // so the title waited for a second download that queued behind every poster on screen.)
-  const [cors, setCors] = useState(imgCors.tmdb !== false && !(film.logo && logoArt.has(film.logo)));
-  const ref = useRef(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (el && el.complete) setState(el.naturalWidth > 0 ? "ok" : "failed");
-    if (film.logo && !logoArt.has(film.logo)) measureLogo(film.logo).then((a) => a && setArt(a));
-  }, []);
-  const [tone, page] = (art || ":").split(":");
-  // The name shows until the logo has loaded AND we know how to show it, then the logo fades in once.
-  // (Before, a black logo could appear, vanish into the dark hero, then pop back white.) Unreadable image: keep the name.
-  const show = state === "ok" && !!art && tone !== "empty";
-  return (
-    <>
-      {film.logo && state !== "failed" && tone !== "empty" && (
-        <img ref={ref} src={img(film.logo, "w500")} alt={film.name} key={cors ? "c" : "p"} crossOrigin={cors ? "anonymous" : undefined}
-          onLoad={(e) => {
-            const el = e.currentTarget;
-            if (!(el.naturalWidth > 0)) return setState("failed");
-            // Read it off the logo we just loaded when the browser allows it: no second download, no wait.
-            if (!logoArt.has(film.logo)) { const a = rememberArt(film.logo, analyseLogo(el)); if (a) setArt(a); }
-            setState("ok");
-          }}
-          onError={() => (cors ? setCors(false) : setState("failed"))}
-          className={(tone === "dark" ? "logo-dark " : tone === "vivid" ? "logo-vivid " : "") + (page ? "logo-" + page + " " : "") + (show ? "logo-in" : "")}
-          style={show ? undefined : { position: "absolute", width: 1, height: 1, opacity: 0, pointerEvents: "none" }} />
-      )}
-      {!show && <span className={film.name.length > 22 ? "long" : undefined}>{film.name}</span>}
-    </>
-  );
-}
-
 function FilmPage({ nav = "in", below = false, onPeek, wanted, deckItem, deckDays = 7, onDeckToggle, film, films, ix, onNight, onBuildAround, allTags, backLabel, onBack, onOpen, onPerson, onUpdate, onLog, onUnlog, onRemove, onPicker, onAddTag, onRemoveTag, onEditCopy, onEditDetails, themeDefs = ALL_THEMES, onAddFeel, seasonDefs = [], onAddSeason, reviews = [], onReview }) {
   const [note, setNote] = useState(film.note);
   const [newTag, setNewTag] = useState(null);
@@ -2730,28 +2209,6 @@ function FilmPage({ nav = "in", below = false, onPeek, wanted, deckItem, deckDay
 }
 
 // ─── LOG A WATCH ────────────────────────────────────────────────────────
-// Half-star rating: each star is two tap targets (left half, right half).
-function StarPicker({ value, onChange }) {
-  const star = <path d="M12 2.8l2.75 5.9 6.45.75-4.78 4.4 1.3 6.37L12 17.02 6.28 20.2l1.3-6.37L2.8 9.45l6.45-.75Z" />;
-  return (
-    <div className="stars-pick" role="group" aria-label="Rating">
-      {[1, 2, 3, 4, 5].map((n) => {
-        const fill = value == null ? 0 : Math.max(0, Math.min(1, value - (n - 1)));
-        return (
-          <span key={n} className="star-cell">
-            <svg viewBox="0 0 24 24" className="star-bg" aria-hidden="true">{star}</svg>
-            <svg viewBox="0 0 24 24" className="star-fg" aria-hidden="true" style={{ clipPath: `inset(0 ${100 - fill * 100}% 0 0)` }}>{star}</svg>
-            {[n - 0.5, n].map((v, i) => (
-              <button key={v} className={"star-hit " + (i ? "r" : "l")} aria-label={`${v} stars`} aria-pressed={value === v}
-                onClick={() => onChange(value === v ? null : v)} />
-            ))}
-          </span>
-        );
-      })}
-    </div>
-  );
-}
-
 function LogSheet({ film, onLog, onUnlog, onClose }) {
   const today = todayISO();
   const yesterday = new Date(Date.now() - 864e5).toLocaleDateString("en-CA");
@@ -3215,22 +2672,6 @@ function AddSheet({ prefill, existing, onAdd, onClose }) {
 }
 
 // ─── STATS ──────────────────────────────────────────────────────────────
-function Bars({ data, height, sel, setSel, label }) {
-  const max = Math.max(...data.map((d) => d.n), 1);
-  return (
-    <>
-      <div className="bars" role="group" aria-label={label} style={{ height }}>
-        {data.map((d, i) => (
-          <button key={d.label} className={i === sel ? "on" : ""} onClick={() => setSel(i)} aria-label={`${d.label}: ${d.n} films`} aria-pressed={i === sel}>
-            <i style={{ height: (d.n / max) * 100 + "%" }} />
-          </button>
-        ))}
-      </div>
-      <div className="bar-labels">{data.map((d) => <span key={d.label}>{d.short}</span>)}</div>
-    </>
-  );
-}
-
 function Stats({ films, onPerson, onLabel, onOpen, onPeek, onCollage }) {
   const [showComplete, setShowComplete] = useState(false);
   const [showAllSeries, setShowAllSeries] = useState(false);
@@ -5339,86 +4780,6 @@ function DeckAddSheet({ films, onDeck, onToggle, onClose }) {
   );
 }
 
-// Long-press any poster: the film lifts out with a short menu, like iOS.
-function PressMenu({ f, inDeck, onDeck, onLog, onDouble, onOpen, onClose }) {
-  useEffect(() => {
-    const k = (e) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", k);
-    return () => window.removeEventListener("keydown", k);
-  }, []);
-  const item = (label, icon, fn, cls = "") => (
-    <button role="menuitem" className={"press-item " + cls} onClick={() => { onClose(); fn(); }}>{label}<Icon d={icon} size={18} sw={2.2} /></button>
-  );
-  return createPortal(
-    <div className="press-scrim" onClick={onClose}>
-      <div className="press-box" onClick={(e) => e.stopPropagation()}>
-        <div className="press-poster"><Poster path={f.posterPath} title={f.name} size="w342" /></div>
-        <div className="press-menu" role="menu" aria-label={f.name}>
-          {item(inDeck ? "Remove from On deck" : "Add to On deck", inDeck ? I.close : I.plus, onDeck, "lead")}
-          {item("Log a watch", I.calendar, onLog)}
-          {item("Double it up", I.doubles, onDouble)}
-          {item("Open", I.chev, onOpen)}
-        </div>
-      </div>
-    </div>,
-    document.body,
-  );
-}
-
-function Toast({ toast, onAction }) {
-  if (!toast) return null;
-  return (
-    <div className="toast" role="status" key={toast.id}>
-      <span className="grow">{toast.text}</span>
-      {toast.action && <button className="link" onClick={onAction}>{toast.action}</button>}
-    </div>
-  );
-}
-
-// Hold a finger on anything with a data-key (a film's poster) to open its menu. Cancels if you move,
-// and swallows the tap that would otherwise follow. Right-click does the same on a computer.
-function useLongPress(onPress) {
-  const cb = useEvent(onPress);
-  useEffect(() => {
-    let timer = null, start = null, fired = false;
-    const cancel = () => { clearTimeout(timer); timer = null; };
-    const target = (e) => { const t = e.target.closest?.("[data-key]"); return t && !t.closest(".press-scrim, [data-reorder]") ? t : null; };
-    const onStart = (e) => {
-      fired = false;
-      const t = target(e);
-      if (!t || e.touches.length > 1) return;
-      start = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-      cancel();
-      timer = setTimeout(() => { timer = null; fired = true; cb(t.dataset.key); }, 460);
-    };
-    const onMove = (e) => {
-      if (!timer) return;
-      const p = e.touches[0];
-      if (Math.hypot(p.clientX - start.x, p.clientY - start.y) > 9) cancel();
-    };
-    const onEnd = (e) => { cancel(); if (fired && e.cancelable) e.preventDefault(); };
-    const onClick = (e) => { if (fired) { fired = false; e.preventDefault(); e.stopPropagation(); } };
-    const onCtx = (e) => { const t = target(e); if (!t) return; e.preventDefault(); cancel(); if (!fired) cb(t.dataset.key); };
-    document.addEventListener("touchstart", onStart, { passive: true });
-    document.addEventListener("touchmove", onMove, { passive: true });
-    document.addEventListener("touchend", onEnd, { passive: false });
-    document.addEventListener("touchcancel", cancel);
-    document.addEventListener("scroll", cancel, true);
-    document.addEventListener("click", onClick, true);
-    document.addEventListener("contextmenu", onCtx);
-    return () => {
-      cancel();
-      document.removeEventListener("touchstart", onStart);
-      document.removeEventListener("touchmove", onMove);
-      document.removeEventListener("touchend", onEnd);
-      document.removeEventListener("touchcancel", cancel);
-      document.removeEventListener("scroll", cancel, true);
-      document.removeEventListener("click", onClick, true);
-      document.removeEventListener("contextmenu", onCtx);
-    };
-  }, []);
-}
-
 const NO_REVIEWS = [];
 // ─── REVIEWS ────────────────────────────────────────────────────────────
 // Letterboxd's bit of HTML (<i>, <b>, <blockquote>, links, <br>, <p>) rendered as real formatting; everything else is
@@ -5873,7 +5234,7 @@ export default function App() {
     delete tabMem.current[t];
     const fresh = !!m && Date.now() - m.at < TAB_MEMORY_MS;
     if (m && !fresh && t === "library") { setExtra(null); setLibReset((n) => n + 1); }
-    stillMount = fresh && m.stack.length > 0;
+    setStillMount(fresh && m.stack.length > 0);
     setStack(fresh ? m.stack : []);
     setTab(t);
     setRestore({ n: ++restoreSeq.current, y: fresh ? m.y : 0, pages: fresh && m.stack.length ? m.pages : [] });
@@ -5881,7 +5242,7 @@ export default function App() {
   // After the new tab is on screen: put the scroll back, and bring remembered pages up without sliding in.
   useLayoutEffect(() => {
     if (!restore) return;
-    stillMount = false;
+    setStillMount(false);
     window.scrollTo(0, restore.y);
     setLockedY(restore.y);
     document.querySelectorAll(".film-page").forEach((el, i) => { el.scrollTop = restore.pages[i] || 0; });
