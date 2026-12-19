@@ -52,3 +52,6 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
 - Visual harness (Playwright, everything mocked with SVGs, offline): see header of `test/visual/shots.cjs`.
   Baseline = build of `main` in a git worktree served on another port. Typical: `themes` for all looks on both builds, then `diff`.
 - Preview servers started in the sandbox can die between commands; start with `setsid nohup npx vite preview --port 4173 &`.
+
+## Cross-agent session handoff
+Read [AGENT_HANDOFF.md](AGENT_HANDOFF.md) and recent `docs/handoffs/` entries at the start of each session. Add your own dated entry on your side branch after substantive work, and never treat another agent's unmerged branch as approved production code.
