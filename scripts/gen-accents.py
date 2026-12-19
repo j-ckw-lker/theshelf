@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generates src/accents.css and src/accents.js: the accent choices (Theme > Adjust) for looks built on one accent color.
+"""Generates src/theme/accents.css and src/theme/accents.js: the accent choices (Theme > Adjust) for looks built on one accent color.
 Edit the table and re-run:  python3 scripts/gen-accents.py
 Never hand-edit the outputs. Now Playing keeps its own accents (themes.css); looks built on a deliberate color pair
 (Neon, Giallo, Video store, Technicolor, Colorfield) and Archive (Mix/Champagne) have none.
@@ -79,6 +79,6 @@ for look, cfg in ACCENTS.items():
             css.append(f'html[data-look="{look}"][data-tone="dark"][data-accent="{i}"] {{ {decls(cfg, dk)} }}')
 js.append("};")
 root = Path(__file__).resolve().parent.parent
-root.joinpath("src/accents.css").write_text("\n".join(css) + "\n")
-root.joinpath("src/accents.js").write_text("\n".join(js) + "\n")
-print("wrote src/accents.css, src/accents.js")
+root.joinpath("src/theme/accents.css").write_text("\n".join(css) + "\n")
+root.joinpath("src/theme/accents.js").write_text("\n".join(js) + "\n")
+print("wrote src/theme/accents.css, src/theme/accents.js")

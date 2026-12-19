@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generates src/looks.css: the six looks from the Dec 2026 design handoff (The_Shelf_Claude_Design_Specs).
+"""Generates src/theme/looks.css: the six looks from the Dec 2026 design handoff (The_Shelf_Claude_Design_Specs).
 Palettes are the handoff's semantic roles, mapped onto the app's existing variables so every screen inherits them.
 Edit the table below and re-run:  python3 scripts/gen-looks.py"""
 from pathlib import Path
@@ -244,5 +244,5 @@ html[data-look="colorfield"] .deal-head { border-top: 0; margin-top: 12px; paddi
 html[data-look="colorfield"] .tab.on { color: var(--primary); }
 html[data-look="colorfield"] .tab.on svg { background: var(--selected); border-radius: 14px; padding: 4px 14px; margin: -4px 0 -1px; box-sizing: content-box; }
 ''')
-Path(__file__).resolve().parent.parent.joinpath("src/looks.css").write_text("\n".join(out) + "\n")
-print("wrote src/looks.css")
+Path(__file__).resolve().parent.parent.joinpath("src/theme/looks.css").write_text("\n".join(out) + "\n")
+print("wrote src/theme/looks.css")

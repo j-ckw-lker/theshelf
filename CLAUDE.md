@@ -13,7 +13,7 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
 
 ## Stack and layout
 - React 18 + Vite, plain CSS, no router. One big `src/App.jsx` (~6.5k lines): grep for the component, read slices, don't read it whole.
-- `src/styles.css` base styles; `src/themes.css` the original looks; `src/looks.css` the six handoff looks — **generated**:
+- `src/theme/`: `styles.css` base styles, `themes.css` the original looks, `looks.css` the six handoff looks — **generated**:
   edit `scripts/gen-looks.py` and run `python3 scripts/gen-looks.py`. Never hand-edit looks.css.
 - `src/shelves.js` Home shelf recipes and dealing; `src/pairs.js` double features; `src/seasons.js`; `src/streaming.js`;
   `src/imports.js` Letterboxd/CSV imports; `src/merge.js` three-way sync merge; `src/history.json` ratings/diary from the Letterboxd export.
