@@ -417,10 +417,9 @@ function useSync(D) {
   };
   // The cloud keeps one copy per day for a week (api/sync.js). Restoring one replaces everything here, then saves.
   const snapshots = () => api("GET", null, pass, "?snapshots=1").then((j) => j.snapshots || []);
-  const restoreDay = async (day, beforeRestore) => {
+  const restoreDay = async (day) => {
     const { doc } = await api("GET", null, pass, "?snapshot=" + day);
     if (!doc?.data) throw new Error("That copy is empty.");
-    beforeRestore?.();
     D.importAll(doc.data);
   };
   return { on: !!pass, pass, status, connect, choose, disconnect, snapshots, restoreDay, syncNow: () => (jsonRef.current !== meta.current.synced ? push() : pull()) };
@@ -4601,6 +4600,7 @@ function Backup({ D, sync, films, bare }) {
   const lbRef = useRef(null);
   const [msg, setMsg] = useState("");
   const [lbMsg, setLbMsg] = useState("");
+  const [pendingRestore, setPendingRestore] = useState(null);
   const doDiary = (e) => {
     const file = e.target.files[0]; if (!file) return;
     e.target.value = "";
@@ -4643,18 +4643,15 @@ function Backup({ D, sync, films, bare }) {
   };
   const doImport = (e) => {
     const file = e.target.files[0]; if (!file) return;
+    setPendingRestore(null);
     const r = new FileReader();
     r.onload = () => {
       try {
         const data = validateBackup(JSON.parse(r.result));
         const s = backupSummary(data);
-        const preview = [`${s.films} film records`, `${s.watches} watches`, s.wishlist != null && `${s.wishlist} wishlist items`, s.deck != null && `${s.deck} on deck`, s.programs != null && `${s.programs} double features`].filter(Boolean).join("\n");
-        if (!window.confirm(`Restore this Shelf backup?\n\n${preview}\n\nOnly fields in this backup will be replaced. Missing fields stay as they are.${sync?.on ? " Changes will also sync to the cloud." : ""} A download of the current data will be requested first.`)) {
-          setMsg("Restore cancelled. Nothing changed."); return;
-        }
-        downloadBackup(D.exportPayload(), "the-shelf-before-restore-" + todayISO() + ".json");
-        D.importAll(data);
-        setMsg("Backup restored. Check Downloads for the copy of your previous data.");
+        const preview = [`${s.films} film records`, `${s.watches} watches`, s.wishlist != null && `${s.wishlist} wishlist items`, s.deck != null && `${s.deck} on deck`, s.programs != null && `${s.programs} double features`].filter(Boolean);
+        setPendingRestore({ data, preview, safe: false });
+        setMsg("");
       } catch (error) { setMsg(error instanceof SyntaxError ? "That file isn't valid JSON. Choose the .json file you exported." : error.message || "That file isn't a valid Shelf backup."); }
     };
     r.onerror = () => setMsg("That file couldn't be read. Try choosing it again.");
@@ -4684,12 +4681,31 @@ function Backup({ D, sync, films, bare }) {
           <button className="btn btn-outline" style={{ height: 46, flex: "none" }} onClick={() => fileRef.current.click()}>Restore from backup</button>
         </div>
         <input ref={fileRef} type="file" accept="application/json,.json" onChange={doImport} style={{ display: "none" }} />
+        {pendingRestore && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 10, padding: 14, borderRadius: 10, background: "rgba(var(--hi-rgb), 0.07)" }}>
+            <strong>Restore this Shelf backup?</strong>
+            <span className="muted" style={{ fontSize: 13, lineHeight: 1.45 }}>{pendingRestore.preview.join(" · ")}</span>
+            <span className="muted" style={{ fontSize: 13, lineHeight: 1.45 }}>Only fields in this backup will be replaced. Missing fields stay as they are.{sync?.on ? " Changes will also sync to the cloud." : ""}</span>
+            <button className={"btn " + (pendingRestore.safe ? "btn-done" : "btn-outline")} style={{ height: 46 }} onClick={() => {
+              downloadBackup(D.exportPayload(), "the-shelf-before-restore-" + todayISO() + ".json");
+              setPendingRestore((p) => ({ ...p, safe: true }));
+            }}>{pendingRestore.safe ? "Safety copy requested" : "Download current backup first"}</button>
+            <div className="btn-row">
+              <button className="btn btn-primary" disabled={!pendingRestore.safe} onClick={() => {
+                D.importAll(pendingRestore.data);
+                setPendingRestore(null);
+                setMsg("Backup restored. Your previous data was requested as a download first.");
+              }}>Restore backup</button>
+              <button className="btn btn-outline" onClick={() => { setPendingRestore(null); setMsg("Restore cancelled. Nothing changed."); }}>Cancel</button>
+            </div>
+          </div>
+        )}
         <span className="muted" style={{ fontSize: 13, lineHeight: 1.45 }}>{msg || (sync?.on
           ? "Sync keeps all of this in the cloud. An exported file is an extra copy you hold yourself."
           : "Tags, notes, poster choices, double features, films added here, the wishlist and watch log live only on this device. Export now and then, and always before clearing Safari.")}</span>
       </section>
 
-      {sync?.on && <DayCopies sync={sync} beforeRestore={() => downloadBackup(D.exportPayload(), "the-shelf-before-restore-" + todayISO() + ".json")} />}
+      {sync?.on && <DayCopies sync={sync} makeSafetyCopy={() => downloadBackup(D.exportPayload(), "the-shelf-before-restore-" + todayISO() + ".json")} />}
 
       <section className="stat-section">
         <h2>Letterboxd diary</h2>
@@ -5624,15 +5640,17 @@ function useLetterboxdFeed(films, D) {
 }
 
 // The last 7 days of cloud copies. Restoring asks twice, since it replaces everything on every device.
-function DayCopies({ sync, beforeRestore }) {
+function DayCopies({ sync, makeSafetyCopy }) {
   const [list, setList] = useState(null);
   const [state, setState] = useState("");
   const [arm, setArm] = useState(null);
+  const [safe, setSafe] = useState(false);
   const load = () => { setState("loading"); sync.snapshots().then((l) => { setList(l); setState(""); }).catch((e) => setState(e.message)); };
   const restore = async (day) => {
-    if (arm !== day) { setArm(day); return; }
+    if (arm !== day) { setArm(day); setSafe(false); return; }
+    if (!safe) return;
     setArm(null); setState("restoring");
-    try { await sync.restoreDay(day, beforeRestore); setState("Restored the copy from " + fmtDate(day) + ". It's saving to the cloud now. Check Downloads for the copy of your previous data."); }
+    try { await sync.restoreDay(day); setState("Restored the copy from " + fmtDate(day) + ". It's saving to the cloud now."); }
     catch (e) { setState(e.message); }
   };
   return (
@@ -5642,9 +5660,18 @@ function DayCopies({ sync, beforeRestore }) {
       {!list && <button className="btn btn-outline" style={{ height: 46 }} onClick={load} disabled={state === "loading"}>{state === "loading" ? "Loading…" : "Show the last 7 days"}</button>}
       {list && !list.length && <span className="muted" style={{ fontSize: 14 }}>No daily copies yet. The first one is saved with your next change.</span>}
       {list && list.map((c) => (
-        <div key={c.day} className="list-row">
-          <span className="grow">{fmtDate(c.day)} <span className="muted tnum" style={{ fontSize: 13 }}>· {new Date(c.updatedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })} · {Math.max(1, Math.round(c.size / 1024))} KB</span></span>
-          <button className="link" style={{ fontSize: 15, color: arm === c.day ? "var(--danger)" : undefined }} onClick={() => restore(c.day)}>{arm === c.day ? "Replace everything?" : "Restore"}</button>
+        <div key={c.day}>
+          <div className="list-row">
+            <span className="grow">{fmtDate(c.day)} <span className="muted tnum" style={{ fontSize: 13 }}>· {new Date(c.updatedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })} · {Math.max(1, Math.round(c.size / 1024))} KB</span></span>
+            <button className="link" style={{ fontSize: 15 }} onClick={() => {
+              if (arm === c.day) { setArm(null); setSafe(false); }
+              else restore(c.day);
+            }}>{arm === c.day ? "Cancel" : "Restore"}</button>
+          </div>
+          {arm === c.day && <div className="btn-row" style={{ paddingBottom: 10 }}>
+            <button className={"btn " + (safe ? "btn-done" : "btn-outline")} onClick={() => { makeSafetyCopy(); setSafe(true); }}>{safe ? "Safety copy requested" : "Download current backup"}</button>
+            <button className="btn btn-primary" disabled={!safe} onClick={() => restore(c.day)}>Restore backup</button>
+          </div>}
         </div>
       ))}
       {state && state !== "loading" && <span className="muted" style={{ fontSize: 13, lineHeight: 1.45 }}>{state === "restoring" ? "Restoring…" : state}</span>}
