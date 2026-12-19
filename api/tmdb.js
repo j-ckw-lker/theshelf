@@ -16,7 +16,7 @@ const ALLOWED = [
 ];
 const PASS_PARAMS = [
   "query", "year", "include_image_language", "language", "page", "append_to_response",
-  "watch_region", "with_watch_providers", "with_watch_monetization_types", "with_crew", "with_cast", "with_keywords",
+  "watch_region", "with_watch_providers", "with_watch_monetization_types", "with_crew", "with_cast", "with_keywords", "with_genres",
   "sort_by", "vote_count.gte", "with_runtime.gte", "primary_release_date.lte", "include_adult",
 ];
 // What's streaming changes week to week; credits and posters barely change.
