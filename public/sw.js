@@ -9,19 +9,29 @@
 //                  opaque copy that could later break a crossorigin request or hide a cached error. Offline, a missing size falls
 //                  back to any size of the same poster we do have.
 //                  The app also tucks a small copy of every owned poster away once (see warmPosters in App.jsx).
-const V = "v2";
+const V = "v1";
 const SHELL = "shell-" + V, ASSETS = "assets-" + V, API = "api-" + V, IMAGES = "images-v2";   // v2: v1 held opaque copies (unknown status, unusable for crossorigin <img>)
 const KEEP = [SHELL, ASSETS, API, IMAGES];
 const MAX_IMAGES = 2500, MAX_API = 1500;
 
-async function installShell() {
-  const response = await fetch("/", { cache: "no-store" });
+async function saveShell(response) {
   if (!response.ok) throw new Error("Couldn't download the app shell.");
   const html = await response.clone().text();
   const assets = [...new Set([...html.matchAll(/(?:src|href)=["']([^"']+)["']/g)].map((m) => m[1]).filter((path) => path.startsWith("/assets/")))];
+  if (!assets.some((path) => path.endsWith(".js"))) throw new Error("The app shell has no build entry.");
   const cache = await caches.open(SHELL);
+  // Do not swap HTML until its entry scripts and styles are available. Keep the old hashes for
+  // open tabs. Cache.addAll is all-or-nothing, and a failed update leaves the previous HTML in place.
+  const missing = [];
+  for (const path of assets) if (!await cache.match(path)) missing.push(path);
+  if (missing.length) await cache.addAll(missing);
   await cache.put("/", response);
-  await cache.addAll(["/manifest.json", "/icon-192.png", ...assets]);
+}
+async function installShell() {
+  const response = await fetch("/", { cache: "no-store" });
+  const cache = await caches.open(SHELL);
+  await cache.addAll(["/manifest.json", "/icon-192.png"]);
+  await saveShell(response);
 }
 self.addEventListener("install", (e) => {
   e.waitUntil(installShell().then(() => self.skipWaiting()));
@@ -59,7 +69,12 @@ async function networkFirst(req, name, ms, max) {
 async function page(req) {
   try {
     const res = await Promise.race([fetch(req), timeout(4000)]);
-    if (res.ok) await keep(SHELL, "/", res.clone(), 20);
+    if (res.ok) {
+      try { await saveShell(res.clone()); } catch { /* keep the previous offline launchable shell */ }
+    } else {
+      const hit = await caches.match("/", { cacheName: SHELL });
+      if (hit) return hit;
+    }
     return res;
   } catch {
     return (await caches.match("/", { cacheName: SHELL })) || Response.error();
@@ -67,14 +82,14 @@ async function page(req) {
 }
 
 async function asset(req) {
-  const hit = await caches.match(req, { cacheName: ASSETS });
+  const hit = await caches.match(req, { cacheName: SHELL }) || await caches.match(req, { cacheName: ASSETS });
   if (hit) return hit;
   const res = await fetch(req);
   if (res.ok) await keep(ASSETS, req, res.clone(), 400);
   return res;
 }
 
-const SIZES = ["w92", "w154", "w185", "w300", "w342", "w500", "w780", "original"];
+const SIZES = ["w92", "w154", "w185", "w300", "w342", "w500", "w780", "w1280", "original"];
 async function image(req) {
   const url = req.url;
   const hit = await caches.match(url, { cacheName: IMAGES, ignoreVary: true });

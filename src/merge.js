@@ -70,7 +70,7 @@ const fields3 = (s, l, b, hasBase) => {
     if (!(k in l)) { out[k] = s[k]; return; }
     if (!(k in s)) { out[k] = l[k]; return; }
     const bv = B ? B[k] : undefined, fieldBase = !!B && k in B;
-    if (["tags", "themesAdd", "themesOff", "seasons"].includes(k) && Array.isArray(s[k]) && Array.isArray(l[k])) {
+    if (k === "tags" && Array.isArray(s[k]) && Array.isArray(l[k])) {
       out[k] = merge3(s[k], l[k], fieldBase && Array.isArray(bv) ? bv : null, id);
       return;
     }

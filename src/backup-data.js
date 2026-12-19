@@ -5,6 +5,16 @@ const string = (value) => typeof value === "string";
 const strings = (value) => Array.isArray(value) && value.every(string);
 const records = (value) => Array.isArray(value) && value.every(record);
 const validDate = (value) => string(value) && /^\d{4}-\d{2}-\d{2}$/.test(value);
+const number = (value) => typeof value === "number" && Number.isFinite(value);
+const optional = (value, valid) => value == null || valid(value);
+const textFields = (value, fields) => fields.every((field) => optional(value[field], string));
+const filmFields = (value) => record(value)
+  && textFields(value, ["name", "edition", "poster", "backdrop", "logo", "lang", "addedAt", "lastWatched", "addedSince"])
+  && ["genres", "directors", "dop", "music", "cast", "countries", "keywords", "views"].every((field) => optional(value[field], strings))
+  && optional(value.rating, number) && optional(value.runtime, number);
+const validCopy = (value) => record(value)
+  && textFields(value, ["id", "format", "label", "note", "region", "purchased", "code"])
+  && optional(value.package, (v) => string(v) || strings(v));
 
 const validPrefs = (value) => record(value)
   && (value.custom === undefined || (records(value.custom) && value.custom.every((x) => string(x.id) && string(x.name))))
@@ -15,15 +25,18 @@ const validOverride = (value) => record(value)
   && (value.tags === undefined || strings(value.tags))
   && (value.themesAdd === undefined || strings(value.themesAdd))
   && (value.themesOff === undefined || strings(value.themesOff))
-  && (value.copies === undefined || records(value.copies))
-  && (value.rating === undefined || (typeof value.rating === "number" && Number.isFinite(value.rating)));
+  && (value.seasons === undefined || strings(value.seasons))
+  && (value.copies === undefined || (Array.isArray(value.copies) && value.copies.every(validCopy)))
+  && textFields(value, ["note", "poster", "backdrop", "backdropPos", "logo", "digital"])
+  && optional(value.match, filmFields)
+  && optional(value.rating, number);
 
 const validators = {
   userData: (value) => record(value) && Object.values(value).every(validOverride),
-  added: (value) => records(value) && value.every((x) => string(x.name) && (string(x.year) || typeof x.year === "number")),
+  added: (value) => records(value) && value.every((x) => filmFields(x) && string(x.name) && (string(x.year) || number(x.year))),
   want: (value) => records(value) && value.every((x) => string(x.film) && (x.year === undefined || string(x.year) || typeof x.year === "number")),
   watchLog: (value) => record(value) && Object.values(value).every((entries) => validDate(entries)
-    || (records(entries) && entries.every((x) => validDate(x.date) && (x.rating === undefined || (typeof x.rating === "number" && Number.isFinite(x.rating)))))),
+    || (records(entries) && entries.every((x) => validDate(x.date) && optional(x.rating, number)))),
   customTags: strings,
   programs: (value) => records(value) && value.every((x) => string(x.id) && string(x.a) && string(x.b)),
   labels: strings,
@@ -32,23 +45,21 @@ const validators = {
   seasonPrefs: validPrefs,
 };
 
-const empty = (field) => field === "userData" || field === "watchLog" ? {} : field === "feelPrefs" || field === "seasonPrefs"
-  ? { custom: [], names: {}, hidden: [] } : [];
-
 export function validateBackup(value) {
   if (!record(value)) throw new Error("The backup must contain a JSON object.");
   const present = BACKUP_FIELDS.filter((field) => Object.hasOwn(value, field));
   if (!present.length) throw new Error("The file doesn't contain any Shelf backup fields.");
   for (const field of present) if (!validators[field](value[field])) throw new Error(`The backup has invalid ${field} data.`);
-  return Object.fromEntries(BACKUP_FIELDS.map((field) => [field, Object.hasOwn(value, field) ? value[field] : empty(field)]));
+  // Older backups omit fields added by later versions. Absence is not a request to clear them.
+  return Object.fromEntries(present.map((field) => [field, value[field]]));
 }
 
 export function backupSummary(data) {
   return {
-    films: Object.keys(data.userData).length + data.added.length,
-    watches: Object.values(data.watchLog).reduce((total, value) => total + (Array.isArray(value) ? value.length : value ? 1 : 0), 0),
-    wishlist: data.want.length,
-    deck: data.deck.length,
-    programs: data.programs.length,
+    films: new Set([...Object.keys(data.userData || {}), ...(data.added || []).map((f) => f.name + "|" + f.year)]).size,
+    watches: Object.values(data.watchLog || {}).reduce((total, value) => total + (Array.isArray(value) ? value.length : value ? 1 : 0), 0),
+    wishlist: data.want?.length,
+    deck: data.deck?.length,
+    programs: data.programs?.length,
   };
 }

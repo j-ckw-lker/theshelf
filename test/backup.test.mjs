@@ -21,8 +21,11 @@ assert.throws(() => validateBackup({ watchLog: { "Heat|1995": [{ rating: 5 }] } 
 assert.throws(() => validateBackup({ userData: { "Heat|1995": { copies: "4K" } } }), /invalid userData/);
 
 const legacy = validateBackup({ userData: {}, added: [], want: [], watchLog: { "Heat|1995": "2020-01-01" } });
-assert.deepEqual(Object.keys(legacy), BACKUP_FIELDS);
-assert.deepEqual(legacy.deck, []);
-assert.deepEqual(legacy.feelPrefs, { custom: [], names: {}, hidden: [] });
+assert.deepEqual(Object.keys(legacy), BACKUP_FIELDS.filter((key) => ["userData", "added", "want", "watchLog"].includes(key)));
+assert.equal(Object.hasOwn(legacy, "deck"), false);
+assert.equal(Object.hasOwn(legacy, "feelPrefs"), false);
+assert.deepEqual(validateBackup({ userData: { "Heat|1995": { rating: null, match: { genres: null }, copies: [{ id: "legacy", package: "Steelbook" }] } } }).userData["Heat|1995"].rating, null);
+assert.throws(() => validateBackup({ added: [{ name: "Heat", year: "1995", directors: "Michael Mann" }] }), /invalid added/);
+assert.throws(() => validateBackup({ userData: { "Heat|1995": { copies: [{ label: 123 }] } } }), /invalid userData/);
 
-console.log("\n8 backup checks passed");
+console.log("\n13 backup assertions passed");

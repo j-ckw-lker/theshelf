@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { hasPersonalData } from "../src/sync-data.js";
+import { hasPersonalData, hasPersonalDeviceData, mergeWishlist, seedWishlist } from "../src/sync-data.js";
+import { IMPORTED_WANTS, IMPORT2_PATCH, IMPORT2_ADD } from "../src/imports.js";
 import { SEED_WANTLIST } from "../src/wantlist.js";
 
 const seedWant = () => SEED_WANTLIST.map((w) => ({ ...w, bought: false }));
@@ -40,4 +41,10 @@ const independentlyPersonal = [
 independentlyPersonal.forEach((field, index) => assert.equal(hasPersonalData(doc(field)), true,
   `synced personal field ${index + 1} is detected independently`));
 
-console.log("\n20 sync-data checks passed");
+const first = mergeWishlist(seedWishlist(), IMPORTED_WANTS);
+const imported = mergeWishlist(mergeWishlist(first, IMPORT2_PATCH, { addNew: false }), IMPORT2_ADD);
+assert.equal(await hasPersonalDeviceData(doc({ want: first })), false);
+assert.equal(await hasPersonalDeviceData(doc({ want: imported })), false);
+assert.equal(await hasPersonalDeviceData(doc({ want: imported.slice(1) })), true);
+assert.equal(await hasPersonalDeviceData(doc({ want: imported, deck: [{ key: "Thief|1981" }] })), true);
+console.log("\n24 sync-data checks passed");

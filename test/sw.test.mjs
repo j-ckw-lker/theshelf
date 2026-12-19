@@ -32,20 +32,38 @@ function worker({ status = 200, putFails = false } = {}) {
 
 function installingWorker({ assetFailure = false } = {}) {
   const listeners = {}, added = [], stored = [];
-  let skipped = false;
+  const shell = new Map([["/", new Response("old shell")]]);
+  let skipped = false, offline = false, failAssets = assetFailure;
+  const keyOf = (key) => typeof key === "string" ? key : new URL(key.url).pathname;
   const cache = {
-    put: async (key) => { stored.push(key); },
-    addAll: async (paths) => { if (assetFailure) throw new Error("interrupted"); added.push(...paths); },
-    match: async () => undefined, keys: async () => [], delete: async () => true,
+    put: async (key, response) => { stored.push(key); shell.set(keyOf(key), response); },
+    addAll: async (paths) => {
+      if (failAssets && paths.some((p) => p.startsWith("/assets/"))) throw new Error("interrupted");
+      added.push(...paths);
+      paths.forEach((path) => shell.set(path, new Response(path)));
+    },
+    match: async (key) => shell.get(keyOf(key))?.clone(), keys: async () => [], delete: async () => true,
   };
   const context = {
     self: { addEventListener: (name, listener) => { listeners[name] = listener; }, skipWaiting: async () => { skipped = true; } },
-    caches: { open: async () => cache, match: async () => undefined, keys: async () => [] },
-    fetch: async () => new Response('<link rel="stylesheet" href="/assets/app-123.css"><script src="/assets/app-456.js"></script>', { status: 200 }),
-    location: { origin: "https://theshelf.test" }, Request, Response, URL, Promise, Error, Set, setTimeout,
+    caches: { open: async () => cache, match: async (key, options) => options.cacheName === "shell-v1" ? cache.match(key) : undefined, keys: async () => [] },
+    fetch: async () => {
+      if (offline) throw new Error("offline");
+      return new Response('<link rel="stylesheet" href="/assets/app-123.css"><script src="/assets/app-456.js"></script>', { status: 200 });
+    },
+    location: { origin: "https://theshelf.test" }, Request, Response, URL, Promise, Error, Set, setTimeout: () => {},
   };
   vm.runInNewContext(source, context);
-  return { listeners, state: () => ({ added, stored, skipped }) };
+  return { listeners, state: () => ({ added, stored, skipped }), offline: () => { offline = true; }, cached: (path) => cache.match(path), failAssets: () => { failAssets = true; } };
+}
+
+function fetchFrom(instance, path, mode = "cors") {
+  let response;
+  instance.listeners.fetch({
+    request: { url: "https://theshelf.test" + path, method: "GET", mode },
+    respondWith: (promise) => { response = promise; },
+  });
+  return response;
 }
 
 async function imageFetch(instance) {
@@ -93,4 +111,23 @@ test("an interrupted shell download cannot activate and delete the working cache
   instance.listeners.install({ waitUntil: (promise) => { install = promise; } });
   await assert.rejects(install, /interrupted/);
   assert.equal(instance.state().skipped, false);
+  assert.equal(await (await instance.cached("/")).text(), "old shell");
+});
+
+test("installed entry assets and HTML can actually be served offline", async () => {
+  const instance = installingWorker();
+  let install;
+  instance.listeners.install({ waitUntil: (promise) => { install = promise; } });
+  await install;
+  instance.offline();
+  assert.match(await (await fetchFrom(instance, "/", "navigate")).text(), /app-456.js/);
+  assert.equal(await (await fetchFrom(instance, "/assets/app-456.js")).text(), "/assets/app-456.js");
+  assert.equal(await (await fetchFrom(instance, "/assets/app-123.css")).text(), "/assets/app-123.css");
+});
+
+test("a failed online navigation's asset download keeps the previous offline shell", async () => {
+  const instance = installingWorker({ assetFailure: true });
+  assert.match(await (await fetchFrom(instance, "/", "navigate")).text(), /app-456.js/);
+  instance.offline();
+  assert.equal(await (await fetchFrom(instance, "/", "navigate")).text(), "old shell");
 });

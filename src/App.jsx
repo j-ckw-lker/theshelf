@@ -2,7 +2,6 @@ import { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback, mem
 import SEED_COLLECTION from "./collection.json";
 import COLLECTIONS from "./collections.json";
 import META from "./meta.json";
-import { SEED_WANTLIST } from "./wantlist.js";
 import {
   store, readJSON, fkey, img, tmdb, shapeTmdbMovie, todayISO, thisYear, fmtDate, runtimeLabel, stars,
   sortKey, letterOf, peopleLabel, hashStr, rng, shuffled, yearsSince, parseEdition, copyBadges, copyLine, money,
@@ -19,8 +18,8 @@ import "./looks.css";
 import "./accents.css";
 import { LOOK_ACCENTS } from "./accents.js";
 import { mergeDocs, entriesOf } from "./merge.js";
-import { hasPersonalData } from "./sync-data.js";
-import { backupSummary, validateBackup } from "./backup-data.js";
+import { hasPersonalDeviceData, mergeWishlist, seedWishlist } from "./sync-data.js";
+import { BACKUP_FIELDS, backupSummary, validateBackup } from "./backup-data.js";
 import { reconcileDiaryLog } from "./diary.js";
 import { warmPosterCache } from "./offline.js";
 
@@ -134,7 +133,7 @@ const wantId = (w) => w.film + "|" + (w.year || "");
 function useData() {
   const [userData, setUserData] = useStored("shelf-userdata", {});
   const [added, setAdded] = useStored("shelf-added", []);
-  const [want, setWant] = useStored("shelf-want", () => SEED_WANTLIST.map((w) => ({ ...w, bought: false })));
+  const [want, setWant] = useStored("shelf-want", seedWishlist);
   const [watchLog, setWatchLog] = useStored("shelf-watchlog", {});
   const [customTags, setCustomTags] = useStored("shelf-customtags", []);
   const [programs, setPrograms] = useStored("shelf-programs", []);
@@ -261,17 +260,9 @@ function useData() {
     updateWant: (id, patch) => setWant((ws) => ws.map((x) => (wantId(x) === id ? { ...x, ...patch } : x))),
     removeWant: (id) => setWant((ws) => ws.filter((x) => wantId(x) !== id)),
     // Merge an outside list (Orbit, Amazon): new titles go on top, existing ones only gain the fields they lack.
-    importWants: (list, { addNew = true } = {}) => setWant((ws) => {
-      const k = (w) => wantId(w).toLowerCase();
-      const incoming = new Map(list.map((w) => [k(w), w]));
-      const have = new Set(ws.map(k));
-      const merged = ws.map((x) => {
-        const imp = incoming.get(k(x));
-        return imp ? { ...imp, ...Object.fromEntries(Object.entries(x).filter(([, v]) => v !== "" && v != null)) } : x;
-      });
-      return addNew ? [...list.filter((w) => !have.has(k(w))), ...merged] : merged;
-    }),
+    importWants: (list, options) => setWant((ws) => mergeWishlist(ws, list, options)),
     importAll: (p) => {
+      p = validateBackup(p);
       if (p.userData) setUserData(p.userData);
       if (p.added) setAdded(p.added);
       if (p.want) setWant(p.want);
@@ -291,7 +282,7 @@ function useData() {
 // Keeps a copy of everything personal on the server (api/sync.js), locked with a passphrase:
 // saves a moment after each change, checks for newer copies when the app opens or comes back,
 // and merges when two devices both changed things. A new install just enters the passphrase.
-const SYNC_FIELDS = ["userData", "added", "want", "watchLog", "customTags", "programs", "labels", "deck", "feelPrefs", "seasonPrefs"];
+const SYNC_FIELDS = BACKUP_FIELDS;
 // Merging lives in merge.js (three-way, so deletions stick).
 const unionBy = (a = [], b = [], key) => { const m = new Map(); a.forEach((x) => m.set(key(x), x)); b.forEach((x) => m.set(key(x), x)); return [...m.values()]; };
 
@@ -311,12 +302,21 @@ function useSync(D) {
 
   const api = async (method, body, p = pass, query = "") => {
     const r = await fetch("/api/sync" + query, { method, headers: { "x-shelf-pass": p, "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
-    const j = await r.json().catch(() => ({}));
-    if (r.status === 409) return { conflict: j.doc };
-    if (!r.ok) throw new Error(j.error || "Couldn't reach sync (" + r.status + ").");
+    const j = await r.json().catch(() => null);
+    const checkedDoc = (doc) => {
+      if (!doc || !Number.isInteger(doc.version) || !Number.isFinite(doc.updatedAt)) throw new Error("Sync returned an invalid cloud copy.");
+      return { ...doc, data: validateBackup(doc.data) };
+    };
+    if (r.status === 409) return { conflict: checkedDoc(j?.doc) };
+    if (!r.ok) throw new Error(j?.error || "Couldn't reach sync (" + r.status + ").");
+    if (!j || typeof j !== "object") throw new Error("Sync returned an invalid response.");
+    if (method === "GET" && query !== "?snapshots=1") {
+      if (!Object.hasOwn(j, "doc")) throw new Error("Sync returned no cloud copy information.");
+      if (j.doc !== null) return { ...j, doc: checkedDoc(j.doc) };
+    }
     return j;
   };
-  const adopt = (data, extra) => { adoptNext.current = true; D.importAll(data); saveMeta(extra); };
+  const adopt = (data, extra) => { D.importAll(data); adoptNext.current = true; saveMeta(extra); };
   // The last copy this device and the cloud agreed on: what a three-way merge compares against to spot deletions.
   const baseDoc = () => { try { return meta.current.synced ? JSON.parse(meta.current.synced) : null; } catch { return null; } };
 
@@ -357,7 +357,7 @@ function useSync(D) {
     try {
       const { doc } = await api("GET");
       busy.current = false;
-      if (!doc) { if (hasPersonalData(payloadRef.current)) { saveMeta({ version: null, synced: null }); return push(); } return setStatus({ state: "ok", at: Date.now(), checked: Date.now() }); }
+      if (!doc) { if (await hasPersonalDeviceData(payloadRef.current)) { saveMeta({ version: null, synced: null }); return push(); } return setStatus({ state: "ok", at: Date.now(), checked: Date.now() }); }
       if (doc.version !== meta.current.version) {
         const dirty = jsonRef.current !== meta.current.synced;
         if (!dirty) adopt(doc.data, { version: doc.version, at: doc.updatedAt });
@@ -396,7 +396,8 @@ function useSync(D) {
       const { doc } = await api("GET", null, p);
       store.set("shelf-sync-pass", p);
       if (!doc) { saveMeta({ version: null, synced: null }); setPass(p); return; }               // empty cloud: this phone uploads
-      if (!hasPersonalData(payloadRef.current)) { adopt(doc.data, { version: doc.version, at: doc.updatedAt }); setPass(p); setStatus({ state: "ok", at: doc.updatedAt, restored: true }); return; }
+      const local = payloadRef.current;
+      if (!await hasPersonalDeviceData(local) && local === payloadRef.current) { adopt(doc.data, { version: doc.version, at: doc.updatedAt }); setPass(p); setStatus({ state: "ok", at: doc.updatedAt, restored: true }); return; }
       choosing.current = doc; setPass(p); setStatus({ state: "choose", doc });                  // both have data: ask
     } catch (e) { setStatus({ state: "off", error: e.message }); }
   };
@@ -416,9 +417,10 @@ function useSync(D) {
   };
   // The cloud keeps one copy per day for a week (api/sync.js). Restoring one replaces everything here, then saves.
   const snapshots = () => api("GET", null, pass, "?snapshots=1").then((j) => j.snapshots || []);
-  const restoreDay = async (day) => {
+  const restoreDay = async (day, beforeRestore) => {
     const { doc } = await api("GET", null, pass, "?snapshot=" + day);
     if (!doc?.data) throw new Error("That copy is empty.");
+    beforeRestore?.();
     D.importAll(doc.data);
   };
   return { on: !!pass, pass, status, connect, choose, disconnect, snapshots, restoreDay, syncNow: () => (jsonRef.current !== meta.current.synced ? push() : pull()) };
@@ -4646,13 +4648,13 @@ function Backup({ D, sync, films, bare }) {
       try {
         const data = validateBackup(JSON.parse(r.result));
         const s = backupSummary(data);
-        const preview = [`${s.films} film changes`, `${s.watches} watches`, `${s.wishlist} wishlist items`, `${s.deck} on deck`, `${s.programs} double features`].join("\n");
-        if (!window.confirm(`Restore this Shelf backup?\n\n${preview}\n\nThis replaces everything currently stored on this device. A copy of the current data will download first.`)) {
+        const preview = [`${s.films} film records`, `${s.watches} watches`, s.wishlist != null && `${s.wishlist} wishlist items`, s.deck != null && `${s.deck} on deck`, s.programs != null && `${s.programs} double features`].filter(Boolean).join("\n");
+        if (!window.confirm(`Restore this Shelf backup?\n\n${preview}\n\nOnly fields in this backup will be replaced. Missing fields stay as they are.${sync?.on ? " Changes will also sync to the cloud." : ""} A download of the current data will be requested first.`)) {
           setMsg("Restore cancelled. Nothing changed."); return;
         }
         downloadBackup(D.exportPayload(), "the-shelf-before-restore-" + todayISO() + ".json");
         D.importAll(data);
-        setMsg("Backup restored. Your previous data was downloaded first.");
+        setMsg("Backup restored. Check Downloads for the copy of your previous data.");
       } catch (error) { setMsg(error instanceof SyntaxError ? "That file isn't valid JSON. Choose the .json file you exported." : error.message || "That file isn't a valid Shelf backup."); }
     };
     r.onerror = () => setMsg("That file couldn't be read. Try choosing it again.");
@@ -4687,7 +4689,7 @@ function Backup({ D, sync, films, bare }) {
           : "Tags, notes, poster choices, double features, films added here, the wishlist and watch log live only on this device. Export now and then, and always before clearing Safari.")}</span>
       </section>
 
-      {sync?.on && <DayCopies sync={sync} />}
+      {sync?.on && <DayCopies sync={sync} beforeRestore={() => downloadBackup(D.exportPayload(), "the-shelf-before-restore-" + todayISO() + ".json")} />}
 
       <section className="stat-section">
         <h2>Letterboxd diary</h2>
@@ -5622,7 +5624,7 @@ function useLetterboxdFeed(films, D) {
 }
 
 // The last 7 days of cloud copies. Restoring asks twice, since it replaces everything on every device.
-function DayCopies({ sync }) {
+function DayCopies({ sync, beforeRestore }) {
   const [list, setList] = useState(null);
   const [state, setState] = useState("");
   const [arm, setArm] = useState(null);
@@ -5630,7 +5632,7 @@ function DayCopies({ sync }) {
   const restore = async (day) => {
     if (arm !== day) { setArm(day); return; }
     setArm(null); setState("restoring");
-    try { await sync.restoreDay(day); setState("Restored the copy from " + fmtDate(day) + ". It's saving to the cloud now."); }
+    try { await sync.restoreDay(day, beforeRestore); setState("Restored the copy from " + fmtDate(day) + ". It's saving to the cloud now. Check Downloads for the copy of your previous data."); }
     catch (e) { setState(e.message); }
   };
   return (
@@ -6426,12 +6428,25 @@ export default function App() {
   // Offline: once the service worker is running, quietly save a small copy of every owned poster (about 3 MB),
   // so the Library and store mode still have pictures with no signal. Cache Storage, not a fulfilled fetch, is truth.
   useEffect(() => {
-    if (!("serviceWorker" in navigator) || !navigator.serviceWorker.controller) return;
-    const t = setTimeout(async () => {
-      const done = await warmPosterCache(films.map((f) => f.posterPath));
-      store.set("shelf-offline-posters", JSON.stringify(done));
-    }, 12000);
-    return () => clearTimeout(t);
+    if (!("serviceWorker" in navigator) || !("caches" in window)) return;
+    let t, running;
+    const schedule = () => {
+      if (!navigator.serviceWorker.controller || !navigator.onLine || running) return;
+      clearTimeout(t);
+      t = setTimeout(async () => {
+        running = new AbortController();
+        try { await warmPosterCache(films.map((f) => f.posterPath), { signal: running.signal }); }
+        finally { running = null; }
+      }, 12000);
+    };
+    schedule();
+    navigator.serviceWorker.addEventListener("controllerchange", schedule);
+    window.addEventListener("online", schedule);
+    return () => {
+      clearTimeout(t); running?.abort();
+      navigator.serviceWorker.removeEventListener("controllerchange", schedule);
+      window.removeEventListener("online", schedule);
+    };
   }, [offlinePosterKey]);
   const [night, setNight] = useState(null);
   const [finish, setFinish] = useStored("shelf-finishby", 23);
