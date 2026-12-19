@@ -1,0 +1,10 @@
+# 2026-12-19 — Claude: split App.jsx into shell / features / components / data / services / theme
+
+Base: main fa1c152. Branch: `claude/project-thread-m93xak`. Approved by Jack ("split time"); merges to main only on "push".
+
+- Step 0, harness: `test/visual/shots.cjs` is deterministic (clock starts at a fixed instant and keeps ticking, fonts awaited, FAIL/PAGE ERROR exit 1, `diff` reports extra shots, new `same` mode compares bytes). Two runs of one build are byte-identical. The one flake was an app bug: `fetchOverview` only notified readers on success, so a failed synopsis fetch could sit on "Loading synopsis…"; it now notifies in `finally`.
+- Steps 1–5 move code verbatim with a scripted AST tool (closure-checked: every moved declaration's top-level dependencies are moved with it or imported; no module imports App.jsx; no cycles; the set of undeclared globals is unchanged). Two mechanical adaptations so other modules can share state: `tmdbCors` → `imgCors.tmdb`, and `stillMount` gets `setStillMount`. Module-private names are not exported.
+- Step 3 also fixes audit A9: index.html's boot script now mirrors `applyLook` (look, tone, page, status-bar colour) with the look list injected from `src/theme/looks.js` at build time. Headless check with app JS blocked vs loaded: 104 look × tone × appearance cases match (main: 96 mismatches).
+- No storage keys, data shapes, sync fields or CSS changed (built CSS is byte-identical).
+- Verification: `npm test`, `vite build`, harness `themes` + `cover` (14 looks × 32 screens) + `logos` before/after each step with `same`. The only differing shots are the four-to-six film-page shots where main shows the synopsis flake.
+- Not done (optional follow-ups): the older top-level modules (`lib.js`, `merge.js`, `shelves.js`, `pairs.js`, `streaming.js`, `imports.js`, …) still sit in `src/`; lazy-loading rare screens (a timing change, measure first); the three slightly different wishlist key functions (App/`wantlist.js`, `merge.js`, `sync-data.js`) were left alone because unifying them changes merge semantics.

@@ -12,8 +12,17 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
 - Never put API keys, the sync passphrase or other secrets in code, commits or chat. They live in Vercel env vars.
 
 ## Stack and layout
-- React 18 + Vite, plain CSS, no router. One big `src/App.jsx` (~6.5k lines): grep for the component, read slices, don't read it whole.
-- `src/theme/`: `styles.css` base styles, `themes.css` the original looks, `looks.css` the six handoff looks — **generated**:
+- React 18 + Vite, plain CSS, no router. `src/App.jsx` (~620 lines) is only the shell: tabs and tab memory, page stack, overlays, state composition.
+  - `src/features/` one file per screen family: Home, Library (+ person/label lists), Film (+ log, artwork, copy, details sheets), Add, Doubles,
+    Deck, Diary, Reviews, Stats, Wrapped (year in review), Collage, Backup (sync + imports), Store (barcode mode), Wishlist, Theme, Prefs, Tags, You.
+  - `src/components/` shared UI: Icon, Poster/Banner, Sheet (+ body scroll lock), StackPage, LogoTitle (logo measuring + cache live here, with the
+    title, on purpose), controls (Switch, rows, stars, bars, toast, press menu), motion (view transitions, Library reflow).
+  - `src/data/` stored data and derivation: `useData` (all collection data), `sync` (cloud sync), `prefs` (usePref/useStored), `film` (deriveFilm),
+    `history` (Letterboxd export, taste model), `watches`. `src/services/` client fetch + cache: images, scores (OMDb), film-info (synopsis,
+    trailer, director), art, poster-colors, upc, letterboxd feed. `src/hooks.js` generic hooks (useEvent, useLongPress, useSwipeBack).
+  - Rule: features import from components/data/services/theme and each other, never from App.jsx. No import cycles.
+- `src/theme/`: `looks.js` the look list (plain data, also read by vite.config.js for index.html's boot script), `registry.js` everything
+  else about looks (tones, accents, applyLook, Theme page groups, palettes), `styles.css` base styles, `themes.css` the original looks, `looks.css` the six handoff looks — **generated**:
   edit `scripts/gen-looks.py` and run `python3 scripts/gen-looks.py`. Never hand-edit looks.css.
 - `src/shelves.js` Home shelf recipes and dealing; `src/pairs.js` double features; `src/seasons.js`; `src/streaming.js`;
   `src/imports.js` Letterboxd/CSV imports; `src/merge.js` three-way sync merge; `src/history.json` ratings/diary from the Letterboxd export.
@@ -30,7 +39,7 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
   `shelf-np-accent`, `shelf-title-style` (logo/text), `shelf-pinned-shelves`.
 
 ## Themes
-- Registry: `LOOKS` in App.jsx (name, brand words, "pick another" wording, status-bar colors). Two-tone looks: `TONED`
+- Registry: `LOOKS` in `src/theme/looks.js` (name, brand words, "pick another" wording, status-bar colors). Two-tone looks: `TONED`
   (editorial, videoclub, gallery, colorfield) get `html[data-tone="dark"]`.
 - Cut looks (Neon, Catalog, Giallo, Technicolor, Noir, After Hours) live in `archive/looks/` (not bundled) with restore steps.
 - Applied as `html[data-look=<id>]` (+ `data-tone`, `data-accent` for Now Playing). Everything reads CSS variables
@@ -42,7 +51,7 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
 
 ## Title logos (lots of past bugs here — test all cases)
 - `LogoTitle` → `LogoTitleArt`. TMDB `.svg` logos are always requested as `.png` (Safari can't size SVGs; 0px titles).
-- Each logo's tone is measured on a canvas and cached in localStorage (`shelf-logo-tones-v5`): `dark` → flipped light with
+- Each logo's tone is measured on a canvas and cached in localStorage (`shelf-logo-art-v1`, see `src/components/LogoTitle.jsx`): `dark` → flipped light with
   `invert(1) hue-rotate(180deg)` (never a silhouette), `vivid` (mostly strong color) → Terminal/Noir lift it before tinting, `light`, `empty`.
 - Light looks' film page: dark logos keep their colors; light/vivid logos are replaced by the name in the look's type (`.logo-alt`).
 - Always check: white, black, outlined, banner-backed, red, navy, tall logos × several looks. `test/visual/shots.cjs logos` does this.
@@ -51,6 +60,7 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
 - `npm test` (merge + seasons unit tests), `npx vite build`.
 - Visual harness (Playwright, everything mocked with SVGs, offline): see header of `test/visual/shots.cjs`.
   Baseline = build of `main` in a git worktree served on another port. Typical: `themes` for all looks on both builds, then `diff`.
+  Runs are deterministic (fixed clock, fonts awaited, errors exit 1): for refactors use `same` (byte-for-byte), not `diff`.
 - Preview servers started in the sandbox can die between commands; start with `setsid nohup npx vite preview --port 4173 &`.
 
 ## Cross-agent session handoff
