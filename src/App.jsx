@@ -21,6 +21,7 @@ import { LOOK_ACCENTS } from "./accents.js";
 import { mergeDocs, entriesOf } from "./merge.js";
 import { hasPersonalData } from "./sync-data.js";
 import { backupSummary, validateBackup } from "./backup-data.js";
+import { reconcileDiaryLog } from "./diary.js";
 
 // ════════════════════════════════════════════════════════════════════════
 //  THE SHELF — j_ck's physical collection. "Archive" design.
@@ -204,28 +205,9 @@ function useData() {
     })),
     addLabel: (name) => setLabels((l) => (l.includes(name) ? l : [...l, name])),
     removeLabel: (name) => setLabels((l) => l.filter((x) => x !== name)),
-    // Letterboxd diary import: { filmKey: [{date, rating}] }. Anything already logged here wins on the same date.
-    // Letterboxd is the record: an app-logged watch within a day of a Letterboxd entry for the same film is the same
-    // watch logged twice (late night, or logged the morning after), so the Letterboxd date wins. Only removes.
-    reconcileDiary: (byKey) => setWatchLog((w) => {
-      let changed = false; const next = { ...w };
-      Object.entries(byKey).forEach(([k, list]) => {
-        const dates = new Set(list.map((e) => e.date));
-        const cur = entriesOf(w[k]);
-        const kept = cur.filter((e) => dates.has(e.date) || ![...dates].some((d) => Math.abs(Date.parse(d) - Date.parse(e.date)) <= 864e5));
-        // Edits made on Letterboxd after the entry first synced (a changed rating, flipped to a rewatch) come through too.
-        const lb = new Map(list.map((e) => [e.date, e]));
-        const synced = kept.map((e) => {
-          const l = lb.get(e.date); if (!l) return e;
-          let x = e;
-          if (l.rating != null && l.rating !== e.rating) x = { ...x, rating: l.rating };
-          if (!!l.rewatch !== !!e.rewatch) { x = { ...x }; if (l.rewatch) x.rewatch = true; else delete x.rewatch; }
-          return x;
-        });
-        if (kept.length !== cur.length || synced.some((e, i) => e !== kept[i])) { next[k] = synced; changed = true; }
-      });
-      return changed ? next : w;
-    }),
+    // Letterboxd can correct rating/rewatch metadata for an exact dated watch. Adjacent dates are kept: without a
+    // source ID they may be genuine consecutive-day watches, and silently deleting one is worse than a visible duplicate.
+    reconcileDiary: (byKey) => setWatchLog((w) => reconcileDiaryLog(w, byKey)),
     importDiary: (byKey) => setWatchLog((w) => {
       const next = { ...w };
       Object.entries(byKey).forEach(([k, list]) => {
