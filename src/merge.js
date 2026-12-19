@@ -67,10 +67,25 @@ const fields3 = (s, l, b, hasBase) => {
   const B = hasBase && b && typeof b === "object" && !Array.isArray(b) ? b : null;
   const out = {};
   merge3(objEntries(s), objEntries(l), B ? objEntries(B) : null, byK, (x) => x).forEach(({ k }) => {
-    out[k] = !(k in l) ? s[k] : !(k in s) ? l[k] : pick(s[k], l[k], B ? B[k] : undefined, !!B && k in B);
+    if (!(k in l)) { out[k] = s[k]; return; }
+    if (!(k in s)) { out[k] = l[k]; return; }
+    const bv = B ? B[k] : undefined, fieldBase = !!B && k in B;
+    if (["tags", "themesAdd", "themesOff", "seasons"].includes(k) && Array.isArray(s[k]) && Array.isArray(l[k])) {
+      out[k] = merge3(s[k], l[k], fieldBase && Array.isArray(bv) ? bv : null, id);
+      return;
+    }
+    if (k === "copies" && copyIds(s[k]) && copyIds(l[k]) && (!fieldBase || copyIds(bv))) {
+      out[k] = merge3(s[k], l[k], fieldBase ? bv : null, (copy) => copy.id, fields3);
+      return;
+    }
+    out[k] = pick(s[k], l[k], bv, fieldBase);
   });
   return out;
 };
+// Copy IDs are already persisted by the editor. If an old document lacks them, preserve the old whole-list rule;
+// guessing identity from label/format could merge two genuinely separate editions.
+const copyIds = (copies) => Array.isArray(copies) && copies.every((copy) => copy && typeof copy.id === "string" && copy.id)
+  && new Set(copies.map((copy) => copy.id)).size === copies.length;
 // Watches merge one viewing at a time (film + date), so unlogging one doesn't swallow a new one logged elsewhere.
 const flatWatches = (log) => Object.entries(log || {}).flatMap(([film, v]) => entriesOf(v).map((e) => ({ film, e })));
 function watchLog3(server, local, base) {

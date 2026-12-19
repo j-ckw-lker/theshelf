@@ -102,5 +102,33 @@ t("deck reordered on this device keeps this device's order; server order otherwi
   const cloud2 = doc({ deck: [{ key: "B" }, { key: "A" }, { key: "C" }] });
   assert.deepEqual(mergeDocs(cloud2, untouched, base).deck.map((d) => d.key), ["B", "A", "C", "E"]);
 });
+t("independent edits to different physical copies are both kept", () => {
+  const base = doc({ userData: { "Heat|1995": { copies: [{ id: "c1", format: "4K", label: "Warner" }, { id: "c2", format: "Blu-ray", note: "" }] } } });
+  const cloud = doc({ userData: { "Heat|1995": { copies: [{ id: "c1", format: "4K", label: "Criterion" }, { id: "c2", format: "Blu-ray", note: "" }] } } });
+  const phone = doc({ userData: { "Heat|1995": { copies: [{ id: "c1", format: "4K", label: "Warner" }, { id: "c2", format: "Blu-ray", note: "OOP" }] } } });
+  const copies = mergeDocs(cloud, phone, base).userData["Heat|1995"].copies;
+  assert.equal(copies.find((c) => c.id === "c1").label, "Criterion");
+  assert.equal(copies.find((c) => c.id === "c2").note, "OOP");
+});
+t("independent fields on one physical copy merge; copy deletion still wins", () => {
+  const base = doc({ userData: { "Heat|1995": { copies: [{ id: "c1", format: "4K", label: "Warner", note: "" }, { id: "c2", format: "Blu-ray" }] } } });
+  const cloud = doc({ userData: { "Heat|1995": { copies: [{ id: "c1", format: "4K", label: "Criterion", note: "" }, { id: "c2", format: "Blu-ray" }, { id: "c3", format: "DVD" }] } } });
+  const phone = doc({ userData: { "Heat|1995": { copies: [{ id: "c1", format: "4K", label: "Warner", note: "OOP" }] } } });
+  const copies = mergeDocs(cloud, phone, base).userData["Heat|1995"].copies;
+  assert.deepEqual(copies.map((c) => c.id), ["c1", "c3"]);
+  assert.deepEqual(copies[0], { id: "c1", format: "4K", label: "Criterion", note: "OOP" });
+});
+t("tag additions from both devices survive while a deletion stays deleted", () => {
+  const base = doc({ userData: { "Heat|1995": { tags: ["Neo-noir", "Sell"] } } });
+  const cloud = doc({ userData: { "Heat|1995": { tags: ["Neo-noir", "4K"] } } });
+  const phone = doc({ userData: { "Heat|1995": { tags: ["Neo-noir", "Sell", "Favorite"] } } });
+  assert.deepEqual(mergeDocs(cloud, phone, base).userData["Heat|1995"].tags, ["Neo-noir", "4K", "Favorite"]);
+});
+t("legacy copies without stable IDs keep the safe whole-list rule", () => {
+  const base = doc({ userData: { "Heat|1995": { copies: [{ format: "4K", label: "Warner" }] } } });
+  const cloud = doc({ userData: { "Heat|1995": { copies: [{ format: "4K", label: "Criterion" }] } } });
+  const phone = doc({ userData: { "Heat|1995": { copies: [{ format: "4K", label: "Warner", note: "OOP" }] } } });
+  assert.deepEqual(mergeDocs(cloud, phone, base).userData["Heat|1995"].copies, phone.userData["Heat|1995"].copies);
+});
 
 console.log(`\n${n} passed`);
