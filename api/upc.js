@@ -18,7 +18,9 @@ export default async function handler(req, res) {
   try {
     const r = await fetch("https://api.upcitemdb.com/prod/trial/lookup?upc=" + code, { headers: { Accept: "application/json" } });
     if (r.status === 429) return res.status(429).json({ error: "Barcode lookups are used up for today. Type the title instead." });
-    const j = await r.json().catch(() => ({}));
+    if (!r.ok) return res.status(502).json({ error: "Couldn't reach the barcode database." });
+    const j = await r.json().catch(() => null);
+    if (!j || !Array.isArray(j.items)) return res.status(502).json({ error: "The barcode database returned an invalid response." });
     const item = (j.items || [])[0];
     if (!item) {
       res.setHeader("Cache-Control", "public, s-maxage=86400");

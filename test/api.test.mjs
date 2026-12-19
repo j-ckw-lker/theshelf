@@ -1,0 +1,78 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import omdb from "../api/omdb.js";
+import upc from "../api/upc.js";
+
+function response() {
+  return {
+    headers: {},
+    setHeader(name, value) { this.headers[name.toLowerCase()] = value; },
+    status(code) { this.statusCode = code; return this; },
+    json(body) { this.body = body; return this; },
+    send(body) { this.body = body; return this; },
+  };
+}
+
+const request = (query) => ({ query, headers: { "sec-fetch-site": "same-origin", host: "example.test" } });
+
+function omdbEnv(t) {
+  const saved = { tmdb: process.env.TMDB_API_KEY, omdb: process.env.OMDB_API_KEY };
+  process.env.TMDB_API_KEY = "synthetic-tmdb-key";
+  process.env.OMDB_API_KEY = "synthetic-omdb-key";
+  t.after(() => {
+    if (saved.tmdb === undefined) delete process.env.TMDB_API_KEY; else process.env.TMDB_API_KEY = saved.tmdb;
+    if (saved.omdb === undefined) delete process.env.OMDB_API_KEY; else process.env.OMDB_API_KEY = saved.omdb;
+  });
+}
+
+test("OMDb does not cache a TMDB outage as a missing score", async (t) => {
+  omdbEnv(t);
+  t.mock.method(globalThis, "fetch", async () => new Response("unavailable", { status: 503 }));
+  const res = response();
+  await omdb(request({ tmdb: "603" }), res);
+  assert.equal(res.statusCode, 502);
+  assert.equal(res.headers["cache-control"], undefined);
+});
+
+test("OMDb rejects an upstream outage or malformed success", async (t) => {
+  omdbEnv(t);
+  for (const upstream of [new Response("unavailable", { status: 503 }), new Response("not json")]) {
+    const fetch = t.mock.method(globalThis, "fetch", async (url) => String(url).includes("themoviedb")
+      ? Response.json({ imdb_id: "tt0133093" }) : upstream);
+    const res = response();
+    await omdb(request({ tmdb: "603" }), res);
+    assert.equal(res.statusCode, 502);
+    assert.equal(res.headers["cache-control"], undefined);
+    fetch.mock.restore();
+  }
+});
+
+test("OMDb caches a confirmed movie miss", async (t) => {
+  omdbEnv(t);
+  t.mock.method(globalThis, "fetch", async (url) => String(url).includes("themoviedb")
+    ? Response.json({ imdb_id: "tt0133093" }) : Response.json({ Response: "False", Error: "Movie not found!" }));
+  const res = response();
+  await omdb(request({ tmdb: "603" }), res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.found, false);
+  assert.match(res.headers["cache-control"], /604800/);
+});
+
+test("barcode lookup does not cache an upstream outage as not found", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => new Response("unavailable", { status: 503 }));
+  const res = response();
+  await upc(request({ code: "012345678905" }), res);
+  assert.equal(res.statusCode, 502);
+  assert.equal(res.headers["cache-control"], undefined);
+});
+
+test("barcode lookup distinguishes malformed data from a confirmed miss", async (t) => {
+  for (const [payload, status] of [[{}, 502], [{ items: [] }, 404]]) {
+    const fetch = t.mock.method(globalThis, "fetch", async () => Response.json(payload));
+    const res = response();
+    await upc(request({ code: "012345678905" }), res);
+    assert.equal(res.statusCode, status);
+    assert.equal(Boolean(res.headers["cache-control"]), status === 404);
+    fetch.mock.restore();
+  }
+});
