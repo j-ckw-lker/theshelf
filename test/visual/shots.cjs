@@ -51,6 +51,10 @@ const SCREENS = {
   you: async (p) => tab(p, 2), 'you-lower': async (p) => { await tab(p, 2); await p.mouse.wheel(0, 900); },
   theme: you(/^Theme/), preferences: you(/^Preferences/), diary: you(/this year/), wishlist: you(/^Wishlist/), stats: you(/^Stats/),
   'year-review': you(/in review/), feels: you(/^Feels/), tags: you(/^Tags & labels/),
+  reviews: you(/^Reviews/), 'review-read': async (p) => { await you(/^Reviews/)(p); await p.waitForTimeout(500); await p.click('.review-body'); },
+  'film-reviews': async (p) => { await you(/^Reviews/)(p); await p.waitForTimeout(500); await p.click('.review-thumb'); await p.waitForTimeout(900);
+    await p.evaluate(() => document.querySelector('.film-reviews').scrollIntoView({ block: 'center' })); },
+  'review-draft': async (p) => { await p.click('.hero-title'); await p.waitForTimeout(800); await B(p, 'Write a review').click(); await p.waitForTimeout(600); await p.click('.review-input'); await p.keyboard.type('Tense, cold, gorgeous. The <i>heat</i> of the title is all in the score.'); },
   collage: async (p) => { await you(/^Stats/)(p); await p.waitForTimeout(500); await p.getByText('Make a collage').first().click(); },
 };
 (async () => {

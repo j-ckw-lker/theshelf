@@ -1,10 +1,11 @@
 // Run with: npm test
 import assert from "node:assert/strict";
+import { combineReviews } from "../src/reviews.js";
 import { mergeDocs } from "../src/merge.js";
 
 let n = 0;
 const t = (name, fn) => { fn(); n++; console.log("ok  " + name); };
-const doc = (o = {}) => ({ userData: {}, watchLog: {}, added: [], customTags: [], programs: [], want: [], labels: [], deck: [], feelPrefs: {}, seasonPrefs: {}, ...o });
+const doc = (o = {}) => ({ userData: {}, watchLog: {}, added: [], customTags: [], programs: [], want: [], labels: [], deck: [], reviews: [], feelPrefs: {}, seasonPrefs: {}, ...o });
 
 t("no base (first connect): plain union, this device wins on the same thing", () => {
   const m = mergeDocs(doc({ customTags: ["a"], userData: { "X|1": { note: "cloud" } } }), doc({ customTags: ["b"], userData: { "X|1": { note: "phone" } } }));
@@ -129,6 +130,25 @@ t("legacy copies without stable IDs keep the safe whole-list rule", () => {
   const cloud = doc({ userData: { "Heat|1995": { copies: [{ format: "4K", label: "Criterion" }] } } });
   const phone = doc({ userData: { "Heat|1995": { copies: [{ format: "4K", label: "Warner", note: "OOP" }] } } });
   assert.deepEqual(mergeDocs(cloud, phone, base).userData["Heat|1995"].copies, phone.userData["Heat|1995"].copies);
+});
+
+t("review drafts: edit on one side wins, deleting a draft sticks", () => {
+  const d = (text) => ({ id: "d:1", key: "Heat|1995", date: "2026-12-19", text, status: "draft" });
+  const base = doc({ reviews: [d("first")] });
+  assert.deepEqual(mergeDocs(doc({ reviews: [d("edited on ipad")] }), base, base).reviews, [d("edited on ipad")]);
+  assert.deepEqual(mergeDocs(doc({ reviews: [d("first")] }), doc({ reviews: [] }), base).reviews, []);
+});
+
+t("bundled reviews: real Letterboxd review replaces a draft marked posted, feed copy gives way to the export", () => {
+  const lb = [{ id: "lb:A", key: "Heat|1995", date: "2023-09-24", text: "accurate title", status: "posted" }];
+  const mine = [
+    { id: "d:1", key: "Heat|1995", date: "2023-09-24", text: "accurate title", status: "posted" },
+    { id: "rss:x", key: "Heat|1995", date: "2023-09-24", text: "accurate title", status: "posted" },
+    { id: "rss:y", key: "Thief|1981", date: "2026-12-01", text: "new", status: "posted" },
+    { id: "d:2", key: "Thief|1981", date: "2026-12-01", text: "new", status: "posted" },
+    { id: "d:3", key: "Ran|1985", date: "2026-12-02", text: "half done", status: "draft" },
+  ];
+  assert.deepEqual(combineReviews(lb, mine).map((r) => r.id), ["lb:A", "rss:y", "d:3"]);
 });
 
 console.log(`\n${n} passed`);

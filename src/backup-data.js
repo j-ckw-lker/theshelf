@@ -1,4 +1,4 @@
-export const BACKUP_FIELDS = ["userData", "added", "want", "watchLog", "customTags", "programs", "labels", "deck", "feelPrefs", "seasonPrefs"];
+export const BACKUP_FIELDS = ["userData", "added", "want", "watchLog", "customTags", "programs", "labels", "deck", "feelPrefs", "seasonPrefs", "reviews"];
 
 const record = (value) => !!value && typeof value === "object" && !Array.isArray(value);
 const string = (value) => typeof value === "string";
@@ -41,6 +41,8 @@ const validators = {
   programs: (value) => records(value) && value.every((x) => string(x.id) && string(x.a) && string(x.b)),
   labels: strings,
   deck: (value) => records(value) && value.every((x) => string(x.key) && string(x.added)),
+  reviews: (value) => records(value) && value.every((x) => string(x.id) && string(x.key) && validDate(x.date) && string(x.text)
+    && (x.status === "draft" || x.status === "posted") && optional(x.rating, number)),
   feelPrefs: validPrefs,
   seasonPrefs: validPrefs,
 };
@@ -60,6 +62,7 @@ export function backupSummary(data) {
     watches: Object.values(data.watchLog || {}).reduce((total, value) => total + (Array.isArray(value) ? value.length : value ? 1 : 0), 0),
     wishlist: data.want?.length,
     deck: data.deck?.length,
+    reviews: data.reviews?.length,
     programs: data.programs?.length,
   };
 }

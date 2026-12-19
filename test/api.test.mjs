@@ -76,3 +76,19 @@ test("barcode lookup distinguishes malformed data from a confirmed miss", async 
     fetch.mock.restore();
   }
 });
+
+test("Letterboxd feed carries review text and the spoiler flag, but not the plain 'Watched on' line", async () => {
+  const { default: handler } = await import("../api/letterboxd.js");
+  const item = (n, desc) => `<item><link>https://letterboxd.com/j_ck/film/heat/</link><guid>letterboxd-review-${n}</guid>`
+    + `<letterboxd:watchedDate>2026-12-0${n}</letterboxd:watchedDate><letterboxd:filmTitle>Heat</letterboxd:filmTitle>`
+    + `<letterboxd:filmYear>1995</letterboxd:filmYear><description><![CDATA[ <p><img src="x.jpg"/></p> ${desc} ]]></description></item>`;
+  globalThis.fetch = async () => new Response(`<rss>${item(1, "<p>Watched on Monday December 1, 2026.</p>")}`
+    + `${item(2, "<p>accurate <i>title</i></p> <p>two<br />lines</p>")}${item(3, "<p><em>This review may contain spoilers.</em></p> <p>he dies</p>")}</rss>`);
+  const res = response();
+  await handler({ query: {} }, res);
+  const [plain, reviewed, spoiled] = res.body.entries;
+  assert.equal(plain.review, undefined);
+  assert.equal(reviewed.review, "accurate <i>title</i>\n\ntwo\nlines");
+  assert.equal(reviewed.url, "https://letterboxd.com/j_ck/film/heat/");
+  assert.deepEqual([spoiled.review, spoiled.spoiler], ["he dies", true]);
+});

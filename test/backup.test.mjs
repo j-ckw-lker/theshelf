@@ -10,11 +10,13 @@ const full = {
   deck: [{ key: "Heat|1995", added: "2026-12-19" }],
   feelPrefs: { custom: [{ id: "c:1", name: "Propulsive" }], names: {}, hidden: [] },
   seasonPrefs: { custom: [], names: { winter: "Cold" }, hidden: [] },
+  reviews: [{ id: "d:1", key: "Heat|1995", date: "2026-12-19", text: "accurate title", status: "draft", rating: 4.5 }],
 };
 
 assert.deepEqual(validateBackup(full), full);
-assert.deepEqual(backupSummary(full), { films: 2, watches: 2, wishlist: 1, deck: 1, programs: 1 });
+assert.deepEqual(backupSummary(full), { films: 2, watches: 2, wishlist: 1, deck: 1, programs: 1, reviews: 1 });
 assert.throws(() => validateBackup({}), /doesn't contain/);
+assert.throws(() => validateBackup({ reviews: [{ id: "d:1", key: "Heat|1995", date: "2026-12-19", text: "x", status: "maybe" }] }), /invalid reviews/);
 assert.throws(() => validateBackup([]), /JSON object/);
 assert.throws(() => validateBackup({ added: { invalid: true } }), /invalid added/);
 assert.throws(() => validateBackup({ watchLog: { "Heat|1995": [{ rating: 5 }] } }), /invalid watchLog/);

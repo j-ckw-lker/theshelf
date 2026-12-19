@@ -117,6 +117,7 @@ export function mergeDocs(server = {}, local = {}, base = null) {
     want: merge3(server.want, local.want, has ? B.want || [] : null, (w) => w.film + "|" + w.year),
     labels: merge3(server.labels, local.labels, has ? B.labels || [] : null, id),
     deck: merge3(server.deck, local.deck, has ? B.deck || [] : null, (d) => d.key),
+    reviews: merge3(server.reviews, local.reviews, has ? B.reviews || [] : null, (r) => r.id),
     feelPrefs: prefs3(server.feelPrefs, local.feelPrefs, has ? B.feelPrefs || {} : null),
     seasonPrefs: prefs3(server.seasonPrefs, local.seasonPrefs, has ? B.seasonPrefs || {} : null),
   };

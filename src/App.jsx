@@ -21,6 +21,7 @@ import { mergeDocs, entriesOf } from "./merge.js";
 import { hasPersonalDeviceData, mergeWishlist, seedWishlist } from "./sync-data.js";
 import { BACKUP_FIELDS, backupSummary, validateBackup } from "./backup-data.js";
 import { reconcileDiaryLog } from "./diary.js";
+import { loadBundledReviews, combineReviews, reviewOrder, unent, plainReview, lbFilmUrl, lbReviewUrl } from "./reviews.js";
 import { warmPosterCache } from "./offline.js";
 
 // ════════════════════════════════════════════════════════════════════════
@@ -142,10 +143,29 @@ function useData() {
   const [labels, setLabels] = useStored("shelf-labels", []); // labels you've typed, offered as chips from then on
   // On deck: a short running pool of films you might watch this week. { key, added, tonight? }
   const [deck, setDeck] = useStored("shelf-deck", []);
+  // Reviews written here, plus ones the Letterboxd feed brought in (shape in reviews.js).
+  const [reviews, setReviews] = useStored("shelf-reviews", []);
   const retag = (fn) => setUserData((d) => Object.fromEntries(Object.entries(d).map(([k, u]) => [k, u.tags ? { ...u, tags: fn(u.tags) } : u])));
   return {
-    userData, added, want, watchLog, customTags, programs, labels, deck, feelPrefs, seasonPrefs,
+    userData, added, want, watchLog, customTags, programs, labels, deck, feelPrefs, seasonPrefs, reviews,
     setDeck,
+    saveReview: (r) => setReviews((rs) => {
+      const next = { ...r, updated: new Date().toISOString() };
+      return rs.some((x) => x.id === r.id) ? rs.map((x) => (x.id === r.id ? next : x)) : [next, ...rs];
+    }),
+    removeReview: (id) => setReviews((rs) => rs.filter((x) => x.id !== id)),
+    // From the Letterboxd feed: add the ones not here yet, and pick up edits made there.
+    importReviews: (list) => setReviews((rs) => {
+      const at = new Map(rs.map((x, i) => [x.id, i]));
+      const next = [...rs];
+      let changed = false;
+      list.forEach((r) => {
+        const i = at.get(r.id);
+        if (i === undefined) { next.push(r); changed = true; }
+        else if (next[i].text !== r.text || next[i].rating !== r.rating || !!next[i].spoiler !== !!r.spoiler) { next[i] = { ...next[i], ...r }; changed = true; }
+      });
+      return changed ? next : rs;
+    }),
     // Feel: built-ins can be renamed or removed (films keep them quietly); your own live under "c:" ids on films' themesAdd.
     addFeel: (name) => {
       const lower = name.toLowerCase();
@@ -273,8 +293,9 @@ function useData() {
       if (p.deck) setDeck(p.deck);
       if (p.feelPrefs) setFeelPrefs({ ...NO_FEEL_CFG, ...p.feelPrefs });
       if (p.seasonPrefs) setSeasonPrefs({ ...NO_SEASON_CFG, ...p.seasonPrefs });
+      if (p.reviews) setReviews(p.reviews);
     },
-    exportPayload: () => ({ userData, added, want, watchLog, customTags, programs, labels, deck, feelPrefs, seasonPrefs }),
+    exportPayload: () => ({ userData, added, want, watchLog, customTags, programs, labels, deck, feelPrefs, seasonPrefs, reviews }),
   };
 }
 
@@ -529,6 +550,7 @@ const I = {
   sliders: <><path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" /></>,
   palette: <><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.8-.9 1.4-1.9-.4-1 .2-2.1 1.4-2.1h1.9a3.8 3.8 0 0 0 3.8-3.8C20.5 7.6 16.7 3.5 12 3.5Z" /><circle cx="7.8" cy="11.5" r="1.2" /><circle cx="10.5" cy="7.6" r="1.2" /><circle cx="15" cy="8" r="1.2" /></>,
   you: <><circle cx="12" cy="8.5" r="4" /><path d="M4.5 20.5c1.2-3.8 4-5.8 7.5-5.8s6.3 2 7.5 5.8" /></>,
+  pen: <path d="M4 20h4L19.3 8.7a2 2 0 0 0 0-2.8l-1.2-1.2a2 2 0 0 0-2.8 0L4 16Zm9.5-13.5 4 4" />,
   calendar: <><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /></>,
   tag: <><path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1 1 0 0 1 0 1.4l-7.1 7.1a1 1 0 0 1-1.4 0Z" /><circle cx="8" cy="8" r="1.4" /></>,
   eye: <><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" /><circle cx="12" cy="12" r="3" /></>,
@@ -1972,7 +1994,7 @@ const YouRow = ({ icon, label, value, dot, onClick, plain }) => (
   </button>
 );
 
-function You({ films, watchLog = {}, want, programs, sync, onOpen, onPush, deck = [], deckDays = 7, onDeckPin, onDeckRemove, onDeckPick, onDeckAll, onDeckOrder }) {
+function You({ films, watchLog = {}, want, programs, sync, onOpen, onPush, drafts = 0, reviewCount = 0, deck = [], deckDays = 7, onDeckPin, onDeckRemove, onDeckPick, onDeckAll, onDeckOrder }) {
   const yr = String(thisYear());
   // Same source as the Diary: your shelf's history plus every logged or Letterboxd-synced watch, owned or not.
   const watches = useMemo(() => allWatches(films, watchLog), [films, watchLog]);
@@ -2023,6 +2045,7 @@ function You({ films, watchLog = {}, want, programs, sync, onOpen, onPush, deck 
       <div className="you-group">
         <YouRow icon={I.heart} label="Wishlist" value={open.length ? `${open.length}${total ? " · " + usd(total) : ""}` : "Empty"} onClick={() => onPush({ kind: "wishlist", label: "Wishlist" })} />
         <YouRow icon={I.calendar} label="Diary" value={`${watchedThisYear} this year`} onClick={() => onPush({ kind: "diary", label: "Diary" })} />
+        <YouRow icon={I.pen} label="Reviews" value={drafts ? `${drafts} draft${drafts === 1 ? "" : "s"}` : reviewCount ? `${reviewCount} posted` : "None yet"} onClick={() => onPush({ kind: "reviews", label: "Reviews" })} />
         <YouRow icon={I.doubles} label="Double features" value={programs.length ? `${programs.length} saved` : "None saved"} onClick={() => onPush({ kind: "doubles", label: "Double features", view: programs.length ? "saved" : "feed" })} />
         <YouRow icon={I.stats} label="Stats" onClick={() => onPush({ kind: "stats", label: "Stats" })} />
         <YouRow icon={I.star} label={thisYear() + " in review"} onClick={() => onPush({ kind: "wrapped", label: thisYear() + " in review" })} />
@@ -3096,7 +3119,7 @@ function LogoTitleArt({ film: f0 }) {
   );
 }
 
-function FilmPage({ nav = "in", below = false, onPeek, wanted, deckItem, deckDays = 7, onDeckToggle, film, films, ix, onNight, onBuildAround, allTags, backLabel, onBack, onOpen, onPerson, onUpdate, onLog, onUnlog, onRemove, onPicker, onAddTag, onRemoveTag, onEditCopy, onEditDetails, themeDefs = ALL_THEMES, onAddFeel, seasonDefs = [], onAddSeason }) {
+function FilmPage({ nav = "in", below = false, onPeek, wanted, deckItem, deckDays = 7, onDeckToggle, film, films, ix, onNight, onBuildAround, allTags, backLabel, onBack, onOpen, onPerson, onUpdate, onLog, onUnlog, onRemove, onPicker, onAddTag, onRemoveTag, onEditCopy, onEditDetails, themeDefs = ALL_THEMES, onAddFeel, seasonDefs = [], onAddSeason, reviews = [], onReview }) {
   const [note, setNote] = useState(film.note);
   const [newTag, setNewTag] = useState(null);
   const [editTags, setEditTags] = useState(false);
@@ -3233,6 +3256,8 @@ function FilmPage({ nav = "in", below = false, onPeek, wanted, deckItem, deckDay
               ))}
             </div>
           </div>
+
+          {onReview && <FilmReviews film={film} reviews={reviews} onOpen={onReview} />}
 
           {film.directors.length > 0 && <DirectorCard film={film} films={films} onOpen={onOpen} onPerson={onPerson} onPeek={onPeek} wanted={wanted} />}
 
@@ -3406,11 +3431,12 @@ function LogSheet({ film, onLog, onUnlog, onClose }) {
   const yesterday = new Date(Date.now() - 864e5).toLocaleDateString("en-CA");
   const [date, setDate] = useState(today);
   const [rating, setRating] = useState(film.rating ?? null);
+  const [words, setWords] = useState("");
   const watched = film.diary.slice().reverse();
   const already = film.diary.some((e) => e.date === date);
   return (
     <Sheet title="Log a watch" onClose={onClose} left={<button className="left" onClick={onClose}>Cancel</button>} right={<span />}
-      foot={<button className="btn btn-primary" onClick={() => { onLog(film.key, date, rating); onClose(); }}>{already ? "Update this watch" : "Log watch"}</button>}>
+      foot={<button className="btn btn-primary" onClick={() => { onLog(film.key, date, rating, words); onClose(); }}>{already ? "Update this watch" : "Log watch"}</button>}>
       <div className="muted" style={{ fontSize: 14, marginTop: -4 }}>{film.name} ({film.year})</div>
       <section className="stat-section" style={{ gap: 8 }}>
         <span className="field-label" style={{ margin: 0 }}>Watched on</span>
@@ -3430,6 +3456,10 @@ function LogSheet({ film, onLog, onUnlog, onClose }) {
         </div>
         <StarPicker value={rating} onChange={setRating} />
         <span className="muted" style={{ fontSize: 12 }}>Tap the left or right side of a star for halves. Tap your rating again to clear it. This becomes the film's rating in the app.</span>
+      </section>
+      <section className="stat-section" style={{ gap: 8 }}>
+        <label className="field-label" style={{ margin: 0 }} htmlFor="log-words">A few words</label>
+        <textarea id="log-words" className="notes review-input short" value={words} onChange={(e) => setWords(e.target.value)} placeholder="Optional. Saved as a review draft for Letterboxd." />
       </section>
       {watched.length > 0 && (
         <section className="stat-section" style={{ gap: 0 }}>
@@ -4649,7 +4679,7 @@ function Backup({ D, sync, films, bare }) {
       try {
         const data = validateBackup(JSON.parse(r.result));
         const s = backupSummary(data);
-        const preview = [`${s.films} film records`, `${s.watches} watches`, s.wishlist != null && `${s.wishlist} wishlist items`, s.deck != null && `${s.deck} on deck`, s.programs != null && `${s.programs} double features`].filter(Boolean);
+        const preview = [`${s.films} film records`, `${s.watches} watches`, s.wishlist != null && `${s.wishlist} wishlist items`, s.deck != null && `${s.deck} on deck`, s.programs != null && `${s.programs} double features`, s.reviews && `${s.reviews} reviews and drafts`].filter(Boolean);
         setPendingRestore({ data, preview, safe: false });
         setMsg("");
       } catch (error) { setMsg(error instanceof SyntaxError ? "That file isn't valid JSON. Choose the .json file you exported." : error.message || "That file isn't a valid Shelf backup."); }
@@ -5618,16 +5648,21 @@ function useLetterboxdFeed(films, D) {
         const fresh = entries.filter((e) => e.id && !seen.has(e.id));
         const byTmdb = new Map(filmsRef.current.filter((f) => f.tmdb).map((f) => [Number(f.tmdb), f.key]));
         const byName = new Map(filmsRef.current.map((f) => [(f.name + "|" + f.year).toLowerCase(), f.key]));
+        const keyOf = (e) => (e.tmdb && byTmdb.get(e.tmdb)) || byName.get((e.name + "|" + e.year).toLowerCase()) || e.name + "|" + e.year;
         const keyed = (list) => {
           const byKey = {};
           list.forEach((e) => {
-            const key = (e.tmdb && byTmdb.get(e.tmdb)) || byName.get((e.name + "|" + e.year).toLowerCase()) || e.name + "|" + e.year;
-            (byKey[key] ||= []).push({ date: e.date, ...(e.rating != null ? { rating: e.rating } : {}), ...(e.rewatch ? { rewatch: true } : {}) });
+            (byKey[keyOf(e)] ||= []).push({ date: e.date, ...(e.rating != null ? { rating: e.rating } : {}), ...(e.rewatch ? { rewatch: true } : {}) });
           });
           return byKey;
         };
         if (fresh.length) D.importDiary(keyed(fresh));
         if (entries.length) D.reconcileDiary(keyed(entries));
+        const reviewed = entries.filter((e) => e.review);
+        if (reviewed.length) D.importReviews(reviewed.map((e) => ({
+          id: "rss:" + e.id, key: keyOf(e), date: e.date, text: e.review, status: "posted",
+          ...(e.rating != null ? { rating: e.rating } : {}), ...(e.rewatch ? { rewatch: true } : {}), ...(e.spoiler ? { spoiler: true } : {}), ...(e.url ? { url: e.url } : {}),
+        })));
         const ids = [...new Set([...entries.map((e) => e.id), ...st.ids])].slice(0, 400);
         store.set(LB_SEEN, JSON.stringify({ at: Date.now(), ids, last: fresh.length, lastAt: fresh.length ? Date.now() : st.lastAt || null }));
       } catch { /* offline or Letterboxd down: try again next time */ }
@@ -6341,6 +6376,163 @@ function useLongPress(onPress) {
   }, []);
 }
 
+const NO_REVIEWS = [];
+// ─── REVIEWS ────────────────────────────────────────────────────────────
+// Letterboxd's bit of HTML (<i>, <b>, <blockquote>, links, <br>, <p>) rendered as real formatting; everything else is
+// plain text. Never injects HTML.
+function ReviewText({ text, className = "review-text" }) {
+  const out = [];
+  const stack = [{ tag: null, kids: out }];
+  const re = /<\s*(\/?)\s*(i|em|b|strong|blockquote|a|br|p)\b[^>]*>/gi;
+  let last = 0, m, n = 0;
+  const push = (node) => stack[stack.length - 1].kids.push(node);
+  const textNode = (t) => t && push(unent(t));
+  while ((m = re.exec(text))) {
+    textNode(text.slice(last, m.index));
+    last = re.lastIndex;
+    const tag = m[2].toLowerCase(), close = !!m[1];
+    if (tag === "br") { push("\n"); continue; }
+    if (tag === "p") { if (close) push("\n\n"); continue; }
+    if (!close) { stack.push({ tag, kids: [] }); continue; }
+    const i = stack.map((x) => x.tag).lastIndexOf(tag);
+    if (i < 1) continue;
+    while (stack.length > i) {
+      const top = stack.pop();
+      const T = { i: "em", em: "em", b: "strong", strong: "strong", blockquote: "blockquote", a: "span" }[top.tag];
+      stack[stack.length - 1].kids.push(<T key={n++}>{top.kids}</T>);
+    }
+  }
+  textNode(text.slice(last).replace(/<[^>]*>/g, ""));
+  while (stack.length > 1) { const top = stack.pop(); stack[stack.length - 1].kids.push(...top.kids); }
+  return <div className={className}>{out}</div>;
+}
+
+const ReviewMeta = ({ r, date = true }) => (
+  <span className="review-meta tnum">
+    {r.status === "draft" && <span className="badge accent-badge">Draft</span>}
+    {date && <span>{fmtDate(r.date)}</span>}
+    {r.rating != null && <span className="accent">{stars(r.rating)}</span>}
+    {r.rewatch && <span>Rewatch</span>}
+    {r.spoiler && <span>Spoilers</span>}
+  </span>
+);
+const ReviewBody = ({ r }) => (r.text ? <ReviewText text={r.text} className="review-text clamp" /> : <span className="muted">Empty draft</span>);
+
+// On a film page: your reviews of it, drafts first.
+function FilmReviews({ film, reviews, onOpen }) {
+  const [all, setAll] = useState(false);
+  const shown = all ? reviews : reviews.slice(0, 2);
+  return (
+    <section className="film-reviews">
+      <div className="stat-head" style={{ marginBottom: 8 }}>
+        <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>Your reviews</h2>
+        <button className="link" onClick={() => onOpen(null)}>Write a review</button>
+      </div>
+      {reviews.length === 0 && <p className="muted" style={{ margin: 0, fontSize: 15 }}>Nothing written about {film.name} yet.</p>}
+      {shown.map((r) => (
+        <button key={r.id} className="review-card" onClick={() => onOpen(r)}>
+          <ReviewMeta r={r} />
+          <ReviewBody r={r} />
+        </button>
+      ))}
+      {reviews.length > 2 && <button className="link" style={{ fontSize: 14 }} onClick={() => setAll(!all)}>{all ? "Fewer" : `All ${reviews.length} reviews`}</button>}
+    </section>
+  );
+}
+
+// Writing (or reading) one review. Drafts save as you type. Letterboxd has no way for apps to post, so Copy puts the
+// text on the clipboard and opens the film there; once it's posted, mark it, and the real one replaces it when the
+// feed brings it in.
+function ReviewSheet({ film, review, onSave, onDelete, onClose }) {
+  const isPosted = review.status === "posted";
+  const [r, setR] = useState(review);
+  const [copied, setCopied] = useState(false);
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    if (isPosted) return;
+    const t = setTimeout(() => r.text.trim() && onSave(r), 500);
+    return () => clearTimeout(t);
+  }, [r]);
+  const dates = [...new Set([todayISO(), ...film.diary.map((e) => e.date).reverse(), review.date])].filter(Boolean).slice(0, 6);
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(plainReview(r.text)); setCopied(true); } catch { setCopied(false); }
+    onSave(r);
+    window.open(lbFilmUrl(film), "_blank", "noopener");
+  };
+  const close = () => { if (!isPosted && !r.text.trim()) onDelete(r.id); else if (!isPosted) onSave(r); onClose(); };
+  const link = lbReviewUrl(r);
+  return (
+    <Sheet title={isPosted ? "Your review" : "Draft review"} tall onClose={close}
+      left={<button className="left" onClick={close}>Done</button>} right={<span />}
+      foot={isPosted ? (link && <a className="btn btn-outline" href={link} target="_blank" rel="noopener noreferrer">Open on Letterboxd</a>) : (
+        <div className="btn-row">
+          <button className="btn btn-primary" onClick={copy} disabled={!r.text.trim()}>{copied ? "Copied · open again" : "Copy & open"}</button>
+          <button className="btn btn-outline" onClick={() => { onSave({ ...r, status: "posted" }); onClose(); }} disabled={!r.text.trim()}>Mark posted</button>
+        </div>
+      )}>
+      <div className="muted" style={{ fontSize: 14, marginTop: -4 }}>{film.name} ({film.year})</div>
+      {isPosted ? (
+        <>
+          <span className="review-meta tnum"><span>{fmtDate(r.date)}</span>{r.rating != null && <span className="accent">{stars(r.rating)}</span>}{r.rewatch && <span>Rewatch</span>}{r.tags && <span>{r.tags}</span>}</span>
+          <ReviewText text={r.text} />
+        </>
+      ) : (
+        <>
+          <div className="tag-row">
+            {dates.map((d) => <button key={d} className={"chip" + (r.date === d ? " on" : "")} onClick={() => setR({ ...r, date: d })}>{d === todayISO() ? "Today" : fmtDate(d)}</button>)}
+          </div>
+          <textarea className="notes review-input" value={r.text} autoFocus={!r.text} placeholder={`What did ${film.name} do to you?`}
+            onChange={(e) => setR({ ...r, text: e.target.value })} aria-label="Review" />
+          <Switch label="Contains spoilers" on={!!r.spoiler} onChange={(v) => setR({ ...r, spoiler: v })} />
+          <span className="muted" style={{ fontSize: 12, lineHeight: 1.45 }}>
+            Saved as you type, and synced. Letterboxd doesn't let apps post for you, so Copy puts the text on your clipboard and opens the film there. Paste it in, then come back and mark it posted.
+          </span>
+          {review.text.trim() && <button className="danger" style={{ alignSelf: "flex-start" }} onClick={() => { onDelete(r.id); onClose(); }}>Delete draft</button>}
+        </>
+      )}
+    </Sheet>
+  );
+}
+
+// You → Reviews: drafts waiting to be finished, and everything posted.
+function ReviewsPage({ reviews, byKey, onOpenReview, onOpenFilm }) {
+  const mine = useMemo(() => reviews.filter((r) => byKey.has(r.key)), [reviews, byKey]);
+  const count = (k) => mine.filter((r) => r.status === k).length;
+  const [seg, setSeg] = useState(() => (count("draft") ? "draft" : "posted"));
+  const [n, setN] = useState(40);
+  const list = mine.filter((r) => r.status === seg).sort(reviewOrder);
+  return (
+    <div className="page reviews-page">
+      <div className="page-head"><h1>Reviews</h1></div>
+      <div className="seg" role="tablist" aria-label="Show">
+        {[["draft", "Drafts"], ["posted", "Posted"]].map(([k, l]) => (
+          <button key={k} role="tab" aria-selected={seg === k} className={seg === k ? "on" : ""} onClick={() => { setSeg(k); setN(40); }}>
+            {l} <span className="tnum seg-n">{count(k)}</span>
+          </button>
+        ))}
+      </div>
+      {list.length === 0 && <div className="empty">{seg === "draft" ? "No drafts. Add a few words when you log a watch, or tap Write a review on any film." : "Nothing posted yet."}</div>}
+      <div className="review-list">
+        {list.slice(0, n).map((r) => {
+          const f = byKey.get(r.key);
+          return (
+            <div key={r.id} className="review-row">
+              <button className="review-thumb" onClick={() => onOpenFilm(f)} data-key={f.key} aria-label={"Open " + f.name}><Poster path={f.posterPath} title={f.name} size="w92" className="thumb" /></button>
+              <button className="review-body" onClick={() => onOpenReview(r)}>
+                <span className="title">{f.name} <span className="muted tnum">{f.year}</span></span>
+                <ReviewMeta r={{ ...r, status: "posted" }} />
+                <ReviewBody r={r} />
+              </button>
+            </div>
+          );
+        })}
+      </div>
+      {list.length > n && <button className="btn btn-outline" onClick={() => setN(n + 60)}>Show more</button>}
+    </div>
+  );
+}
+
 const HomeTab = memo(Home), LibraryTab = memo(Library), YouTab = memo(You);
 
 // ─── ROOT ───────────────────────────────────────────────────────────────
@@ -6531,7 +6723,33 @@ export default function App() {
     showToast({ text: f.name + " removed from your collection", action: "Undo", run: () => D.updateFilm(f.key, { removed: undefined }) });
   };
   const restoreFilm = (key) => D.updateFilm(key, { removed: undefined });
-  const logFilm = (key, date, rating) => { D.logWatch(key, date, rating); if (rating !== undefined) D.updateFilm(key, { rating }); };
+  // A few words typed while logging start a review draft for that watch.
+  const logFilm = (key, date, rating, words) => {
+    D.logWatch(key, date, rating);
+    if (rating !== undefined) D.updateFilm(key, { rating });
+    if (words?.trim()) {
+      const rewatch = !!byKey.get(key)?.diary.some((e) => e.date < date);
+      const id = "d:" + newId();
+      D.saveReview({ id, key, date, text: words.trim(), status: "draft", ...(rating != null ? { rating } : {}), ...(rewatch ? { rewatch } : {}) });
+      showToast({ text: "Review draft saved", action: "Open", run: () => setReviewing({ key, id }) });
+    }
+  };
+  // Reviews: the Letterboxd export arrives once the app is idle; drafts and feed reviews are in D.reviews.
+  const [lbReviews, setLbReviews] = useState(null);
+  useEffect(() => whenIdle(() => { loadBundledReviews().then(setLbReviews, () => {}); }, 8000), []);
+  const reviews = useMemo(() => combineReviews(lbReviews || [], D.reviews), [lbReviews, D.reviews]);
+  const reviewsByKey = useMemo(() => {
+    const m = new Map();
+    reviews.forEach((r) => (m.get(r.key) || m.set(r.key, []).get(r.key)).push(r));
+    m.forEach((list) => list.sort(reviewOrder));
+    return m;
+  }, [reviews]);
+  const [reviewing, setReviewing] = useState(null); // { key, id } or { key } for a new one
+  const reviewOpen = reviewing && byKey.get(reviewing.key) && (() => {
+    const list = reviewsByKey.get(reviewing.key) || [];
+    return list.find((r) => r.id === reviewing.id) || (reviewing.id ? null : { id: "d:" + newId(), key: reviewing.key, date: todayISO(), text: "", status: "draft" });
+  })();
+  const draftCount = useMemo(() => D.reviews.filter((r) => r.status === "draft" && byKey.has(r.key)).length, [D.reviews, byKey]);
   useLongPress((key) => { if (byKey.has(key)) setPress(key); });
 
   // Films added by hand in the old app have no TMDB data yet: look them up once.
@@ -6691,7 +6909,7 @@ export default function App() {
       </main>
       {/* Tabs stay built in the background, so switching back is instant and keeps your place. */}
       <main hidden={tab !== "library"}><LibraryTab films={films} customTags={D.customTags} feels={feels} seasons={seasons} extra={extra} setExtra={setExtra} onOpen={openFilmE} onAdd={onAddE} searchFocus={searchFocus} onFocused={onFocusedE} reset={libReset} /></main>
-      <main hidden={tab !== "you"}><YouTab films={shelfFilms} watchLog={D.watchLog} want={D.want} programs={D.programs} sync={sync} onOpen={openFilmE} onPush={onPushE}
+      <main hidden={tab !== "you"}><YouTab films={shelfFilms} watchLog={D.watchLog} want={D.want} programs={D.programs} sync={sync} onOpen={openFilmE} onPush={onPushE} drafts={draftCount} reviewCount={reviews.length}
         deck={deck} deckDays={deckDays} onDeckPin={onDeckPinE} onDeckRemove={onDeckRemoveE} onDeckPick={onDeckPickE} onDeckAll={onDeckAllE} onDeckOrder={onDeckOrderE} /></main>
       </div>
       <div className={"nav-dim" + (covered ? " on" : "")} aria-hidden="true" />
@@ -6709,6 +6927,7 @@ export default function App() {
         if (typeof e !== "string" && e.kind === "wishlist") return page(<Wishlist want={D.want} films={films} onOpenWant={onOpenWantE} onNew={onNewWantE} />);
         if (typeof e !== "string" && e.kind === "wrapped") return page(<Wrapped films={films} watchLog={D.watchLog} want={D.want} onOpen={openFilm} onPerson={onPerson} onBackup={() => pushList({ kind: "backup", label: "Backup & sync" })} onCollage={(init) => pushList({ kind: "collage", label: "Collage", init })} />);
         if (typeof e !== "string" && e.kind === "collage") return page(<Collage films={films} watchLog={D.watchLog} init={e.init} />);
+        if (typeof e !== "string" && e.kind === "reviews") return page(<ReviewsPage reviews={reviews} byKey={byKey} onOpenFilm={openFilm} onOpenReview={(r) => setReviewing({ key: r.key, id: r.id })} />);
         if (typeof e !== "string" && e.kind === "diary") return page(<Diary films={films} watchLog={D.watchLog} onOpen={openFilm} />);
         if (typeof e !== "string" && e.kind === "stats") return page(<Stats films={shelfFilms} onPerson={onPerson} onLabel={onLabelE} onOpen={openFilm} onPeek={setPeek} onCollage={(init) => pushList({ kind: "collage", label: "Collage", init })} />);
         if (typeof e !== "string" && e.kind === "prefs") return page(<Prefs finish={finish} setFinish={setFinish} removed={removedFilms} onRestore={restoreFilm} onThemes={() => pushList({ kind: "themes", label: "Theme" })} />);
@@ -6731,7 +6950,8 @@ export default function App() {
           <FilmPage key={depth + ":" + e} nav={nav} below={below} onPeek={setPeek} wanted={wanted}
             deckItem={deck.find((x) => x.key === f.key)} deckDays={deckDays} onDeckToggle={(film) => toggleDeck(film)} film={f} films={films} ix={ix} onNight={setNight} onBuildAround={buildAround} allTags={allTags} onAddTag={D.addTag} onRemoveTag={D.removeTag} themeDefs={themeDefs} onAddFeel={D.addFeel} seasonDefs={seasons} onAddSeason={D.addSeason}
             onEditCopy={(c) => setCopyEdit({ key: f.key, copy: c })} onEditDetails={() => setDetailsFor(f.key)} backLabel={label} onBack={back} onOpen={openFilm} onPerson={onPerson}
-            onUpdate={D.updateFilm} onLog={logFilm} onUnlog={D.unlogWatch} onRemove={removeFilm} onPicker={(t) => setPicking({ key: f.key, tab: t })} />
+            onUpdate={D.updateFilm} onLog={logFilm} onUnlog={D.unlogWatch} onRemove={removeFilm} onPicker={(t) => setPicking({ key: f.key, tab: t })}
+            reviews={reviewsByKey.get(f.key) || NO_REVIEWS} onReview={(r) => setReviewing({ key: f.key, id: r?.id })} />
         );
       })}
 
@@ -6792,6 +7012,7 @@ export default function App() {
           onOwn={() => { setPeek(null); setAdding({ name: peek.name, year: peek.year }); }} onClose={() => setPeek(null)} />
       )}
       {deckAdd && <DeckAddSheet films={films} onDeck={deckKeys} onToggle={(f) => toggleDeck(f, true)} onClose={() => setDeckAdd(false)} />}
+      {reviewOpen && <ReviewSheet key={reviewOpen.id} film={byKey.get(reviewing.key)} review={reviewOpen} onSave={D.saveReview} onDelete={D.removeReview} onClose={() => setReviewing(null)} />}
       {logFor && byKey.get(logFor) && <LogSheet film={byKey.get(logFor)} onLog={logFilm} onUnlog={D.unlogWatch} onClose={() => setLogFor(null)} />}
       {press && byKey.get(press) && (() => {
         const f = byKey.get(press);
