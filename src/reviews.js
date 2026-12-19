@@ -1,5 +1,5 @@
 // Your reviews, from two places:
-//  - reviews-lb.json: the Letterboxd export of 2026-12-19, for films on the shelf. Read-only, bundled, never synced
+//  - reviews-lb.json: the Letterboxd export (reviews.csv, through 2026-11-30), every review, owned or not. Read-only, bundled, never synced
 //    (it's already public on letterboxd.com/j_ck), loaded only when something needs it.
 //  - D.reviews (synced): drafts written here, drafts you marked posted, and reviews the Letterboxd feed brought in
 //    since the export. { id, key, date, text, status: "draft" | "posted", rating?, rewatch?, spoiler?, tags?, updated? }

@@ -5639,7 +5639,8 @@ function useLetterboxdFeed(films, D) {
   useEffect(() => {
     const check = async () => {
       const st = readJSON(LB_SEEN, { at: 0, ids: [] });
-      if (Date.now() - st.at < 30 * 60e3 || !navigator.onLine) return;
+      // v2 builds also bring reviews in: a stamp from an older build doesn't make them wait out its half hour.
+      if ((st.v === 2 && Date.now() - st.at < 30 * 60e3) || !navigator.onLine) return;
       try {
         const r = await fetch("/api/letterboxd?user=j_ck");
         if (!r.ok || !(r.headers.get("content-type") || "").includes("json")) return;
@@ -5664,7 +5665,7 @@ function useLetterboxdFeed(films, D) {
           ...(e.rating != null ? { rating: e.rating } : {}), ...(e.rewatch ? { rewatch: true } : {}), ...(e.spoiler ? { spoiler: true } : {}), ...(e.url ? { url: e.url } : {}),
         })));
         const ids = [...new Set([...entries.map((e) => e.id), ...st.ids])].slice(0, 400);
-        store.set(LB_SEEN, JSON.stringify({ at: Date.now(), ids, last: fresh.length, lastAt: fresh.length ? Date.now() : st.lastAt || null }));
+        store.set(LB_SEEN, JSON.stringify({ v: 2, at: Date.now(), ids, last: fresh.length, lastAt: fresh.length ? Date.now() : st.lastAt || null }));
       } catch { /* offline or Letterboxd down: try again next time */ }
     };
     const t = setTimeout(check, 2500);
@@ -6496,12 +6497,25 @@ function ReviewSheet({ film, review, onSave, onDelete, onClose }) {
 }
 
 // You → Reviews: drafts waiting to be finished, and everything posted.
+// A review's film: the one on your shelf, or just its name and year for films you've reviewed but don't own.
+const reviewFilm = (key, byKey) => {
+  const f = byKey.get(key);
+  if (f) return f;
+  const i = key.lastIndexOf("|");
+  return { key, name: key.slice(0, i), year: key.slice(i + 1), diary: [], notOwned: true };
+};
+
+// You → Reviews: drafts waiting to be finished, and everything posted, owned or not.
 function ReviewsPage({ reviews, byKey, onOpenReview, onOpenFilm }) {
-  const mine = useMemo(() => reviews.filter((r) => byKey.has(r.key)), [reviews, byKey]);
-  const count = (k) => mine.filter((r) => r.status === k).length;
+  const count = (k) => reviews.filter((r) => r.status === k).length;
   const [seg, setSeg] = useState(() => (count("draft") ? "draft" : "posted"));
   const [n, setN] = useState(40);
-  const list = mine.filter((r) => r.status === seg).sort(reviewOrder);
+  const list = useMemo(() => reviews.filter((r) => r.status === seg).sort(reviewOrder), [reviews, seg]);
+  const rows = useMemo(() => list.slice(0, n).map((r) => {
+    const f = reviewFilm(r.key, byKey);
+    return { r, f, film: f.notOwned ? null : f, title: f.name, year: f.year };
+  }), [list, n, byKey]);
+  const art = useWatchArt(rows);   // posters for films that aren't on the shelf
   return (
     <div className="page reviews-page">
       <div className="page-head"><h1>Reviews</h1></div>
@@ -6514,19 +6528,18 @@ function ReviewsPage({ reviews, byKey, onOpenReview, onOpenFilm }) {
       </div>
       {list.length === 0 && <div className="empty">{seg === "draft" ? "No drafts. Add a few words when you log a watch, or tap Write a review on any film." : "Nothing posted yet."}</div>}
       <div className="review-list">
-        {list.slice(0, n).map((r) => {
-          const f = byKey.get(r.key);
-          return (
-            <div key={r.id} className="review-row">
-              <button className="review-thumb" onClick={() => onOpenFilm(f)} data-key={f.key} aria-label={"Open " + f.name}><Poster path={f.posterPath} title={f.name} size="w92" className="thumb" /></button>
-              <button className="review-body" onClick={() => onOpenReview(r)}>
-                <span className="title">{f.name} <span className="muted tnum">{f.year}</span></span>
-                <ReviewMeta r={{ ...r, status: "posted" }} />
-                <ReviewBody r={r} />
-              </button>
-            </div>
-          );
-        })}
+        {rows.map(({ r, f, film }) => (
+          <div key={r.id} className="review-row">
+            <button className="review-thumb" onClick={() => (film ? onOpenFilm(film) : onOpenReview(r))} data-key={film ? f.key : undefined} aria-label={film ? "Open " + f.name : f.name + ", not on your shelf"}>
+              <Poster path={film ? f.posterPath : art[f.name + "|" + f.year]} title={f.name} size="w92" className="thumb" />
+            </button>
+            <button className="review-body" onClick={() => onOpenReview(r)}>
+              <span className="title">{f.name} <span className="muted tnum">{f.year}</span></span>
+              <ReviewMeta r={{ ...r, status: "posted" }} />
+              <ReviewBody r={r} />
+            </button>
+          </div>
+        ))}
       </div>
       {list.length > n && <button className="btn btn-outline" onClick={() => setN(n + 60)}>Show more</button>}
     </div>
@@ -6737,7 +6750,17 @@ export default function App() {
   // Reviews: the Letterboxd export arrives once the app is idle; drafts and feed reviews are in D.reviews.
   const [lbReviews, setLbReviews] = useState(null);
   useEffect(() => whenIdle(() => { loadBundledReviews().then(setLbReviews, () => {}); }, 8000), []);
-  const reviews = useMemo(() => combineReviews(lbReviews || [], D.reviews), [lbReviews, D.reviews]);
+  // Reviews are keyed by Letterboxd's title and year; a film added in the app can carry TMDB's ("Se7en" vs "Seven",
+  // a year off), so anything that doesn't hit a shelf key exactly is matched the way watch history is.
+  const reviews = useMemo(() => {
+    const loose = new Map(films.map((f) => [normTitle(f.name) + "|" + f.year, f.key]));
+    const shelfKey = (k) => {
+      if (byKey.has(k)) return k;
+      const i = k.lastIndexOf("|"), t = normTitle(k.slice(0, i)), y = +k.slice(i + 1);
+      return loose.get(t + "|" + y) || loose.get(t + "|" + (y - 1)) || loose.get(t + "|" + (y + 1)) || k;
+    };
+    return combineReviews(lbReviews || [], D.reviews).map((r) => { const k = shelfKey(r.key); return k === r.key ? r : { ...r, key: k }; });
+  }, [lbReviews, D.reviews, films, byKey]);
   const reviewsByKey = useMemo(() => {
     const m = new Map();
     reviews.forEach((r) => (m.get(r.key) || m.set(r.key, []).get(r.key)).push(r));
@@ -6745,7 +6768,7 @@ export default function App() {
     return m;
   }, [reviews]);
   const [reviewing, setReviewing] = useState(null); // { key, id }, plus fresh: true for one not saved yet
-  const reviewOpen = reviewing && byKey.get(reviewing.key) && (() => {
+  const reviewOpen = reviewing && (() => {
     const list = reviewsByKey.get(reviewing.key) || [];
     return list.find((r) => r.id === reviewing.id) || (reviewing.fresh ? { id: reviewing.id, key: reviewing.key, date: todayISO(), text: "", status: "draft" } : null);
   })();
@@ -7012,7 +7035,7 @@ export default function App() {
           onOwn={() => { setPeek(null); setAdding({ name: peek.name, year: peek.year }); }} onClose={() => setPeek(null)} />
       )}
       {deckAdd && <DeckAddSheet films={films} onDeck={deckKeys} onToggle={(f) => toggleDeck(f, true)} onClose={() => setDeckAdd(false)} />}
-      {reviewOpen && <ReviewSheet key={reviewOpen.id} film={byKey.get(reviewing.key)} review={reviewOpen} onSave={D.saveReview} onDelete={D.removeReview} onClose={() => setReviewing(null)} />}
+      {reviewOpen && <ReviewSheet key={reviewOpen.id} film={reviewFilm(reviewing.key, byKey)} review={reviewOpen} onSave={D.saveReview} onDelete={D.removeReview} onClose={() => setReviewing(null)} />}
       {logFor && byKey.get(logFor) && <LogSheet film={byKey.get(logFor)} onLog={logFilm} onUnlog={D.unlogWatch} onClose={() => setLogFor(null)} />}
       {press && byKey.get(press) && (() => {
         const f = byKey.get(press);
