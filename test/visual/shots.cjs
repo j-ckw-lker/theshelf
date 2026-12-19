@@ -7,6 +7,10 @@
 //   node test/visual/shots.cjs logos  4173 out/logos editorial terminal ...            white/black/red/tall logos, banner + film page
 //   REAL=1 node test/visual/shots.cjs ...   lets real TMDB art through (needs image.tmdb.org reachable) to judge a look with real posters
 //   node test/visual/shots.cjs diff   out/base out/new                                   pixel diff of same-named PNGs (exit 1 if any differ)
+//   node test/visual/shots.cjs same   out/base out/new                                   byte-for-byte compare; use it for refactors and unaffected looks
+//
+// Runs are deterministic: the clock starts at a fixed instant (FIXED_NOW) and runs normally from there, fonts are awaited, and any
+// FAIL or PAGE ERROR makes the run exit 1. Two runs of the same build must give byte-identical PNGs (`same` proves it).
 //
 // "look:dark" sets Appearance to Dark for looks that have it. Workflow for any visual change: shoot `themes` for ALL looks on the
 // live build (git worktree of main) and on the branch, then `diff`; only the looks you meant to change may differ.
@@ -15,6 +19,7 @@ const fs = require('fs'), path = require('path');
 const [, , mode, a1, a2, ...rest] = process.argv;
 const LOOKS_ALL = ['archive', 'videostore', 'terminal', 'grindhouse', 'nowplaying',
   'editorial', 'editorial:dark', 'videoclub', 'videoclub:dark', 'gallery', 'gallery:dark', 'softfocus', 'colorfield', 'colorfield:dark'];
+const FIXED_NOW = Date.UTC(2026, 11, 19, 20, 0, 0); // a Saturday evening: Tonight's pick, shelves and "days ago" never drift
 const hash = (s) => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 const posterSvg = (u) => { const h = hash(u) % 360; return `<svg xmlns="http://www.w3.org/2000/svg" width="342" height="513" viewBox="0 0 342 513"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="hsl(${h},55%,45%)"/><stop offset="1" stop-color="hsl(${(h + 40) % 360},60%,15%)"/></linearGradient></defs><rect width="342" height="513" fill="url(#g)"/><circle cx="171" cy="210" r="90" fill="hsl(${(h + 180) % 360},70%,60%)" opacity=".55"/><text x="24" y="470" font-family="Georgia" font-size="40" fill="#fff">FILM ${hash(u) % 97}</text></svg>`; };
 const heroSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6b5a3e"/><stop offset=".6" stop-color="#2a3340"/><stop offset="1" stop-color="#111"/></linearGradient></defs><rect width="1280" height="720" fill="url(#g)"/><circle cx="420" cy="300" r="190" fill="#c9a27a" opacity=".5"/><rect x="760" y="140" width="380" height="420" fill="#8a2c22" opacity=".45"/></svg>`;
@@ -31,8 +36,14 @@ async function open(b, port, look, { logo = null, scheme = 'light' } = {}) {
     if (m && /\.(png|svg)$/.test(m[2])) return logo ? svg(r, LOGOS[logo]) : r.fulfill({ status: 404, body: '' });
     return svg(r, m && /w780|w1280|original/.test(m[1]) ? heroSvg : posterSvg(u)); });
   await p.route('**/api/**', (r) => r.fulfill({ status: 503, json: {} }));
-  await p.addInitScript(([k, tone]) => { localStorage.setItem('shelf-look', k); localStorage.setItem('shelf-catalog-tone', tone || 'light'); }, [k, tone]);
-  await p.goto(`http://localhost:${port}/`, { waitUntil: 'networkidle' }); await p.waitForTimeout(900);
+  await p.addInitScript(([k, tone, fixed]) => {
+    localStorage.setItem('shelf-look', k); localStorage.setItem('shelf-catalog-tone', tone || 'light');
+    // Shift the clock, don't stop it: timers, animations and "how long did that take" still behave.
+    const Real = Date, shift = fixed - Real.now();
+    class Fixed extends Real { constructor(...a) { if (a.length) super(...a); else super(Real.now() + shift); } static now() { return Real.now() + shift; } }
+    globalThis.Date = Fixed;
+  }, [k, tone, FIXED_NOW]);
+  await p.goto(`http://localhost:${port}/`, { waitUntil: 'networkidle' }); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(900);
   p.ctx = ctx; return p;
 }
 const tab = async (p, i) => { (await p.$$('.tab'))[i].click(); await p.waitForTimeout(500); };
@@ -58,9 +69,19 @@ const SCREENS = {
   collage: async (p) => { await you(/^Stats/)(p); await p.waitForTimeout(500); await p.getByText('Make a collage').first().click(); },
 };
 (async () => {
+  const pngs = (d) => fs.readdirSync(d).filter((f) => /\.(png|jpe?g)$/.test(f));
+  const extras = () => pngs(a2).filter((f) => !fs.existsSync(path.join(a1, f))).map((f) => console.log('extra in new:', f)).length;
+  if (mode === 'same') {
+    let bad = extras(), n = 0;
+    for (const f of pngs(a1)) {
+      if (!fs.existsSync(path.join(a2, f))) { console.log('missing in new:', f); bad++; continue; }
+      n++; if (!fs.readFileSync(path.join(a1, f)).equals(fs.readFileSync(path.join(a2, f)))) { console.log('NOT SAME', f); bad++; }
+    }
+    console.log(`${n} compared, ${bad} not byte-identical/missing/extra`); process.exit(bad ? 1 : 0);
+  }
   if (mode === 'diff') {
-    const b = await chromium.launch(); const p = await b.newPage(); let bad = 0, n = 0;
-    for (const f of fs.readdirSync(a1).filter((f) => /\.(png|jpe?g)$/.test(f))) {
+    const b = await chromium.launch(); const p = await b.newPage(); let bad = extras(), n = 0;
+    for (const f of pngs(a1)) {
       if (!fs.existsSync(path.join(a2, f))) { console.log('missing in new:', f); bad++; continue; }
       n++;
       const frac = await p.evaluate(async ([x, y]) => {
@@ -77,23 +98,24 @@ const SCREENS = {
     console.log(`${n} compared, ${bad} differ`); await b.close(); process.exit(bad ? 1 : 0);
   }
   const port = a1, out = a2, looks = rest.length ? rest : LOOKS_ALL; fs.mkdirSync(out, { recursive: true });
-  const b = await chromium.launch();
+  const b = await chromium.launch(); let failed = 0;
   const shot = async (p, name) => { await p.waitForTimeout(1000); await p.screenshot({ path: path.join(out, name + '.png') }); };
   for (const look of looks) {
     const tag = look.replace(':', '-');
     const list = mode === 'themes' ? ['home', 'home-shelves', 'film', 'library'] : mode === 'cover' ? Object.keys(SCREENS).filter((k) => !process.env.ONLY || process.env.ONLY.split(',').includes(k)) : [];
     for (const s of list) {
       const p = await open(b, port, look);
-      try { await SCREENS[s](p); } catch (e) { console.log('FAIL', tag, s, e.message.split('\n')[0]); }
-      await shot(p, `${tag}--${s}`); if (p.errs.length) console.log('PAGE ERROR', tag, s, p.errs[0]); await p.ctx.close();
+      try { await SCREENS[s](p); } catch (e) { failed++; console.log('FAIL', tag, s, e.message.split('\n')[0]); }
+      await shot(p, `${tag}--${s}`); if (p.errs.length) { failed++; console.log('PAGE ERROR', tag, s, p.errs[0]); } await p.ctx.close();
     }
     if (mode === 'logos') for (const lg of Object.keys(LOGOS)) {
       const p = await open(b, port, look, { logo: lg });
       await p.screenshot({ path: path.join(out, `${tag}--${lg}-banner.png`), clip: { x: 0, y: 150, width: 390, height: 200 } });
       await p.click('.hero-title'); await p.waitForTimeout(1200);
-      await p.screenshot({ path: path.join(out, `${tag}--${lg}-film.png`), clip: { x: 0, y: 120, width: 390, height: 190 } }); await p.ctx.close();
+      await p.screenshot({ path: path.join(out, `${tag}--${lg}-film.png`), clip: { x: 0, y: 120, width: 390, height: 190 } });
+      if (p.errs.length) { failed++; console.log('PAGE ERROR', tag, lg, p.errs[0]); } await p.ctx.close();
     }
     console.log('done', tag);
   }
-  await b.close();
+  await b.close(); if (failed) { console.log(`${failed} failed`); process.exit(1); }
 })();

@@ -5933,9 +5933,12 @@ function fetchOverview(tmdbId) {
     overviewCache[id] = { t: (d.overview || "").trim(), at: Date.now() };
     clearTimeout(overviewState.saveT);
     overviewState.saveT = setTimeout(() => store.set("shelf-overviews", JSON.stringify(overviewCache)), 400);
-    overviewState.subs.forEach((f) => f());
     return overviewCache[id];
-  }).catch(() => null).finally(() => overviewState.inflight.delete(id));
+  }).catch(() => null).finally(() => {
+    // Tell readers on failure too, or a synopsis that never arrives stays on "Loading…".
+    overviewState.inflight.delete(id);
+    overviewState.subs.forEach((f) => f());
+  });
   overviewState.inflight.set(id, p);
   return p;
 }
