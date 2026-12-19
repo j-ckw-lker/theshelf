@@ -21,7 +21,7 @@ import { mergeDocs, entriesOf } from "./merge.js";
 import { hasPersonalDeviceData, mergeWishlist, seedWishlist } from "./sync-data.js";
 import { BACKUP_FIELDS, backupSummary, validateBackup } from "./backup-data.js";
 import { reconcileDiaryLog } from "./diary.js";
-import { loadBundledReviews, combineReviews, reviewOrder, unent, plainReview, lbFilmUrl, lbReviewUrl } from "./reviews.js";
+import { loadBundledReviews, combineReviews, reviewOrder, unent, lbFilmUrl, lbReviewUrl } from "./reviews.js";
 import { warmPosterCache } from "./offline.js";
 
 // ════════════════════════════════════════════════════════════════════════
@@ -6456,7 +6456,7 @@ function ReviewSheet({ film, review, onSave, onDelete, onClose }) {
   }, [r]);
   const dates = [...new Set([todayISO(), ...film.diary.map((e) => e.date).reverse(), review.date])].filter(Boolean).slice(0, 6);
   const copy = async () => {
-    try { await navigator.clipboard.writeText(plainReview(r.text)); setCopied(true); } catch { setCopied(false); }
+    try { await navigator.clipboard.writeText(r.text); setCopied(true); } catch { setCopied(false); }
     onSave(r);
     window.open(lbFilmUrl(film), "_blank", "noopener");
   };
@@ -6486,7 +6486,7 @@ function ReviewSheet({ film, review, onSave, onDelete, onClose }) {
             onChange={(e) => setR({ ...r, text: e.target.value })} aria-label="Review" />
           <Switch label="Contains spoilers" on={!!r.spoiler} onChange={(v) => setR({ ...r, spoiler: v })} />
           <span className="muted" style={{ fontSize: 12, lineHeight: 1.45 }}>
-            Saved as you type, and synced. Letterboxd doesn't let apps post for you, so Copy puts the text on your clipboard and opens the film there. Paste it in, then come back and mark it posted.
+            Saved as you type, and synced. Letterboxd doesn't let apps post for you, so Copy puts the text on your clipboard (tags like {"<i>"} carry over) and opens the film there. Paste it in, then come back and mark it posted.
           </span>
           {review.text.trim() && <button className="danger" style={{ alignSelf: "flex-start" }} onClick={() => { onDelete(r.id); onClose(); }}>Delete draft</button>}
         </>
@@ -6744,10 +6744,10 @@ export default function App() {
     m.forEach((list) => list.sort(reviewOrder));
     return m;
   }, [reviews]);
-  const [reviewing, setReviewing] = useState(null); // { key, id } or { key } for a new one
+  const [reviewing, setReviewing] = useState(null); // { key, id }, plus fresh: true for one not saved yet
   const reviewOpen = reviewing && byKey.get(reviewing.key) && (() => {
     const list = reviewsByKey.get(reviewing.key) || [];
-    return list.find((r) => r.id === reviewing.id) || (reviewing.id ? null : { id: "d:" + newId(), key: reviewing.key, date: todayISO(), text: "", status: "draft" });
+    return list.find((r) => r.id === reviewing.id) || (reviewing.fresh ? { id: reviewing.id, key: reviewing.key, date: todayISO(), text: "", status: "draft" } : null);
   })();
   const draftCount = useMemo(() => D.reviews.filter((r) => r.status === "draft" && byKey.has(r.key)).length, [D.reviews, byKey]);
   useLongPress((key) => { if (byKey.has(key)) setPress(key); });
@@ -6951,7 +6951,7 @@ export default function App() {
             deckItem={deck.find((x) => x.key === f.key)} deckDays={deckDays} onDeckToggle={(film) => toggleDeck(film)} film={f} films={films} ix={ix} onNight={setNight} onBuildAround={buildAround} allTags={allTags} onAddTag={D.addTag} onRemoveTag={D.removeTag} themeDefs={themeDefs} onAddFeel={D.addFeel} seasonDefs={seasons} onAddSeason={D.addSeason}
             onEditCopy={(c) => setCopyEdit({ key: f.key, copy: c })} onEditDetails={() => setDetailsFor(f.key)} backLabel={label} onBack={back} onOpen={openFilm} onPerson={onPerson}
             onUpdate={D.updateFilm} onLog={logFilm} onUnlog={D.unlogWatch} onRemove={removeFilm} onPicker={(t) => setPicking({ key: f.key, tab: t })}
-            reviews={reviewsByKey.get(f.key) || NO_REVIEWS} onReview={(r) => setReviewing({ key: f.key, id: r?.id })} />
+            reviews={reviewsByKey.get(f.key) || NO_REVIEWS} onReview={(r) => setReviewing(r ? { key: f.key, id: r.id } : { key: f.key, id: "d:" + newId(), fresh: true })} />
         );
       })}
 

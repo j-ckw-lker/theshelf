@@ -29,7 +29,6 @@ export const reviewOrder = (a, b) => (a.status === b.status ? b.date.localeCompa
 const ENT = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'", apos: "'", nbsp: " " };
 export const unent = (t) => t.replace(/&(#\d+|#x[0-9a-f]+|\w+);/gi, (m, e) => ENT[e.toLowerCase()]
   ?? (e[0] === "#" ? String.fromCodePoint(e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : +e.slice(1)) : m));
-export const plainReview = (t) => unent(t.replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>\s*<p>/gi, "\n\n").replace(/<[^>]*>/g, "")).trim();
 
 export const lbFilmUrl = (film) => (film.tmdb ? `https://letterboxd.com/tmdb/${film.tmdb}/` : `https://letterboxd.com/search/${encodeURIComponent(film.name)}/`);
 export const lbReviewUrl = (r) => (r.id.startsWith("lb:") ? "https://boxd.it/" + r.id.slice(3) : r.url || null);
