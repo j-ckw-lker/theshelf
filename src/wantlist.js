@@ -13,3 +13,6 @@ export const SEED_WANTLIST = [
   {"film":"Stop Making Sense","year":"1984","label":"A24 4K","note":"5\u2605. Your highest-rated music doc, not owned.","kind":"gap"},
   {"film":"Incendies","year":"2010","label":"Criterion","note":"The one Villeneuve you don't own. 5\u2605.","kind":"gap"}
 ];
+
+// One wishlist entry's identity on this device (title + year).
+export const wantId = (w) => w.film + "|" + (w.year || "");

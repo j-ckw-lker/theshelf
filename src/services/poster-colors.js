@@ -1,0 +1,104 @@
+// Each poster's dominant colour, read once on a canvas and kept, for the Library's colour sort.
+import { store, readJSON, img } from "../lib.js";
+import { loadImg, imgCors } from "./images.js";
+import { useState, useEffect } from "react";
+
+// ─── POSTER COLOR ───────────────────────────────────────────────────────
+// Sorting by color needs each poster's dominant hue. Read once per poster from a 92px thumbnail and
+// remembered per poster path (a new custom poster gets read again). Stored as [hue, colorfulness, lightness].
+// Most posters are black with a splash of color, so the hue comes only from genuinely colored pixels, and
+// mostly from how much of the poster a color covers: a red cape on a big blue poster is still a blue poster.
+// Posters with too little color count as black-and-white. (v2: area-weighted; v1 let small vivid accents win.)
+export const COLOR_KEY = "shelf-colors-v2";
+store.set("shelf-colors", "");
+// the v1 readings, no longer used
+export const posterColors = readJSON(COLOR_KEY, {});
+// Saved as it goes (every couple dozen posters), so leaving the app mid-read loses almost nothing.
+export const saveColors = () => store.set(COLOR_KEY, JSON.stringify(posterColors));
+// tmdb: does TMDB let us read pixels directly? Learned on the first poster, then the proxy if not
+export function readColor(im) {
+  const W = 24, H = 36;
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const cx = cv.getContext("2d", { willReadFrequently: true });
+  cx.drawImage(im, 0, 0, W, H);
+  const d = cx.getImageData(0, 0, W, H).data; // throws if the image isn't readable
+  const w = new Float64Array(36), cs = new Float64Array(36), sn = new Float64Array(36);
+  let light = 0, vivid = 0;
+  const n = W * H;
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), ch = mx - mn;
+    light += (mx + mn) / 2;
+    if (ch < 0.12 || mx < 0.15) continue;
+    let h = mx === r ? ((g - b) / ch) % 6 : mx === g ? (b - r) / ch + 2 : (r - g) / ch + 4;
+    h = (h * 60 + 360) % 360;
+    // Weight leans on area: sqrt keeps vivid pixels ahead of dull ones without letting a small accent win.
+    const bin = Math.floor(h / 10) % 36, rad = (h * Math.PI) / 180, wt = Math.sqrt(ch);
+    w[bin] += wt; cs[bin] += wt * Math.cos(rad); sn[bin] += wt * Math.sin(rad);
+    vivid += ch;
+  }
+  let peak = 0, best = -1;
+  for (let i = 0; i < 36; i++) { const s = w[(i + 35) % 36] + w[i] + w[(i + 1) % 36]; if (s > best) { best = s; peak = i; } }
+  const near = [(peak + 35) % 36, peak, (peak + 1) % 36];
+  const hue = (Math.atan2(near.reduce((a, i) => a + sn[i], 0), near.reduce((a, i) => a + cs[i], 0)) * 180) / Math.PI;
+  return [Math.round((hue + 360) % 360), Math.round((vivid / n) * 100), Math.round((light / n) * 100)];
+}
+// Home and the Library can both be reading at once; share one read per poster.
+export const colorReads = new Map();
+export const posterColor = (path) => {
+  if (!colorReads.has(path)) colorReads.set(path, readPosterColor(path).finally(() => colorReads.delete(path)));
+  return colorReads.get(path);
+};
+export async function readPosterColor(path) {
+  if (!path) return null;
+  const direct = img(path, "w92"), proxied = "/api/img?p=" + encodeURIComponent(path);
+  const attempt = async (src) => readColor(await loadImg(src));
+  if (imgCors.tmdb !== false) {
+    try { const c = await attempt(direct); imgCors.tmdb = true; return c; } catch { if (imgCors.tmdb === null) imgCors.tmdb = false; }
+  }
+  try { return await attempt(proxied); } catch { return null; }
+}
+// Reads any posters that haven't been read yet while `on`, six at a time, and re-sorts as results arrive.
+export function usePosterColors(films, on) {
+  const [, bump] = useState(0);
+  const [progress, setProgress] = useState(null);
+  useEffect(() => {
+    if (!on) return;
+    const todo = [...new Set(films.map((f) => f.posterPath).filter((p) => p && !(p in posterColors)))];
+    if (!todo.length) return;
+    let dead = false, done = 0;
+    setProgress({ done: 0, of: todo.length });
+    const worker = async () => {
+      while (todo.length && !dead) {
+        const p = todo.shift();
+        const c = await posterColor(p);
+        if (dead) return;
+        posterColors[p] = c; // null = couldn't read; it sorts last and isn't retried every time
+        done++;
+        if (done % 24 === 0) { saveColors(); bump((x) => x + 1); setProgress({ done, of: done + todo.length }); }
+      }
+    };
+    Promise.all(Array.from({ length: 6 }, worker)).then(() => { if (!dead) { saveColors(); bump((x) => x + 1); setProgress(null); } });
+    return () => { dead = true; saveColors(); };
+  }, [on, films]);
+  return progress;
+}
+// Rainbow order, which is also warm to cool: reds (starting from the deep pinks) through orange, yellow,
+// green, blue, violet, pink. The wheel is cut into 15 bands; inside a band posters run by brightness,
+// alternating dark→light and light→dark, so each band hands off to the next at a similar brightness
+// instead of strobing. The last band ends light, right where the black-and-white posters begin
+// (light to dark). Anything without a readable poster goes last.
+export const HUE_START = 345, NEUTRAL = 5, BAND = 24;
+export const colorRank = (f) => {
+  const c = posterColors[f.posterPath];
+  if (!c) return 20000;
+  if (c[1] < NEUTRAL) return 10000 + (100 - c[2]);
+  const rot = (c[0] - HUE_START + 360) % 360, band = Math.floor(rot / BAND);
+  return band * 200 + (band % 2 ? 100 - c[2] : c[2]) + (rot % BAND) / 100;
+};
+export const byColor = (dir) => (a, b) => {
+  const x = colorRank(a), y = colorRank(b);
+  const xs = x >= 10000, ys = y >= 10000;
+  if (xs !== ys) return xs ? 1 : -1; // colored posters first either way
+  return (xs ? x - y : dir * (x - y)) || a.sortKey.localeCompare(b.sortKey);
+};

@@ -4,10 +4,10 @@ import COLLECTIONS from "./collections.json";
 import META from "./meta.json";
 import {
   store, readJSON, fkey, img, tmdb, shapeTmdbMovie, todayISO, thisYear, fmtDate, runtimeLabel, stars,
-  sortKey, letterOf, peopleLabel, hashStr, rng, shuffled, yearsSince, parseEdition, copyBadges, copyLine, money,
+  sortKey, peopleLabel, hashStr, rng, shuffled, yearsSince, copyLine, money,
   FORMATS, PACKAGES, pkgsOf, REGIONS, KNOWN_LABELS, canonicalLabel, newId, isDigital, CODE_QUALITIES,
 } from "./lib.js";
-import { SEASONS, NO_SEASON_CFG, seasonList, seasonOptions, filmSeasons } from "./seasons.js";
+import { SEASONS, NO_SEASON_CFG, seasonList, seasonOptions } from "./seasons.js";
 import { TAGS, THEMES, ALL_THEMES, FEELS, feelList, feelOptions, NO_FEEL_CFG, makeFilters, filterTest, activeFilterLabels, buildRecipes, dealShelves } from "./shelves.js";
 import { pairIndex, bestPairs, partnersFor, scorePair, nightPlan, reasonLine } from "./pairs.js";
 import { streamingPartners, peekStreaming, streamLine, loadProviders, streamingLike, peekLike, pool } from "./streaming.js";
@@ -23,6 +23,16 @@ import { BACKUP_FIELDS, backupSummary, validateBackup } from "./backup-data.js";
 import { reconcileDiaryLog } from "./diary.js";
 import { loadBundledReviews, combineReviews, reviewOrder, unent, lbFilmUrl, lbReviewUrl } from "./reviews.js";
 import { warmPosterCache } from "./offline.js";
+import { wantId } from "./wantlist.js";
+import { DIGITAL_QUALITIES, bestDigital, deriveFilm } from "./data/film.js";
+import { normTitle, loadSeen, tasteModel, loadHistory, findHistory } from "./data/history.js";
+import { logImgProblem, preloadFilm, HERO_SIZES, heroSrcSet, warmHero, whenIdle, logoPng, loadImg, imgCors, IMG_PROBLEMS_KEY, readImgProblems } from "./services/images.js";
+import { useScore, scoreBits, scoreFresh, fetchScores, useScores, criticOf } from "./services/scores.js";
+import { useDirector, peopleCache, useTrailer, overviewState, overviewFresh, fetchOverview } from "./services/film-info.js";
+import { useWatchArt, useWantArt, wantArt } from "./services/art.js";
+import { lookupUpc, rememberUpc, UPC_KEY } from "./services/upc.js";
+import { LB_SEEN, useLetterboxdFeed } from "./services/letterboxd.js";
+import { byColor, usePosterColors } from "./services/poster-colors.js";
 
 // ════════════════════════════════════════════════════════════════════════
 //  THE SHELF — j_ck's physical collection. "Archive" design.
@@ -127,8 +137,6 @@ function parseCSV(text) {
   if (cur || row.length) { row.push(cur); rows.push(row); }
   return rows.filter((r) => r.some((x) => x.trim()));
 }
-const wantId = (w) => w.film + "|" + (w.year || "");
-
 // Watch log: per film, a list of { date, rating? }. Older saves stored a single date string.
 
 function useData() {
@@ -449,74 +457,6 @@ function useSync(D) {
 // Store links are typed or imported: only ever open them as web pages (never javascript: or data: links).
 const webUrl = (u) => { const t = String(u || "").trim(); return /^https?:\/\/[^\s]+$/i.test(t) ? t : /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(t) ? "https://" + t : null; };
 
-const DIGITAL_QUALITIES = ["4K", "HD", "SD"];
-const bestDigital = (qs) => DIGITAL_QUALITIES.find((q) => qs.includes(q)) || (qs.length ? "HD" : null);
-function deriveFilm(raw, userData, watchLog, hiddenTags = [], customFeels = []) {
-  const key = fkey(raw);
-  const u = userData[key] || {};
-  const f = u.match ? { ...raw, ...u.match } : raw; // "Fix the match" swaps in another film's TMDB data
-  const allCopies = (u.copies || parseEdition(f.edition || "").map((c, i) => ({ ...c, id: "s" + i })))
-    .map((c) => (c.label ? { ...c, label: canonicalLabel(c.label) } : c));
-  // Digital isn't a copy on the shelf, it's something the film has: the best quality you own it in, from an old
-  // "Digital 4K" copy or a redeemed disc code, unless you've set it on the film page (u.digital, null = none).
-  const copies = allCopies.filter((c) => !isDigital(c));
-  const digital = u.digital !== undefined ? u.digital
-    : bestDigital([...allCopies.filter(isDigital).map((c) => c.format.replace(/^Digital\s*/, "")), ...copies.filter((c) => c.code && c.codeRedeemed).map((c) => c.code)]);
-  const diary = entriesOf(watchLog[key]);
-  const logged = diary.length ? diary[diary.length - 1].date : null;
-  const views = f.views ? f.views.slice() : [];
-  diary.forEach((e) => { if (!views.includes(e.date)) views.push(e.date); });
-  views.sort();
-  const lastWatched = [logged, f.lastWatched, views[views.length - 1]].filter(Boolean).sort().pop() || null;
-  const sk = sortKey(f.name);
-  const out = {
-    ...f,
-    key,
-    // Built-in tags you've removed are invisible everywhere (shelves, filters, Sell hiding), but stay
-    // stored so restoring the tag brings them back. Writes always go through rawTags.
-    tags: (u.tags || []).filter((t) => !hiddenTags.includes(t)),
-    rawTags: u.tags || [],
-    note: u.note || "",
-    customPoster: u.poster || null,
-    // Title logo: your pick from the artwork sheet ("none" = always show the name as text), else TMDB's default
-    logo: u.logo === "none" ? null : u.logo || f.logo || null,
-    customLogo: u.logo || null,
-    backdrop: u.backdrop || f.backdrop || null,
-    customBackdrop: u.backdrop || null,
-    backdropPos: u.backdropPos || "center",
-    posterPath: u.poster || f.poster || null,
-    genres: f.genres || [], directors: f.directors || [], dop: f.dop || [], music: f.music || [],
-    cast: f.cast || [], countries: f.countries || [], keywords: f.keywords || [],
-    edition: f.edition || "",
-    rating: u.rating !== undefined ? u.rating : f.rating,
-    lbRating: f.rating,
-    ratingSet: u.rating !== undefined,
-    matched: !!u.match,
-    copies,
-    copiesSuggested: !u.copies && copies.length > 0,
-    badges: [...copyBadges(copies), ...(!copies.length && digital ? ["Digital only"] : [])],
-    digital,
-    digitalOnly: !copies.length && !!digital,
-    hasDigital: !!digital,
-    unredeemed: copies.some((c) => c.code && !c.codeRedeemed),
-    // When it joined the shelf: earliest copy purchase date, else the day it was added here, else reconstructed history.
-    addedOn: copies.map((c) => c.purchased).filter(Boolean).sort()[0] || f.addedAt || f.added || null,
-    addedSince: f.addedSince || null,
-    special: copies.some((c) => pkgsOf(c).length > 0 || c.label),
-    views, lastWatched, diary,
-    yearNum: parseInt(f.year) || 0,
-    recency: f.userAdded ? 1e6 + (Date.parse(f.addedAt || "2026-10-11") / 864e5) : (f.added || 0),
-    get addedKey() { return this.addedOn || this.addedSince || ""; },
-    sortKey: sk, letter: letterOf(sk),
-  };
-  // Themes come from TMDB keywords, corrected by hand per film (themesAdd / themesOff).
-  const plus = u.themesAdd || [], minus = u.themesOff || [];
-  out.themesAdd = plus; out.themesOff = minus;
-  out.themes = [...ALL_THEMES, ...customFeels.map((c) => [c.id, c.name, () => false])].filter(([id, , t]) => plus.includes(id) || (!minus.includes(id) && t(out))).map((x) => x[0]);
-  out.seasons = filmSeasons(u, key);
-  return out;
-}
-
 // ─── ICONS ──────────────────────────────────────────────────────────────
 const Icon = ({ d, size = 24, sw = 1.8, fill = "none" }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill={fill} stroke="currentColor" strokeWidth={sw}
@@ -575,44 +515,6 @@ function Poster({ path, title, size = "w342", className = "", eager = false, low
     </div>
   );
 }
-
-// Remember the last few images that failed to load (Preferences > About), so a broken banner says what actually broke.
-const IMG_PROBLEMS_KEY = "shelf-img-problems";
-const readImgProblems = () => readJSON(IMG_PROBLEMS_KEY, []);
-const logImgProblem = (url, note = "") => {
-  const entry = { t: Date.now(), url: String(url || "").replace(/^https:\/\/image\.tmdb\.org\/t\/p\//, ""), sw: !!(navigator.serviceWorker && navigator.serviceWorker.controller), online: navigator.onLine, note };
-  store.set(IMG_PROBLEMS_KEY, JSON.stringify([...readImgProblems(), entry].slice(-20)));
-};
-
-// ─── IMAGE WARMING ──────────────────────────────────────────────────────
-// Start downloading art before it's asked for. The service worker keeps what arrives, so later views come from the device.
-const warmed = new Set();
-const warmOnce = (id, load) => { if (!warmed.has(id)) { warmed.add(id); load(); } };
-const fetchImg = (src, { srcset, sizes, cors } = {}) => {
-  const i = new Image();
-  i.decoding = "async";
-  if (cors) i.crossOrigin = "anonymous";
-  if (srcset) { i.srcset = srcset; i.sizes = sizes; }
-  i.src = src;
-};
-// A film page's poster and banner, the moment a finger lands on it, before the tap even finishes.
-const preloadFilm = (f) => f && warmOnce("film:" + f.key, () => {
-  if (f.posterPath) fetchImg(img(f.posterPath, "w342"));
-  if (f.backdrop) fetchImg(img(f.backdrop, "w780"));
-});
-// Home hero art, requested exactly the way the hero asks for it (same srcset, same CORS mode) so the browser reuses the download.
-const HERO_SIZES = "(max-width: 560px) 100vw, 560px";
-const heroSrcSet = (path) => `${img(path, "w780")} 780w, ${img(path, "w1280")} 1280w`;
-const warmHero = (f) => f && warmOnce("hero:" + f.key, () => {
-  if (f.backdrop) fetchImg(img(f.backdrop, "w780"), { srcset: heroSrcSet(f.backdrop), sizes: HERO_SIZES });
-  if (f.logo) fetchImg(img(logoPng(f.logo), "w500"), { cors: tmdbCors !== false });
-});
-// Run fn when the phone is idle (or soon after, where there's no idle callback). Returns a cancel function.
-const whenIdle = (fn, timeout = 4000) => {
-  if (!window.requestIdleCallback) { const t = setTimeout(fn, 1500); return () => clearTimeout(t); }
-  const id = window.requestIdleCallback(fn, { timeout });
-  return () => window.cancelIdleCallback(id);
-};
 
 // A banner that fades in when it arrives instead of popping.
 function Banner({ path, pos }) {
@@ -1303,112 +1205,7 @@ const activeOpts = (groups, sel) => groups.map(([g, name, opts]) => [g, name, op
 // Feel is the one group that narrows: pick Dialogue and Dread and you get films with both. Every other group widens (any of).
 const selTest = (active, skip) => (f) => active.every(([g, , opts]) => g === skip || (g === "feel" ? opts.every((o) => o[2](f)) : opts.some((o) => o[2](f))));
 
-// ─── POSTER COLOR ───────────────────────────────────────────────────────
-// Sorting by color needs each poster's dominant hue. Read once per poster from a 92px thumbnail and
-// remembered per poster path (a new custom poster gets read again). Stored as [hue, colorfulness, lightness].
-// Most posters are black with a splash of color, so the hue comes only from genuinely colored pixels, and
-// mostly from how much of the poster a color covers: a red cape on a big blue poster is still a blue poster.
-// Posters with too little color count as black-and-white. (v2: area-weighted; v1 let small vivid accents win.)
-const COLOR_KEY = "shelf-colors-v2";
-store.set("shelf-colors", ""); // the v1 readings, no longer used
-const posterColors = readJSON(COLOR_KEY, {});
-// Saved as it goes (every couple dozen posters), so leaving the app mid-read loses almost nothing.
-const saveColors = () => store.set(COLOR_KEY, JSON.stringify(posterColors));
-const loadImg = (src) => new Promise((ok, fail) => {
-  const im = new Image();
-  im.crossOrigin = "anonymous";
-  im.onload = () => ok(im); im.onerror = fail;
-  im.src = src;
-});
-let tmdbCors = null; // does TMDB let us read pixels directly? Learned on the first poster, then the proxy if not
-function readColor(im) {
-  const W = 24, H = 36;
-  const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
-  const cx = cv.getContext("2d", { willReadFrequently: true });
-  cx.drawImage(im, 0, 0, W, H);
-  const d = cx.getImageData(0, 0, W, H).data; // throws if the image isn't readable
-  const w = new Float64Array(36), cs = new Float64Array(36), sn = new Float64Array(36);
-  let light = 0, vivid = 0;
-  const n = W * H;
-  for (let i = 0; i < d.length; i += 4) {
-    const r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255;
-    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), ch = mx - mn;
-    light += (mx + mn) / 2;
-    if (ch < 0.12 || mx < 0.15) continue;
-    let h = mx === r ? ((g - b) / ch) % 6 : mx === g ? (b - r) / ch + 2 : (r - g) / ch + 4;
-    h = (h * 60 + 360) % 360;
-    // Weight leans on area: sqrt keeps vivid pixels ahead of dull ones without letting a small accent win.
-    const bin = Math.floor(h / 10) % 36, rad = (h * Math.PI) / 180, wt = Math.sqrt(ch);
-    w[bin] += wt; cs[bin] += wt * Math.cos(rad); sn[bin] += wt * Math.sin(rad);
-    vivid += ch;
-  }
-  let peak = 0, best = -1;
-  for (let i = 0; i < 36; i++) { const s = w[(i + 35) % 36] + w[i] + w[(i + 1) % 36]; if (s > best) { best = s; peak = i; } }
-  const near = [(peak + 35) % 36, peak, (peak + 1) % 36];
-  const hue = (Math.atan2(near.reduce((a, i) => a + sn[i], 0), near.reduce((a, i) => a + cs[i], 0)) * 180) / Math.PI;
-  return [Math.round((hue + 360) % 360), Math.round((vivid / n) * 100), Math.round((light / n) * 100)];
-}
-// Home and the Library can both be reading at once; share one read per poster.
-const colorReads = new Map();
-const posterColor = (path) => {
-  if (!colorReads.has(path)) colorReads.set(path, readPosterColor(path).finally(() => colorReads.delete(path)));
-  return colorReads.get(path);
-};
-async function readPosterColor(path) {
-  if (!path) return null;
-  const direct = img(path, "w92"), proxied = "/api/img?p=" + encodeURIComponent(path);
-  const attempt = async (src) => readColor(await loadImg(src));
-  if (tmdbCors !== false) {
-    try { const c = await attempt(direct); tmdbCors = true; return c; } catch { if (tmdbCors === null) tmdbCors = false; }
-  }
-  try { return await attempt(proxied); } catch { return null; }
-}
-// Reads any posters that haven't been read yet while `on`, six at a time, and re-sorts as results arrive.
-function usePosterColors(films, on) {
-  const [, bump] = useState(0);
-  const [progress, setProgress] = useState(null);
-  useEffect(() => {
-    if (!on) return;
-    const todo = [...new Set(films.map((f) => f.posterPath).filter((p) => p && !(p in posterColors)))];
-    if (!todo.length) return;
-    let dead = false, done = 0;
-    setProgress({ done: 0, of: todo.length });
-    const worker = async () => {
-      while (todo.length && !dead) {
-        const p = todo.shift();
-        const c = await posterColor(p);
-        if (dead) return;
-        posterColors[p] = c; // null = couldn't read; it sorts last and isn't retried every time
-        done++;
-        if (done % 24 === 0) { saveColors(); bump((x) => x + 1); setProgress({ done, of: done + todo.length }); }
-      }
-    };
-    Promise.all(Array.from({ length: 6 }, worker)).then(() => { if (!dead) { saveColors(); bump((x) => x + 1); setProgress(null); } });
-    return () => { dead = true; saveColors(); };
-  }, [on, films]);
-  return progress;
-}
-// Rainbow order, which is also warm to cool: reds (starting from the deep pinks) through orange, yellow,
-// green, blue, violet, pink. The wheel is cut into 15 bands; inside a band posters run by brightness,
-// alternating dark→light and light→dark, so each band hands off to the next at a similar brightness
-// instead of strobing. The last band ends light, right where the black-and-white posters begin
-// (light to dark). Anything without a readable poster goes last.
-const HUE_START = 345, NEUTRAL = 5, BAND = 24;
-const colorRank = (f) => {
-  const c = posterColors[f.posterPath];
-  if (!c) return 20000;
-  if (c[1] < NEUTRAL) return 10000 + (100 - c[2]);
-  const rot = (c[0] - HUE_START + 360) % 360, band = Math.floor(rot / BAND);
-  return band * 200 + (band % 2 ? 100 - c[2] : c[2]) + (rot % BAND) / 100;
-};
-const byColor = (dir) => (a, b) => {
-  const x = colorRank(a), y = colorRank(b);
-  const xs = x >= 10000, ys = y >= 10000;
-  if (xs !== ys) return xs ? 1 : -1; // colored posters first either way
-  return (xs ? x - y : dir * (x - y)) || a.sortKey.localeCompare(b.sortKey);
-};
-
-// Fade watched: posters dim by how recently you've watched them, so what's due a watch stands out.
+  // Fade watched: posters dim by how recently you've watched them, so what's due a watch stands out.
 // "recent" (the default) is a gradient: last month nearly gone, two years+ or never at full strength.
 // "ever" and "year" are the blunt Letterboxd-style versions. The eye button in the Library flips it on/off.
 const FADE_MODES = [["off", "Off"], ["recent", "By how recently"], ["ever", "Watched ever"], ["year", "Watched this year"]];
@@ -1688,41 +1485,7 @@ function LibraryFilter({ films, groups, sel, active, onToggle, onReset, onClose 
   );
 }
 
-// ─── DIRECTOR ───────────────────────────────────────────────────────────
-// Photo, dates and a short bio from TMDB (looked up once per person, then kept on the device),
-// plus what your own shelf says about them.
-const peopleCache = readJSON("shelf-people", {});
-const PEOPLE_V = 2; // bump to refetch cached people (v2 added their filmography)
-function useDirector(film) {
-  const name = film.directors[0];
-  const [info, setInfo] = useState(() => peopleCache[name] || null);
-  useEffect(() => {
-    setInfo(peopleCache[name] || null);
-    if (peopleCache[name]?.v === PEOPLE_V || !film.tmdb || film.tmdbType === "tv") return;
-    let dead = false;
-    (async () => {
-      try {
-        const m = await tmdb(`/movie/${film.tmdb}`, { append_to_response: "credits" });
-        const crew = (m.credits?.crew || []).find((c) => c.job === "Director" && c.name === name) || (m.credits?.crew || []).find((c) => c.job === "Director");
-        if (!crew) return;
-        const p = await tmdb(`/person/${crew.id}`, { append_to_response: "movie_credits" });
-        // Everything they directed that's actually out, skipping the obscure shorts and student films.
-        const today = todayISO(), ids = new Set();
-        const films = (p.movie_credits?.crew || [])
-          .filter((c) => c.job === "Director" && c.release_date && c.release_date <= today && (c.vote_count || 0) >= 20 && !ids.has(c.id) && ids.add(c.id))
-          .map((c) => ({ id: c.id, title: c.title, year: c.release_date.slice(0, 4), poster: c.poster_path || null }));
-        const out = { v: PEOPLE_V, id: crew.id, photo: p.profile_path || crew.profile_path || null, born: p.birthday || null, died: p.deathday || null, place: p.place_of_birth || null, bio: (p.biography || "").trim(), films };
-        peopleCache[name] = out;
-        store.set("shelf-people", JSON.stringify(peopleCache));
-        if (!dead) setInfo(out);
-      } catch {}
-    })();
-    return () => { dead = true; };
-  }, [name, film.tmdb]);
-  return info;
-}
-
-function DirectorCard({ film, films, onOpen, onPerson, onPeek, wanted }) {
+ function DirectorCard({ film, films, onOpen, onPerson, onPeek, wanted }) {
   const name = film.directors[0];
   const info = useDirector(film);
   const [open, setOpen] = useState(false);
@@ -2780,31 +2543,6 @@ function DoublesPage({ nav = "in", below = false, entry, films, ix, programs, on
   );
 }
 
-// ─── WISHLIST ───────────────────────────────────────────────────────────
-// Posters for wants are looked up on TMDB once and kept on this device.
-const wantArt = readJSON("shelf-want-art", {});
-function useWantArt(list) {
-  const [art, setArt] = useState(wantArt);
-  useEffect(() => {
-    let dead = false;
-    const todo = list.filter((w) => !w.set && !w.poster && !(wantId(w) in wantArt));
-    if (!todo.length) return;
-    (async () => {
-      for (const w of todo) {
-        if (dead) return;
-        try {
-          const res = await tmdb("/search/movie", { query: w.film, ...(w.year ? { year: w.year } : {}) });
-          const hit = (res.results || []).find((r) => w.year && (r.release_date || "").startsWith(w.year)) || res.results?.[0];
-          wantArt[wantId(w)] = hit ? { poster: hit.poster_path || null, tmdb: hit.id } : null;
-        } catch { return; } // offline or TMDB hiccup: try again next time
-        store.set("shelf-want-art", JSON.stringify(wantArt));
-        if (!dead) setArt({ ...wantArt });
-      }
-    })();
-    return () => { dead = true; };
-  }, [list.length]);
-  return art;
-}
 const WANT_SEGS = [["all", "All"], ["new", "New"], ["upgrade", "Upgrades"], ["set", "Sets"]];
 const WANT_SORTS = {
   recent: ["Recently added", null],
@@ -3069,12 +2807,9 @@ function analyseLogo(im) {
 async function measureLogo(path) {
   if (logoArt.has(path)) return logoArt.get(path);
   const tryLoad = async (src) => { try { return await loadImg(src); } catch { return null; } };
-  const im = (tmdbCors !== false && await tryLoad(img(path, "w185"))) || await tryLoad("/api/img?p=" + encodeURIComponent(path) + "&size=w185");
+  const im = (imgCors.tmdb !== false && await tryLoad(img(path, "w185"))) || await tryLoad("/api/img?p=" + encodeURIComponent(path) + "&size=w185");
   return im ? rememberArt(path, analyseLogo(im)) : null;
 }
-// TMDB serves every SVG logo as a PNG too (same path, .png). Safari can't size an SVG without its own width, which
-// left 21 films (The Goonies, Ferris Bueller, Dressed to Kill...) with an invisible 0px title, so always use the PNG.
-const logoPng = (path) => (path ? path.replace(/\.svg$/i, ".png") : path);
 // Preferences > Theme > Film titles: "logo" (the studio title art, default) or "text" (the name, set in the theme's type).
 function LogoTitle({ film }) {
   const [style] = usePref("shelf-title-style", "logo");
@@ -3086,9 +2821,9 @@ function LogoTitleArt({ film: f0 }) {
   const [art, setArt] = useState(film.logo ? logoArt.get(film.logo) || null : null);
   // Ask for a readable (CORS) copy when TMDB allows it; if that fails (say an older cached copy that isn't), retry plainly.
   // Ask for the readable (CORS) copy from the first request unless we already know this logo's art or know TMDB won't allow it:
-  // then one download is both the picture and its measurement. (Before, an unknown tmdbCors meant a plain load, which couldn't be measured,
+  // then one download is both the picture and its measurement. (Before, an unknown imgCors.tmdb meant a plain load, which couldn't be measured,
   // so the title waited for a second download that queued behind every poster on screen.)
-  const [cors, setCors] = useState(tmdbCors !== false && !(film.logo && logoArt.has(film.logo)));
+  const [cors, setCors] = useState(imgCors.tmdb !== false && !(film.logo && logoArt.has(film.logo)));
   const ref = useRef(null);
   useEffect(() => {
     const el = ref.current;
@@ -4851,35 +4586,6 @@ const hexA = (col, a) => {   // a CSS color at some opacity, for veils over the 
   return `rgba(${parseInt(h.slice(0, 2), 16)}, ${parseInt(h.slice(2, 4), 16)}, ${parseInt(h.slice(4, 6), 16)}, ${a})`;
 };
 
-// Posters for watched films you don't own (they only exist in the diary as a title and year): looked up on TMDB
-// the first time they're shown, then remembered, including "none found".
-const WATCH_ART = "shelf-watch-art";
-function useWatchArt(items) {
-  const [art, setArt] = useState(() => readJSON(WATCH_ART, {}));
-  useEffect(() => {
-    const todo = items.filter((x) => !x.film && art[x.title + "|" + x.year] === undefined);
-    if (!todo.length || !navigator.onLine) return;
-    let dead = false;
-    pool(todo, 4, async (x) => {
-      try {
-        const r = await tmdb("/search/movie", { query: x.title, ...(x.year ? { year: x.year } : {}) });
-        const m = (r.results || []).find((m) => (m.release_date || "").startsWith(x.year)) || (r.results || [])[0];
-        return [x.title + "|" + x.year, m?.poster_path || ""];
-      } catch { return null; }
-    }).then((got) => {
-      if (dead) return;
-      setArt((a) => {
-        const next = { ...a };
-        got.filter(Boolean).forEach(([k, v]) => { next[k] = v; });
-        store.set(WATCH_ART, JSON.stringify(next));
-        return next;
-      });
-    });
-    return () => { dead = true; };
-  }, [items]);
-  return art;
-}
-
 function Wrapped({ films, watchLog, want, onOpen, onPerson, onBackup, onCollage }) {
   // Without the full Letterboxd diary, only shelf history and the feed's last ~50 entries are here, so films you
   // don't own are mostly missing and "From your shelf" reads far too high. Imported diaries reach back months.
@@ -5085,8 +4791,8 @@ const collageImgs = new Map();
 function collagePoster(path, size) {
   const k = size + path;
   if (!collageImgs.has(k)) collageImgs.set(k, (async () => {
-    if (tmdbCors !== false) {
-      try { const im = await loadImg(img(path, size)); tmdbCors = true; return im; } catch { if (tmdbCors === null) tmdbCors = false; }
+    if (imgCors.tmdb !== false) {
+      try { const im = await loadImg(img(path, size)); imgCors.tmdb = true; return im; } catch { if (imgCors.tmdb === null) imgCors.tmdb = false; }
     }
     try { return await loadImg("/api/img?p=" + encodeURIComponent(path) + "&size=" + size); } catch { return null; }
   })());
@@ -5434,28 +5140,6 @@ function Collage({ films, watchLog, init }) {
   );
 }
 
-// ─── STORE MODE ─────────────────────────────────────────────────────────
-// Scan a disc in a shop: do you own it, which copy, is this one an upgrade, is it on the wishlist? Barcodes go through
-// api/upc.js to get the retail title (online only); a barcode you've matched before is remembered, so a second scan
-// works offline. Typing a title always works, signal or not.
-const UPC_KEY = "shelf-upc";
-// Barcode -> { title, format, label, pkg, retail }. Remembered barcodes answer offline; new ones go to api/upc.js.
-async function lookupUpc(code) {
-  const mem = readJSON(UPC_KEY, {})[code];
-  if (mem?.title) return { ...mem, code };
-  if (!navigator.onLine) throw new Error("No signal, and this barcode hasn't been scanned before. Type the title instead.");
-  const r = await fetch("/api/upc?code=" + code);
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || "Couldn't look that barcode up.");
-  const { cleanRetailTitle } = await import("./scan.js");
-  return { ...cleanRetailTitle(j.title), retail: j.title, code };
-}
-function rememberUpc(code, v) {
-  if (!code) return;
-  const all = readJSON(UPC_KEY, {});
-  all[code] = { ...(all[code] || {}), ...v };
-  store.set(UPC_KEY, JSON.stringify(all));
-}
 // The camera viewfinder. Calls onCode once with the first barcode it reads.
 function CameraScan({ onCode, onError }) {
   const videoRef = useRef(null);
@@ -5629,52 +5313,6 @@ function StoreSheet({ films, wants, onClose, onOpenFilm, onOpenWant, onAddWant, 
   );
 }
 
-// ─── LETTERBOXD FEED ────────────────────────────────────────────────────
-// New diary entries come in on their own from your public Letterboxd RSS (api/letterboxd.js): checked on launch and
-// when the app comes back, at most every 30 minutes. Each entry is brought in once, so a watch you unlog here stays
-// unlogged. The feed only holds about the last 50 entries; older history still comes from a diary.csv import.
-const LB_SEEN = "shelf-lb-feed";
-function useLetterboxdFeed(films, D) {
-  const filmsRef = useRef(films); filmsRef.current = films;
-  useEffect(() => {
-    const check = async () => {
-      const st = readJSON(LB_SEEN, { at: 0, ids: [] });
-      // v2 builds also bring reviews in: a stamp from an older build doesn't make them wait out its half hour.
-      if ((st.v === 2 && Date.now() - st.at < 30 * 60e3) || !navigator.onLine) return;
-      try {
-        const r = await fetch("/api/letterboxd?user=j_ck");
-        if (!r.ok || !(r.headers.get("content-type") || "").includes("json")) return;
-        const { entries = [] } = await r.json();
-        const seen = new Set(st.ids);
-        const fresh = entries.filter((e) => e.id && !seen.has(e.id));
-        const byTmdb = new Map(filmsRef.current.filter((f) => f.tmdb).map((f) => [Number(f.tmdb), f.key]));
-        const byName = new Map(filmsRef.current.map((f) => [(f.name + "|" + f.year).toLowerCase(), f.key]));
-        const keyOf = (e) => (e.tmdb && byTmdb.get(e.tmdb)) || byName.get((e.name + "|" + e.year).toLowerCase()) || e.name + "|" + e.year;
-        const keyed = (list) => {
-          const byKey = {};
-          list.forEach((e) => {
-            (byKey[keyOf(e)] ||= []).push({ date: e.date, ...(e.rating != null ? { rating: e.rating } : {}), ...(e.rewatch ? { rewatch: true } : {}) });
-          });
-          return byKey;
-        };
-        if (fresh.length) D.importDiary(keyed(fresh));
-        if (entries.length) D.reconcileDiary(keyed(entries));
-        const reviewed = entries.filter((e) => e.review);
-        if (reviewed.length) D.importReviews(reviewed.map((e) => ({
-          id: "rss:" + e.id, key: keyOf(e), date: e.date, text: e.review, status: "posted",
-          ...(e.rating != null ? { rating: e.rating } : {}), ...(e.rewatch ? { rewatch: true } : {}), ...(e.spoiler ? { spoiler: true } : {}), ...(e.url ? { url: e.url } : {}),
-        })));
-        const ids = [...new Set([...entries.map((e) => e.id), ...st.ids])].slice(0, 400);
-        store.set(LB_SEEN, JSON.stringify({ v: 2, at: Date.now(), ids, last: fresh.length, lastAt: fresh.length ? Date.now() : st.lastAt || null }));
-      } catch { /* offline or Letterboxd down: try again next time */ }
-    };
-    const t = setTimeout(check, 2500);
-    const onVis = () => document.visibilityState === "visible" && check();
-    document.addEventListener("visibilitychange", onVis);
-    return () => { clearTimeout(t); document.removeEventListener("visibilitychange", onVis); };
-  }, []);
-}
-
 // The last 7 days of cloud copies. Restoring asks twice, since it replaces everything on every device.
 function DayCopies({ sync, makeSafetyCopy }) {
   const [list, setList] = useState(null);
@@ -5715,107 +5353,6 @@ function DayCopies({ sync, makeSafetyCopy }) {
   );
 }
 
-// Hidden tabs stay built but skip re-rendering unless their own inputs change.
-// ─── CRITIC SCORES ──────────────────────────────────────────────────────
-// IMDb, Rotten Tomatoes and Metascore from OMDb, through api/omdb.js. Until OMDB_API_KEY is set in
-// Vercel the function answers 503 and every score in the app stays hidden. Cached here for a month.
-const scoreCache = readJSON("shelf-scores", {});
-const SCORE_TTL = 30 * 864e5;
-const scoreState = { off: false, subs: new Set(), inflight: new Map(), saveT: null };
-const scoreNotify = () => scoreState.subs.forEach((f) => f());
-const scoreSave = () => {
-  clearTimeout(scoreState.saveT);
-  scoreState.saveT = setTimeout(() => store.set("shelf-scores", JSON.stringify(scoreCache)), 400);
-};
-const scoreFresh = (id) => { const c = scoreCache[id]; return c && Date.now() - c.at < SCORE_TTL ? c : null; };
-function fetchScore(tmdbId) {
-  const id = String(tmdbId || "");
-  if (!/^\d+$/.test(id) || scoreState.off) return Promise.resolve(null);
-  const hit = scoreFresh(id);
-  if (hit) return Promise.resolve(hit);
-  if (scoreState.inflight.has(id)) return scoreState.inflight.get(id);
-  const p = fetch("/api/omdb?tmdb=" + id).then(async (r) => {
-    // No key yet (503), or no such function (a local build serving the app shell instead): hide scores.
-    if (r.status === 503 || r.status === 404 || !(r.headers.get("content-type") || "").includes("json")) {
-      if (!scoreState.off) { scoreState.off = true; scoreNotify(); }
-      return null;
-    }
-    if (!r.ok) return null; // daily limit or a hiccup: try again another time
-    const j = await r.json();
-    scoreCache[id] = { ...j, at: Date.now() };
-    scoreSave(); scoreNotify();
-    return scoreCache[id];
-  }).catch(() => null).finally(() => scoreState.inflight.delete(id));
-  scoreState.inflight.set(id, p);
-  return p;
-}
-// Many at once, a few at a time. Stops early if scores turn out to be off.
-async function fetchScores(ids, onProgress) {
-  const todo = [...new Set(ids.map(String))].filter((id) => /^\d+$/.test(id) && !scoreFresh(id));
-  let done = 0;
-  const worker = async () => {
-    while (todo.length && !scoreState.off) { await fetchScore(todo.shift()); done++; onProgress?.(done); }
-  };
-  await Promise.all([worker(), worker(), worker(), worker()]);
-  return done;
-}
-function useScores() {
-  const [, bump] = useState(0);
-  useEffect(() => {
-    const f = () => bump((n) => n + 1);
-    scoreState.subs.add(f);
-    return () => scoreState.subs.delete(f);
-  }, []);
-  return scoreState.off ? null : scoreCache;
-}
-function useScore(tmdbId) {
-  const all = useScores();
-  useEffect(() => { if (tmdbId) fetchScore(tmdbId); }, [tmdbId]);
-  const s = all && all[String(tmdbId)];
-  return s && s.found ? s : null;
-}
-const scoreBits = (s) => [
-  s.imdb != null && ["IMDb", s.imdb.toFixed(1)],
-  s.rt != null && ["RT", s.rt + "%"],
-  s.meta != null && ["Metascore", String(s.meta)],
-].filter(Boolean);
-// Films like this, streaming: on request from a film page (see streamingLike for the ranking).
-// "Seen" is your Letterboxd watched list (loaded only when asked) plus anything logged here; "taste" is how you rate
-// the directors, cinematographers and composers a candidate shares with films on your shelf.
-let seenSet = null;
-// Your Letterboxd ratings and diary dates (from the Dec 2026 export), loaded only when a film is added, so a film
-// you buy after rating it arrives with your rating and watch history instead of looking unseen.
-const normTitle = (s) => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/&/g, "and").replace(/^(the|a|an) /, "").replace(/[^a-z0-9]+/g, "");
-let histIdx = null;
-const loadHistory = () => (histIdx ? Promise.resolve(histIdx) : import("./history.json").then((m) => {
-  const exact = new Map(), loose = new Map();
-  Object.entries(m.default).forEach(([k, v]) => { const i = k.lastIndexOf("|"); exact.set(k, v); loose.set(normTitle(k.slice(0, i)) + "|" + k.slice(i + 1), v); });
-  return (histIdx = { exact, loose });
-}));
-const findHistory = (idx, name, year) => {
-  const y = +year;
-  for (const yy of [y, y - 1, y + 1]) { const v = idx.exact.get((name + "|" + yy).toLowerCase()) || idx.loose.get(normTitle(name) + "|" + yy); if (v) return v; }
-  return null;
-};
-const loadSeen = () => (seenSet ? Promise.resolve(seenSet) : import("./seen.json").then((m) => {
-  seenSet = new Set(m.default);
-  Object.keys(readJSON("shelf-watchlog", {})).forEach((k) => seenSet.add(k.toLowerCase()));
-  return seenSet;
-}));
-function tasteModel(films) {
-  const per = new Map();
-  films.forEach((f) => {
-    if (f.rating == null) return;
-    const d = f.rating - 3.5;
-    [[f.directors, 1], [f.dop, 0.5], [f.music, 0.4]].forEach(([names, w]) => (names || []).forEach((n) => {
-      const p = per.get(n) || { s: 0, n: 0, w };
-      p.s += d; p.n++; per.set(n, p);
-    }));
-  });
-  // Shrunk toward zero so one rating doesn't swing it: a director you've rated 5 films averaging 4.6 counts; one 5 barely does.
-  const lean = (n) => { const p = per.get(n); return p ? (p.s / (p.n + 1)) * p.w * 1.6 : 0; };
-  return (film) => [...film.directors, ...film.dop.slice(0, 1), ...film.music.slice(0, 1)].reduce((t, n) => t + lean(n), 0);
-}
 function StreamingLike({ film, films, ix }) {
   const [services] = useServices();
   const [items, setItems] = useState(() => peekLike(film.tmdb, services));
@@ -5861,37 +5398,7 @@ function StreamingLike({ film, films, ix }) {
   );
 }
 
-// Trailer: TMDB's video list, best official YouTube trailer first (English before other languages, newest first).
-// Looked up once per film and kept, including "none", so a film with no trailer doesn't ask again.
-const TRAILER_KEY = "shelf-trailers-2"; // v2: re-picked with the trailer-over-sizzle rule
-const trailerCache = readJSON(TRAILER_KEY, {});
-const trailerAsks = new Map();
-function pickTrailer(videos = []) {
-  const yt = videos.filter((v) => v.site === "YouTube" && v.key && (v.type === "Trailer" || v.type === "Teaser"));
-  // An actual "Trailer" (by type and by name) beats sizzle reels and teasers; the original release trailer beats re-release ones.
-  const score = (v) => (v.type === "Trailer" ? 4 : 0) + (/trailer/i.test(v.name || "") ? 2 : 0) + (/original|theatrical/i.test(v.name || "") ? 1 : 0)
-    + (v.official ? 2 : 0) + (v.iso_639_1 === "en" ? 1 : 0) - (/sizzle|recap|featurette|re-?release|anniversary/i.test(v.name || "") ? 3 : 0);
-  yt.sort((a, b) => score(b) - score(a) || String(b.published_at || "").localeCompare(String(a.published_at || "")));
-  return yt[0]?.key || "";
-}
-function useTrailer(tmdbId) {
-  const id = String(tmdbId || "");
-  const [key, setKey] = useState(() => trailerCache[id]);
-  useEffect(() => {
-    setKey(trailerCache[id]);
-    if (!id || trailerCache[id] != null) return;
-    let live = true;
-    if (!trailerAsks.has(id)) trailerAsks.set(id, tmdb(`/movie/${id}/videos`).then((d) => {
-      trailerCache[id] = pickTrailer(d.results);
-      store.set(TRAILER_KEY, JSON.stringify(trailerCache));
-      return trailerCache[id];
-    }).catch(() => { trailerAsks.delete(id); return ""; }));
-    trailerAsks.get(id).then((k) => { if (live) setKey(k); });
-    return () => { live = false; };
-  }, [id]);
-  return key || "";
-}
-function TrailerLink({ tmdbId }) {
+ function TrailerLink({ tmdbId }) {
   const key = useTrailer(tmdbId);
   if (!key) return null;
   return (
@@ -5912,38 +5419,7 @@ function ScoreLine({ tmdbId, className = "critics" }) {
     </div>
   );
 }
-// One critics number for comparisons: Metascore when there is one, else RT, else IMDb ×10.
-const criticOf = (s) => (!s || !s.found ? null : s.meta != null ? { v: s.meta, src: "Metascore" } : s.rt != null ? { v: s.rt, src: "RT" } : s.imdb != null ? { v: Math.round(s.imdb * 10), src: "IMDb" } : null);
-
-// ─── SYNOPSES ───────────────────────────────────────────────────────────
-// TMDB's overview for a film, fetched when its page opens and kept on this device. A synopsis you write
-// yourself (film.synopsis, stored with the film's other edits) wins over TMDB's; clear it to go back.
-// TMDB's blurbs are sometimes blank or marketing sludge, which is what the edit button is for.
-const overviewCache = readJSON("shelf-overviews", {});
-const OVERVIEW_RETRY = 30 * 864e5; // a blank overview gets another look after a month; real ones stay
-const overviewState = { inflight: new Map(), subs: new Set(), saveT: null };
-const overviewFresh = (id) => { const c = overviewCache[id]; return c && (c.t || Date.now() - c.at < OVERVIEW_RETRY) ? c : null; };
-function fetchOverview(tmdbId) {
-  const id = String(tmdbId || "");
-  if (!/^\d+$/.test(id)) return Promise.resolve(null);
-  const hit = overviewFresh(id);
-  if (hit) return Promise.resolve(hit);
-  if (overviewState.inflight.has(id)) return overviewState.inflight.get(id);
-  const p = tmdb(`/movie/${id}`, { language: "en-US" }).then((d) => {
-    overviewCache[id] = { t: (d.overview || "").trim(), at: Date.now() };
-    clearTimeout(overviewState.saveT);
-    overviewState.saveT = setTimeout(() => store.set("shelf-overviews", JSON.stringify(overviewCache)), 400);
-    return overviewCache[id];
-  }).catch(() => null).finally(() => {
-    // Tell readers on failure too, or a synopsis that never arrives stays on "Loading…".
-    overviewState.inflight.delete(id);
-    overviewState.subs.forEach((f) => f());
-  });
-  overviewState.inflight.set(id, p);
-  return p;
-}
-
-function Synopsis({ film, onUpdate }) {
+ function Synopsis({ film, onUpdate }) {
   const [, bump] = useState(0);
   useEffect(() => {
     const f = () => bump((n) => n + 1);
