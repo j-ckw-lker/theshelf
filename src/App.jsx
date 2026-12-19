@@ -19,6 +19,7 @@ import "./looks.css";
 import "./accents.css";
 import { LOOK_ACCENTS } from "./accents.js";
 import { mergeDocs, entriesOf } from "./merge.js";
+import { hasPersonalData } from "./sync-data.js";
 
 // ════════════════════════════════════════════════════════════════════════
 //  THE SHELF — j_ck's physical collection. "Archive" design.
@@ -307,10 +308,6 @@ function useData() {
 // saves a moment after each change, checks for newer copies when the app opens or comes back,
 // and merges when two devices both changed things. A new install just enters the passphrase.
 const SYNC_FIELDS = ["userData", "added", "want", "watchLog", "customTags", "programs", "labels", "deck", "feelPrefs", "seasonPrefs"];
-const hasPersonal = (d) => !!(Object.keys(d.userData || {}).length || (d.added || []).length || Object.keys(d.watchLog || {}).length
-  || (d.customTags || []).length || (d.programs || []).length || (d.labels || []).length
-  || (d.feelPrefs?.custom || []).length || Object.keys(d.feelPrefs?.names || {}).length || (d.feelPrefs?.hidden || []).length
-  || (d.seasonPrefs?.custom || []).length || Object.keys(d.seasonPrefs?.names || {}).length || (d.seasonPrefs?.hidden || []).length);
 // Merging lives in merge.js (three-way, so deletions stick).
 const unionBy = (a = [], b = [], key) => { const m = new Map(); a.forEach((x) => m.set(key(x), x)); b.forEach((x) => m.set(key(x), x)); return [...m.values()]; };
 
@@ -376,7 +373,7 @@ function useSync(D) {
     try {
       const { doc } = await api("GET");
       busy.current = false;
-      if (!doc) { if (hasPersonal(payloadRef.current)) { saveMeta({ version: null, synced: null }); return push(); } return setStatus({ state: "ok", at: Date.now(), checked: Date.now() }); }
+      if (!doc) { if (hasPersonalData(payloadRef.current)) { saveMeta({ version: null, synced: null }); return push(); } return setStatus({ state: "ok", at: Date.now(), checked: Date.now() }); }
       if (doc.version !== meta.current.version) {
         const dirty = jsonRef.current !== meta.current.synced;
         if (!dirty) adopt(doc.data, { version: doc.version, at: doc.updatedAt });
@@ -415,7 +412,7 @@ function useSync(D) {
       const { doc } = await api("GET", null, p);
       store.set("shelf-sync-pass", p);
       if (!doc) { saveMeta({ version: null, synced: null }); setPass(p); return; }               // empty cloud: this phone uploads
-      if (!hasPersonal(payloadRef.current)) { adopt(doc.data, { version: doc.version, at: doc.updatedAt }); setPass(p); setStatus({ state: "ok", at: doc.updatedAt, restored: true }); return; }
+      if (!hasPersonalData(payloadRef.current)) { adopt(doc.data, { version: doc.version, at: doc.updatedAt }); setPass(p); setStatus({ state: "ok", at: doc.updatedAt, restored: true }); return; }
       choosing.current = doc; setPass(p); setStatus({ state: "choose", doc });                  // both have data: ask
     } catch (e) { setStatus({ state: "off", error: e.message }); }
   };
