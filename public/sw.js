@@ -9,13 +9,22 @@
 //                  opaque copy that could later break a crossorigin request or hide a cached error. Offline, a missing size falls
 //                  back to any size of the same poster we do have.
 //                  The app also tucks a small copy of every owned poster away once (see warmPosters in App.jsx).
-const V = "v1";
+const V = "v2";
 const SHELL = "shell-" + V, ASSETS = "assets-" + V, API = "api-" + V, IMAGES = "images-v2";   // v2: v1 held opaque copies (unknown status, unusable for crossorigin <img>)
 const KEEP = [SHELL, ASSETS, API, IMAGES];
 const MAX_IMAGES = 2500, MAX_API = 1500;
 
+async function installShell() {
+  const response = await fetch("/", { cache: "no-store" });
+  if (!response.ok) throw new Error("Couldn't download the app shell.");
+  const html = await response.clone().text();
+  const assets = [...new Set([...html.matchAll(/(?:src|href)=["']([^"']+)["']/g)].map((m) => m[1]).filter((path) => path.startsWith("/assets/")))];
+  const cache = await caches.open(SHELL);
+  await cache.put("/", response);
+  await cache.addAll(["/manifest.json", "/icon-192.png", ...assets]);
+}
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(SHELL).then((c) => c.addAll(["/", "/manifest.json", "/icon-192.png"])).then(() => self.skipWaiting()));
+  e.waitUntil(installShell().then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => !KEEP.includes(k)).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
@@ -31,13 +40,14 @@ let puts = 0;
 async function put(name, req, res, max) {
   const c = await caches.open(name);
   await c.put(req, res);
-  if (++puts % 50 === 0) trim(name, max);
+  if (++puts % 50 === 0) await trim(name, max);
 }
+const keep = async (...args) => { try { await put(...args); } catch { /* quota/cache failure must not hide a good network response */ } };
 
 async function networkFirst(req, name, ms, max) {
   try {
     const res = await Promise.race([fetch(req), timeout(ms)]);
-    if (res.ok) put(name, req, res.clone(), max);
+    if (res.ok) await keep(name, req, res.clone(), max);
     return res;
   } catch {
     const hit = await caches.match(req, { cacheName: name });
@@ -49,7 +59,7 @@ async function networkFirst(req, name, ms, max) {
 async function page(req) {
   try {
     const res = await Promise.race([fetch(req), timeout(4000)]);
-    if (res.ok) (await caches.open(SHELL)).put("/", res.clone());
+    if (res.ok) await keep(SHELL, "/", res.clone(), 20);
     return res;
   } catch {
     return (await caches.match("/", { cacheName: SHELL })) || Response.error();
@@ -60,7 +70,7 @@ async function asset(req) {
   const hit = await caches.match(req, { cacheName: ASSETS });
   if (hit) return hit;
   const res = await fetch(req);
-  if (res.ok) put(ASSETS, req, res.clone(), 400);
+  if (res.ok) await keep(ASSETS, req, res.clone(), 400);
   return res;
 }
 
@@ -71,7 +81,7 @@ async function image(req) {
   if (hit) return hit;
   try {
     const res = await fetch(url, { mode: "cors" });
-    if (res.ok) put(IMAGES, url, res.clone(), MAX_IMAGES);   // only good answers are kept; a 404 or 5xx is passed on, never stored
+    if (res.ok) await keep(IMAGES, url, res.clone(), MAX_IMAGES);   // only good answers are kept; a 404 or 5xx is passed on, never stored
     return res;
   } catch (err) {
     // Offline, or the CDN refused CORS: any size of the same image beats a blank tile, else try the page's own request once.

@@ -22,6 +22,7 @@ import { mergeDocs, entriesOf } from "./merge.js";
 import { hasPersonalData } from "./sync-data.js";
 import { backupSummary, validateBackup } from "./backup-data.js";
 import { reconcileDiaryLog } from "./diary.js";
+import { warmPosterCache } from "./offline.js";
 
 // ════════════════════════════════════════════════════════════════════════
 //  THE SHELF — j_ck's physical collection. "Archive" design.
@@ -6421,19 +6422,17 @@ export default function App() {
       D.adoptLog(fkey(f), f.name, f.year);
     })).catch(() => {});
   }, [D.added]);
+  const offlinePosterKey = useMemo(() => films.map((f) => f.posterPath || "").join("\n"), [films]);
   // Offline: once the service worker is running, quietly save a small copy of every owned poster (about 3 MB),
-  // so the Library and store mode still have pictures with no signal. New posters get picked up on later launches.
+  // so the Library and store mode still have pictures with no signal. Cache Storage, not a fulfilled fetch, is truth.
   useEffect(() => {
     if (!("serviceWorker" in navigator) || !navigator.serviceWorker.controller) return;
     const t = setTimeout(async () => {
-      const done = new Set(readJSON("shelf-offline-posters", []));
-      const todo = [...new Set(films.map((f) => f.posterPath).filter((p) => p && !done.has(p)))];
-      if (!todo.length) return;
-      await pool(todo, 4, (p) => fetch(img(p, "w92"), { mode: "no-cors" }).then(() => done.add(p)).catch(() => {}));
-      store.set("shelf-offline-posters", JSON.stringify([...done]));
+      const done = await warmPosterCache(films.map((f) => f.posterPath));
+      store.set("shelf-offline-posters", JSON.stringify(done));
     }, 12000);
     return () => clearTimeout(t);
-  }, [films.length]);
+  }, [offlinePosterKey]);
   const [night, setNight] = useState(null);
   const [finish, setFinish] = useStored("shelf-finishby", 23);
   const defs = useMemo(() => makeFilters(D.customTags, hiddenTags, recipes, feels, seasons), [D.customTags, hiddenTags, recipes, feels, seasons]);
