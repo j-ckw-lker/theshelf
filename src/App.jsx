@@ -20,6 +20,7 @@ import "./accents.css";
 import { LOOK_ACCENTS } from "./accents.js";
 import { mergeDocs, entriesOf } from "./merge.js";
 import { hasPersonalData } from "./sync-data.js";
+import { backupSummary, validateBackup } from "./backup-data.js";
 
 // ════════════════════════════════════════════════════════════════════════
 //  THE SHELF — j_ck's physical collection. "Archive" design.
@@ -4644,18 +4645,34 @@ function Backup({ D, sync, films, bare }) {
     r.readAsText(file);
   };
 
-  const doExport = () => {
-    const blob = new Blob([JSON.stringify(D.exportPayload(), null, 2)], { type: "application/json" });
+  const downloadBackup = (data, name) => {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
-    a.href = url; a.download = "the-shelf-backup-" + todayISO() + ".json"; a.click();
+    a.href = url; a.download = name; a.click();
     URL.revokeObjectURL(url);
+  };
+  const doExport = () => {
+    downloadBackup(D.exportPayload(), "the-shelf-backup-" + todayISO() + ".json");
     setMsg("Backup exported. Keep the file somewhere outside Safari, like Files or iCloud Drive.");
   };
   const doImport = (e) => {
     const file = e.target.files[0]; if (!file) return;
     const r = new FileReader();
-    r.onload = () => { try { D.importAll(JSON.parse(r.result)); setMsg("Backup restored."); } catch { setMsg("That file isn't a Shelf backup. Choose the .json file you exported."); } };
+    r.onload = () => {
+      try {
+        const data = validateBackup(JSON.parse(r.result));
+        const s = backupSummary(data);
+        const preview = [`${s.films} film changes`, `${s.watches} watches`, `${s.wishlist} wishlist items`, `${s.deck} on deck`, `${s.programs} double features`].join("\n");
+        if (!window.confirm(`Restore this Shelf backup?\n\n${preview}\n\nThis replaces everything currently stored on this device. A copy of the current data will download first.`)) {
+          setMsg("Restore cancelled. Nothing changed."); return;
+        }
+        downloadBackup(D.exportPayload(), "the-shelf-before-restore-" + todayISO() + ".json");
+        D.importAll(data);
+        setMsg("Backup restored. Your previous data was downloaded first.");
+      } catch (error) { setMsg(error instanceof SyntaxError ? "That file isn't valid JSON. Choose the .json file you exported." : error.message || "That file isn't a valid Shelf backup."); }
+    };
+    r.onerror = () => setMsg("That file couldn't be read. Try choosing it again.");
     r.readAsText(file);
     e.target.value = "";
   };
