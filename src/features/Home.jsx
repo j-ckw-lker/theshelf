@@ -1,6 +1,6 @@
 // Home: tonight's pick, its filters, and today's shelves.
 import { useEffect, useState, useRef, useLayoutEffect, useMemo, useCallback } from "react";
-import { todayISO, hashStr, rng, shuffled, img, runtimeLabel, stars, peopleLabel, yearsSince } from "../lib.js";
+import { todayISO, hashStr, rng, img, runtimeLabel, stars, peopleLabel, yearsSince } from "../lib.js";
 import { useStored, usePref } from "../data/prefs.js";
 import { filterTest, activeFilterLabels, dealShelves } from "../shelves.js";
 import { seasonActive } from "../seasons.js";
@@ -35,14 +35,6 @@ function pickFrom(list, date, n, recent) {
 const RECENT_PICKS_MAX = 2000;
 
 // ─── Tonight 2.0 ────────────────────────────────────────────────────────
-// Both live in shelf-home, which starts over each day: home.skip (films waved off for tonight; the collection and
-// watch history never hear about it) and home.short (the three-film shortlist, kept by key so choosing one of them
-// doesn't reshuffle the other two).
-// Home's own narrowing on top of Tonight's filters. The filter sheet uses it too, so both counts agree.
-export const tonightTest = (home) => {
-  const skip = new Set(home.skip || []);
-  return (f) => !skip.has(f.key);
-};
 // Quick picks: shortcuts into Tonight's filters (Length, Mood, Last watched), so the sheet and the pills always agree.
 const QUICK = [["length", "u100", "100 min"], ["mood", "comfort", "Comfort"], ["seen", "never", "Unseen"]];
 // One line on why this film tonight, from what the app already knows: watch history, your rating, season, feel.
@@ -60,13 +52,6 @@ function reasonFor(f, defs) {
   const feel = opts("feel").find(([id, , t]) => id !== "unfelt" && t(f));
   if (feel) bits.push(feel[1]);
   return bits.slice(0, 2).join(" · ");
-}
-// Keep the shortlist's films that still fit, the hero first; top up from films not shown lately.
-function fillShort(keep, pick, pool, recent, seed) {
-  const keys = keep.includes(pick.key) ? keep : [pick.key];
-  const seen = new Set(recent);
-  const rest = shuffled(pool.filter((f) => !keys.includes(f.key)), rng(seed)).sort((a, b) => seen.has(a.key) - seen.has(b.key));
-  return [...keys, ...rest.map((f) => f.key)].slice(0, 3);
 }
 function usePullToRefresh(onRefresh, enabled) {
   const [pull, setPull] = useState(0);
@@ -124,9 +109,7 @@ function usePullToRefresh(onRefresh, enabled) {
 export function Home({ films, defs, recipes, filters, setFilters, home, setHome, onOpen, onSeeAll, onSearch, onScan, onFilters, active, deck = [], deckDays = 7, onDeckPin, onDeckRemove, onDeckPick, onDeckAll }) {
   const [lookId] = usePref("shelf-look", "archive");
   const look = lookOf(lookId);
-  const skipKey = (home.skip || []).join();
-  const eligible = useMemo(() => { const ok = tonightTest(home); return films.filter((f) => filterTest(defs, filters)(f) && ok(f)); },
-    [films, defs, filters, skipKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const eligible = useMemo(() => films.filter(filterTest(defs, filters)), [films, defs, filters]);
   // A film pinned for tonight from On deck takes the hero; otherwise it's the day's pick.
   const tonight = deck.find((x) => x.tonight);
   const [failedHero, setFailedHero] = useState(null);   // backdrop path that failed once; it gets one plain retry
@@ -153,13 +136,6 @@ export function Home({ films, defs, recipes, filters, setFilters, home, setHome,
   // Filters picked in the sheet beyond the quick pills, counted on the Filters pill.
   const moreFilters = activeFilterLabels(defs, filters).length - QUICK.filter(([key, o]) => filters[key] === o).length;
 
-  const [three, setThree] = usePref("shelf-tonight-three", false);
-  const byKey = useMemo(() => new Map(eligible.map((f) => [f.key, f])), [eligible]);
-  const showShort = three && pick && !tonight && eligible.length > 1;
-  const shortKeys = useMemo(() => !showShort ? [] : fillShort((home.short || []).filter((k) => byKey.has(k)), pick, eligible, recent, hashStr(home.date + ":short") + home.pick),
-    [showShort, byKey, pick && pick.key, home.short]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (showShort && shortKeys.join() !== (home.short || []).join()) setHome((h) => ({ ...h, short: shortKeys })); }, [shortKeys.join()]); // eslint-disable-line react-hooks/exhaustive-deps
-  const skip = (f) => setHome((h) => ({ ...h, skip: [...(h.skip || []), f.key], short: (h.short || []).filter((k) => k !== f.key), ...(f.key === pick.key ? { key: null, pick: h.pick + 1 } : {}) }));
   const toggle = (key, o) => setFilters({ ...filters, [key]: filters[key] === o ? "any" : o });
 
   // Remember what's been shown. When every eligible film has had its turn, start a fresh round (minus the current one).
@@ -256,7 +232,7 @@ export function Home({ films, defs, recipes, filters, setFilters, home, setHome,
                 {pick.directors.length > 0 && <span>{peopleLabel(pick.directors)}</span>}
                 {pick.rating != null && <span className="accent rating">{stars(pick.rating)}</span>}
               </div>
-              {!tonight && !showShort && (() => { const r = reasonFor(pick, defs); return r && <div className="pick-why">{r}</div>; })()}
+              {!tonight && (() => { const r = reasonFor(pick, defs); return r && <div className="pick-why">{r}</div>; })()}
             </>
           )}
           <div className="fmt-pills tonight-presets" role="group" aria-label="Tonight">
@@ -266,7 +242,6 @@ export function Home({ films, defs, recipes, filters, setFilters, home, setHome,
             {QUICK.map(([key, o, l]) => (
               <button key={o} className={"chip" + (filters[key] === o ? " on" : "")} aria-pressed={filters[key] === o} onClick={() => toggle(key, o)}>{l}</button>
             ))}
-            {!tonight && eligible.length > 1 && <button className={"chip" + (three ? " on" : "")} aria-pressed={!!three} onClick={() => setThree(!three)}>Shortlist</button>}
           </div>
           {pick ? (
             <div className="btn-row">
@@ -279,27 +254,6 @@ export function Home({ films, defs, recipes, filters, setFilters, home, setHome,
             <div className="btn-row">
               <button className="btn btn-primary" onClick={onFilters}>Loosen filters</button>
               <button className="btn btn-outline" onClick={() => onFilters("reset")}>Reset all</button>
-            </div>
-          )}
-          {showShort && (
-            <div className="shortlist">
-              {shortKeys.map((k) => byKey.get(k)).filter(Boolean).map((f) => {
-                const on = f.key === pick.key;
-                return (
-                  <div key={f.key} className="deck-row">
-                    <button className="deck-row-main" onClick={() => (on ? onOpen(f) : setHome((h) => ({ ...h, key: f.key })))} onPointerDown={() => preloadFilm(f)}
-                      aria-label={on ? "Open " + f.name : "Make " + f.name + " tonight's pick"}>
-                      <span className={"deck-thumb" + (on ? " on" : "")}><Poster path={f.posterPath} title={f.name} size="w92" className="thumb" /></span>
-                      <span className="body">
-                        <span className="title">{f.name} <span className="muted tnum">{f.year}</span></span>
-                        <span className="meta">{[runtimeLabel(f.runtime), peopleLabel(f.directors)].filter(Boolean).join(" · ")}</span>
-                        <span className={"meta small" + (on ? " accent" : "")}>{reasonFor(f, defs) || "On your shelf"}</span>
-                      </span>
-                    </button>
-                    <button className="deck-ib" onClick={() => skip(f)} aria-label={"Not tonight: " + f.name}><Icon d={I.close} size={16} sw={2.6} /></button>
-                  </div>
-                );
-              })}
             </div>
           )}
         </div>
@@ -342,8 +296,7 @@ export function Home({ films, defs, recipes, filters, setFilters, home, setHome,
     </>
   );
 }
-export function FilterSheet({ films, defs, filters, setFilters, onClose, extra = () => true }) {
-  films = films.filter(extra);
+export function FilterSheet({ films, defs, filters, setFilters, onClose }) {
   const matching = films.filter(filterTest(defs, filters)).length;
   const groups = useMemo(() => defs.map(([key, label, opts]) => {
     const base = films.filter(filterTest(defs, filters, key === "feel" ? null : key)); // feel counts keep the feels already picked, since each pick narrows

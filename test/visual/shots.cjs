@@ -51,7 +51,7 @@ const B = (p, n) => p.getByRole('button', { name: n }).first();
 const you = (n) => async (p) => { await tab(p, 2); await B(p, n).click(); };
 const SCREENS = {
   home: async () => {}, 'home-shelves': async (p) => p.mouse.wheel(0, 650), 'tonight-filters': async (p) => p.click('.chip-filters'),
-  'home-shortlist': async (p) => B(p, 'Shortlist').click(), 'home-quick': async (p) => { await B(p, '100 min').click(); await B(p, 'Shortlist').click(); },
+  'home-quick': async (p) => B(p, '100 min').click(),
   library: async (p) => tab(p, 1), 'library-filter': async (p) => { await tab(p, 1); await B(p, 'Filter').click(); },
   'library-list': async (p) => { await tab(p, 1); await B(p, 'Show as list').click(); },
   'library-noresults': async (p) => { await tab(p, 1); await p.fill('.search input', 'zzzqqq'); },

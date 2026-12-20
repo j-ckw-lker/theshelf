@@ -42,7 +42,7 @@ import { DoublesPage, NightSheet } from "./features/Doubles.jsx";
 import { Wishlist, WantSheet, NewWantSheet, PeekSheet } from "./features/Wishlist.jsx";
 import { FeelPick, FeelsView, SeasonPick, SeasonsView, TagsView } from "./features/Tags.jsx";
 import { You } from "./features/You.jsx";
-import { Home, useHomeState, FilterSheet, tonightTest } from "./features/Home.jsx";
+import { Home, useHomeState, FilterSheet } from "./features/Home.jsx";
 
 // ════════════════════════════════════════════════════════════════════════
 //  THE SHELF — j_ck's physical collection. "Archive" design.
@@ -563,7 +563,7 @@ export default function App() {
           onSave={(copies) => { const f0 = byKey.get(copyEdit.key); D.updateFilm(copyEdit.key, { copies: copies.filter((c) => !isDigital(c)), ...(f0 ? { digital: f0.digital } : {}) }); setCopyEdit(null); }} />
       )}
       {detailsFor && byKey.get(detailsFor) && <DetailsSheet film={byKey.get(detailsFor)} onUpdate={D.updateFilm} onClose={() => setDetailsFor(null)} />}
-      {showFilters && <FilterSheet films={films} defs={defs} filters={filters} setFilters={setFilters} extra={tonightTest(home)} onClose={() => setShowFilters(false)} />}
+      {showFilters && <FilterSheet films={films} defs={defs} filters={filters} setFilters={setFilters} onClose={() => setShowFilters(false)} />}
       {picking && byKey.get(picking.key) && (
         <PosterPicker key={picking.key} film={byKey.get(picking.key)} startTab={picking.tab} onClose={() => setPicking(null)}
           onPick={(kind, v) => {
