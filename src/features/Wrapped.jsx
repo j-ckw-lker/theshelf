@@ -116,12 +116,12 @@ export function Wrapped({ films, watchLog, want, onOpen, onPerson, onBackup, onC
           <div className="wrap-hero"><b className="tnum">{st.watches}</b><span>watches, {st.unique} different films{st.rewatches ? `, ${st.rewatches} rewatches` : ""}.</span></div>
           <div className="strip four">
             <div><b>{st.avg != null ? st.avg.toFixed(1) + "★" : "–"}</b><span>Average</span></div>
-            <div><b>{st.fives.length}</b><span>Five stars</span></div>
+            <div><b>{st.firsts}</b><span>First-time</span></div>
             <div><b>{st.shelfShare}%</b><span>From your shelf</span></div>
             <div><b>{st.streak}</b><span>Days in a row</span></div>
           </div>
           <p className="stat-lede">
-            {st.firsts} first-time watches. Busiest month: <b>{st.busiest.label}</b> ({st.busiest.n}).
+            Busiest month: <b>{st.busiest.label}</b> ({st.busiest.n}).
             {st.perDay && st.perDay[1] > 1 ? <> Biggest day: <b>{fmt(st.perDay[0])}</b>, {st.perDay[1]} films.</> : null}
             {st.hours ? <> About <b>{st.hours} hours</b> of films from your shelf.</> : null}
             {st.mostRe ? <> Rewatched most: {st.mostRe.film ? <button className="link inline" onClick={() => onOpen(st.mostRe.film)}>{st.mostRe.title}</button> : <b>{st.mostRe.title}</b>} ({st.mostRe.n} times).</> : null}
@@ -131,21 +131,6 @@ export function Wrapped({ films, watchLog, want, onOpen, onPerson, onBackup, onC
             <div className="stat-head"><h2>Month by month</h2><span className="tnum">{st.months[sel ?? st.months.indexOf(st.busiest)].label} · {st.months[sel ?? st.months.indexOf(st.busiest)].n}</span></div>
             <Bars data={st.months} height={110} sel={sel ?? st.months.indexOf(st.busiest)} setSel={setSel} label="Watches by month" />
           </section>
-          {st.fives.length > 0 && (
-            <section className="stat-section">
-              <div className="stat-head"><h2>Five stars</h2><span className="tnum">{st.fives.length}</span></div>
-              <div className="wrap-row">
-                {st.fives.map((f) => (
-                  <button key={f.id} className="shelf-item" onClick={() => f.film && onOpen(f.film)} disabled={!f.film}>
-                    {f.film ? <Poster path={f.film.posterPath} title={f.title} size="w185" />
-                      : watchArt[f.title + "|" + f.year] ? <Poster path={watchArt[f.title + "|" + f.year]} title={f.title} size="w185" />
-                      : <div className="poster wrap-blank"><span>{f.title}</span></div>}
-                    <span className="wrap-cap">{f.title}</span>
-                  </button>
-                ))}
-              </div>
-            </section>
-          )}
           {st.dirs.length > 0 && (
             <section className="stat-section">
               <div className="stat-head"><h2>Directors you kept coming back to</h2></div>
