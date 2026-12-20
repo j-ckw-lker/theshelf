@@ -47,12 +47,20 @@ export function useChromaPalette(film, active = true) {
   const key = keyOf(film);
   const [result, setResult] = useState(null);
   useEffect(() => {
-    if (!enabled || !active || (!film?.backdrop && !film?.posterPath)) return;
+    if (!enabled) { setResult(null); return; }
+    if (!active) return;
+    if (!film?.backdrop && !film?.posterPath) {
+      setResult({ key, palette: CHROMA_DEFAULT });
+      return;
+    }
     let live = true;
     resolvePalette(film, key).then(palette => { if (live) setResult({ key, palette }); });
     return () => { live = false; };
     // The source paths, not the changing derived Film object, identify a read.
   }, [enabled, active, key]);
   if (!enabled) return null;
-  return cache.get(key) || (result?.key === key ? result.palette : CHROMA_DEFAULT);
+  if (!film?.backdrop && !film?.posterPath) return CHROMA_DEFAULT;
+  // Keep the last resolved color while the next image loads. Otherwise a slow
+  // read flashes the default between two films, even when both have color.
+  return cache.get(key) || result?.palette || CHROMA_DEFAULT;
 }

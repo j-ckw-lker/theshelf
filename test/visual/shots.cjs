@@ -5,6 +5,7 @@
 //   node test/visual/shots.cjs themes 4173 out/new colorfield softfocus videoclub:dark ...   Home, shelves, film page, Library per look
 //   node test/visual/shots.cjs cover  4173 out/cov colorfield videoclub:dark ...          ~24 screens per look (sheets, You, Stats...); ONLY=you,film limits it
 //   node test/visual/shots.cjs chroma 4173 out/chroma                         adaptive color, neutral shell, contextual sheets
+//   node test/visual/shots.cjs chroma-switch 4173 out/switch                 delayed, stale and failed artwork reads
 //   node test/visual/shots.cjs logos  4173 out/logos softfocus colorfield ...            white/black/red/tall logos, banner + film page
 //   TOP=59 node test/visual/shots.cjs ...    fakes the iPhone status-bar inset (--top), which is 0 in Playwright
 //   REAL=1 node test/visual/shots.cjs ...   lets real TMDB art through (needs image.tmdb.org reachable) to judge a look with real posters
@@ -110,6 +111,39 @@ const SCREENS = {
   const port = a1, out = a2, looks = rest.length ? rest : LOOKS_ALL; fs.mkdirSync(out, { recursive: true });
   const b = await chromium.launch(); let failed = 0;
   const shot = async (p, name) => { await p.waitForTimeout(1000); await p.screenshot({ path: path.join(out, name + '.png') }); };
+  if (mode === 'chroma-switch') {
+    const art = color => `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720"><rect width="1280" height="720" fill="${color}"/></svg>`;
+    const p = await open(b, port, 'chroma', { artwork: art('#bf803c') });
+    const field = () => p.locator('.chroma-home').evaluate(el => el.style.getPropertyValue('--chroma-field'));
+    const gates = [];
+    const waitForGate = async n => {
+      for (let i = 0; i < 100 && gates.length < n; i++) await p.waitForTimeout(50);
+      assert.ok(gates.length >= n, `Expected artwork request ${n}`);
+    };
+    try {
+      const initial = await field();
+      assert.notEqual(initial, '#214b45', 'Initial artwork must be resolved');
+      await p.route('**/t/p/w300/**', r => new Promise(resolve => {
+        gates.push(async color => { await svg(r, art(color)); resolve(); });
+      }));
+      await p.locator('.btn-another').click(); await waitForGate(1);
+      await p.waitForTimeout(400);
+      assert.equal(await field(), initial, 'Keep the previous palette while artwork is pending');
+      await p.locator('.btn-another').click(); await waitForGate(2);
+      await gates[1]('#285cb6');
+      await p.waitForFunction(old => document.querySelector('.chroma-home')?.style.getPropertyValue('--chroma-field') !== old, initial);
+      const latest = await field();
+      await gates[0]('#bf803c'); await p.waitForTimeout(450);
+      assert.equal(await field(), latest, 'A late result must not replace the current palette');
+      await p.route('**/t/p/w300/**', r => r.abort());
+      await p.route('**/t/p/w92/**', r => r.abort());
+      await p.locator('.btn-another').click();
+      await p.waitForFunction(() => document.querySelector('.chroma-home')?.style.getPropertyValue('--chroma-field') === '#214b45');
+      assert.equal(p.errs.length, 0, p.errs.join('\n'));
+      console.log('Chroma switching checks passed');
+    } finally { await p.ctx.close(); await b.close(); }
+    return;
+  }
   // Controlled art samples exercise the real image read, not hard-coded CSS variables.
   if (mode === 'chroma') {
     const colors = { amber: '#bf803c', blue: '#285cb6', monochrome: '#888888' };
