@@ -58,7 +58,9 @@ export async function drawYear(st, yr, { look, size = "post", layout = "onesheet
   g.fillStyle = P.ink; g.font = `600 34px ${P.body}`; K.spaced("MY YEAR IN FILM", W / 2, y, 10, "center");
   // Three headline numbers.
   y += story ? 150 : 120;
-  const big = [[String(st.watches), st.watches === 1 ? "WATCH" : "WATCHES"], [String(st.unique), st.unique === 1 ? "FILM" : "FILMS"], [st.avg != null ? st.avg.toFixed(1) + "★" : "–", "AVERAGE"]];
+  const big = [[String(st.watches), st.watches === 1 ? "WATCH" : "WATCHES"], [String(st.unique), st.unique === 1 ? "FILM" : "FILMS"], 
+    // With the wall filtered to 4★+ or 5★, an average beside it reads as the filter's: count the first-time watches instead.
+    wall && min ? [String(st.firsts), "FIRST-TIME"] : [st.avg != null ? st.avg.toFixed(1) + "★" : "–", "AVERAGE"]];
   big.forEach(([v, l], i) => {
     const cx = W / 2 + (i - 1) * 320;
     g.fillStyle = P.ink; g.font = `800 ${story ? 104 : 92}px ${P.disp}`; g.textAlign = "center"; g.fillText(v, cx, y); g.textAlign = "left";
