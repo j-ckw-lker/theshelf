@@ -145,17 +145,10 @@ out.append(sel(LIGHT, ".seg button.on", light_only=True) + " { box-shadow: inset
 out.append("\n/* ---------- dark looks ---------- */")
 out.append(sel(DARK, ".hero::after", plus_dark=True) + " { height: 190px; background: linear-gradient(to bottom, rgba(var(--bg-rgb), 0), rgba(var(--bg-rgb), 0.92)); }")
 
-# Looks that put the star rating on the banner (boards: Video Club, Soft Focus)
-STARS = ["videoclub", "softfocus"]
-out.append(sel(STARS, ".hero-stars") + " { display: block; position: absolute; right: 0; bottom: 12px; font-size: 17px; letter-spacing: 1.5px; color: #fff; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6); }")
-out.append(sel(STARS, ".pick-meta .rating") + " { display: none; }")
-out.append(sel(STARS, ".hero-title") + " { max-width: calc(100% - 112px); }")
-out.append(sel(ALL, ".hero-title span.long") + " { font-size: 34px !important; line-height: 1.04 !important; }")   # long names (Across the Spider-Verse) stay at 2-3 lines   # keep long titles clear of a full five-star rating
 # Looks where Pick another is the dominant action (spec: prefer it unless the product prioritises Details; boards 4-6 show it)
 SWAP = ["softfocus", "colorfield"]
 out.append(sel(SWAP, ".btn-row:has(> .btn-another) .btn-another") + " { order: -1; flex: 1.7; background: var(--primary); color: var(--on-primary); border: 0; }")
 out.append(sel(SWAP, ".btn-row:has(> .btn-another) .btn-primary") + " { background: var(--surface); color: var(--label); }")
-out.append(sel(["colorfield"], ".hero-title") + " { max-width: 88%; }")
 # Red-family link accents (Video Club brick, Colorfield coral) sit too close to danger red:
 # when a link is paired with a destructive button, the safe one takes the theme's ink/primary and the destructive one gets weight.
 REDLINK = ["videoclub", "colorfield"]
@@ -198,8 +191,6 @@ html[data-look="colorfield"] .hero-title span { font-size: 42px; font-weight: 60
 html[data-look="colorfield"] .film-title span { font-weight: 600; letter-spacing: -0.4px; }
 html[data-look="colorfield"] .page-head h1 { font-weight: 600; letter-spacing: -0.4px; }
 html[data-look="colorfield"] .pick-meta { background: var(--selected); color: var(--label-2); margin: -6px -20px 4px; padding: 14px 20px 16px; border-radius: 0 0 16px 16px; }
-html[data-look="colorfield"] .pick-meta .rating::before { display: none; }
-html[data-look="colorfield"] .pick-meta .rating { margin-left: auto; color: var(--star); font-size: 16px; letter-spacing: 1px; }
 html[data-look="colorfield"] .shelf-head h2 { font-size: 23px; font-weight: 600; }
 html[data-look="colorfield"] .btn { height: 50px; }
 html[data-look="colorfield"] .deal-head { border-top: 0; margin-top: 12px; padding-top: 4px; }

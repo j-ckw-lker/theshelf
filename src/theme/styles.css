@@ -128,7 +128,10 @@ img { display: block; }
 .hero-top { position: absolute; z-index: 2; left: 20px; right: 20px; top: calc(var(--top) + 12px); display: flex; align-items: center; justify-content: space-between; }
 .hero-top .brand { font-family: var(--font-display); font-size: 22px; font-weight: 700; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.4); }
 .hero-bottom { position: absolute; z-index: 2; left: 20px; right: 20px; bottom: 6px; display: flex; flex-direction: column; gap: 10px; }
-.hero-title { text-align: left; align-self: flex-start; max-width: 78%; }
+.hero-title { text-align: left; align-self: flex-start; max-width: calc(100% - 112px); }   /* room for a full five-star rating */
+.hero-title span.long { font-size: 34px !important; line-height: 1.04 !important; }   /* long names (Across the Spider-Verse) stay at 2-3 lines */
+/* Your rating sits on the banner, level with the title (Soft Focus's layout, every look since Dec 20) */
+.hero-stars { position: absolute; right: 0; bottom: 12px; font-size: 17px; letter-spacing: 1.5px; color: #fff; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6); }
 /* A fixed height, not max-height: SVG logos have no width of their own, and inside this shrink-to-fit button they
    collapsed to 0px wide (the "missing title" bug). With a height the width follows from the logo's shape. */
 .hero-title img { display: block; height: 92px; width: auto; max-width: 100%; object-fit: contain; object-position: left bottom; filter: drop-shadow(0 2px 12px rgba(0, 0, 0, 0.5)); }
@@ -830,7 +833,7 @@ img.logo-in { animation: logo-in 0.35s ease-out; }
 @media (prefers-reduced-motion: reduce) { img.logo-in { animation: none; } }
 
 /* Hooks used by some looks only (themes.css turns them on) */
-.hero-stars, .btn-ico { display: none; }
+.btn-ico { display: none; }
 
 /* Title tab in the artwork sheet: logos sit on a dark tile so white ones show */
 .logo-thumb { display: grid; place-items: center; aspect-ratio: 16 / 7; padding: 10px 14px; border-radius: 8px; background: radial-gradient(circle at 50% 40%, #3a3a3c, #161617); }
