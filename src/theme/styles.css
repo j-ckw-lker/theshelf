@@ -427,6 +427,8 @@ input[type="date"].field::-webkit-date-and-time-value { text-align: left; }
 .lib-filter .chip.on { min-width: 0; max-width: 60%; }
 .lib-filter .extra-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lib-bar { gap: 8px; }
+.fmt-pills { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -20px; padding: 0 20px; }
+.fmt-pills::-webkit-scrollbar { display: none; }
 .lib-bar .filter-btn { flex-shrink: 0; }
 .lib-count { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; white-space: nowrap; overflow: hidden; }
 .lib-count .link { font-size: 13px; }

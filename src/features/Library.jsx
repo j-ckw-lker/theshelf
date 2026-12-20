@@ -119,6 +119,8 @@ export const SORTS = {
   colorcool: ["Color: cool to warm", byColor(-1), "Cool to warm"],
 };
 const isColorSort = (k) => k === "color" || k === "colorcool";
+// Quick format pills: shortcuts into the Format group (a 4K + Blu-ray film is one film under either). Other Format picks are left alone.
+const PILLS = ["4K", "Blu-ray", "DVD", "digital"];
 export function Library({ films: allFilms, customTags, feels, seasons, extra, setExtra, onOpen, onAdd, searchFocus, onFocused, reset }) {
   // Preferences: digital-only films and films tagged Sell can stay out of the Library unless you go looking.
   const [countDigital] = usePref("shelf-count-digital", false);
@@ -137,6 +139,13 @@ export function Library({ films: allFilms, customTags, feels, seasons, extra, se
     return { ...s, [g]: cur.includes(k) ? cur.filter((x) => x !== k) : [...cur, k] };
   });
   const isOn = (g, k) => (sel[g] || []).includes(k);
+  const pills = (groups.find((g) => g[0] === "format")?.[2] || []).filter((o) => PILLS.includes(o[0]));
+  const pillsOn = (sel.format || []).filter((k) => PILLS.includes(k));
+  // Tap a pill for just that format; tap the only lit one (or All) to go back to everything.
+  const pickFormat = (k) => reflow(() => setSel((s) => {
+    const cur = s.format || [], lit = cur.filter((x) => PILLS.includes(x)), rest = cur.filter((x) => !PILLS.includes(x));
+    return { ...s, format: k && !(lit.length === 1 && lit[0] === k) ? [...rest, k] : rest };
+  }));
   const [filtering, setFiltering] = useState(false);
   useBodyLock(filtering);
   const [q, setQ] = useState("");
@@ -217,6 +226,14 @@ export function Library({ films: allFilms, customTags, feels, seasons, extra, se
           <input ref={inputRef} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Title, year or anyone in the credits" aria-label="Search the library" />
           {q && <button onClick={() => setQ("")} aria-label="Clear search" style={{ color: "var(--label-2)", display: "grid" }}><Icon d={I.close} size={14} sw={2.4} /></button>}
         </label>
+        {pills.length > 1 && (
+          <div className="fmt-pills" role="group" aria-label="Format">
+            <button className={"chip" + (pillsOn.length ? "" : " on")} aria-pressed={!pillsOn.length} onClick={() => pickFormat(null)}>All</button>
+            {pills.map(([k, l]) => (
+              <button key={k} className={"chip" + (pillsOn.includes(k) ? " on" : "")} aria-pressed={pillsOn.includes(k)} onClick={() => pickFormat(k)}>{l}</button>
+            ))}
+          </div>
+        )}
         {extra && (
           <div className="lib-filter">
             <button className="chip on chip-x" onClick={() => reflow(() => setExtra(null))} aria-label={"Remove filter " + extra.label}>
