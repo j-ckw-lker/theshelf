@@ -22,10 +22,11 @@ ACCENTS = {
     ("peach", "Peach", T("#FFC2A1", "#2a160c", "#FFC2A1"), None),
     ("mint", "Mint", T("#9FE3C8", "#0c2219", "#9FE3C8"), None),
     ("sky", "Sky", T("#9CC9FF", "#0c1c2e", "#9CC9FF"), None)]),
-  # Halation: Soft Focus's set (Jack, Dec 20), with its own ember first; Soft Focus's Peach is left out, Ember already is one.
+  # Halation: its own deeper ember first, then Soft Focus's set (Jack, Dec 20).
   # The banner bloom and poster rims stay ember whatever the accent: that light is the look.
   "halation": dict(mode="full", kind="hand", opts=[
-    ("ember", "Ember", T("#F2AA82", "#241515", "#F4B28E"), None),
+    ("ember", "Ember", T("#E88A5C", "#241515", "#EF9A6C"), None),
+    ("peach", "Peach", T("#FFC2A1", "#2a160c", "#FFC2A1"), None),
     ("lavender", "Lavender", T("#C4B5FD", "#191328", "#C4B5FD"), None),
     ("mint", "Mint", T("#9FE3C8", "#0c2219", "#9FE3C8"), None),
     ("sky", "Sky", T("#9CC9FF", "#0c1c2e", "#9CC9FF"), None)]),
