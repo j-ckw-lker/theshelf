@@ -247,7 +247,7 @@ export function Home({ films, defs, recipes, filters, setFilters, pins: allPins,
               <div className="pick-meta tnum">
                 <span>{pick.year}</span>
                 {pick.runtime && <span>{runtimeLabel(pick.runtime)}</span>}
-                {pick.directors.length > 0 && <span>{peopleLabel(pick.directors)}</span>}
+                {pick.directors.length > 0 && <span className="dir">{peopleLabel(pick.directors)}</span>}
                 {pick.rating != null && <span className="accent rating">{stars(pick.rating)}</span>}
               </div>
               {!tonight && (() => { const r = reasonFor(pick, defs); return r && <div className="pick-why">{r}</div>; })()}
