@@ -160,6 +160,11 @@ out.append(sel(LIGHT, ".seg button.on", light_only=True) + " { box-shadow: inset
 
 out.append("\n/* ---------- dark looks ---------- */")
 out.append(sel(DARK, ".hero::after", plus_dark=True) + " { height: 190px; background: linear-gradient(to bottom, rgba(var(--bg-rgb), 0), rgba(var(--bg-rgb), 0.92)); }")
+# Dark tones of the light looks keep the light layout's two parts (Jack, Dec 20): the banner reads as a dark card, and Tonight's pick
+# sits on a lifted panel (the page tinted 11% toward the text color, so it stays in the look's own hue), which also shows behind the banner's bottom corners.
+out.append(sel([], ".hero", plus_dark=True) + " { z-index: 1; }")
+out.append(sel([], ".hero::after", plus_dark=True) + " { background: linear-gradient(to bottom, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.8)); }")
+out.append(sel([], ".pick-panel", plus_dark=True) + " { position: relative; margin-top: -18px; padding-top: 24px; padding-bottom: 20px; background: color-mix(in srgb, var(--label) 11%, var(--bg)); border-radius: 0 0 var(--r-card) var(--r-card); }")
 
 # Looks that put the star rating on the banner (boards: Editorial, Video Club, Soft Focus)
 STARS = ["editorial", "videoclub", "softfocus"]
