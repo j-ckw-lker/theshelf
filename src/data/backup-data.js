@@ -61,7 +61,6 @@ export function backupSummary(data) {
   return {
     films: new Set([...Object.keys(data.userData || {}), ...(data.added || []).map((f) => f.name + "|" + f.year)]).size,
     watches: Object.values(data.watchLog || {}).reduce((total, value) => total + (Array.isArray(value) ? value.length : value ? 1 : 0), 0),
-    wishlist: data.want?.length,
     deck: data.deck?.length,
     reviews: data.reviews?.length,
     programs: data.programs?.length,

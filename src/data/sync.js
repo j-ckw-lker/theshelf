@@ -3,7 +3,7 @@ import { BACKUP_FIELDS, validateBackup } from "./backup-data.js";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { store, readJSON, newId } from "../lib.js";
 import { mergeDocs } from "./merge.js";
-import { hasPersonalDeviceData } from "./sync-data.js";
+import { hasPersonalData } from "./sync-data.js";
 
 // ─── SYNC ───────────────────────────────────────────────────────────────
 // Keeps a copy of everything personal on the server (api/sync.js), locked with a passphrase:
@@ -81,7 +81,7 @@ export function useSync(D) {
     try {
       const { doc } = await api("GET");
       busy.current = false;
-      if (!doc) { if (await hasPersonalDeviceData(payloadRef.current)) { saveMeta({ version: null, synced: null }); return push(); } return setStatus({ state: "ok", at: Date.now(), checked: Date.now() }); }
+      if (!doc) { if (hasPersonalData(payloadRef.current)) { saveMeta({ version: null, synced: null }); return push(); } return setStatus({ state: "ok", at: Date.now(), checked: Date.now() }); }
       if (doc.version !== meta.current.version) {
         const dirty = jsonRef.current !== meta.current.synced;
         if (!dirty) adopt(doc.data, { version: doc.version, at: doc.updatedAt });
@@ -121,7 +121,7 @@ export function useSync(D) {
       store.set("shelf-sync-pass", p);
       if (!doc) { saveMeta({ version: null, synced: null }); setPass(p); return; }               // empty cloud: this phone uploads
       const local = payloadRef.current;
-      if (!await hasPersonalDeviceData(local) && local === payloadRef.current) { adopt(doc.data, { version: doc.version, at: doc.updatedAt }); setPass(p); setStatus({ state: "ok", at: doc.updatedAt, restored: true }); return; }
+      if (!hasPersonalData(local)) { adopt(doc.data, { version: doc.version, at: doc.updatedAt }); setPass(p); setStatus({ state: "ok", at: doc.updatedAt, restored: true }); return; }
       choosing.current = doc; setPass(p); setStatus({ state: "choose", doc });                  // both have data: ask
     } catch (e) { setStatus({ state: "off", error: e.message }); }
   };

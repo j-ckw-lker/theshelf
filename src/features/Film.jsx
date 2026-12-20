@@ -23,7 +23,7 @@ import { loadSeen, tasteModel } from "../data/history.js";
 import { useServices } from "../data/prefs.js";
 import { useScore, scoreBits } from "../services/scores.js";
 
-function DirectorCard({ film, films, onOpen, onPerson, onPeek, wanted }) {
+function DirectorCard({ film, films, onOpen, onPerson, onPeek }) {
   const name = film.directors[0];
   const info = useDirector(film);
   const [open, setOpen] = useState(false);
@@ -76,9 +76,8 @@ function DirectorCard({ film, films, onOpen, onPerson, onPeek, wanted }) {
                 <span>{f.year} · <em>This film</em></span>
               </div>
             ) : f.missing ? (
-              <button key={f.key} className={"shelf-item missing" + (wanted.has((f.name + "|" + f.year).toLowerCase()) ? " wanted" : "")} onClick={() => onPeek(f)} aria-label={`${f.name} (${f.year}), not on your shelf`}>
+              <button key={f.key} className="shelf-item missing" onClick={() => onPeek(f)} aria-label={`${f.name} (${f.year}), not on your shelf`}>
                 <Poster path={f.posterPath} title={f.name} size="w185" />
-                {wanted.has((f.name + "|" + f.year).toLowerCase()) && <i className="want-dot" aria-label="On your wishlist"><Icon d={I.heart} size={12} sw={2.4} /></i>}
                 <span>{f.year}</span>
               </button>
             ) : (
@@ -115,7 +114,7 @@ function FilmTitle({ film }) {
     </h1>
   );
 }
-export function FilmPage({ nav = "in", below = false, onPeek, wanted, deckItem, deckDays = 7, onDeckToggle, film, films, ix, onNight, onBuildAround, allTags, backLabel, onBack, onOpen, onPerson, onUpdate, onLog, onUnlog, onRemove, onPicker, onAddTag, onRemoveTag, onEditCopy, onEditDetails, themeDefs = ALL_THEMES, onAddFeel, seasonDefs = [], onAddSeason, reviews = [], onReview }) {
+export function FilmPage({ nav = "in", below = false, onPeek, deckItem, deckDays = 7, onDeckToggle, film, films, ix, onNight, onBuildAround, allTags, backLabel, onBack, onOpen, onPerson, onUpdate, onLog, onUnlog, onRemove, onPicker, onAddTag, onRemoveTag, onEditCopy, onEditDetails, themeDefs = ALL_THEMES, onAddFeel, seasonDefs = [], onAddSeason, reviews = [], onReview }) {
   const [note, setNote] = useState(film.note);
   const [newTag, setNewTag] = useState(null);
   const [editTags, setEditTags] = useState(false);
@@ -255,7 +254,7 @@ export function FilmPage({ nav = "in", below = false, onPeek, wanted, deckItem, 
 
           {onReview && <FilmReviews film={film} reviews={reviews} onOpen={onReview} />}
 
-          {film.directors.length > 0 && <DirectorCard film={film} films={films} onOpen={onOpen} onPerson={onPerson} onPeek={onPeek} wanted={wanted} />}
+          {film.directors.length > 0 && <DirectorCard film={film} films={films} onOpen={onOpen} onPerson={onPerson} onPeek={onPeek} />}
 
           <dl className="dl">
             <div><dt>Last watched</dt><dd className="tnum">{film.lastWatched ? fmtDate(film.lastWatched) : "Never logged"}</dd></div>

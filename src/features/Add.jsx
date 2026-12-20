@@ -179,3 +179,21 @@ export function AddSheet({ prefill, existing, onAdd, onClose }) {
     </Sheet>
   );
 }
+
+// Tapping a greyed-out film (a director's filmography, a series in Stats): it isn't on your shelf yet.
+export function PeekSheet({ f, onOwn, onClose }) {
+  return (
+    <Sheet title={f.name} onClose={onClose}>
+      <div className="peek-hero">
+        <Poster path={f.posterPath} title={f.name} size="w185" className="peek-poster" />
+        <div>
+          <h2>{f.name}</h2>
+          <span className="muted tnum">{f.year} · Not on your shelf</span>
+        </div>
+      </div>
+      <div className="btn-row peek-actions">
+        <button className="btn btn-outline" onClick={onOwn}>I own it, add to shelf</button>
+      </div>
+    </Sheet>
+  );
+}

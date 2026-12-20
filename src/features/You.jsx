@@ -1,7 +1,7 @@
-// The You tab: the hub for diary, deck, wishlist, stats and settings.
+// The You tab: the hub for diary, deck, stats and settings.
 import { Icon, I } from "../components/Icon.jsx";
 import { useMemo } from "react";
-import { thisYear, fmtDate, stars, usd } from "../lib.js";
+import { thisYear, fmtDate, stars } from "../lib.js";
 import { preloadFilm } from "../services/images.js";
 import { useWatchArt } from "../services/art.js";
 import { getPref } from "../data/prefs.js";
@@ -20,7 +20,7 @@ const YouRow = ({ icon, label, value, dot, onClick, plain }) => (
     </span>
   </button>
 );
-export function You({ films, watchLog = {}, want, programs, sync, onOpen, onPush, drafts = 0, reviewCount = 0, deck = [], deckDays = 7, onDeckPin, onDeckRemove, onDeckAll, onDeckOrder }) {
+export function You({ films, watchLog = {}, programs, sync, onOpen, onPush, drafts = 0, reviewCount = 0, deck = [], deckDays = 7, onDeckPin, onDeckRemove, onDeckAll, onDeckOrder }) {
   const yr = String(thisYear());
   // Same source as the Diary: your shelf's history plus every logged or Letterboxd-synced watch, owned or not.
   const watches = useMemo(() => allWatches(films, watchLog), [films, watchLog]);
@@ -29,8 +29,6 @@ export function You({ films, watchLog = {}, want, programs, sync, onOpen, onPush
   const avg = rated.length ? rated.reduce((n, f) => n + f.rating, 0) / rated.length : null;
   const recent = useMemo(() => watches.slice(0, 4), [watches]);
   const art = useWatchArt(recent);   // posters for films that aren't on the shelf
-  const open = want.filter((w) => !w.bought);
-  const total = open.reduce((n, w) => n + (w.price || 0), 0);
   const st = sync.status;
   const syncVal = !sync.on ? "Off" : st.state === "error" ? "Not synced" : st.state === "syncing" ? "Syncing" : "Synced";
   const syncDot = !sync.on ? "off" : st.state === "error" ? "bad" : st.state === "syncing" ? "busy" : "ok";
@@ -69,7 +67,6 @@ export function You({ films, watchLog = {}, want, programs, sync, onOpen, onPush
         </section>
       )}
       <div className="you-group">
-        <YouRow icon={I.heart} label="Wishlist" value={open.length ? `${open.length}${total ? " · " + usd(total) : ""}` : "Empty"} onClick={() => onPush({ kind: "wishlist", label: "Wishlist" })} />
         <YouRow icon={I.calendar} label="Diary" value={`${watchedThisYear} this year`} onClick={() => onPush({ kind: "diary", label: "Diary" })} />
         <YouRow icon={I.pen} label="Reviews" value={drafts ? `${drafts} draft${drafts === 1 ? "" : "s"}` : reviewCount ? `${reviewCount} posted` : "None yet"} onClick={() => onPush({ kind: "reviews", label: "Reviews" })} />
         <YouRow icon={I.doubles} label="Double features" value={programs.length ? `${programs.length} saved` : "None saved"} onClick={() => onPush({ kind: "doubles", label: "Double features", view: programs.length ? "saved" : "feed" })} />

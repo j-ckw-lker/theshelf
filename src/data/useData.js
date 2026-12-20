@@ -1,12 +1,10 @@
-// The collection and everything you change about it: overrides, copies, watches, wishlist, deck, reviews. One owner of all stored data.
+// The collection and everything you change about it: overrides, copies, watches, deck, reviews. One owner of all stored data.
 import { fkey, todayISO, newId } from "../lib.js";
 import { SEASONS, NO_SEASON_CFG, seasonList } from "./seasons.js";
 import { TAGS, FEELS, feelList, NO_FEEL_CFG } from "./shelves.js";
 import { entriesOf } from "./merge.js";
-import { mergeWishlist, seedWishlist } from "./sync-data.js";
 import { validateBackup } from "./backup-data.js";
 import { reconcileDiaryLog } from "./diary.js";
-import { wantId } from "../wantlist.js";
 import { normTitle } from "./history.js";
 import { useStored } from "./prefs.js";
 import { togglePin } from "./pins.js";
@@ -16,7 +14,9 @@ import { togglePin } from "./pins.js";
 export function useData() {
   const [userData, setUserData] = useStored("shelf-userdata", {});
   const [added, setAdded] = useStored("shelf-added", []);
-  const [want, setWant] = useStored("shelf-want", seedWishlist);
+  // The old wishlist (the feature was binned Dec 2026). Nothing shows or edits it; it is only carried through sync and
+  // backups untouched, so no device ever deletes it by accident.
+  const [want, setWant] = useStored("shelf-want", []);
   const [watchLog, setWatchLog] = useStored("shelf-watchlog", {});
   const [customTags, setCustomTags] = useStored("shelf-customtags", []);
   const [programs, setPrograms] = useStored("shelf-programs", []);
@@ -160,12 +160,6 @@ export function useData() {
       const { [k]: _, ...rest } = w;
       return left.length ? { ...rest, [k]: left } : rest;
     }),
-    setWant,
-    addWant: (w) => setWant((ws) => (ws.some((x) => wantId(x) === wantId(w)) ? ws : [{ added: todayISO(), bought: false, kind: "new", ...w }, ...ws])),
-    updateWant: (id, patch) => setWant((ws) => ws.map((x) => (wantId(x) === id ? { ...x, ...patch } : x))),
-    removeWant: (id) => setWant((ws) => ws.filter((x) => wantId(x) !== id)),
-    // Merge an outside list (Orbit, Amazon): new titles go on top, existing ones only gain the fields they lack.
-    importWants: (list, options) => setWant((ws) => mergeWishlist(ws, list, options)),
     importAll: (p) => {
       p = validateBackup(p);
       if (p.userData) setUserData(p.userData);

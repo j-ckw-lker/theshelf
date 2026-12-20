@@ -14,7 +14,7 @@ const full = {
 };
 
 assert.deepEqual(validateBackup(full), full);
-assert.deepEqual(backupSummary(full), { films: 2, watches: 2, wishlist: 1, deck: 1, programs: 1, reviews: 1 });
+assert.deepEqual(backupSummary(full), { films: 2, watches: 2, deck: 1, programs: 1, reviews: 1 });
 assert.throws(() => validateBackup({}), /doesn't contain/);
 assert.throws(() => validateBackup({ reviews: [{ id: "d:1", key: "Heat|1995", date: "2026-12-19", text: "x", status: "maybe" }] }), /invalid reviews/);
 assert.throws(() => validateBackup([]), /JSON object/);

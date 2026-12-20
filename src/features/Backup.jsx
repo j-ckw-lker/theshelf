@@ -153,7 +153,7 @@ export function Backup({ D, sync, films, bare }) {
       try {
         const data = validateBackup(JSON.parse(r.result));
         const s = backupSummary(data);
-        const preview = [`${s.films} film records`, `${s.watches} watches`, s.wishlist != null && `${s.wishlist} wishlist items`, s.deck != null && `${s.deck} on deck`, s.programs != null && `${s.programs} double features`, s.reviews && `${s.reviews} reviews and drafts`].filter(Boolean);
+        const preview = [`${s.films} film records`, `${s.watches} watches`, s.deck != null && `${s.deck} on deck`, s.programs != null && `${s.programs} double features`, s.reviews && `${s.reviews} reviews and drafts`].filter(Boolean);
         setPendingRestore({ data, preview, safe: false });
         setMsg("");
       } catch (error) { setMsg(error instanceof SyntaxError ? "That file isn't valid JSON. Choose the .json file you exported." : error.message || "That file isn't a valid Shelf backup."); }
@@ -175,7 +175,6 @@ export function Backup({ D, sync, films, bare }) {
         {row("Custom posters", Object.values(D.userData).filter((u) => u.poster).length)}
         {row("Films with copy details", Object.values(D.userData).filter((u) => u.copies && u.copies.length).length)}
         {row("Watches logged here or imported", Object.values(D.watchLog).reduce((n, v) => n + entriesOf(v).length, 0))}
-        {row("Wishlist", D.want.filter((w) => !w.bought).length)}
         {row("Double features saved", D.programs.length)}
       </section>
 
@@ -206,7 +205,7 @@ export function Backup({ D, sync, films, bare }) {
         )}
         <span className="muted" style={{ fontSize: 13, lineHeight: 1.45 }}>{msg || (sync?.on
           ? "Sync keeps all of this in the cloud. An exported file is an extra copy you hold yourself."
-          : "Tags, notes, poster choices, double features, films added here, the wishlist and watch log live only on this device. Export now and then, and always before clearing Safari.")}</span>
+          : "Tags, notes, poster choices, double features, films added here and the watch log live only on this device. Export now and then, and always before clearing Safari.")}</span>
       </section>
 
       {sync?.on && <DayCopies sync={sync} makeSafetyCopy={() => downloadBackup(D.exportPayload(), "the-shelf-before-restore-" + todayISO() + ".json")} />}

@@ -12,7 +12,7 @@ import { usePref } from "../data/prefs.js";
 import { Icon, I } from "../components/Icon.jsx";
 import { Bars } from "../components/controls.jsx";
 
-export function Wrapped({ films, watchLog, want, onOpen, onPerson, onBackup, onCollage }) {
+export function Wrapped({ films, watchLog, onOpen, onPerson, onBackup, onCollage }) {
   // Without the full Letterboxd diary, only shelf history and the feed's last ~50 entries are here, so films you
   // don't own are mostly missing and "From your shelf" reads far too high. Imported diaries reach back months.
   const diaryIn = useMemo(() => {
@@ -22,7 +22,7 @@ export function Wrapped({ films, watchLog, want, onOpen, onPerson, onBackup, onC
   }, [films, watchLog]);
   const years = useMemo(() => [...new Set(allWatches(films, watchLog).map((e) => e.date.slice(0, 4)))].sort().reverse(), [films, watchLog]);
   const [yr, setYr] = useState(() => (years.includes(String(thisYear())) ? String(thisYear()) : years[0] || String(thisYear())));
-  const st = useMemo(() => wrapStats(films, watchLog, want, yr), [films, watchLog, want, yr]);
+  const st = useMemo(() => wrapStats(films, watchLog, yr), [films, watchLog, yr]);
   const [msg, setMsg] = useState("");
   const [sel, setSel] = useState(null);
   // The card: drawn up front so you see exactly what you're about to share.
@@ -91,7 +91,7 @@ export function Wrapped({ films, watchLog, want, onOpen, onPerson, onBackup, onC
             {st.perDay && st.perDay[1] > 1 ? <> Biggest day: <b>{fmt(st.perDay[0])}</b>, {st.perDay[1]} films.</> : null}
             {st.hours ? <> About <b>{st.hours} hours</b> of films from your shelf.</> : null}
             {st.mostRe ? <> Rewatched most: {st.mostRe.film ? <button className="link inline" onClick={() => onOpen(st.mostRe.film)}>{st.mostRe.title}</button> : <b>{st.mostRe.title}</b>} ({st.mostRe.n} times).</> : null}
-            {st.bought ? <> You added <b>{st.bought}</b> films to the shelf{st.gotWants ? `, ${st.gotWants} of them off the wishlist` : ""}.</> : null}
+            {st.bought ? <> You added <b>{st.bought}</b> films to the shelf.</> : null}
           </p>
           <section className="stat-section">
             <div className="stat-head"><h2>Month by month</h2><span className="tnum">{st.months[sel ?? st.months.indexOf(st.busiest)].label} · {st.months[sel ?? st.months.indexOf(st.busiest)].n}</span></div>

@@ -7,7 +7,7 @@ const film = (name, year, views, extra = {}) => ({ key: name + "|" + year, name,
 const heat = film("Heat", "1995", ["2026-03-01", "2026-11-02"], { diary: [{ date: "2026-11-02", rewatch: true }] });
 // Seen in 2024, once in 2026: a rewatch.
 const alien = film("Alien", "1979", ["2024-05-05", "2026-06-06"]);
-let st = wrapStats([heat, alien], {}, [], "2026");
+let st = wrapStats([heat, alien], {}, "2026");
 assert.equal(st.watches, 3);
 assert.equal(st.unique, 2);
 assert.equal(st.rewatches, 2, "Heat's second watch and Alien count, Heat's first watch doesn't");
@@ -20,7 +20,7 @@ const w = allWatches([seven], log);
 assert.equal(w.length, 2, "the shared date is one watch, the other date is added");
 assert.ok(w.every((x) => x.film === seven), "both belong to the shelf film");
 assert.equal(w.find((x) => x.date === "2026-02-02").rating, 5, "the diary's rating fills the shelf watch");
-st = wrapStats([seven], log, [], "2026");
+st = wrapStats([seven], log, "2026");
 assert.equal(st.shelfShare, 100);
 assert.equal(st.unique, 1);
 assert.equal(st.fives.length, 1);

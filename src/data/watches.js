@@ -60,7 +60,7 @@ export function filmsIn(marked, start, end) {
 }
 
 // Everything you watched in a year, boiled down. Directors and runtimes are only known for films on your shelf.
-export function wrapStats(films, watchLog, want, yr) {
+export function wrapStats(films, watchLog, yr) {
   const marked = withRewatches(allWatches(films, watchLog));
   const all = marked.filter((e) => e.date.startsWith(yr));
   if (!all.length) return null;
@@ -86,6 +86,5 @@ export function wrapStats(films, watchLog, want, yr) {
     streak: best, perDay: tally(all.map((e) => e.date))[0], fives: list.filter((f) => f.rating === 5),
     first: all[0], last: all[all.length - 1],
     mostRe: list.filter((f) => f.n > 1).sort((a, b) => b.n - a.n)[0] || null, bought: bought.length,
-    gotWants: want.filter((w) => w.bought && (w.boughtAt || "").startsWith(yr)).length, // dated from Dec 2026 on
   };
 }
