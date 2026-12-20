@@ -8,6 +8,17 @@ let seenSet = null;
 // Your Letterboxd ratings and diary dates (from the Dec 2026 export), loaded only when a film is added, so a film
 // you buy after rating it arrives with your rating and watch history instead of looking unseen.
 export const normTitle = (s) => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/&/g, "and").replace(/^(the|a|an) /, "").replace(/[^a-z0-9]+/g, "");
+// A title and year as Letterboxd spells it, resolved to the shelf film it means: exact first, then the loose match
+// (case, punctuation, accents, a leading "The", "&" for "and", the year off by one). Unknown keys come back as is.
+export function shelfKeyResolver(films) {
+  const exact = new Set(films.map((f) => f.key)), lower = new Map(), loose = new Map();
+  films.forEach((f) => { lower.set(f.key.toLowerCase(), f.key); loose.set(normTitle(f.name) + "|" + f.year, f.key); });
+  return (k) => {
+    if (exact.has(k)) return k;
+    const i = k.lastIndexOf("|"), t = normTitle(k.slice(0, i)), y = +k.slice(i + 1);
+    return lower.get(k.toLowerCase()) || loose.get(t + "|" + y) || loose.get(t + "|" + (y - 1)) || loose.get(t + "|" + (y + 1)) || k;
+  };
+}
 let histIdx = null;
 export const loadHistory = () => (histIdx ? Promise.resolve(histIdx) : import("../history.json").then((m) => {
   const exact = new Map(), loose = new Map();

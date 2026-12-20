@@ -1,9 +1,8 @@
-// Year in review: the stats and the shareable card.
-import { allWatches, MONTHS } from "../data/watches.js";
-import { pool } from "../streaming.js";
+// Year in review: the stats (wrapStats, in data/watches.js) and the shareable card.
+import { allWatches, wrapStats } from "../data/watches.js";
 import { lookPalette, appLookId, COLLAGE_LOOKS } from "../theme/registry.js";
-import { collagePoster, collageLayout } from "./Collage.jsx";
-import { useState, useEffect, useMemo, useRef } from "react";
+import { cardCanvas, gridCells, posterLayout, alpha, useCardRender, shareImage } from "../components/sharecard.js";
+import { useState, useMemo } from "react";
 import { thisYear } from "../lib.js";
 import { entriesOf } from "../merge.js";
 import { useWatchArt } from "../services/art.js";
@@ -12,75 +11,26 @@ import { Icon, I } from "../components/Icon.jsx";
 import { Poster } from "../components/Poster.jsx";
 import { Bars } from "../components/controls.jsx";
 
-// Everything you watched in a year (shelf history, logs here, Letterboxd diary), boiled down, plus a card to share.
-// Directors and runtimes are only known for films on your shelf, so those numbers say so.
-function wrapStats(films, watchLog, want, yr) {
-  const all = allWatches(films, watchLog).filter((e) => e.date.startsWith(yr)).sort((a, b) => a.date.localeCompare(b.date));
-  if (!all.length) return null;
-  const uniq = new Map();
-  // A rewatch: seen in an earlier year, or flagged as a rewatch on Letterboxd (which knows about watches from before you logged).
-  const keyOf = (e) => (e.film ? e.film.key : e.title + "|" + e.year);
-  const before = new Set(allWatches(films, watchLog).filter((e) => e.date < yr + "-01-01").map(keyOf));
-  all.forEach((e) => { const k = keyOf(e); const u = uniq.get(k) || { ...e, n: 0, best: null, re: before.has(k) }; u.n++; if (e.rewatch) u.re = true; if (e.rating != null) u.best = Math.max(u.best ?? 0, e.rating); uniq.set(k, u); });
-  const films_ = [...uniq.values()];
-  const rated = all.filter((e) => e.rating != null);
-  const owned = all.filter((e) => e.film);
-  const minutes = owned.reduce((n, e) => n + (e.film.runtime || 0), 0);
-  const months = MONTHS.map((m, i) => ({ label: m, short: m[0], n: all.filter((e) => +e.date.slice(5, 7) === i + 1).length }));
-  const tally = (list) => { const m = new Map(); list.forEach((x) => x && m.set(x, (m.get(x) || 0) + 1)); return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])); };
-  const dirs = tally(owned.map((e) => e.film.directors[0]));
-  const decades = tally(all.map((e) => (parseInt(e.year) ? Math.floor(parseInt(e.year) / 10) * 10 + "s" : null)));
-  // Longest run of days in a row with a film.
-  const days = [...new Set(all.map((e) => e.date))].sort();
-  let run = 1, best = 1;
-  for (let i = 1; i < days.length; i++) { run = (new Date(days[i]) - new Date(days[i - 1])) / 864e5 === 1 ? run + 1 : 1; best = Math.max(best, run); }
-  const perDay = tally(all.map((e) => e.date))[0];
-  const fives = films_.filter((f) => f.best === 5);
-  const firsts = films_.filter((f) => !f.re);
-  const bought = films.filter((f) => f.userAdded && (f.addedAt || "").startsWith(yr));
-  const gotWants = want.filter((w) => w.bought && (w.boughtAt || "").startsWith(yr)).length; // dated from Dec 2026 on
-  return {
-    all, films: films_, watches: all.length, unique: films_.length, rewatches: films_.reduce((n, f) => n + (f.re ? f.n : f.n - 1), 0),
-    avg: rated.length ? rated.reduce((n, e) => n + e.rating, 0) / rated.length : null,
-    hours: Math.round(minutes / 60), shelfShare: Math.round((owned.length / all.length) * 100),
-    months, busiest: months.reduce((b, m) => (m.n > b.n ? m : b), months[0]), dirs: dirs.slice(0, 5), decades: decades.slice(0, 3),
-    streak: best, perDay, fives, firsts: firsts.length, first: all[0], last: all[all.length - 1],
-    mostRe: films_.filter((f) => f.n > 1).sort((a, b) => b.n - a.n)[0] || null, bought: bought.length, gotWants,
-  };
-}
 // The share card: drawn straight onto a canvas (1080x1350, a phone-friendly portrait) in the current theme's colors.
 // Layouts: "numbers" (the stats), "fives" (the stats with your five-star posters), "wall" (the stats over a dimmed wall
 // of the year's posters, optionally only the 4★+ or 5★ ones). Any look, defaulting to the app's.
 const CARD_LAYOUTS = [["numbers", "Numbers"], ["fives", "Five stars"], ["wall", "Poster wall"]];
 async function wrapCard(st, yr, o = {}) {
   const { look = appLookId(), layout = "numbers", posters = [], min = 0, sc = 1 } = o;
-  const P = lookPalette(look);
+  const W = 1080, H = 1350, K = await cardCanvas(look, W, H, sc), { g, P } = K;
   const bg = P.bg, ink = P.ink, dim = P.dim, acc = P.acc, disp = P.disp, body = P.body;
-  try { await Promise.all([document.fonts.load(`800 100px ${disp}`), document.fonts.load(`600 30px ${body}`)]); } catch {}
-  const W = 1080, H = 1350, c = document.createElement("canvas");
-  c.width = Math.round(W * sc); c.height = Math.round(H * sc);
-  const g = c.getContext("2d"); g.scale(sc, sc);
-  g.fillStyle = bg; g.fillRect(0, 0, W, H);
-  const fit = (t, max) => { let s = t; while (g.measureText(s).width > max && s.length > 3) s = s.slice(0, -2); return s === t ? t : s.trimEnd() + "…"; };
-  const draw = async (list, x, y, bw, bh, gapMin) => {   // a centered poster grid in a box
+  const draw = async (list, x, y, bw, bh, gap) => {   // a centered poster grid in a box
     if (!list.length) return;
-    const L = collageLayout(list.length, bw, bh), gap = gapMin ?? L.gap;
-    const size = L.w >= 200 ? "w342" : L.w >= 100 ? "w185" : "w92";
-    const ims = await pool(list.map((x) => x.path), 8, async (p) => (p ? collagePoster(p, size) : null));
-    const gh = L.rows * L.h + (L.rows - 1) * gap, y0 = y + (bh - gh) / 2;
-    list.forEach((it, i) => {
-      const row = Math.floor(i / L.c), col = i % L.c, inRow = Math.min(L.c, list.length - row * L.c), rowW = inRow * L.w + (inRow - 1) * gap;
-      const px = x + (bw - rowW) / 2 + col * (L.w + gap), py = y0 + row * (L.h + gap);
-      if (ims[i]) g.drawImage(ims[i], px, py, L.w, L.h); else { g.fillStyle = P.bg2; g.fillRect(px, py, L.w, L.h); }
-    });
+    const L = posterLayout(list.length, bw, bh), cells = gridCells(list.length, x, y, bw, bh, L, gap ?? L.gap);
+    const ims = await K.posters(list.map((p) => p.path), Math.min(L.w, 342));
+    cells.forEach((cl, i) => K.poster(ims[i], cl.x, cl.y, cl.w, cl.h));
   };
   if (layout === "wall") {
     await draw(posters, 0, 0, W, H, 4);
     const veil = g.createLinearGradient(0, 0, 0, H);
-    veil.addColorStop(0, hexA(bg, 0.9)); veil.addColorStop(0.55, hexA(bg, 0.82)); veil.addColorStop(1, hexA(bg, 0.94));
+    veil.addColorStop(0, alpha(bg, 0.9)); veil.addColorStop(0.55, alpha(bg, 0.82)); veil.addColorStop(1, alpha(bg, 0.94));
     g.fillStyle = veil; g.fillRect(0, 0, W, H);
   }
-  g.textBaseline = "alphabetic";
   g.fillStyle = acc; g.font = `600 34px ${body}`;
   g.fillText("THE SHELF · " + yr + " IN REVIEW", 80, 120);
   g.fillStyle = ink; g.font = `800 220px ${disp}`; g.fillText(String(st.watches), 72, 360);
@@ -96,19 +46,13 @@ async function wrapCard(st, yr, o = {}) {
   } else {
     g.fillStyle = acc; g.font = `600 30px ${body}`; g.fillText("FIVE STARS", 80, 760);
     g.fillStyle = ink; g.font = `600 44px ${body}`;
-    (st.fives.length ? st.fives.slice(0, 6).map((f) => f.title + " (" + f.year + ")") : ["None this year. Harsh."]).forEach((t, i) => g.fillText(fit(t, W - 160), 80, 830 + i * 62));
+    (st.fives.length ? st.fives.slice(0, 6).map((f) => f.title + " (" + f.year + ")") : ["None this year. Harsh."]).forEach((t, i) => g.fillText(K.fit(t, W - 160), 80, 830 + i * 62));
   }
   g.fillStyle = dim; g.font = `500 34px ${body}`;
   const foot = [st.dirs[0] ? "Most watched director: " + st.dirs[0][0] + " (" + st.dirs[0][1] + ")" : null, layout === "wall" && min ? "Posters: " + (min === 5 ? "5★ only" : min + "★ and up") : null].filter(Boolean);
-  foot.forEach((t, i) => g.fillText(fit(t, W - 160), 80, 1250 - (foot.length - 1 - i) * 46));
-  return new Promise((res) => c.toBlob(res, "image/png"));
+  foot.forEach((t, i) => g.fillText(K.fit(t, W - 160), 80, 1250 - (foot.length - 1 - i) * 46));
+  return K.blob();
 }
-const hexA = (col, a) => {   // a CSS color at some opacity, for veils over the poster wall
-  const m = String(col).trim().match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
-  if (!m) return col.startsWith("rgb(") ? col.replace("rgb(", "rgba(").replace(")", `, ${a})`) : col;
-  let h = m[1]; if (h.length === 3) h = h.split("").map((x) => x + x).join("");
-  return `rgba(${parseInt(h.slice(0, 2), 16)}, ${parseInt(h.slice(2, 4), 16)}, ${parseInt(h.slice(4, 6), 16)}, ${a})`;
-};
 export function Wrapped({ films, watchLog, want, onOpen, onPerson, onBackup, onCollage }) {
   // Without the full Letterboxd diary, only shelf history and the feed's last ~50 entries are here, so films you
   // don't own are mostly missing and "From your shelf" reads far too high. Imported diaries reach back months.
@@ -123,58 +67,32 @@ export function Wrapped({ films, watchLog, want, onOpen, onPerson, onBackup, onC
   const [msg, setMsg] = useState("");
   const [sel, setSel] = useState(null);
   const watchArt = useWatchArt(st ? st.fives : []);
-  // Draw the card up front so you can see exactly what you're about to share.
-  const [cardUrl, setCardUrl] = useState(null);
-  const cardRef = useRef(null);
   const [cardLayout, setCardLayout] = usePref("shelf-card-layout", "numbers");
   const [cardLookPref, setCardLook] = usePref("shelf-card-look", "");   // "" = match the app
   const [cardMin, setCardMin] = useState(0);
   const cardLook = cardLookPref || appLookId();
-  const wallFilms = useMemo(() => (st ? st.films.filter((f) => !cardMin || (f.best ?? 0) >= cardMin) : []), [st, cardMin]);
+  const wallFilms = useMemo(() => (st ? st.films.filter((f) => !cardMin || (f.rating ?? 0) >= cardMin) : []), [st, cardMin]);
   const wallArt = useWatchArt(cardLayout === "wall" ? wallFilms : []);
   const postersFor = (list, art) => list.map((f) => ({ path: (f.film ? f.film.posterPath : art[f.title + "|" + f.year]) || null }));
   const cardOpts = useMemo(() => ({
     look: cardLook, min: cardMin,
     posters: cardLayout === "wall" ? postersFor(wallFilms, wallArt) : cardLayout === "fives" && st ? postersFor(st.fives, watchArt) : [],
   }), [cardLook, cardMin, cardLayout, wallFilms, wallArt, watchArt, st]);
-  useEffect(() => {
-    if (!st) return;
-    let dead = false;
-    const t = setTimeout(() => wrapCard(st, yr, { ...cardOpts, layout: cardLayout }).then((blob) => {
-      if (dead || !blob) return;
-      cardRef.current = blob;
-      setCardUrl((old) => { if (old) URL.revokeObjectURL(old); return URL.createObjectURL(blob); });
-    }).catch(() => {}), 150);
-    return () => { dead = true; clearTimeout(t); };
-  }, [st, yr, cardOpts, cardLayout]);
-  const [cardThumbs, setCardThumbs] = useState({});
-  useEffect(() => {
-    if (!st) return;
-    let dead = false;
-    const t = setTimeout(async () => {
-      const next = {};
-      for (const [k] of CARD_LAYOUTS) {
-        const posters = k === "wall" ? postersFor(wallFilms, wallArt) : k === "fives" ? postersFor(st.fives, watchArt) : [];
-        try { next[k] = URL.createObjectURL(await wrapCard(st, yr, { ...cardOpts, posters, layout: k, sc: 0.3 })); } catch {}
-      }
-      if (dead) { Object.values(next).forEach(URL.revokeObjectURL); return; }
-      setCardThumbs((old) => { Object.values(old).forEach(URL.revokeObjectURL); return next; });
-    }, 500);
-    return () => { dead = true; clearTimeout(t); };
-  }, [st, yr, cardOpts]);
+  // Draw the card up front so you can see exactly what you're about to share.
+  const card = useCardRender(() => wrapCard(st, yr, { ...cardOpts, layout: cardLayout }), [st, yr, cardOpts, cardLayout], { enabled: !!st });
+  const cardThumbs = useCardRender(async () => {
+    const next = {};
+    for (const [k] of CARD_LAYOUTS) {
+      const posters = k === "wall" ? postersFor(wallFilms, wallArt) : k === "fives" ? postersFor(st.fives, watchArt) : [];
+      try { next[k] = await wrapCard(st, yr, { ...cardOpts, posters, layout: k, sc: 0.3 }); } catch {}
+    }
+    return next;
+  }, [st, yr, cardOpts], { delay: 500, enabled: !!st }).url || {};
   const cardPalettes = useMemo(() => Object.fromEntries(COLLAGE_LOOKS.map(([k]) => [k, lookPalette(k)])), []);
   const appLook = appLookId();
   const share = async () => {
-    setMsg("Making the card…");
-    try {
-      const blob = cardRef.current || await wrapCard(st, yr, { ...cardOpts, layout: cardLayout });
-      const file = new File([blob], `the-shelf-${yr}.png`, { type: "image/png" });
-      if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: yr + " in review" }); setMsg(""); return; }
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a"); a.href = url; a.download = file.name; a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 2000);
-      setMsg("Saved the card.");
-    } catch (e) { setMsg(e?.name === "AbortError" ? "" : "Couldn't make the card."); }
+    setMsg(card.busy ? "Making the card…" : "");
+    setMsg(await shareImage(card.blob && !card.busy ? card.blob : await card.latest(), `the-shelf-${yr}.png`, yr + " in review"));
   };
   const fmt = (d) => new Date(d + "T12:00:00").toLocaleDateString([], { month: "short", day: "numeric" });
   return (
@@ -242,7 +160,7 @@ export function Wrapped({ films, watchLog, want, onOpen, onPerson, onBackup, onC
             ))}
           </section>
           <section className="stat-section">
-            <div className="collage-preview">{cardUrl ? <img src={cardUrl} alt={`Your ${yr} in review card`} /> : <div className="collage-wait muted">Drawing the card…</div>}</div>
+            <div className="collage-preview">{card.url ? <img src={card.url} alt={`Your ${yr} in review card`} /> : <div className="collage-wait muted">Drawing the card…</div>}</div>
             {cardLayout === "wall" && (
               <div className="chips collage-chips" aria-label="Posters on the wall">
                 {[[0, "All posters"], [4, "4★ and up"], [5, "5★ only"]].map(([m, l]) => <button key={m} className={"chip" + (cardMin === m ? " on" : "")} onClick={() => setCardMin(m)}>{l}</button>)}

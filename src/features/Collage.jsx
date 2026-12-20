@@ -1,9 +1,8 @@
 // Poster collages of what you watched (week, month, year), drawn on a canvas in any look.
-import { MONTHS, allWatches } from "../data/watches.js";
-import { img, stars } from "../lib.js";
-import { loadImg, imgCors } from "../services/images.js";
-import { pool } from "../streaming.js";
+import { MONTHS, allWatches, withRewatches, filmsIn } from "../data/watches.js";
+import { stars } from "../lib.js";
 import { lookPalette, appLookId, COLLAGE_LOOKS } from "../theme/registry.js";
+import { cardCanvas, posterLayout, useCardRender, shareImage, fileName } from "../components/sharecard.js";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { useWatchArt } from "../services/art.js";
 import { usePref } from "../data/prefs.js";
@@ -28,60 +27,18 @@ function collageRange(range, off) {
   const y = now.getFullYear() + off;
   return { start: y + "-01-01", end: y + "-12-31", label: String(y), eyebrow: "MY YEAR IN FILM" };
 }
-function collageItems(all, start, end, min) {
-  const by = new Map(), seenBefore = new Set();
-  all.forEach((w) => { const k = w.film ? w.film.key : w.title + "|" + w.year; if (w.date < start) seenBefore.add(k); });
-  all.filter((w) => w.date >= start && w.date <= end).sort((a, b) => a.date.localeCompare(b.date)).forEach((w) => {
-    const k = w.film ? w.film.key : w.title + "|" + w.year;
-    const it = by.get(k) || { key: k, title: w.title, year: w.year, film: w.film, date: w.date, n: 0, rating: null, rated: [], rewatch: seenBefore.has(k) };
-    it.n++; if (w.rewatch) it.rewatch = true; if (w.rating != null) { it.rating = Math.max(it.rating ?? 0, w.rating); it.rated.push(w.rating); }
-    by.set(k, it);
-  });
-  return [...by.values()].filter((it) => !min || (it.rating ?? 0) >= min);
-}
-// Posters the canvas can read: TMDB directly if it allows it, else the same image through this site's /api/img.
-const collageImgs = new Map();
-export function collagePoster(path, size) {
-  const k = size + path;
-  if (!collageImgs.has(k)) collageImgs.set(k, (async () => {
-    if (imgCors.tmdb !== false) {
-      try { const im = await loadImg(img(path, size)); imgCors.tmdb = true; return im; } catch { if (imgCors.tmdb === null) imgCors.tmdb = false; }
-    }
-    try { return await loadImg("/api/img?p=" + encodeURIComponent(path) + "&size=" + size); } catch { return null; }
-  })());
-  return collageImgs.get(k);
-}
-export function collageLayout(n, bw, bh) {
-  let best = null;   // biggest tiles that fit; among equals (capped size), the fewest rows
-  for (let c = 1; c <= 40; c++) {
-    const gap = c <= 3 ? 22 : c <= 6 ? 14 : c <= 10 ? 8 : 5;
-    const w = Math.min(300, (bw - (c - 1) * gap) / c), h = w * 1.5, rows = Math.ceil(n / c);
-    if (rows * h + (rows - 1) * gap > bh) continue;
-    if (!best || w > best.w + 0.5 || (Math.abs(w - best.w) <= 0.5 && rows < best.rows)) best = { c, w, h, gap, rows };
-  }
-  if (best) return best;
-  const c = 40, gap = 3, rows = Math.ceil(n / c);   // past 40 across it's confetti anyway, but it still has to fit
-  const w = Math.min((bw - (c - 1) * gap) / c, (bh - (rows - 1) * gap) / rows / 1.5);
-  return { c, w, h: w * 1.5, gap, rows };
-}
 const COLLAGE_LAYOUTS = [["grid", "Grid"], ["calendar", "Calendar"], ["contact", "Contact sheet"], ["billing", "Top billing"]];
 const layoutFits = (layout, kind) => layout !== "calendar" || kind !== "year";
 // Draws at 1080x1350 (sc scales it down for the picker thumbnails). `items` is one per film, `raw` one per watch.
 async function drawCollage({ items, raw, rg, opt, art, layout, look, min = 0, sc = 1 }) {
-  const P = lookPalette(look);
-  try { await Promise.all([document.fonts.load(`700 40px ${P.disp}`), document.fonts.load(`600 30px ${P.body}`)]); } catch {}
   const W = 1080, H = 1350, M = 60, top = 232, foot = 118;
-  const c = document.createElement("canvas"); c.width = Math.round(W * sc); c.height = Math.round(H * sc);
-  const g = c.getContext("2d"); g.scale(sc, sc);
-  g.fillStyle = P.bg; g.fillRect(0, 0, W, H);
+  const K = await cardCanvas(look, W, H, sc), { g, P, rr } = K;
   const id = P.id;
   // A little of each look's personality behind the posters.
   if (id === "videostore") { g.fillStyle = "#1fa39a"; g.fillRect(0, 214, W, 8); }
   if (id === "grindhouse") { g.fillStyle = "#b02616"; g.fillRect(0, 210, W, 6); g.fillStyle = P.accBg; g.fillRect(0, 216, W, 4); }
-  const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
   const caps = ["terminal", "grindhouse"].includes(id);
   const title = caps ? rg.label.toUpperCase() : rg.label;
-  g.textBaseline = "alphabetic";
   g.fillStyle = P.acc; g.font = `600 30px ${P.body}`;
   // Say when it's filtered, so a 5★-only year doesn't pass for the whole year.
   g.fillText("THE SHELF · " + rg.eyebrow + (min === 5 ? " · 5★ ONLY" : min ? " · " + min + "★ AND UP" : ""), M, 100);
@@ -92,16 +49,13 @@ async function drawCollage({ items, raw, rg, opt, art, layout, look, min = 0, sc
 
   const bw = W - 2 * M, bh = H - top - foot;
   const posterOf = (x) => (x.film ? x.film.posterPath : art[x.title + "|" + x.year]) || null;
-  const loadAll = async (list, w) => {
-    const size = w >= 200 ? "w342" : w >= 100 ? "w185" : "w92";
-    return pool(list.map((x) => posterOf(x)), 8, async (p) => (p ? collagePoster(p, size) : null));
-  };
+  const loadAll = (list, w) => K.posters(list.map(posterOf), Math.min(w, 342));
   // One poster with its overlays. s scales the overlays to the tile.
   const tile = (x0, y0, w, h, it, im, o = {}) => {
     const r = o.square ? 0 : Math.max(2, w * 0.035), s = w / 240;
     g.save(); rr(x0, y0, w, h, r); g.clip();
     if (im) g.drawImage(im, x0, y0, w, h);
-    else { g.fillStyle = P.bg2; g.fillRect(x0, y0, w, h); if (w >= 70) { g.fillStyle = P.dim; g.font = `600 ${Math.round(w * 0.11)}px ${P.body}`; wrapText(g, it.title, x0 + w * 0.08, y0 + h * 0.18, w * 0.84, w * 0.14, 5); } }
+    else { g.fillStyle = P.bg2; g.fillRect(x0, y0, w, h); if (w >= 70) { g.fillStyle = P.dim; g.font = `600 ${Math.round(w * 0.11)}px ${P.body}`; K.wrap(it.title, x0 + w * 0.08, y0 + h * 0.18, w * 0.84, w * 0.14, 5); } }
     if (opt.stars && it.rating != null && w >= 60) {
       const band = Math.max(18, 54 * s), gr = g.createLinearGradient(0, y0 + h - band * 1.6, 0, y0 + h);
       gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(1, "rgba(0,0,0,0.85)");
@@ -116,7 +70,7 @@ async function drawCollage({ items, raw, rg, opt, art, layout, look, min = 0, sc
     };
     let py = y0 + 10 * s + 2;
     if (o.dates && w >= 90) py += pill(new Date(it.date + "T12:00:00").toLocaleDateString([], { month: "short", day: "numeric" }), x0 + 10 * s + 2, py) + 6 * s;
-    if (w >= 80 && (it.n > 1 || it.rewatch)) pill(it.n > 1 ? "×" + it.n : "↻", x0 + 10 * s + 2, py);
+    if (w >= 80 && (it.n > 1 || (it.n ? it.again : it.re))) pill(it.n > 1 ? "×" + it.n : "↻", x0 + 10 * s + 2, py);
     if (opt.shelf && it.film) { const t = Math.max(10, 46 * s); g.fillStyle = P.accBg; g.beginPath(); g.moveTo(x0 + w - t, y0); g.lineTo(x0 + w, y0); g.lineTo(x0 + w, y0 + t); g.closePath(); g.fill(); }
     g.restore();
   };
@@ -192,14 +146,14 @@ async function drawCollage({ items, raw, rg, opt, art, layout, look, min = 0, sc
       next.forEach((it, i) => tile(M + hw + 20 + (i % 2) * (nw + 14), gy + Math.floor(i / 2) * (nh + 14), nw, nh, it, ims.get(it), { dates: opt.dates }));
     }
     if (rest.length) {
-      const L = collageLayout(rest.length, bw, restH), ry = hy + hh + 34 + (restH - (L.rows * L.h + (L.rows - 1) * L.gap)) / 2;
+      const L = posterLayout(rest.length, bw, restH), ry = hy + hh + 34 + (restH - (L.rows * L.h + (L.rows - 1) * L.gap)) / 2;
       rest.forEach((it, i) => {
         const row = Math.floor(i / L.c), col = i % L.c, inRow = Math.min(L.c, rest.length - row * L.c), rowW = inRow * L.w + (inRow - 1) * L.gap;
         tile(M + (bw - rowW) / 2 + col * (L.w + L.gap), ry + row * (L.h + L.gap), L.w, L.h, it, ims.get(it) || null, { dates: false });
       });
     }
   } else {
-    const n = items.length, L = collageLayout(n, bw, bh), ims = await loadAll(items, L.w);
+    const n = items.length, L = posterLayout(n, bw, bh), ims = await loadAll(items, L.w);
     const gridH = L.rows * L.h + (L.rows - 1) * L.gap, y0 = top + Math.max(0, (bh - gridH) / 2);
     items.forEach((it, i) => {
       const row = Math.floor(i / L.c), col = i % L.c, inRow = Math.min(L.c, n - row * L.c), rowW = inRow * L.w + (inRow - 1) * L.gap;
@@ -219,18 +173,10 @@ async function drawCollage({ items, raw, rg, opt, art, layout, look, min = 0, sc
     g.fillStyle = P.dim; g.fillText("on my shelf", lx, H - 54);
     g.fillStyle = P.accBg; g.beginPath(); g.moveTo(lx - 14 - t, H - 74); g.lineTo(lx - 14, H - 74); g.lineTo(lx - 14, H - 74 + t); g.closePath(); g.fill();
   }
-  return new Promise((res) => c.toBlob(res, "image/png"));
-}
-function wrapText(g, text, x, y, max, lh, maxLines) {
-  const words = String(text).split(/\s+/); let line = "", n = 0;
-  for (const w of words) {
-    const t = line ? line + " " + w : w;
-    if (g.measureText(t).width > max && line) { g.fillText(line, x, y + n * lh); n++; line = w; if (n >= maxLines) return; } else line = t;
-  }
-  if (line && n < maxLines) g.fillText(line, x, y + n * lh);
+  return K.blob();
 }
 export function Collage({ films, watchLog, init }) {
-  const all = useMemo(() => allWatches(films, watchLog), [films, watchLog]);
+  const all = useMemo(() => withRewatches(allWatches(films, watchLog)), [films, watchLog]);
   const [range, setRange] = useState(init?.range || "month");
   const [off, setOff] = useState(init?.off || 0);
   const [min, setMin] = useState(init?.range === "year" ? 4 : 0);
@@ -241,47 +187,25 @@ export function Collage({ films, watchLog, init }) {
   const rg = useMemo(() => ({ ...collageRange(range, off), kind: range }), [range, off]);
   const layout = layoutFits(layoutPref, range) ? layoutPref : "grid";
   const look = lookPref || appLookId();
-  const items = useMemo(() => collageItems(all, rg.start, rg.end, min), [all, rg, min]);
-  const raw = useMemo(() => all.filter((w) => w.date >= rg.start && w.date <= rg.end && (!min || (w.rating ?? 0) >= min)).sort((a, b) => a.date.localeCompare(b.date)), [all, rg, min]);
+  const items = useMemo(() => filmsIn(all, rg.start, rg.end).filter((it) => !min || (it.rating ?? 0) >= min), [all, rg, min]);
+  const raw = useMemo(() => all.filter((w) => w.date >= rg.start && w.date <= rg.end && (!min || (w.rating ?? 0) >= min)), [all, rg, min]);
   const art = useWatchArt(items);
-  const [url, setUrl] = useState(null);
-  const [thumbs, setThumbs] = useState({});
-  const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
-  const blobRef = useRef(null);
   const missingArt = items.some((it) => !it.film && art[it.title + "|" + it.year] === undefined);
   const [waited, setWaited] = useState(false);   // wait for poster lookups, but never more than a few seconds
   useEffect(() => { const t = setTimeout(() => setWaited(true), 3500); return () => clearTimeout(t); }, []);
   const ready = !missingArt || waited;
-  useEffect(() => {
-    if (!ready) return;
-    let dead = false; setBusy(true);
-    const t = setTimeout(async () => {
-      try {
-        const blob = await drawCollage({ items, raw, rg, opt, art, layout, look, min });
-        if (dead) return;
-        blobRef.current = blob;
-        setUrl((old) => { if (old) URL.revokeObjectURL(old); return URL.createObjectURL(blob); });
-      } catch { if (!dead) setMsg("Couldn't draw the collage."); }
-      if (!dead) setBusy(false);
-    }, 150);
-    return () => { dead = true; clearTimeout(t); };
-  }, [items, raw, rg, opt, art, layout, look, min, ready]);
+  const card = useCardRender(() => drawCollage({ items, raw, rg, opt, art, layout, look, min }), [items, raw, rg, opt, art, layout, look, min], { enabled: ready });
+  const url = card.url, busy = card.busy;
   // Small live previews of each layout, so you're choosing between pictures, not names.
-  useEffect(() => {
-    if (!ready) return;
-    let dead = false;
-    const t = setTimeout(async () => {
-      const next = {};
-      for (const [k] of COLLAGE_LAYOUTS) {
-        if (!layoutFits(k, range)) continue;
-        try { const b = await drawCollage({ items, raw, rg, opt, art, layout: k, look, min, sc: 0.3 }); next[k] = URL.createObjectURL(b); } catch {}
-      }
-      if (dead) { Object.values(next).forEach(URL.revokeObjectURL); return; }
-      setThumbs((old) => { Object.values(old).forEach(URL.revokeObjectURL); return next; });
-    }, 400);
-    return () => { dead = true; clearTimeout(t); };
-  }, [items, raw, rg, opt, art, look, range, min, ready]);
+  const thumbs = useCardRender(async () => {
+    const next = {};
+    for (const [k] of COLLAGE_LAYOUTS) {
+      if (!layoutFits(k, range)) continue;
+      try { next[k] = await drawCollage({ items, raw, rg, opt, art, layout: k, look, min, sc: 0.3 }); } catch {}
+    }
+    return next;
+  }, [items, raw, rg, opt, art, look, range, min], { delay: 400, enabled: ready }).url || {};
   const setR = (r) => { setRange(r); setOff(0); setMin(r === "year" ? 4 : 0); setOpt((o) => ({ ...o, dates: r !== "year" })); };
   const usable = COLLAGE_LAYOUTS.filter(([k]) => layoutFits(k, range)).map(([k]) => k);
   const swipe = useRef(null);
@@ -292,16 +216,7 @@ export function Collage({ films, watchLog, init }) {
     const i = usable.indexOf(layout), j = Math.max(0, Math.min(usable.length - 1, i + (dx < 0 ? 1 : -1)));
     if (j !== i) setLayout(usable[j]);
   };
-  const share = async () => {
-    const blob = blobRef.current; if (!blob) return;
-    const name = "the-shelf-" + rg.label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".png";
-    try {
-      const file = new File([blob], name, { type: "image/png" });
-      if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: rg.label }); setMsg(""); return; }
-      const u = URL.createObjectURL(blob), a = document.createElement("a"); a.href = u; a.download = name; a.click();
-      setTimeout(() => URL.revokeObjectURL(u), 2000); setMsg("Saved the collage.");
-    } catch (e) { setMsg(e?.name === "AbortError" ? "" : "Couldn't share it."); }
-  };
+  const share = async () => setMsg(await shareImage(card.blob && !card.busy ? card.blob : await card.latest(), fileName(rg.label), rg.label));
   const palettes = useMemo(() => Object.fromEntries(COLLAGE_LOOKS.map(([k]) => [k, lookPalette(k)])), []);
   const appLook = appLookId();
   const tog = (k) => setOpt((o) => ({ ...o, [k]: !o[k] }));
@@ -358,7 +273,7 @@ export function Collage({ films, watchLog, init }) {
         })}
       </div>
       <button className="btn btn-primary" style={{ height: 48 }} disabled={!url || busy || !items.length} onClick={share}>Share collage</button>
-      {msg && <span className="muted" style={{ fontSize: 13 }}>{msg}</span>}
+      {(msg || card.error) && <span className="muted" style={{ fontSize: 13 }}>{msg || "Couldn't draw the collage."}</span>}
     </div>
   );
 }
