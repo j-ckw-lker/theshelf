@@ -3,9 +3,8 @@ import { dayDiff, runtimeLabel, filmsWord, peopleLabel, fmtDate, dayDate } from 
 import { scorePair, nightPlan, reasonLine, FINISH } from "../data/pairs.js";
 import { getPref } from "../data/prefs.js";
 import { Icon, I } from "../components/Icon.jsx";
-import { useEffect, useRef, useState, useMemo } from "react";
-import { flushSync } from "react-dom";
-import { useEvent } from "../hooks.js";
+import { useState, useMemo } from "react";
+import { useDragReorder } from "../hooks.js";
 import { preloadFilm } from "../services/images.js";
 import { Poster } from "../components/Poster.jsx";
 import { Sheet } from "../components/Sheet.jsx";
@@ -48,91 +47,10 @@ function DeckPairCard({ pair, finish, onPair }) {
     </button>
   );
 }
-// Press and hold a tile to lift it, slide it along the row, let go to drop it there. The row scrolls itself when
-// the tile nears an edge. Touch only (it's a phone app); the global long-press menu skips [data-reorder] rows.
-function useDragReorder(row, keys, onReorder) {
-  const keysRef = useRef(keys); keysRef.current = keys;
-  const cb = useEvent(onReorder);
-  useEffect(() => {
-    if (!row) return;
-    let timer = null, start = null, drag = null, raf = 0;
-    const tiles = () => [...row.children];
-    const place = () => {
-      const { tile, from, step, x, x0, scroll0, ts } = drag;
-      const dx = x - x0 + row.scrollLeft - scroll0;
-      drag.to = Math.max(0, Math.min(ts.length - 1, from + Math.round(dx / step)));
-      ts.forEach((t, i) => {
-        if (t === tile) t.style.transform = `translateX(${dx}px)`;
-        else t.style.transform = from < i && i <= drag.to ? `translateX(${-step}px)` : drag.to <= i && i < from ? `translateX(${step}px)` : "";
-      });
-    };
-    const edge = () => {   // auto-scroll while the finger rests near either end of the row
-      if (!drag) return;
-      const r = row.getBoundingClientRect(), zone = 44;
-      const v = drag.x < r.left + zone ? -(r.left + zone - drag.x) / 4 : drag.x > r.right - zone ? (drag.x - r.right + zone) / 4 : 0;
-      if (v) { row.scrollLeft += v; place(); }
-      raf = requestAnimationFrame(edge);
-    };
-    const lift = (tile) => {
-      const ts = tiles();
-      const from = ts.indexOf(tile);
-      const step = ts.length > 1 ? ts[1].offsetLeft - ts[0].offsetLeft : tile.offsetWidth;
-      drag = { tile, ts, from, to: from, step, x: start.x, x0: start.x, scroll0: row.scrollLeft };
-      row.classList.add("reordering"); tile.classList.add("lifted");
-      navigator.vibrate?.(8);
-      raf = requestAnimationFrame(edge);
-    };
-    const drop = () => {
-      cancelAnimationFrame(raf);
-      const { ts, from, to, tile } = drag;
-      drag = null;
-      const order = [...keysRef.current];
-      if (to !== from) order.splice(to, 0, order.splice(from, 1)[0]);
-      // Commit the new order and clear the offsets in the same frame, so nothing jumps back for a beat.
-      if (to !== from) flushSync(() => cb(order));
-      row.classList.remove("reordering"); tile.classList.remove("lifted");
-      ts.forEach((t) => { t.style.transition = "none"; t.style.transform = ""; });
-      requestAnimationFrame(() => ts.forEach((t) => { t.style.transition = ""; }));
-    };
-    const onStart = (e) => {
-      const tile = e.target.closest(".deck-tile");
-      if (!tile || e.target.closest(".deck-x") || e.touches.length > 1) return;
-      start = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-      clearTimeout(timer);
-      timer = setTimeout(() => { timer = null; lift(tile); }, 420);
-    };
-    const onMove = (e) => {
-      const p = e.touches[0];
-      if (drag) { e.preventDefault(); drag.x = p.clientX; place(); return; }
-      if (timer && Math.hypot(p.clientX - start.x, p.clientY - start.y) > 9) { clearTimeout(timer); timer = null; }
-    };
-    const onEnd = (e) => {
-      clearTimeout(timer); timer = null;
-      if (!drag) return;
-      if (e.cancelable) e.preventDefault();   // no film page opening from the drop
-      drop();
-    };
-    const opts = { passive: false };
-    row.addEventListener("touchstart", onStart, { passive: true });
-    row.addEventListener("touchmove", onMove, opts);
-    row.addEventListener("touchend", onEnd, opts);
-    row.addEventListener("touchcancel", onEnd);
-    const onCtx = (e) => e.preventDefault();   // no iOS callout under the held finger
-    row.addEventListener("contextmenu", onCtx);
-    return () => {
-      clearTimeout(timer); cancelAnimationFrame(raf);
-      row.removeEventListener("touchstart", onStart);
-      row.removeEventListener("touchmove", onMove, opts);
-      row.removeEventListener("touchend", onEnd, opts);
-      row.removeEventListener("touchcancel", onEnd);
-      row.removeEventListener("contextmenu", onCtx);
-    };
-  }, [row]);
-}
 // On Home the deck's own pair suggestion stays on the On deck page; Double features is right below.
 export function DeckShelf({ deck, days, onOpen, onRemove, onSeeAll, onReorder }) {
   const [row, setRow] = useState(null);   // the row only exists while the deck has films
-  useDragReorder(row, deck.map((x) => x.key), onReorder);
+  useDragReorder(row, { item: ".deck-tile", skip: ".deck-x", keys: deck.map((x) => x.key), onReorder });
   return (
     <section className="shelf deck-shelf" aria-label="On deck">
       <div className="shelf-head">

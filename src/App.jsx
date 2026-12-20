@@ -342,6 +342,7 @@ export default function App() {
     navigator.vibrate?.(10);
     showToast({ text: was ? `Unpinned ${label}` : `Pinned ${label}` });
   });
+  const onPinOrderE = useEvent((surface, order) => D.movePins(surface, order));
   const onPushE = useEvent(pushList);
   const onFocusedE = useEvent(() => setSearchFocus(0));
   const onPersonE = useEvent(onPerson);
@@ -357,12 +358,12 @@ export default function App() {
           is on top, like an iOS navigation stack, and glides back when you go back. */}
       <div className={"under" + (covered ? " covered" : "")}>
       <main hidden={tab !== "home"}>
-        <HomeTab films={shelfFilms} defs={defs} recipes={recipes} filters={filters} setFilters={setFilters} pins={D.pins} onPin={onPinE} home={home} setHome={setHome} active={tab === "home"}
+        <HomeTab films={shelfFilms} defs={defs} recipes={recipes} filters={filters} setFilters={setFilters} pins={D.pins} onPin={onPinE} onPinOrder={onPinOrderE} home={home} setHome={setHome} active={tab === "home"}
           onOpen={openFilmE} onSeeAll={onSeeAllE} onSearch={onSearchE} onFilters={onFiltersE}
           deck={deck} deckDays={deckDays} onDeckPin={onDeckPinE} onDeckRemove={onDeckRemoveE} onDeckAll={onDeckAllE} />
       </main>
       {/* Tabs stay built in the background, so switching back is instant and keeps your place. */}
-      <main hidden={tab !== "library"}><LibraryTab films={films} customTags={D.customTags} pins={D.pins} onPin={onPinE} feels={feels} seasons={seasons} extra={extra} setExtra={setExtra} onOpen={openFilmE} onAdd={onAddE} searchFocus={searchFocus} onFocused={onFocusedE} reset={libReset} /></main>
+      <main hidden={tab !== "library"}><LibraryTab films={films} customTags={D.customTags} pins={D.pins} onPin={onPinE} onPinOrder={onPinOrderE} feels={feels} seasons={seasons} extra={extra} setExtra={setExtra} onOpen={openFilmE} onAdd={onAddE} searchFocus={searchFocus} onFocused={onFocusedE} reset={libReset} /></main>
       <main hidden={tab !== "you"}><YouTab films={shelfFilms} watchLog={D.watchLog} programs={D.programs} sync={sync} onOpen={openFilmE} onPush={onPushE} drafts={draftCount} reviewCount={reviews.length}
         deck={deck} deckDays={deckDays} onDeckPin={onDeckPinE} onDeckRemove={onDeckRemoveE} onDeckAll={onDeckAllE} onDeckOrder={onDeckOrderE} /></main>
       </div>
