@@ -32,3 +32,33 @@ export function useWatchArt(items) {
   }, [items]);
   return art;
 }
+
+// Runtimes for watched films you don't own, for the year's total hours: TMDB search, then the film's details.
+// Remembered per title and year (0 = not found), so each film is looked up once, ever.
+const WATCH_RUNTIME = "shelf-watch-runtime";
+export function useWatchRuntimes(items) {
+  const [mins, setMins] = useState(() => readJSON(WATCH_RUNTIME, {}));
+  useEffect(() => {
+    const todo = items.filter((x) => !x.film && mins[x.title + "|" + x.year] === undefined);
+    if (!todo.length || !navigator.onLine) return;
+    let dead = false;
+    pool(todo, 4, async (x) => {
+      try {
+        const r = await tmdb("/search/movie", { query: x.title, ...(x.year ? { year: x.year } : {}) });
+        const m = (r.results || []).find((m) => (m.release_date || "").startsWith(x.year)) || (r.results || [])[0];
+        const d = m ? await tmdb("/movie/" + m.id) : null;
+        return [x.title + "|" + x.year, d?.runtime || 0];
+      } catch { return null; }
+    }).then((got) => {
+      if (dead) return;
+      setMins((a) => {
+        const next = { ...a };
+        got.filter(Boolean).forEach(([k, v]) => { next[k] = v; });
+        store.set(WATCH_RUNTIME, JSON.stringify(next));
+        return next;
+      });
+    });
+    return () => { dead = true; };
+  }, [items]);
+  return mins;
+}

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { allWatches, withRewatches, wrapStats } from "../src/data/watches.js";
+import { allWatches, withRewatches, wrapStats, watchHours } from "../src/data/watches.js";
 
 const film = (name, year, views, extra = {}) => ({ key: name + "|" + year, name, year, views, diary: [], directors: ["Someone"], rating: null, runtime: 100, ...extra });
 
@@ -33,4 +33,7 @@ assert.equal(w2.filter((x) => !x.film).length, 1);
 // Flag on the first watch in range: Letterboxd knew it was a rewatch even with no earlier watch on record.
 assert.deepEqual(withRewatches(allWatches([], { "Jaws|1975": [{ date: "2026-01-01", rewatch: true }, { date: "2026-02-01" }] })).map((x) => x.re), [true, true]);
 
-console.log("\n13 watch provenance checks passed");
+// Hours: shelf runtimes plus looked-up runtimes for films you don't own.
+assert.equal(watchHours(allWatches([alien], { "Tusk|2014": [{ date: "2026-04-04" }] }), { "Tusk|2014": 102 }), Math.round((100 * 2 + 102) / 60));
+
+console.log("\n14 watch provenance checks passed");
