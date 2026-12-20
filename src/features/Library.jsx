@@ -12,7 +12,7 @@ import { Icon, I } from "../components/Icon.jsx";
 import { Poster } from "../components/Poster.jsx";
 import { useBodyLock, Sheet, stillMount } from "../components/Sheet.jsx";
 import { peopleCache } from "../services/film-info.js";
-import { useSwipeBack } from "../hooks.js";
+import { useSwipeBack, useLongPress } from "../hooks.js";
 import { stackClass } from "../components/StackPage.jsx";
 
 // One filter model: OR within a group (except Feel, which is AND), AND across groups. The chip row only shows shortcuts into it.
@@ -120,9 +120,14 @@ export const SORTS = {
   colorcool: ["Color: cool to warm", byColor(-1), "Cool to warm"],
 };
 const isColorSort = (k) => k === "color" || k === "colorcool";
-// Pinned filters: any Filter sheet option can sit under the search as a one-tap chip ("group:option" keys, store in data/pins.js).
-// They are the same chips as in the sheet, so they toggle the same way. Pins whose option is gone (no DVDs left) just hide.
+// Pinned filters: hold any Filter sheet option to pin it under the search as a one-tap chip, hold it there to unpin
+// ("group:option" keys, store in data/pins.js). Same chips as the sheet, so they toggle the same way. Pins whose option is gone just hide.
 const pinKey = (g, k) => g + ":" + k;
+const optionOf = (groups, key) => {
+  const i = key.indexOf(":"), g = key.slice(0, i), k = key.slice(i + 1);
+  const o = groups.find((x) => x[0] === g)?.[2].find((x) => x[0] === k);
+  return o ? [g, k, o[1]] : null;
+};
 export function Library({ films: allFilms, customTags, pins: allPins, onPin, feels, seasons, extra, setExtra, onOpen, onAdd, searchFocus, onFocused, reset }) {
   // Preferences: digital-only films and films tagged Sell can stay out of the Library unless you go looking.
   const [countDigital] = usePref("shelf-count-digital", false);
@@ -142,13 +147,9 @@ export function Library({ films: allFilms, customTags, pins: allPins, onPin, fee
   });
   const isOn = (g, k) => (sel[g] || []).includes(k);
   const pins = pinsFor(allPins, "library");
-  const pinned = useMemo(() => pins.flatMap((p) => {
-    const i = p.indexOf(":"), g = p.slice(0, i), k = p.slice(i + 1);
-    const o = groups.find((x) => x[0] === g)?.[2].find((x) => x[0] === k);
-    return o ? [[g, k, o[1]]] : [];
-  }), [pins, groups]);
-  const togglePin = (g, k) => onPin("library", pinKey(g, k));
-  const [filtering, setFiltering] = useState(false); // false, "filter" or "pin" (the sheet in pinning mode)
+  const pinned = useMemo(() => pins.map((p) => optionOf(groups, p)).filter(Boolean), [pins, groups]);
+  useLongPress((key) => { const o = optionOf(groups, key); if (o) onPin("library", key, o[2]); }, "pin");
+  const [filtering, setFiltering] = useState(false);
   useBodyLock(filtering);
   const [q, setQ] = useState("");
   const byRecent = isOn("shelf", "recent");
@@ -230,11 +231,8 @@ export function Library({ films: allFilms, customTags, pins: allPins, onPin, fee
         </label>
         <div className="fmt-pills" role="group" aria-label="Pinned filters">
           {pinned.map(([g, k, l]) => (
-            <button key={pinKey(g, k)} className={"chip" + (isOn(g, k) ? " on" : "")} aria-pressed={isOn(g, k)} onClick={() => reflow(() => toggle(g, k))}>{l}</button>
+            <button key={pinKey(g, k)} data-pin={pinKey(g, k)} className={"chip" + (isOn(g, k) ? " on" : "")} aria-pressed={isOn(g, k)} onClick={() => reflow(() => toggle(g, k))}>{l}</button>
           ))}
-          <button className="chip chip-x pin-edit" onClick={() => setFiltering("pin")} aria-label="Choose pinned filters">
-            <Icon d={I.pin} size={14} sw={2} />{!pinned.length && "Pin filters"}
-          </button>
         </div>
         {extra && (
           <div className="lib-filter">
@@ -244,7 +242,7 @@ export function Library({ films: allFilms, customTags, pins: allPins, onPin, fee
           </div>
         )}
         <div className="lib-bar">
-          <button className={"chip chip-x filter-btn" + (nActive ? " active" : "")} onClick={() => setFiltering("filter")} aria-label={nActive ? `Filter, ${nActive} on` : "Filter"}>
+          <button className={"chip chip-x filter-btn" + (nActive ? " active" : "")} onClick={() => setFiltering(true)} aria-label={nActive ? `Filter, ${nActive} on` : "Filter"}>
             <Icon d={I.sliders} size={15} sw={2} />Filter{nActive > 0 && <span className="count tnum">{nActive}</span>}
           </button>
           <span className="lib-count tnum">
@@ -312,8 +310,7 @@ export function Library({ films: allFilms, customTags, pins: allPins, onPin, fee
 
       {filtering && (
         <LibraryFilter films={extra ? allFilms.filter(extra.test) : allFilms} groups={groups} sel={sel} active={active}
-          onToggle={toggle} onReset={() => setSel({})} onClose={() => setFiltering(false)}
-          pinning={filtering === "pin"} pins={pins} onPin={togglePin} />
+          onToggle={toggle} onReset={() => setSel({})} onClose={() => setFiltering(false)} pins={pins} />
       )}
 
       {grouped && list.length > 40 && (
@@ -326,15 +323,14 @@ export function Library({ films: allFilms, customTags, pins: allPins, onPin, fee
 }
 // Everything you can narrow the Library by, in one sheet. Counts are live: each one says
 // how many films you'd see if you tapped it, given everything else that's on.
-// In pinning mode the same sheet picks which options sit under the search instead.
-function LibraryFilter({ films, groups, sel, active, onToggle, onReset, onClose, pinning, pins, onPin }) {
+function LibraryFilter({ films, groups, sel, active, onToggle, onReset, onClose, pins }) {
   const [more, setMore] = useState({});
   const shown = films.filter(selTest(active)).length;
   const counts = useMemo(() => Object.fromEntries(groups.map(([g, , opts]) => {
     const base = films.filter(selTest(active, g === "feel" ? null : g)); // feel counts include the feels already picked, since each pick narrows
     return [g, Object.fromEntries(opts.map(([k, , t]) => [k, base.filter(t).length]))];
   })), [films, groups, active]);
-  const on = pinning ? (g, k) => pins.includes(pinKey(g, k)) : (g, k) => (sel[g] || []).includes(k);
+  const on = (g, k) => (sel[g] || []).includes(k);
   const jumpNav = (
     <nav className="fjump" aria-label="Jump to a section">
         {groups.map(([g, name]) => {
@@ -348,15 +344,15 @@ function LibraryFilter({ films, groups, sel, active, onToggle, onReset, onClose,
     </nav>
   );
   return (
-    <Sheet title={pinning ? "Pin filters" : "Filter"} onClose={onClose} tall
-      left={!pinning && active.length ? <button className="left" onClick={onReset}>Reset</button> : null}
+    <Sheet title="Filter" onClose={onClose} tall
+      left={active.length ? <button className="left" onClick={onReset}>Reset</button> : null}
       sub={jumpNav}
-      foot={<button className="btn btn-primary" onClick={onClose}>{pinning ? "Done" : shown ? `Show ${shown} film${shown === 1 ? "" : "s"}` : "No films match"}</button>}>
-      {pinning && <p className="muted pin-hint">Pinned filters sit under the search, one tap away.</p>}
+      foot={<button className="btn btn-primary" onClick={onClose}>{shown ? `Show ${shown} film${shown === 1 ? "" : "s"}` : "No films match"}</button>}>
+      <p className="muted pin-hint">Hold a filter to pin it under the search.</p>
       {groups.map(([g, name, opts]) => {
         const cap = more[g] ? Infinity : GROUP_CAP[g] || Infinity;
         const visible = opts.filter((o, i) => i < cap || on(g, o[0]));
-        const picked = pinning ? 0 : opts.filter((o) => on(g, o[0])).length;
+        const picked = opts.filter((o) => on(g, o[0])).length;
         return (
           <section key={g} id={"fg-" + g} className="fgroup">
             <div className="fgroup-head">
@@ -367,8 +363,8 @@ function LibraryFilter({ films, groups, sel, active, onToggle, onReset, onClose,
               {visible.map(([k, l]) => {
                 const n = counts[g][k];
                 return (
-                  <button key={k} className={"chip fchip" + (on(g, k) ? " on" : "")} aria-pressed={on(g, k)} disabled={!pinning && !n && !on(g, k)} onClick={() => (pinning ? onPin : onToggle)(g, k)}>
-                    {pinning && on(g, k) && <Icon d={I.pin} size={12} sw={2.2} />}{l}{!pinning && <span className="n tnum">{n}</span>}
+                  <button key={k} data-pin={pinKey(g, k)} className={"chip fchip" + (on(g, k) ? " on" : "")} aria-pressed={on(g, k)} disabled={!n && !on(g, k)} onClick={() => onToggle(g, k)}>
+                    {pins.includes(pinKey(g, k)) && <Icon d={I.pin} size={12} sw={2.2} />}{l}<span className="n tnum">{n}</span>
                   </button>
                 );
               })}

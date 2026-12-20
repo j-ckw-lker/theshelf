@@ -116,19 +116,19 @@ export function useSwipeBack(ref, onBack) {
 }
 // Hold a finger on anything with a data-key (a film's poster) to open its menu. Cancels if you move,
 // and swallows the tap that would otherwise follow. Right-click does the same on a computer.
-export function useLongPress(onPress) {
+export function useLongPress(onPress, attr = "key") { // fires with the held element's data-<attr> (default data-key: films)
   const cb = useEvent(onPress);
   useEffect(() => {
     let timer = null, start = null, fired = false;
     const cancel = () => { clearTimeout(timer); timer = null; };
-    const target = (e) => { const t = e.target.closest?.("[data-key]"); return t && !t.closest(".press-scrim, [data-reorder]") ? t : null; };
+    const target = (e) => { const t = e.target.closest?.(`[data-${attr}]`); return t && !t.closest(".press-scrim, [data-reorder]") ? t : null; };
     const onStart = (e) => {
       fired = false;
       const t = target(e);
       if (!t || e.touches.length > 1) return;
       start = { x: e.touches[0].clientX, y: e.touches[0].clientY };
       cancel();
-      timer = setTimeout(() => { timer = null; fired = true; cb(t.dataset.key); }, 460);
+      timer = setTimeout(() => { timer = null; fired = true; cb(t.dataset[attr]); }, 460);
     };
     const onMove = (e) => {
       if (!timer) return;
@@ -137,7 +137,7 @@ export function useLongPress(onPress) {
     };
     const onEnd = (e) => { cancel(); if (fired && e.cancelable) e.preventDefault(); };
     const onClick = (e) => { if (fired) { fired = false; e.preventDefault(); e.stopPropagation(); } };
-    const onCtx = (e) => { const t = target(e); if (!t) return; e.preventDefault(); cancel(); if (!fired) cb(t.dataset.key); };
+    const onCtx = (e) => { const t = target(e); if (!t) return; e.preventDefault(); cancel(); if (!fired) cb(t.dataset[attr]); };
     document.addEventListener("touchstart", onStart, { passive: true });
     document.addEventListener("touchmove", onMove, { passive: true });
     document.addEventListener("touchend", onEnd, { passive: false });

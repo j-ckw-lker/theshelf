@@ -16,6 +16,7 @@ import { normTitle, loadHistory, findHistory } from "./data/history.js";
 import { whenIdle } from "./services/images.js";
 import { useLetterboxdFeed } from "./services/letterboxd.js";
 import { useEvent, useLongPress } from "./hooks.js";
+import { pinsFor } from "./data/pins.js";
 import { getPref, useStored, usePref } from "./data/prefs.js";
 import { useData } from "./data/useData.js";
 import { useSync } from "./data/sync.js";
@@ -470,7 +471,13 @@ export default function App() {
   const onOpenWantE = useEvent((w) => setWantOpen(wantId(w)));
   const onNewWantE = useEvent(() => setWantOpen("new"));
   const onAddE = useEvent(() => setAdding({}));
-  const onPinE = useEvent(D.togglePin);
+  // Hold a chip to pin or unpin it (Library filters, Tonight's row): the same feedback everywhere.
+  const onPinE = useEvent((surface, key, label) => {
+    const was = pinsFor(D.pins, surface).includes(key);
+    D.togglePin(surface, key);
+    navigator.vibrate?.(10);
+    showToast({ text: was ? `Unpinned ${label}` : `Pinned ${label}` });
+  });
   const onPushE = useEvent(pushList);
   const onFocusedE = useEvent(() => setSearchFocus(0));
   const onPersonE = useEvent(onPerson);
