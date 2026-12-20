@@ -512,7 +512,7 @@ export default function App() {
         if (typeof e !== "string" && e.kind === "reviews") return page(<ReviewsPage reviews={reviews} byKey={byKey} onOpenFilm={openFilm} onOpenReview={(r) => setReviewing({ key: r.key, id: r.id })} />);
         if (typeof e !== "string" && e.kind === "diary") return page(<Diary films={films} watchLog={D.watchLog} onOpen={openFilm} />);
         if (typeof e !== "string" && e.kind === "stats") return page(<Stats films={shelfFilms} onPerson={onPerson} onLabel={onLabelE} onOpen={openFilm} onPeek={setPeek} onCollage={(init) => pushList({ kind: "collage", label: "Collage", init })} />);
-        if (typeof e !== "string" && e.kind === "prefs") return page(<Prefs finish={finish} setFinish={setFinish} removed={removedFilms} onRestore={restoreFilm} onThemes={() => pushList({ kind: "themes", label: "Theme" })} />);
+        if (typeof e !== "string" && e.kind === "prefs") return page(<Prefs finish={finish} setFinish={setFinish} removed={removedFilms} onRestore={restoreFilm} />);
         if (typeof e !== "string" && e.kind === "themes") return page(<ThemePage />);
         if (typeof e !== "string" && e.kind === "tags") return page(<TagsView films={films} D={D} />);
         if (typeof e !== "string" && e.kind === "feels") return page(<FeelsView films={films} D={D} onPush={onPushE} />);

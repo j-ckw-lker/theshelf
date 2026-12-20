@@ -7,7 +7,6 @@ import { Icon, I } from "../components/Icon.jsx";
 import { Sheet } from "../components/Sheet.jsx";
 import { IMG_PROBLEMS_KEY, readImgProblems } from "../services/images.js";
 import { FINISH } from "../pairs.js";
-import { lookOf, TONES, TONED } from "../theme/registry.js";
 import { SegRow, Switch, PickRow } from "../components/controls.jsx";
 import { FADE_MODES, useFade, SORTS } from "./Library.jsx";
 
@@ -84,12 +83,8 @@ export function UpdateBar() {
   if (!stale) return null;
   return <div className="update-bar" role="status"><span>A new version is ready.</span><button className="link" onClick={() => location.reload()}>Reload</button></div>;
 }
-export function Prefs({ finish, setFinish, removed = [], onRestore, onThemes }) {
+export function Prefs({ finish, setFinish, removed = [], onRestore }) {
   const [showRemoved, setShowRemoved] = useState(false);
-  const [theme, setTheme] = usePref("shelf-theme", "mix");
-  const [look, setLook] = usePref("shelf-look", "archive");
-  const [tone, setTone] = usePref("shelf-catalog-tone", "light");
-  const [npAccent, setNpAccent] = usePref("shelf-np-accent", "green");
   const [view, setView] = usePref("shelf-libview", "wall");
   const [sort, setSort] = usePref("shelf-sort", "az");
   const [cols, setCols] = usePref("shelf-wallcols", 4);
@@ -111,7 +106,6 @@ export function Prefs({ finish, setFinish, removed = [], onRestore, onThemes }) 
       <section>
         <div className="section-label caps pref-sec">Library</div>
         <div className="you-group">
-          <button className="pref-cell pref-link" onClick={onThemes}><span className="grow">Theme</span><span className="muted">{lookOf(look).name.replace(" (original)", "")}{TONED.has(look) ? " · " + (TONES.find((t) => t[0] === tone) || TONES[0])[1] : ""}</span><Icon d={I.chev} size={14} sw={2.6} /></button>
           <SegRow label="Opens as" value={view} options={[["wall", "Poster wall"], ["list", "List"]]} onChange={setView} />
           <PickRow label="Sort by" value={SORTS[sort] ? sort : "az"} options={Object.entries(SORTS).map(([k, [l]]) => [k, l])} onChange={setSort} />
           <SegRow label="Poster size" value={cols} options={[[3, "L"], [4, "M"], [5, "S"]]} onChange={setCols} />
