@@ -32,7 +32,7 @@ Verdict: structure is good now (no cycles, features don't import App, one canvas
 
 ## Ideas pitched to Jack (not approved)
 
-See the thread reply for the full list. Picks: shell/theme cleanup pass; "Upgrade watch" (films where a better edition exists, from his own copy data); Film page ownership strip; Library spine view; Colorfield Home meta-band polish.
+Pitched in the thread: cleanup pass (findings 1, 2, 4, 5); Library "Spines" view (generated spines from poster colours, label, title in the look's type); "On this day" from his own diary on Home/Diary; "Where is it?" physical-shelf locator derived from his shelving order (needs his OK if it adds a stored field); Colorfield Home meta-band polish; Soft Focus ambient poster tint on the film page; trimming looks he never uses to cut the harness tax. First picks: cleanup pass, Spines view, On this day.
 
 ## Next safe task
 
