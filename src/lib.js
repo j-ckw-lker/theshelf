@@ -123,11 +123,12 @@ export const FORMATS = ["4K", "Blu-ray", "DVD", "Other", "Digital 4K", "Digital 
 // Digital copies carry their resolution in the format name, like discs do (4K UHD = 2160p, Blu-ray = 1080p).
 export const isDigital = (c) => /^Digital/.test(c.format || "");
 export const CODE_QUALITIES = ["4K", "HD"];
-export const PACKAGES = ["Standard", "Steelbook", "Limited", "Collector's", "Box set"];
-// A copy's packaging is a list now (a limited collector's steelbook is all three). Older copies stored one
-// string, with "Standard" meaning none; read both.
+export const PACKAGES = ["Standard", "Steelbook", "Collector's", "Box set"];
+// A copy's packaging is a list (a collector's steelbook is both). Older copies stored one string, with "Standard"
+// meaning none; read both. "Limited" was dropped as an option (always the same discs as Collector's), so copies
+// saved with it read as Collector's. Stored data is left alone; editing the copy saves the new list.
 export const pkgsOf = (c) => {
-  const v = Array.isArray(c.package) ? c.package : c.package ? [c.package] : [];
+  const v = (Array.isArray(c.package) ? c.package : c.package ? [c.package] : []).map((p) => p === "Limited" ? "Collector's" : p);
   return PACKAGES.filter((p) => p !== "Standard" && v.includes(p));
 };
 export const REGIONS = ["A", "B", "C", "Free"];
@@ -160,7 +161,7 @@ export function parseEdition(text = "") {
   t.split(/,|&|\band\b|\+|;/).map((s) => s.trim()).filter(Boolean).forEach((part) => {
     const n = +(part.match(/^(\d+)\s+/) || [])[1] || 1;
     const format = /\b4k\b|uhd/.test(part) ? "4K" : /blu.?ray|\bbd\b/.test(part) ? "Blu-ray" : /dvd/.test(part) ? "DVD" : "";
-    const pkg = [/steel/.test(part) && "Steelbook", /limited/.test(part) && "Limited", /collector/.test(part) && "Collector's",
+    const pkg = [/steel/.test(part) && "Steelbook", /limited|collector/.test(part) && "Collector's",
       /collection|box|trilogy/.test(part) && "Box set"].filter(Boolean);
     const lab = LABEL_PATTERNS.find(([re]) => re.test(part));
     const leftover = part
