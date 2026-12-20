@@ -57,8 +57,8 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
   (`COLLAGE_LOOKS`) list the live looks, then the retired ones (stored palettes).
 - Chroma: graphite shell and sea-glass neutral accent. `chroma.js` reads the active backdrop (w300, poster fallback) using the existing
   color reader; `chroma-palette.js` maps it to bounded, contrast-tested colors. The hook caches up to 64 successful palettes in memory.
-  Local CSS variables only affect Home's pick, Film Detail, and their filter/log sheets; Library, You, tab bar and other looks stay neutral.
-  Missing/monochrome artwork uses sea-glass. Run `node test/visual/shots.cjs chroma 4173 out/chroma` to verify adaptive colors.
+  Local CSS variables color Home, Film Detail, and their filter/log sheets. Library, You, the tab bar and other looks stay neutral.
+  The colored fields extend into the first Home shelves and Film Detail body. Missing/monochrome artwork uses sea-glass. Run `node test/visual/shots.cjs chroma 4173 out/chroma` to verify adaptive colors.
 - Home: your rating sits on the banner beside the title in every look (one rule in styles.css).
 - The handoff looks follow Jack's "The Shelf Claude Design Specs" (palettes, fonts, radii; kept in the Claude project's knowledge,
   not the repo) except: the Home banner stays full-bleed in every look (Jack's call). Dark tones of the light looks are extrapolated.

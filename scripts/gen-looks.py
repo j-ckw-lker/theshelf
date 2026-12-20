@@ -202,36 +202,53 @@ html[data-look="colorfield"] .tab.on { color: var(--primary); }
 html[data-look="colorfield"] .tab.on svg { background: var(--selected); border-radius: 14px; padding: 4px 14px; margin: -4px 0 -1px; box-sizing: content-box; }
 ''')
 out.append(r'''
-/* ---------- Chroma: adaptive accents, neutral graphite shell ---------- */
+/* ---------- Chroma: artwork-led Home and Film Detail ---------- */
 @property --chroma-ink { syntax: "<color>"; inherits: true; initial-value: #A8D5C9; }
+@property --chroma-field { syntax: "<color>"; inherits: true; initial-value: #214B45; }
 @property --chroma-ambient { syntax: "<color>"; inherits: true; initial-value: #1D3333; }
-html[data-look="chroma"] .chroma-home { transition: --chroma-ink .3s ease, --chroma-ambient .3s ease; }
-html[data-look="chroma"] :is(.chroma-home .hero, .chroma-pick, .film-inner, .sheet.chroma-sheet) {
+@property --chroma-surface { syntax: "<color>"; inherits: true; initial-value: #203D39; }
+html[data-look="chroma"] :is(.chroma-home, .film-inner, .sheet.chroma-sheet) {
   --accent: var(--chroma-ink); --accent-text: var(--chroma-ink); --star: var(--chroma-ink);
   --primary: var(--chroma-ink); --accent-rgb: var(--chroma-rgb, 168, 213, 201);
-  --accent-soft: rgba(var(--accent-rgb), .14); --mark-ink: var(--chroma-ink);
+  --accent-soft: rgba(var(--accent-rgb), .20); --mark-ink: var(--chroma-ink); --glyph: var(--chroma-ink);
+  --surface: var(--chroma-surface); --sheet: var(--chroma-surface);
+  --fill: var(--chroma-surface); --bg-2: var(--chroma-surface); --raised: var(--chroma-field);
+  --rule: rgba(var(--accent-rgb), .30); --on-primary: #14171B;
+  transition: --chroma-ink .3s ease, --chroma-field .3s ease, --chroma-ambient .3s ease, --chroma-surface .3s ease;
 }
-html[data-look="chroma"] .hero::after { height: 210px; background: linear-gradient(to bottom, transparent, var(--chroma-ambient)); }
+html[data-look="chroma"] .chroma-home {
+  background: linear-gradient(to bottom, transparent 250px, var(--chroma-field) calc(var(--top) + 330px),
+    var(--chroma-ambient) calc(var(--top) + 565px), var(--bg) calc(var(--top) + 920px));
+}
+html[data-look="chroma"] .hero::after { height: 205px; background: linear-gradient(to bottom, transparent, var(--chroma-field)); }
 html[data-look="chroma"] .hero-stars { color: var(--star); }
-html[data-look="chroma"] .chroma-pick { background: linear-gradient(var(--chroma-ambient), var(--bg)); }
-html[data-look="chroma"] .film-inner { background: linear-gradient(var(--chroma-ambient) 0, var(--chroma-ambient) calc(var(--top) + 245px), var(--bg) calc(var(--top) + 410px)); }
-html[data-look="chroma"] .film-hero::after { height: 150px; background: linear-gradient(to bottom, transparent, var(--chroma-ambient)); }
+html[data-look="chroma"] .chroma-pick { background: transparent; }
+html[data-look="chroma"] .film-inner {
+  background: linear-gradient(to bottom, var(--chroma-field) 0, var(--chroma-field) calc(var(--top) + 245px),
+    var(--chroma-ambient) calc(var(--top) + 590px), var(--bg) calc(var(--top) + 1050px));
+}
+html[data-look="chroma"] .film-hero::after { height: 150px; background: linear-gradient(to bottom, transparent, var(--chroma-field)); }
+html[data-look="chroma"] .sheet.chroma-sheet { background: linear-gradient(155deg, var(--chroma-field), var(--chroma-surface) 55%, var(--chroma-ambient)); }
 html[data-look="chroma"] .hero-top .brand { font-size: 24px; letter-spacing: -.5px; font-weight: 700; }
 html[data-look="chroma"] .hero-title span { font-size: 42px; line-height: 1.02; letter-spacing: -1px; font-weight: 800; }
 html[data-look="chroma"] .film-title span { font-weight: 800; letter-spacing: -.8px; }
 html[data-look="chroma"] .page-head h1 { font-size: 30px; font-weight: 800; letter-spacing: -.6px; }
 html[data-look="chroma"] .shelf-head h2 { font-size: 21px; font-weight: 700; letter-spacing: -.4px; }
 html[data-look="chroma"] .chip:not(.on):not(.chip-more) { background: var(--surface); border-color: var(--rule); }
-html[data-look="chroma"] .chroma-pick .btn-row:has(> .btn-another) .btn-primary,
-html[data-look="chroma"] .btn-outline { background: transparent; border: 1px solid var(--accent-text); }
+html[data-look="chroma"] .chroma-pick .btn-row:has(> .btn-another) .btn-primary {
+  background: transparent; color: var(--label); border: 1px solid var(--accent-text);
+}
+html[data-look="chroma"] :is(.chroma-home, .film-inner, .chroma-sheet) .btn-outline {
+  background: transparent; border: 1px solid var(--accent-text); color: var(--label);
+}
 html[data-look="chroma"] .deal-head { border-top: 0; margin-top: 12px; padding-top: 4px; }
 html[data-look="chroma"] .tab.on { color: var(--accent-text); }
 html[data-look="chroma"] .film-head .poster { border-radius: var(--radius-poster); }
 html[data-look="chroma"] .sheet { border-radius: 20px 20px 0 0; }
-html[data-look="chroma"] :is(.film-inner, .sheet.chroma-sheet) { transition: --chroma-ink .3s ease, --chroma-ambient .3s ease; }
 @media (prefers-reduced-motion: reduce) {
   html[data-look="chroma"] :is(.chroma-home, .film-inner, .sheet.chroma-sheet) { transition: none !important; }
 }
+
 ''')
-Path(__file__).resolve().parent.parent.joinpath("src/theme/looks.css").write_text("\n".join(out) + "\n")
+Path(__file__).resolve().parent.parent.joinpath("src/theme/looks.css").write_text("\n".join(out).rstrip() + "\n")
 print("wrote src/theme/looks.css")

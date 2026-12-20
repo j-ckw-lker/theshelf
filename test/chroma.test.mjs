@@ -23,7 +23,8 @@ test("Chroma follows the read hue and derives only local style variables", () =>
   assert.notEqual(amber.ambient, blue.ambient);
   assert.deepEqual(chromaPalette([390, 45, 90]), amber);
   assert.deepEqual(chromaStyle(amber), {
-    "--chroma-ink": amber.accent, "--chroma-rgb": amber.rgb, "--chroma-ambient": amber.ambient,
+    "--chroma-ink": amber.accent, "--chroma-rgb": amber.rgb, "--chroma-field": amber.field,
+    "--chroma-ambient": amber.ambient, "--chroma-surface": amber.surface,
   });
 });
 test("Chroma readable ink and action contrast across the full artwork hue wheel", () => {
@@ -31,10 +32,10 @@ test("Chroma readable ink and action contrast across the full artwork hue wheel"
   for (let hue = 0; hue < 360; hue++) {
     for (const strength of [6, 20, 100]) {
       const p = chromaPalette([hue, strength, 50]);
-      for (const bg of [shell, surface, p.ambient]) {
+      for (const bg of [shell, surface, p.ambient, p.field, p.surface]) {
         assert.ok(contrast(p.accent, bg) >= 4.5, `accent contrast at ${hue}, ${strength} on ${bg}`);
       }
-      assert.ok(contrast(ink, p.ambient) >= 4.5, `ink contrast at ${hue}, ${strength}`);
+      for (const bg of [p.ambient, p.field, p.surface]) assert.ok(contrast(ink, bg) >= 4.5, `ink contrast at ${hue}, ${strength} on ${bg}`);
     }
   }
   assert.ok(contrast(CHROMA_DEFAULT.accent, shell) >= 4.5);

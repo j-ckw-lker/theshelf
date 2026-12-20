@@ -125,7 +125,7 @@ const SCREENS = {
         assert.equal(await value(p, 'html', '--bg'), '#14171B');
         assert.equal(await value(p, '.tabbar', '--primary'), neutral);
         assert.equal(await value(p, '.hero', '--star'), accent);
-        const ambient = await value(p, '.chroma-pick', '--chroma-ambient');
+        const ambient = await value(p, '.chroma-pick', '--chroma-field');
         const fade = await p.locator('.hero').evaluate(el => getComputedStyle(el, '::after').backgroundImage);
         assert.ok(fade.includes(ambient), 'Hero must fade into the exact metadata background');
         await shot(p, `chroma--${name}-home`);
