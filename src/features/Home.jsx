@@ -223,7 +223,7 @@ export function Home({ films, defs, recipes, filters, setFilters, home, setHome,
           </div>
         </div>
 
-        <div className="pick-panel">
+        <div style={{ padding: "6px 20px 0", display: "flex", flexDirection: "column", gap: 14 }}>
           {pick && (
             <>
               <div className="pick-meta tnum">

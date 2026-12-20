@@ -133,7 +133,6 @@ img { display: block; }
 .hero-title img { display: block; height: 92px; width: auto; max-width: 100%; object-fit: contain; object-position: left bottom; filter: drop-shadow(0 2px 12px rgba(0, 0, 0, 0.5)); }
 .hero-title span { display: block; font-family: var(--font-display); font-size: 32px; line-height: 1.08; font-weight: 800; letter-spacing: 0.2px; text-shadow: 0 2px 16px rgba(0, 0, 0, 0.6); }
 .filter-btn { display: inline-flex; align-items: center; gap: 4px; color: var(--accent-text); font-size: 13px; white-space: nowrap; }
-.pick-panel { padding: 6px 20px 0; display: flex; flex-direction: column; gap: 14px; }
 .pick-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 14px; color: var(--label-2); }
 .pick-why { margin-top: -8px; font-size: 13px; color: var(--accent-text); }
 .tonight-presets { margin-top: 2px; }
