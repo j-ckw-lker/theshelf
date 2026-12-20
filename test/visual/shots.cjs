@@ -18,7 +18,7 @@
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const [, , mode, a1, a2, ...rest] = process.argv;
-const LOOKS_ALL = ['colorfield', 'colorfield:dark', 'softfocus', 'nowplaying', 'videoclub', 'videoclub:dark'];
+const LOOKS_ALL = ['colorfield', 'colorfield:dark', 'softfocus', 'halation', 'nowplaying', 'videoclub', 'videoclub:dark'];
 const FIXED_NOW = Date.UTC(2026, 11, 19, 20, 0, 0); // a Saturday evening: Tonight's pick, shelves and "days ago" never drift
 const hash = (s) => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 const posterSvg = (u) => { const h = hash(u) % 360; return `<svg xmlns="http://www.w3.org/2000/svg" width="342" height="513" viewBox="0 0 342 513"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="hsl(${h},55%,45%)"/><stop offset="1" stop-color="hsl(${(h + 40) % 360},60%,15%)"/></linearGradient></defs><rect width="342" height="513" fill="url(#g)"/><circle cx="171" cy="210" r="90" fill="hsl(${(h + 180) % 360},70%,60%)" opacity=".55"/><text x="24" y="470" font-family="Georgia" font-size="40" fill="#fff">FILM ${hash(u) % 97}</text></svg>`; };
@@ -38,7 +38,8 @@ async function open(b, port, look, { logo = null, scheme = 'light' } = {}) {
     return svg(r, m && /w780|w1280|original/.test(m[1]) ? heroSvg : posterSvg(u)); });
   await p.route('**/api/**', (r) => r.fulfill({ status: 503, json: {} }));
   await p.addInitScript(([k, tone, fixed]) => {
-    localStorage.setItem('shelf-look', k); localStorage.setItem('shelf-catalog-tone', tone || 'light');
+    if (!localStorage.getItem('shelf-look')) localStorage.setItem('shelf-look', k);
+    localStorage.setItem('shelf-catalog-tone', tone || 'light');
     // Shift the clock, don't stop it: timers, animations and "how long did that take" still behave.
     const Real = Date, shift = fixed - Real.now();
     class Fixed extends Real { constructor(...a) { if (a.length) super(...a); else super(Real.now() + shift); } static now() { return Real.now() + shift; } }
@@ -109,6 +110,27 @@ const SCREENS = {
   const port = a1, out = a2, looks = rest.length ? rest : LOOKS_ALL; fs.mkdirSync(out, { recursive: true });
   const b = await chromium.launch(); let failed = 0;
   const shot = async (p, name) => { await p.waitForTimeout(1000); await p.screenshot({ path: path.join(out, name + '.png') }); };
+  if (mode === 'halation') {
+    const assert = require('node:assert/strict');
+    const p = await open(b, port, 'softfocus');
+    try {
+      await SCREENS.theme(p);
+      await p.getByRole('button', { name: /Halation/ }).click();
+      await p.waitForFunction(() => document.documentElement.dataset.look === 'halation');
+      assert.equal(await p.evaluate(() => localStorage.getItem('shelf-look')), 'halation');
+      await p.reload({ waitUntil: 'networkidle' });
+      await p.waitForFunction(() => document.documentElement.dataset.look === 'halation');
+      assert.equal(await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()), '#151315');
+      await shot(p, 'halation--reloaded');
+      await tab(p, 2); await B(p, /^Theme/).click();
+      await p.getByRole('button', { name: /Soft Focus/ }).click();
+      await p.waitForFunction(() => document.documentElement.dataset.look === 'softfocus');
+      assert.equal(await p.evaluate(() => localStorage.getItem('shelf-look')), 'softfocus');
+      assert.equal(p.errs.length, 0, p.errs.join('\n'));
+      console.log('Halation selection and reload passed');
+    } finally { await p.ctx.close(); await b.close(); }
+    return;
+  }
   for (const look of looks) {
     const tag = look.replace(':', '-');
     const list = mode === 'themes' ? ['home', 'home-shelves', 'film', 'library'] : mode === 'cover' ? Object.keys(SCREENS).filter((k) => !process.env.ONLY || process.env.ONLY.split(',').includes(k)) : [];

@@ -6,6 +6,7 @@
 @import "@fontsource/manrope/latin-600.css";
 @import "@fontsource/manrope/latin-700.css";
 @import "@fontsource/manrope/latin-800.css";
+@import "@fontsource/lora/latin-600.css";
 @import "@fontsource/fraunces/latin-600.css";
 @import "@fontsource/fraunces/latin-700.css";
 @import "@fontsource/dm-sans/latin-400.css";
@@ -37,6 +38,27 @@ html[data-look="videoclub"] {
   --r-btn: 20px; --r-chip: 18px; --r-card: 14px;
   --font: "DM Sans", -apple-system, system-ui, sans-serif;
   --font-display: "Fraunces", Georgia, serif;
+}
+html[data-look="halation"] {
+  color-scheme: dark;
+  --bg: #151315; --bg-2: #282023; --sheet: #282023;
+  --label: #F5ECE3; --hi-rgb: 245, 236, 227; --ink-rgb: 245, 236, 227; --bg-rgb: 21, 19, 21;
+  --label-2: #BDB1AC; --label-3: #978983;
+  --rule: #493436; --rule-soft: rgba(255, 255, 255, 0.07);
+  --fill: #282023; --fill-strong: #302527;
+  --accent: #F2AA82; --accent-text: #F4B28E; --accent-rgb: 244, 178, 142; --accent-soft: rgba(244, 178, 142, 0.14);
+  --star: #F4B28E; --people: #F5ECE3;
+  --mark-fill: #39282A; --mark-line: #8C675C; --mark-ink: #F4B28E;
+  --danger: #FF9B92;
+  --bar-bg: #191517; --float-bg: #302527; --menu-bg: #302527;
+  --raised: #302527; --raised-2: #282023; --switch-off: #8C675C;
+  --empty-a: #282023; --empty-b: #39282A; --dim: #8C675C;
+  --radius-poster: 5px;
+  --primary: #F2AA82; --on-primary: #241515; --surface: #282023; --selected: #39282A;
+  --control: #8C675C; --band: #151315; --glyph: #F4B28E;
+  --r-btn: 12px; --r-chip: 9px; --r-card: 12px;
+  --font: "Manrope", -apple-system, system-ui, sans-serif;
+  --font-display: "Lora", Georgia, serif;
 }
 html[data-look="softfocus"] {
   color-scheme: dark;
@@ -124,42 +146,42 @@ html[data-look="colorfield"][data-tone="dark"] {
 }
 
 /* ---------- shared components (all six) ---------- */
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"]) .hero-top .brand { display: inline-flex; align-items: center; gap: 9px; font-size: 26px; color: #fff; }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"]) .hero-top .brand em { font-style: normal; }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"]) .hero-top .brand::before {
+html:is([data-look="videoclub"], [data-look="halation"], [data-look="softfocus"], [data-look="colorfield"]) .hero-top .brand { display: inline-flex; align-items: center; gap: 9px; font-size: 26px; color: #fff; }
+html:is([data-look="videoclub"], [data-look="halation"], [data-look="softfocus"], [data-look="colorfield"]) .hero-top .brand em { font-style: normal; }
+html:is([data-look="videoclub"], [data-look="halation"], [data-look="softfocus"], [data-look="colorfield"]) .hero-top .brand::before {
   content: ""; width: 26px; height: 26px; flex: none; background: var(--glyph); filter: drop-shadow(0 1px 6px rgba(0, 0, 0, 0.35));
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2' y='6' width='3.2' height='13.6' rx='.4'/%3E%3Crect x='7' y='2.6' width='3.2' height='17' rx='.4'/%3E%3Crect x='12' y='8' width='3.2' height='11.6' rx='.4'/%3E%3Cpath d='M16.4 5.2l3-.8 3.4 14.6-3 .8z'/%3E%3Crect x='1' y='20.8' width='22.4' height='2.2' rx='.4'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2' y='6' width='3.2' height='13.6' rx='.4'/%3E%3Crect x='7' y='2.6' width='3.2' height='17' rx='.4'/%3E%3Crect x='12' y='8' width='3.2' height='11.6' rx='.4'/%3E%3Cpath d='M16.4 5.2l3-.8 3.4 14.6-3 .8z'/%3E%3Crect x='1' y='20.8' width='22.4' height='2.2' rx='.4'/%3E%3C/svg%3E") center / contain no-repeat;
 }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"]) .hero-bottom { bottom: 14px; }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"]) .hero-title img { height: auto; max-height: 92px; }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"]) .film-title img { height: auto; max-height: 76px; }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"]) .hero-title span { text-shadow: 0 2px 18px rgba(0, 0, 0, 0.6); }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"]) .pick-meta { font-size: 14.5px; }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"]) .pick-meta span + span::before { content: "·"; margin-right: 12px; opacity: 0.7; }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"]) .btn-ico { display: inline-grid; }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"]) .btn { height: 48px; border-radius: var(--r-btn); font-size: 15px; font-weight: 600; transition: transform 0.15s, filter 0.15s; }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"]) .btn:active { transform: scale(0.98); }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"]) .btn-primary { background: var(--primary); color: var(--on-primary); }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"]) .btn-primary:active { filter: brightness(0.92); }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"]) .btn-outline { background: var(--surface); border: 1px solid var(--control); color: var(--label); }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"]) .sheet-foot .btn { height: 50px; }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"]) .chip { border: 1px solid var(--control); border-radius: var(--r-chip); background: transparent; }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"]) .chip.on { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"]) .chip-more { border-style: dashed; color: var(--accent-text); }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"]) .seg { background: var(--surface); border-radius: var(--r-chip); }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"]) .seg button { border-radius: calc(var(--r-chip) - 2px); }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"]) .seg button.on { background: var(--selected); color: var(--label); box-shadow: inset 0 0 0 1px var(--control); }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"]) .search { background: var(--surface); border-radius: var(--r-chip); }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"]) .switch.on { background: var(--primary); }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"]) .caps-badge.solid { background: var(--primary); color: var(--on-primary); }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"]) .you-group { background: var(--raised); border-radius: var(--r-card); }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"]) .sheet { background: var(--sheet); }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"]) .toast { background: var(--raised); color: var(--label); border: 1px solid var(--rule); border-radius: var(--r-card); }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"]) .shelf-head .link { color: var(--accent-text); font-weight: 600; }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"]) .filter-btn .count { background: var(--primary); color: var(--on-primary); }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"]) .tabbar { background: var(--bar-bg); border-top: 1px solid var(--rule); }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"]) .tab { position: relative; color: var(--label-2); font-size: 10.5px; }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"]) .tab.on { font-weight: 700; }
+html:is([data-look="videoclub"], [data-look="halation"], [data-look="softfocus"], [data-look="colorfield"]) .hero-bottom { bottom: 14px; }
+html:is([data-look="videoclub"], [data-look="halation"], [data-look="softfocus"], [data-look="colorfield"]) .hero-title img { height: auto; max-height: 92px; }
+html:is([data-look="videoclub"], [data-look="halation"], [data-look="softfocus"], [data-look="colorfield"]) .film-title img { height: auto; max-height: 76px; }
+html:is([data-look="videoclub"], [data-look="halation"], [data-look="softfocus"], [data-look="colorfield"]) .hero-title span { text-shadow: 0 2px 18px rgba(0, 0, 0, 0.6); }
+html:is([data-look="videoclub"], [data-look="halation"], [data-look="softfocus"], [data-look="colorfield"]) .pick-meta { font-size: 14.5px; }
+html:is([data-look="videoclub"], [data-look="halation"], [data-look="softfocus"], [data-look="colorfield"]) .pick-meta span + span::before { content: "·"; margin-right: 12px; opacity: 0.7; }
+html:is([data-look="videoclub"], [data-look="halation"], [data-look="softfocus"], [data-look="colorfield"]) .btn-ico { display: inline-grid; }
+html:is([data-look="videoclub"], [data-look="halation"], [data-look="softfocus"], [data-look="colorfield"]) .btn { height: 48px; border-radius: var(--r-btn); font-size: 15px; font-weight: 600; transition: transform 0.15s, filter 0.15s; }
+html:is([data-look="videoclub"], [data-look="halation"], [data-look="softfocus"], [data-look="colorfield"]) .btn:active { transform: scale(0.98); }
+html:is([data-look="videoclub"], [data-look="halation"], [data-look="softfocus"], [data-look="colorfield"]) .btn-primary { background: var(--primary); color: var(--on-primary); }
+html:is([data-look="videoclub"], [data-look="halation"], [data-look="softfocus"], [data-look="colorfield"]) .btn-primary:active { filter: brightness(0.92); }
+html:is([data-look="videoclub"], [data-look="halation"], [data-look="softfocus"], [data-look="colorfield"]) .btn-outline { background: var(--surface); border: 1px solid var(--control); color: var(--label); }
+html:is([data-look="videoclub"], [data-look="halation"], [data-look="softfocus"], [data-look="colorfield"]) .sheet-foot .btn { height: 50px; }
+html:is([data-look="videoclub"], [data-look="halation"], [data-look="softfocus"], [data-look="colorfield"]) .chip { border: 1px solid var(--control); border-radius: var(--r-chip); background: transparent; }
+html:is([data-look="videoclub"], [data-look="halation"], [data-look="softfocus"], [data-look="colorfield"]) .chip.on { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+html:is([data-look="videoclub"], [data-look="halation"], [data-look="softfocus"], [data-look="colorfield"]) .chip-more { border-style: dashed; color: var(--accent-text); }
+html:is([data-look="videoclub"], [data-look="halation"], [data-look="softfocus"], [data-look="colorfield"]) .seg { background: var(--surface); border-radius: var(--r-chip); }
+html:is([data-look="videoclub"], [data-look="halation"], [data-look="softfocus"], [data-look="colorfield"]) .seg button { border-radius: calc(var(--r-chip) - 2px); }
+html:is([data-look="videoclub"], [data-look="halation"], [data-look="softfocus"], [data-look="colorfield"]) .seg button.on { background: var(--selected); color: var(--label); box-shadow: inset 0 0 0 1px var(--control); }
+html:is([data-look="videoclub"], [data-look="halation"], [data-look="softfocus"], [data-look="colorfield"]) .search { background: var(--surface); border-radius: var(--r-chip); }
+html:is([data-look="videoclub"], [data-look="halation"], [data-look="softfocus"], [data-look="colorfield"]) .switch.on { background: var(--primary); }
+html:is([data-look="videoclub"], [data-look="halation"], [data-look="softfocus"], [data-look="colorfield"]) .caps-badge.solid { background: var(--primary); color: var(--on-primary); }
+html:is([data-look="videoclub"], [data-look="halation"], [data-look="softfocus"], [data-look="colorfield"]) .you-group { background: var(--raised); border-radius: var(--r-card); }
+html:is([data-look="videoclub"], [data-look="halation"], [data-look="softfocus"], [data-look="colorfield"]) .sheet { background: var(--sheet); }
+html:is([data-look="videoclub"], [data-look="halation"], [data-look="softfocus"], [data-look="colorfield"]) .toast { background: var(--raised); color: var(--label); border: 1px solid var(--rule); border-radius: var(--r-card); }
+html:is([data-look="videoclub"], [data-look="halation"], [data-look="softfocus"], [data-look="colorfield"]) .shelf-head .link { color: var(--accent-text); font-weight: 600; }
+html:is([data-look="videoclub"], [data-look="halation"], [data-look="softfocus"], [data-look="colorfield"]) .filter-btn .count { background: var(--primary); color: var(--on-primary); }
+html:is([data-look="videoclub"], [data-look="halation"], [data-look="softfocus"], [data-look="colorfield"]) .tabbar { background: var(--bar-bg); border-top: 1px solid var(--rule); }
+html:is([data-look="videoclub"], [data-look="halation"], [data-look="softfocus"], [data-look="colorfield"]) .tab { position: relative; color: var(--label-2); font-size: 10.5px; }
+html:is([data-look="videoclub"], [data-look="halation"], [data-look="softfocus"], [data-look="colorfield"]) .tab.on { font-weight: 700; }
 
 /* ---------- light looks: dark banner, then a light page ---------- */
 html:is([data-look="videoclub"], [data-look="colorfield"]):not([data-tone="dark"]) body::after { content: ""; position: fixed; z-index: 100; top: 0; left: 0; right: 0; height: var(--top); background: var(--band); pointer-events: none; }
@@ -178,7 +200,7 @@ html:is([data-look="videoclub"], [data-look="colorfield"]):not([data-tone="dark"
 html:is([data-look="videoclub"], [data-look="colorfield"]):not([data-tone="dark"]) .seg button.on { box-shadow: inset 0 0 0 1px var(--control), 0 1px 2px rgba(0, 0, 0, 0.06); }
 
 /* ---------- dark looks ---------- */
-html:is([data-look="softfocus"], [data-look="videoclub"][data-tone="dark"], [data-look="colorfield"][data-tone="dark"]) .hero::after { height: 190px; background: linear-gradient(to bottom, rgba(var(--bg-rgb), 0), rgba(var(--bg-rgb), 0.92)); }
+html:is([data-look="halation"], [data-look="softfocus"], [data-look="videoclub"][data-tone="dark"], [data-look="colorfield"][data-tone="dark"]) .hero::after { height: 190px; background: linear-gradient(to bottom, rgba(var(--bg-rgb), 0), rgba(var(--bg-rgb), 0.92)); }
 html:is([data-look="softfocus"], [data-look="colorfield"]) .btn-row:has(> .btn-another) .btn-another { order: -1; flex: 1.7; background: var(--primary); color: var(--on-primary); border: 0; }
 html:is([data-look="softfocus"], [data-look="colorfield"]) .btn-row:has(> .btn-another) .btn-primary { background: var(--surface); color: var(--label); }
 html:is([data-look="videoclub"], [data-look="colorfield"]) .link:has(+ button[style*="--danger"]) { color: var(--primary); }
@@ -225,4 +247,57 @@ html[data-look="colorfield"] .btn { height: 50px; }
 html[data-look="colorfield"] .deal-head { border-top: 0; margin-top: 12px; padding-top: 4px; }
 html[data-look="colorfield"] .tab.on { color: var(--primary); }
 html[data-look="colorfield"] .tab.on svg { background: var(--selected); border-radius: 14px; padding: 4px 14px; margin: -4px 0 -1px; box-sizing: content-box; }
+
+
+/* ---------- Halation: warm light, Lora headings, precise edges ---------- */
+html[data-look="halation"] :is(h1, h2, h3) {
+  font-family: var(--font-display); font-weight: 600; letter-spacing: -.5px;
+}
+html[data-look="halation"] .hero-top .brand {
+  font-family: var(--font); font-size: 24px; font-weight: 700; letter-spacing: -.7px;
+}
+html[data-look="halation"] .hero-top .brand em { color: var(--accent-text); }
+html[data-look="halation"] .hero-title span { font-size: 42px; line-height: 1.04; }
+html[data-look="halation"] .hero-stars { color: var(--star); }
+html[data-look="halation"] .shelf-head h2 { font-size: 21px; line-height: 1.2; }
+html[data-look="halation"] .page-head h1 { font-size: 30px; }
+html[data-look="halation"] .sheet-bar h2 { font-size: 19px; }
+html[data-look="halation"] .home-content {
+  background: linear-gradient(to bottom, transparent 240px, #352326 calc(var(--top) + 330px),
+    #21191C calc(var(--top) + 565px), var(--bg) calc(var(--top) + 920px));
+}
+html[data-look="halation"] .hero::after {
+  height: 190px;
+  background: radial-gradient(ellipse 70% 31% at 25% 84%, rgba(227, 89, 48, .39), transparent 78%),
+    linear-gradient(to bottom, transparent 5%, rgba(111, 41, 31, .24) 55%, #352326 100%);
+}
+html[data-look="halation"] :is(.hero-bg, .film-hero)::before {
+  content: ""; position: absolute; inset: 0; z-index: 1;
+  box-shadow: inset 0 0 24px rgba(224, 91, 52, .16); pointer-events: none;
+}
+html[data-look="halation"] .film-inner {
+  background: linear-gradient(to bottom, #352326 0, #352326 calc(var(--top) + 245px),
+    #21191C calc(var(--top) + 590px), var(--bg) calc(var(--top) + 1050px));
+}
+html[data-look="halation"] .film-hero::after {
+  height: 135px;
+  background: radial-gradient(ellipse 72% 38% at 30% 86%, rgba(230, 90, 49, .35), transparent 78%),
+    linear-gradient(to bottom, transparent, #352326);
+}
+html[data-look="halation"] .btn-primary {
+  border: 1px solid #F5BA99;
+  box-shadow: 0 0 18px rgba(211, 83, 46, .22), inset 0 1px 0 rgba(255, 226, 199, .3);
+}
+html[data-look="halation"] .btn-outline { background: transparent; }
+html[data-look="halation"] .btn-row:has(> .btn-another) .btn-another { order: -1; flex: 1.7; }
+html[data-look="halation"] .chip { background: #2C2225; border-color: #594044; }
+html[data-look="halation"] .chip.on { background: var(--primary); border-color: var(--primary); }
+html[data-look="halation"] .sheet { border-radius: 12px 12px 0 0; }
+html[data-look="halation"] .poster {
+  box-shadow: 0 0 0 1px rgba(231, 146, 104, .23), 0 4px 14px rgba(0, 0, 0, .34), 0 0 14px rgba(171, 66, 38, .12);
+}
+html[data-look="halation"] .tab.on { color: var(--accent-text); }
+html[data-look="halation"] .tab.on svg {
+  background: rgba(242, 170, 130, .12); border-radius: 7px; padding: 4px 14px; margin: -4px 0 -1px; box-sizing: content-box;
+}
 
