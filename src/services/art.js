@@ -4,6 +4,9 @@ import { tmdb } from "./tmdb.js";
 import { useState, useEffect } from "react";
 import { pool } from "./streaming.js";
 
+// Posters for watched films you don't own (they only exist in the diary as a title and year): looked up on TMDB
+// the first time they're shown, then remembered, including "none found".
+const WATCH_ART = "shelf-watch-art";
 export function useWatchArt(items) {
   const [art, setArt] = useState(() => readJSON(WATCH_ART, {}));
   useEffect(() => {

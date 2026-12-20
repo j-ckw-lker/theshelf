@@ -32,6 +32,7 @@ async function open(b, port, look, { logo = null, scheme = 'light' } = {}) {
   const [k, tone] = look.split(':');
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: 'block', colorScheme: scheme });
   const p = await ctx.newPage(); p.errs = []; p.on('pageerror', (e) => p.errs.push(e.message));
+  p.on('console', (m) => { if (/\[shelf\] crashed/.test(m.text())) p.errs.push(m.text().split('\n')[0]); });   // the error boundary swallows render crashes
   if (!process.env.REAL) await p.route('**/image.tmdb.org/**', (r) => { const u = r.request().url(); const m = u.match(/\/t\/p\/(\w+)(\/[^?]+)/);
     if (m && /\.(png|svg)$/.test(m[2])) return logo ? svg(r, LOGOS[logo]) : r.fulfill({ status: 404, body: '' });
     return svg(r, m && /w780|w1280|original/.test(m[1]) ? heroSvg : posterSvg(u)); });
