@@ -14,11 +14,11 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
 ## Stack and layout
 - React 18 + Vite, plain CSS, no router. `src/App.jsx` (~620 lines) is only the shell: tabs and tab memory, page stack, overlays, state composition.
   - `src/features/` one file per screen family: Home, Library (+ person/label lists), Film (+ log, artwork, copy, details sheets), Add, Doubles,
-    Deck, Diary, Reviews, Stats, Wrapped (year in review), Collage, Backup (sync + imports), Store (barcode mode), Wishlist, Theme, Prefs, Tags, You.
-  - `src/components/` shared UI: Icon, Poster/Banner, Sheet (+ body scroll lock), StackPage, LogoTitle (logo measuring + cache live here, with the
+    Deck, Diary, Reviews, Stats, Wrapped (year in review), Collage, cards (share card designs: year, double features), Backup (sync + imports), Store (barcode mode), Wishlist, Theme, Prefs, Tags, You.
+  - `src/components/` shared UI: sharecard (one canvas kit + useCardRender + shareImage for every share image; CardStudio = its pickers), Icon, Poster/Banner, Sheet (+ body scroll lock), StackPage, LogoTitle (logo measuring + cache live here, with the
     title, on purpose), controls (Switch, rows, stars, bars, toast, press menu), motion (view transitions, Library reflow).
   - `src/data/` stored data and derivation: `useData` (all collection data), `sync` (cloud sync), `prefs` (usePref/useStored), `film` (deriveFilm),
-    `history` (Letterboxd export, taste model), `watches`. `src/services/` client fetch + cache: images, scores (OMDb), film-info (synopsis,
+    `history` (Letterboxd export, taste model, shelfKeyResolver), `watches` (allWatches, rewatch provenance, wrapStats). `src/services/` client fetch + cache: images, scores (OMDb), film-info (synopsis,
     trailer, director), art, poster-colors, upc, letterboxd feed. `src/hooks.js` generic hooks (useEvent, useLongPress, useSwipeBack).
   - Rule: features import from components/data/services/theme and each other, never from App.jsx. No import cycles.
 - `src/theme/`: `looks.js` the look list (plain data, also read by vite.config.js for index.html's boot script), `registry.js` everything

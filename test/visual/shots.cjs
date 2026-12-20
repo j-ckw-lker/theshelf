@@ -71,6 +71,8 @@ const SCREENS = {
     await p.evaluate(() => document.querySelector('.film-reviews').scrollIntoView({ block: 'center' })); },
   'review-draft': async (p) => { await p.click('.hero-title'); await p.waitForTimeout(800); await B(p, 'Write a review').click(); await p.waitForTimeout(600); await p.click('.review-input'); await p.keyboard.type('Tense, cold, gorgeous. The <i>heat</i> of the title is all in the score.'); },
   collage: async (p) => { await you(/^Stats/)(p); await p.waitForTimeout(500); await p.getByText('Make a collage').first().click(); },
+  'year-card': async (p) => { await you(/in review/)(p); await p.waitForTimeout(2500); await p.evaluate(() => document.querySelector('.wrapped .collage-preview').scrollIntoView({ block: 'start' })); },
+  'double-share': async (p) => { await you(/^Double features/)(p); await p.waitForTimeout(600); await p.click('.dbl-card'); await p.waitForTimeout(700); await B(p, 'Share the night as a card').click(); await p.waitForTimeout(2500); },
 };
 (async () => {
   const pngs = (d) => fs.readdirSync(d).filter((f) => /\.(png|jpe?g)$/.test(f));
