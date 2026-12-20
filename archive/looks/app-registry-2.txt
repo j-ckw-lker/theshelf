@@ -1,0 +1,22 @@
+Cut Dec 20 2026. LOOKS entries (src/theme/looks.js), TONED had editorial + gallery:
+  archive:     { name: "Archive (original)", brand: ["The", "Shelf"], another: "Pick another", bar: "#0a0a0b" },
+  videostore:  { name: "Video store", brand: ["The", "Shelf"], another: "Roll again", bar: "#141210" },
+  terminal:    { name: "Terminal", brand: ["THE_SHELF", "▮"], another: "Run query", bar: "#050403" },
+  grindhouse:  { name: "Grindhouse", brand: ["The", "Shelf"], another: "Next feature", bar: "#15100b" },
+  editorial:   { name: "Editorial", brand: ["The", "Shelf"], another: "Pick another", bar: "#1a1c22", darkBar: "#15171a" },
+  gallery:     { name: "Gallery", brand: ["The", "Shelf"], another: "Pick another", bar: "#111111", darkBar: "#121312" },
+
+Theme page groups and blurbs (src/theme/registry.js) as they were:
+  if (id && id !== "archive" && LOOKS[id]) root.dataset.look = id; else delete root.dataset.look;
+  const [look] = usePref("shelf-look", "archive");
+  ["Main features", "Clean, easy on the eyes, built for every night.", ["archive", "editorial", "gallery", "colorfield", "videoclub", "softfocus", "nowplaying"]],
+  ["Midnight movies", "Loud, genre-soaked, a little unhinged.", ["videostore", "terminal", "grindhouse"]],
+  archive: "The original", editorial: "Ivory, ink and cobalt", gallery: "White walls, one red", colorfield: "Teal and coral",
+  videostore: "Friday night rental", terminal: "Amber CRT", grindhouse: "Scratched double bill",
+  return r.look ? (TONED.has(r.look) && r.tone === "dark" ? r.look + "-dark" : r.look) : "archive";
+  if (look && look !== "archive") root.dataset.look = look; else delete root.dataset.look;
+  const acc = accentOf(look || "archive"), wasAcc = root.dataset.accent;
+    id: id || "archive", bg: v("--bg", "#0a0a0b"), bg2: v("--bg-2", "#1a1a1c"), ink: v("--label", "#f6f4f0"), dim: v("--label-2", "#aaa"),
+
+Theme page: Archive had a Colors row (Mix / Champagne, pref shelf-theme). Collage flourishes for Video store, Grindhouse,
+Terminal stay in src/features/Collage.jsx because those looks are still offered for share cards.

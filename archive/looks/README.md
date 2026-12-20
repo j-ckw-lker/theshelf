@@ -1,9 +1,15 @@
 # Archived looks
 
 Cut from the app on Dec 18 2026 (Jack's call): **Neon, Catalog (light + dark), Giallo, Technicolor, Noir, After Hours**.
+Cut on Dec 20 2026 (Jack's call): **Archive (the original), Editorial (light + dark), Gallery (light + dark), Video store,
+Terminal, Grindhouse**. The app keeps Colorfield, Soft Focus, Now Playing and Video Club.
 Nothing here is imported or bundled. Kept verbatim so any one can come back.
 
-Anyone whose saved look was one of these lands on Archive (the original): `lookOf()` falls back to it.
+Anyone whose saved look was cut lands on `DEFAULT_LOOK` (Colorfield, `src/theme/looks.js`).
+
+The Dec 20 looks are still offered on share cards (Collage, year in review, double features): their palettes are stored in
+`src/theme/card-looks.js` and their fonts in `src/theme/card-fonts.css`. Archive's tokens are still the base layer of
+`src/theme/styles.css` (every look is built on top of them), so only its selector, Theme tile and Colors row went.
 
 | File | What's in it |
 |---|---|
@@ -11,12 +17,17 @@ Anyone whose saved look was one of these lands on Archive (the original): `lookO
 | `afterhours-gen-looks.txt` | After Hours tokens + rules (was generated from `scripts/gen-looks.py`) |
 | `accents-cut.txt` | Accent options for Noir, After Hours, Catalog (was `scripts/gen-accents.py`) |
 | `app-registry.txt` | The `LOOKS` entries, Theme page blurbs, collage touches removed from `src/App.jsx` |
+| `themes-cut-2.css` | Dec 20: Video store, Terminal, Grindhouse (was `src/theme/themes.css`), their fonts, Terminal's logo tints, Archive's Mix tokens |
+| `handoff-cut-gen-looks.txt` | Dec 20: Editorial and Gallery tokens, dark tones and rules (was `scripts/gen-looks.py`) |
+| `accents-cut-2.txt` | Dec 20: accent options for Terminal, Grindhouse, Editorial, Gallery (was `scripts/gen-accents.py`) |
+| `app-registry-2.txt` | Dec 20: `LOOKS` entries, Theme groups and blurbs |
 
 ## Bringing one back
 1. Paste its CSS back into `src/theme/themes.css` (Neon/Catalog/Giallo/Technicolor/Noir, including any font imports it uses),
    or its block back into `scripts/gen-looks.py` (After Hours) and run `python3 scripts/gen-looks.py`.
 2. Accents (Noir, After Hours, Catalog): paste into `ACCENTS` in `scripts/gen-accents.py` and run it.
-3. In `src/theme/registry.js`: re-add its `LOOKS` entry, its id in `THEME_GROUPS` and blurb in `THEME_BLURBS`, and for Catalog put it back in `TONED`.
+3. Re-add its `LOOKS` entry in `src/theme/looks.js` (and `TONED` for a two-tone look), its blurb in `THEME_BLURBS` in
+   `src/theme/registry.js`, and remove it from `RETIRED_LOOKS` in `src/theme/card-looks.js` (its live CSS takes over).
    Collage flourishes (Noir blinds, Technicolor frame) are in `app-registry.txt`.
 4. Add it back to `LOOKS_ALL` in `test/visual/shots.cjs` and run the harness.
 The fontsource packages are still in package.json, so no install is needed. After Hours also needs its font imports back in

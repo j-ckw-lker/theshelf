@@ -17,14 +17,13 @@
       // The same as applyLook (src/theme/registry.js), before first paint. The look list comes from src/theme/looks.js at build time.
       try {
         var d = document.documentElement, L = __LOOK_BOOT__, lk = localStorage.getItem("shelf-look"), tn = localStorage.getItem("shelf-catalog-tone");
-        d.dataset.theme = localStorage.getItem("shelf-theme") === "champagne" ? "champagne" : "mix";
-        var look = lk && Object.prototype.hasOwnProperty.call(L.looks, lk) ? lk : "archive", toned = L.toned.indexOf(look) >= 0;
+        var look = lk && Object.prototype.hasOwnProperty.call(L.looks, lk) ? lk : L.def, toned = L.toned.indexOf(look) >= 0;
         var dark = toned && (tn === "dark" || (tn === "auto" && !!(window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches)));
-        if (look !== "archive") d.dataset.look = look;
+        d.dataset.look = look;
         if (dark) d.dataset.tone = "dark";
         d.dataset.page = toned && !dark ? "light" : "dark";
         document.querySelector('meta[name="theme-color"]').setAttribute("content", dark ? L.looks[look][1] || "#1b1915" : L.looks[look][0]);
-      } catch (e) { document.documentElement.dataset.theme = "mix"; }
+      } catch (e) {}
     </script>
     <script>
       // Start the last Home hero's banner and title downloading now, before the app has booted (they come from the device cache when it has them).

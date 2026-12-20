@@ -2,7 +2,7 @@
 """Generates src/theme/accents.css and src/theme/accents.js: the accent choices (Theme > Adjust) for looks built on one accent color.
 Edit the table and re-run:  python3 scripts/gen-accents.py
 Never hand-edit the outputs. Now Playing keeps its own accents (themes.css); looks built on a deliberate color pair
-(Neon, Giallo, Video store, Technicolor, Colorfield) and Archive (Mix/Champagne) have none.
+(Colorfield) have none. Cut looks' accents: archive/looks/.
 
 mode "full": the accent also fills buttons, chips and switches (fill, on-fill text, small-text tint).
 mode "text": buttons stay the look's ink; only links, stars and highlights change (tint only).
@@ -17,31 +17,11 @@ def T(fill="", on="", text=""): return (fill, on, text)
 
 # kind: "orig" = original looks (mark-line/mark-fill are rgba of the accent), "hand" = handoff looks (selected tint, glyph).
 ACCENTS = {
-  "terminal": dict(mode="full", kind="orig", extra="people", opts=[
-    ("amber", "Amber", T("#ffb000", "#050403", "#ffc640"), None),
-    ("green", "Green", T("#33ff66", "#021a08", "#66ff8a"), None),
-    ("white", "Paper white", T("#d8e6ff", "#05080f", "#e8f0ff"), None),
-    ("cyan", "Cyan", T("#35d6ff", "#02141a", "#6fe3ff"), None)]),
-  "grindhouse": dict(mode="full", kind="orig", opts=[
-    ("gold", "Marquee gold", T("#e8b127", "#15100b", "#f2c64d"), None),
-    ("blood", "Blood", T("#d6381f", "#ffffff", "#ff6a4d"), None),
-    ("teal", "Drive-in teal", T("#2fb3a3", "#04201c", "#5fd6c6"), None),
-    ("pink", "Hot pink", T("#ff4f9a", "#1a0610", "#ff80b6"), None)]),
   "softfocus": dict(mode="full", kind="hand", opts=[
     ("lavender", "Lavender", T("#C4B5FD", "#191328", "#C4B5FD"), None),
     ("peach", "Peach", T("#FFC2A1", "#2a160c", "#FFC2A1"), None),
     ("mint", "Mint", T("#9FE3C8", "#0c2219", "#9FE3C8"), None),
     ("sky", "Sky", T("#9CC9FF", "#0c1c2e", "#9CC9FF"), None)]),
-  "editorial": dict(mode="full", kind="hand", toned=True, opts=[
-    ("cobalt", "Cobalt", T("#2947B8", "#ffffff", "#2947B8"), T("#4F69E0", "#ffffff", "#93A6F7")),
-    ("oxblood", "Oxblood", T("#8E2430", "#ffffff", "#8E2430"), T("#B5404C", "#ffffff", "#F08A92")),
-    ("forest", "Forest", T("#2D6A4A", "#ffffff", "#2D6A4A"), T("#3F9468", "#ffffff", "#7FD0A4")),
-    ("ochre", "Ochre", T("#A8741A", "#ffffff", "#946510"), T("#B8851F", "#1a1205", "#E3B65A"))]),
-  "gallery": dict(mode="text", kind="hand", toned=True, opts=[
-    ("vermilion", "Vermilion", T(text="#C14032"), T(text="#F27060")),
-    ("cobalt", "Cobalt", T(text="#2B4FD8"), T(text="#7C98FF")),
-    ("forest", "Forest", T(text="#2F7A52"), T(text="#5CC08A")),
-    ("ochre", "Ochre", T(text="#B27A12"), T(text="#E3B04A"))]),
   "videoclub": dict(mode="text", kind="hand", toned=True, opts=[
     ("brick", "Brick", T(text="#A53E32"), T(text="#E8806B")),
     ("mustard", "Mustard", T(text="#A87612"), T(text="#E3B04A")),

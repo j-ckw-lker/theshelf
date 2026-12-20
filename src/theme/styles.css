@@ -1,4 +1,4 @@
-/* The Shelf — "Archive": dark, ruled, champagne. The posters carry the color. */
+/* The Shelf — base styles under every look (tokens here are the retired "Archive" look: dark, ruled, champagne). */
 
 :root {
   --bg: #0a0a0b;
@@ -44,9 +44,9 @@
   color-scheme: dark;
 }
 
-/* Theme "mix": champagne stays the core color (interface, badges, links). Three supporting colors each get one job:
-   teal is ratings and marks your own tags and themes, periwinkle is people in Doubles. "Champagne" is the plain version. */
-html[data-theme="mix"] {
+/* Supporting colors under every look (each look overrides what it needs): teal is ratings and marks your own tags and themes,
+   periwinkle is people in Doubles. Was Archive's "Mix" colorway. */
+:root {
   --star: #5fc2b1;
   --mark-fill: rgba(79, 174, 159, 0.15);
   --mark-line: rgba(79, 174, 159, 0.5);

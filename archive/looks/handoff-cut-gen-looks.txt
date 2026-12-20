@@ -1,0 +1,45 @@
+# Cut Dec 20 2026 (Jack): Editorial and Gallery, verbatim from scripts/gen-looks.py.
+# Fonts they used: lora/latin-400,500,600 (Editorial), inter/latin-700,800 (Gallery).
+# Lists they were in: STARS (editorial), SWAP (gallery), REDLINK (gallery), the max-width 88% hero-title rule (gallery).
+
+## LOOKS entries
+  "editorial": dict(light=True, bg="#F1EDE4", surface="#E7E6DD", raised="#FBF8F1", selected="#DCE2F5", text="#202421", text2="#5C625C",
+    text3="#7D827B", primary="#2947B8", onPrimary="#FFFFFF", accent="#2947B8", divider="#CDD0C8", control="#757D73", nav="#F1EDE4",
+    danger="#A52A28", star="#2947B8", band="#202421", glyph="#3D5BD0",
+    body='"Manrope"', display='"Lora", Georgia, serif', poster=4, btn=10, chip=9, card=12),
+  "gallery": dict(light=True, bg="#FAFAF8", surface="#F0F1EF", raised="#FFFFFF", selected="#E7E8E4", text="#181A19", text2="#676C68",
+    text3="#8A8E8A", primary="#181A19", onPrimary="#FFFFFF", accent="#C14032", divider="#E1E3DF", control="#868B86", nav="#FAFAF8",
+    danger="#A52A28", star="#C14032", band="#181A19", glyph="#FFFFFF",
+    body='"Inter"', display='"Inter", system-ui, sans-serif', poster=5, btn=11, chip=19, card=12),
+
+## DARKS entries
+  "editorial": dict(light=False, bg="#15171A", surface="#202329", raised="#272A31", selected="#26305A", text="#EEEAE0", text2="#A9ADA6",
+    text3="#868A84", primary="#4F69E0", onPrimary="#FFFFFF", accent="#93A6F7", divider="#2E3238", control="#7A8079", nav="#181A1E",
+    danger="#FF8F86", star="#93A6F7", band="#15171A", glyph="#7189F2"),
+  "gallery": dict(light=False, bg="#121312", surface="#1E201F", raised="#272928", selected="#323432", text="#F4F4F1", text2="#A6AAA6",
+    text3="#838783", primary="#F4F4F1", onPrimary="#121312", accent="#F27060", divider="#2B2D2C", control="#7F837F", nav="#151615",
+    danger="#FF8F86", star="#F27060", band="#121312", glyph="#FFFFFF"),
+
+## Rules
+/* ---------- Editorial Collector: Lora / Manrope, ivory, ink, cobalt ---------- */
+html[data-look="editorial"] .hero-top .brand { font-family: "Lora", Georgia, serif; font-weight: 500; font-size: 29px; letter-spacing: -0.2px; }
+html[data-look="editorial"] .hero-title span { font-weight: 400; font-size: 48px; line-height: 1.02; letter-spacing: -0.6px; }
+html[data-look="editorial"] .film-title span { font-weight: 400; letter-spacing: -0.3px; }
+html[data-look="editorial"] .page-head h1 { font-weight: 400; font-size: 34px; letter-spacing: -0.3px; }
+html[data-look="editorial"] .shelf-head h2 { font-family: "Lora", Georgia, serif; font-weight: 400; font-size: 23px; }
+html[data-look="editorial"] .sheet-bar h2 { font-family: "Lora", Georgia, serif; font-weight: 500; font-size: 19px; }
+html[data-look="editorial"] .deal-head { border-top: 1px solid var(--rule); }
+html[data-look="editorial"] .tab.on { color: var(--primary); }
+html[data-look="editorial"] .tab.on::before { content: ""; position: absolute; top: -1px; left: 50%; width: 40px; margin-left: -20px; height: 2px; background: var(--primary); }
+
+/* ---------- Gallery: Inter, porcelain, ink, one vermilion ---------- */
+html[data-look="gallery"] .hero-top .brand { font-weight: 700; letter-spacing: -0.6px; font-size: 27px; }
+html[data-look="gallery"] .hero-title span { font-size: 42px; font-weight: 700; letter-spacing: -1.2px; line-height: 1; }
+html[data-look="gallery"] .film-title span { font-weight: 700; letter-spacing: -0.8px; }
+html[data-look="gallery"] .page-head h1 { font-weight: 700; letter-spacing: -0.9px; }
+html[data-look="gallery"] .shelf-head h2 { font-size: 23px; font-weight: 700; letter-spacing: -0.5px; }
+html[data-look="gallery"] .pick-meta .rating { color: var(--star); }
+html[data-look="gallery"] .deal-head { border-top: 0; margin-top: 12px; padding-top: 4px; }
+html[data-look="gallery"] .tab.on { color: var(--label); }
+html[data-look="gallery"] .tab.on::after { content: ""; position: absolute; bottom: 3px; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--accent-text); }
+

@@ -1,13 +1,20 @@
-// Theme registry: every look (name, brand words, status-bar colours), tones, accents, the Theme page groups, and the palettes
-// the collage and year-in-review read from each look's own CSS. CSS lives next to this file; looks.css and accents.* are generated.
-import { LOOK_ACCENTS } from "./accents.js";
+// Theme registry: every look (name, brand words, status-bar colours), tones, accents, the Theme page, and the palettes
+// share cards read: live looks from their own CSS, retired looks from card-looks.js. looks.css and accents.* are generated.
 import { useEffect } from "react";
+import { LOOK_ACCENTS } from "./accents.js";
 import { getPref, usePref } from "../data/prefs.js";
-import { LOOKS, TONED } from "./looks.js";
+import { LOOKS, TONED, DEFAULT_LOOK } from "./looks.js";
+import { RETIRED_LOOKS } from "./card-looks.js";
 
-export { LOOKS, TONED };
+export { LOOKS, TONED, DEFAULT_LOOK };
 
-export const lookOf = (id) => LOOKS[id] || LOOKS.archive;
+export const lookOf = (id) => LOOKS[id] || LOOKS[DEFAULT_LOOK];
+const lookIdOf = (id) => (LOOKS[id] ? id : DEFAULT_LOOK);
+// The saved look, or the default when it was never set or has been retired.
+export function useLookId() {
+  const [look, setLook] = usePref("shelf-look", DEFAULT_LOOK);
+  return [lookIdOf(look), setLook];
+}
 // Accent choices per look (Theme > Adjust): one scalar pref "look:option,look:option". Empty = the look's own color,
 // except Now Playing, which always wears one (green unless chosen; older builds kept its choice in shelf-np-accent).
 export const NP_ACCENTS = [["green", "Green", "#2bd46a"], ["midnight", "Midnight", "#233f8f"], ["oxblood", "Oxblood", "#9b1c24"], ["creme", "Creme", "#e9dcc3"]];
@@ -19,26 +26,25 @@ export function accentOf(look, raw = getPref("shelf-accents", "")) {
   return opts && opts.some((o) => o[0] === v) ? v : look === "nowplaying" ? "green" : "";
 }
 export const withAccent = (raw, look, v) => Object.entries({ ...accentMapOf(raw), [look]: v }).map(([k, x]) => k + ":" + x).join(",");
-// Catalog comes light or dark: "light", "dark", or "auto" (follows the phone's appearance).
+// Two-tone looks come light or dark: "light", "dark", or "auto" (follows the phone's appearance).
 export const TONES = [["light", "Light"], ["dark", "Dark"], ["auto", "Match phone"]];
 export const darkMQ = typeof window !== "undefined" && window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
 export function applyLook(id, tone = "light") {
   const root = document.documentElement;
-  if (id && id !== "archive" && LOOKS[id]) root.dataset.look = id; else delete root.dataset.look;
+  id = lookIdOf(id);
+  root.dataset.look = id;
   const dark = TONED.has(id) && (tone === "dark" || (tone === "auto" && !!darkMQ?.matches));
   if (dark) root.dataset.tone = "dark"; else delete root.dataset.tone;
   root.dataset.page = TONED.has(id) && !dark ? "light" : "dark";   // what the film page is painted on: drives how title logos are drawn
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? lookOf(id).darkBar || "#1b1915" : lookOf(id).bar);
 }
-// The app wears the saved look: data-look/-tone/-page, status-bar color, accent and the Archive colorway, following
-// the phone's appearance live when a two-tone look is on "Match phone". index.html's boot script paints the same before React starts.
+// The app wears the saved look: data-look/-tone/-page, status-bar color and accent, following the phone's appearance live
+// when a two-tone look is on "Match phone". index.html's boot script paints the same before React starts.
 export function useLook() {
-  const [look] = usePref("shelf-look", "archive");
+  const [look] = useLookId();
   const [tone] = usePref("shelf-catalog-tone", "light");
   const [accents] = usePref("shelf-accents", "");
   const [npAccent] = usePref("shelf-np-accent", "green");
-  const [colors] = usePref("shelf-theme", "mix");
-  useEffect(() => { document.documentElement.dataset.theme = colors === "champagne" ? "champagne" : "mix"; }, [colors]);
   useEffect(() => {
     const a = accentOf(look, accents);
     if (a) document.documentElement.dataset.accent = a; else delete document.documentElement.dataset.accent;
@@ -52,41 +58,35 @@ export function useLook() {
   }, [look, tone]);
 }
 // ─── THEME PAGE ─────────────────────────────────────────────────────────
-// Every look, grouped, with a live swatch of each; plus whatever the current look lets you adjust.
-export const THEME_GROUPS = [
-  ["Main features", "Clean, easy on the eyes, built for every night.", ["archive", "editorial", "gallery", "colorfield", "videoclub", "softfocus", "nowplaying"]],
-  ["Midnight movies", "Loud, genre-soaked, a little unhinged.", ["videostore", "terminal", "grindhouse"]],
-];
 export const THEME_BLURBS = {
-  archive: "The original", editorial: "Ivory, ink and cobalt", gallery: "White walls, one red", colorfield: "Teal and coral",
-  videoclub: "Parchment and bottle green", softfocus: "Indigo and lavender", nowplaying: "Streaming-app sleek",
-  videostore: "Friday night rental", terminal: "Amber CRT", grindhouse: "Scratched double bill",
+  colorfield: "Teal and coral", softfocus: "Indigo and lavender", nowplaying: "Streaming-app sleek", videoclub: "Parchment and bottle green",
 };
-// The colors and type of a look, read off the stylesheet by switching to it for an instant (no paint happens in between).
-// "" is whatever the app is wearing right now; "<look>-dark" is the dark tone of a look that has one (Catalog, Editorial, Video Club, Gallery, Colorfield).
-export const COLLAGE_LOOKS = Object.entries(LOOKS).flatMap(([k, l]) => {
-  const name = l.name.replace(" (original)", "");
-  return TONED.has(k) ? [[k, name], [k + "-dark", name + " dark"]] : [[k, name]];
-});
+// ─── SHARE CARD LOOKS ───────────────────────────────────────────────────
+// Every look a card can wear: the app's looks (and their dark tones), then the retired ones. "<look>-dark" is a dark tone.
+export const COLLAGE_LOOKS = [
+  ...Object.entries(LOOKS).flatMap(([k, l]) => (TONED.has(k) ? [[k, l.name], [k + "-dark", l.name + " dark"]] : [[k, l.name]])),
+  ...Object.entries(RETIRED_LOOKS).map(([k, [name]]) => [k, name]),
+];
 export function appLookId() {
-  const r = document.documentElement.dataset;
-  return r.look ? (TONED.has(r.look) && r.tone === "dark" ? r.look + "-dark" : r.look) : "archive";
+  const r = document.documentElement.dataset, look = lookIdOf(r.look);
+  return TONED.has(look) && r.tone === "dark" ? look + "-dark" : look;
 }
+// The colors and type of a look. A live look is read off the stylesheet by switching to it for an instant (no paint
+// happens in between), so swatches and cards can't drift from the real thing; a retired look's palette is stored.
 export function lookPalette(id) {
-  const root = document.documentElement, was = { look: root.dataset.look, tone: root.dataset.tone };
-  const [look, tone] = /-dark$/.test(id || "") ? [id.slice(0, -5), "dark"] : [id, null];
-  if (look && look !== "archive") root.dataset.look = look; else delete root.dataset.look;
+  if (RETIRED_LOOKS[id]) return { id, ...RETIRED_LOOKS[id][1] };
+  const root = document.documentElement, was = { look: root.dataset.look, tone: root.dataset.tone, accent: root.dataset.accent };
+  const [look, tone] = /-dark$/.test(id || "") ? [id.slice(0, -5), "dark"] : [lookIdOf(id), null];
+  root.dataset.look = look;
   if (tone) root.dataset.tone = tone; else delete root.dataset.tone;
-  const acc = accentOf(look || "archive"), wasAcc = root.dataset.accent;
+  const acc = accentOf(look);
   if (acc) root.dataset.accent = acc; else delete root.dataset.accent;
   const css = getComputedStyle(root), v = (n, d) => (css.getPropertyValue(n) || "").trim() || d;
   const p = {
-    id: id || "archive", bg: v("--bg", "#0a0a0b"), bg2: v("--bg-2", "#1a1a1c"), ink: v("--label", "#f6f4f0"), dim: v("--label-2", "#aaa"),
+    id: id || look, bg: v("--bg", "#0a0a0b"), bg2: v("--bg-2", "#1a1a1c"), ink: v("--label", "#f6f4f0"), dim: v("--label-2", "#aaa"),
     acc: v("--accent-text", "#e6c98a"), accBg: v("--accent", "#e6c98a"), rule: v("--rule", "rgba(255,255,255,0.2)"),
     disp: v("--font-display", "") || v("--font", "system-ui"), body: v("--font", "system-ui"),
   };
-  if (was.look) root.dataset.look = was.look; else delete root.dataset.look;
-  if (was.tone) root.dataset.tone = was.tone; else delete root.dataset.tone;
-  if (wasAcc) root.dataset.accent = wasAcc; else delete root.dataset.accent;
+  ["look", "tone", "accent"].forEach((k) => { if (was[k]) root.dataset[k] = was[k]; else delete root.dataset[k]; });
   return p;
 }

@@ -8,7 +8,7 @@ import { pinsFor } from "../data/pins.js";
 import { useLongPress } from "../hooks.js";
 import { seasonActive } from "../data/seasons.js";
 import { logImgProblem, preloadFilm, HERO_SIZES, heroSrcSet, warmHero, whenIdle, logoPng } from "../services/images.js";
-import { LOOKS, lookOf } from "../theme/registry.js";
+import { lookOf, useLookId } from "../theme/registry.js";
 import { Icon, I } from "../components/Icon.jsx";
 import { Poster } from "../components/Poster.jsx";
 import { LogoTitle } from "../components/LogoTitle.jsx";
@@ -117,8 +117,7 @@ function usePullToRefresh(onRefresh, enabled) {
   return { pull, refreshing, dragging: pull > 0 && !refreshing };
 }
 export function Home({ films, defs, recipes, filters, setFilters, pins: allPins, onPin, home, setHome, onOpen, onSeeAll, onSearch, onFilters, active, deck = [], deckDays = 7, onDeckPin, onDeckRemove, onDeckAll }) {
-  const [lookId] = usePref("shelf-look", "archive");
-  const look = lookOf(lookId);
+  const look = lookOf(useLookId()[0]);
   const eligible = useMemo(() => films.filter(filterTest(defs, filters)), [films, defs, filters]);
   // A film pinned for tonight from On deck takes the hero; otherwise it's the day's pick.
   const tonight = deck.find((x) => x.tonight);
@@ -224,7 +223,7 @@ export function Home({ films, defs, recipes, filters, setFilters, pins: allPins,
             )}
           </div>
           <div className="hero-top">
-            <span className="brand">{look === LOOKS.archive ? "The Shelf" : <>{look.brand[0]} <em>{look.brand[1]}</em></>}</span>
+            <span className="brand">{look.brand[0]} <em>{look.brand[1]}</em></span>
             <span style={{ display: "flex", gap: 10 }}>
               <button className="icon-btn glass" onClick={onSearch} aria-label="Search the library"><Icon d={I.search} size={17} sw={2.2} /></button>
             </span>

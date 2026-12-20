@@ -1,0 +1,22 @@
+/* Fonts of the retired looks (Archive, Editorial, Gallery, Video store, Terminal, Grindhouse), kept because Collage,
+   year-in-review and double-feature cards can still be drawn in those looks (palettes in card-looks.js).
+   @font-face only: a file downloads when a card actually uses it. */
+@import "@fontsource/lora/latin-400.css";
+@import "@fontsource/lora/latin-500.css";
+@import "@fontsource/lora/latin-600.css";
+@import "@fontsource/inter/latin-400.css";
+@import "@fontsource/inter/latin-500.css";
+@import "@fontsource/inter/latin-600.css";
+@import "@fontsource/inter/latin-700.css";
+@import "@fontsource/inter/latin-800.css";
+@import "@fontsource/bungee/latin-400.css";
+@import "@fontsource/work-sans/latin-400.css";
+@import "@fontsource/work-sans/latin-600.css";
+@import "@fontsource/work-sans/latin-700.css";
+@import "@fontsource/vt323/latin-400.css";
+@import "@fontsource/ibm-plex-mono/latin-400.css";
+@import "@fontsource/ibm-plex-mono/latin-500.css";
+@import "@fontsource/alfa-slab-one/latin-400.css";
+@import "@fontsource/oswald/latin-400.css";
+@import "@fontsource/oswald/latin-500.css";
+@import "@fontsource/oswald/latin-600.css";

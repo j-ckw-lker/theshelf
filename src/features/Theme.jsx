@@ -1,7 +1,7 @@
 // Theme page (You → Theme): look tiles, appearance, accents.
 import { useMemo } from "react";
 import { usePref } from "../data/prefs.js";
-import { LOOKS, accentOf, withAccent, TONES, TONED, THEME_GROUPS, THEME_BLURBS, ACCENTS, lookPalette } from "../theme/registry.js";
+import { LOOKS, accentOf, withAccent, TONES, TONED, THEME_BLURBS, ACCENTS, lookPalette, useLookId } from "../theme/registry.js";
 import { Icon, I } from "../components/Icon.jsx";
 import { SegRow } from "../components/controls.jsx";
 
@@ -16,44 +16,40 @@ function ThemeSwatch({ p, className = "" }) {
   );
 }
 export function ThemePage() {
-  const [look, setLook] = usePref("shelf-look", "archive");
+  const [current, setLook] = useLookId();
   const [tone, setTone] = usePref("shelf-catalog-tone", "light");
-  const [colors, setColors] = usePref("shelf-theme", "mix");
   const [accents, setAccents] = usePref("shelf-accents", "");
   const [titles, setTitles] = usePref("shelf-title-style", "logo");
-  const current = LOOKS[look] ? look : "archive";
   // Each look's colors and type, read from its own CSS so the swatches can't drift from the real thing.
   const palettes = useMemo(() => {
     const out = {};
     Object.keys(LOOKS).forEach((k) => { out[k] = lookPalette(k); if (TONED.has(k)) out[k + "-dark"] = lookPalette(k + "-dark"); });
     return out;
-  }, [colors, accents]);
-  const name = (k) => LOOKS[k].name.replace(" (original)", "");
+  }, [accents]);
+  const name = (k) => LOOKS[k].name;
   return (
     <div className="page theme-page">
       <div className="page-head"><h1>Theme</h1></div>
-      {THEME_GROUPS.map(([title, blurb, keys]) => (
-        <section key={title}>
-          <div className="section-label caps pref-sec">{title}</div>
-          <p className="muted theme-blurb">{blurb}</p>
-          <div className="theme-grid">
-            {keys.filter((k) => LOOKS[k]).map((k) => {
-              const on = current === k;
-              return (
-                <button key={k} className={"theme-tile" + (on ? " on" : "")} aria-pressed={on} onClick={() => setLook(k)}>
-                  <span className="tt-frame">
-                    <ThemeSwatch p={palettes[k]} />
-                    {TONED.has(k) && <ThemeSwatch p={palettes[k + "-dark"]} className="tt-dark" />}
-                    {on && <span className="tt-check"><Icon d={I.check} size={12} sw={3} /></span>}
-                  </span>
-                  <span className="tt-name">{name(k)}</span>
-                  <span className="tt-blurb">{THEME_BLURBS[k]}{TONED.has(k) ? " · light & dark" : ""}</span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-      ))}
+      <section>
+        <div className="section-label caps pref-sec">Looks</div>
+        <p className="muted theme-blurb">Collage and year-in-review cards can also wear the retired looks.</p>
+        <div className="theme-grid">
+          {Object.keys(LOOKS).map((k) => {
+            const on = current === k;
+            return (
+              <button key={k} className={"theme-tile" + (on ? " on" : "")} aria-pressed={on} onClick={() => setLook(k)}>
+                <span className="tt-frame">
+                  <ThemeSwatch p={palettes[k]} />
+                  {TONED.has(k) && <ThemeSwatch p={palettes[k + "-dark"]} className="tt-dark" />}
+                  {on && <span className="tt-check"><Icon d={I.check} size={12} sw={3} /></span>}
+                </span>
+                <span className="tt-name">{name(k)}</span>
+                <span className="tt-blurb">{THEME_BLURBS[k]}{TONED.has(k) ? " · light & dark" : ""}</span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
       <section>
         <div className="section-label caps pref-sec">Adjust {name(current)}</div>
         <div className="you-group">
@@ -65,7 +61,6 @@ export function ThemePage() {
               </div>
             </div>
           )}
-          {current === "archive" && <SegRow label="Colors" value={colors} options={[["mix", "Mix"], ["champagne", "Champagne"]]} onChange={setColors} />}
           {ACCENTS[current] && (
             <div className="pref-cell">
               <span className="grow">Accent</span>
