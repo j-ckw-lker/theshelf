@@ -1,19 +1,22 @@
 // Theme registry: every look (name, brand words, status-bar colours), tones, accents, the Theme page groups, and the palettes
 // the collage and year-in-review read from each look's own CSS. CSS lives next to this file; looks.css and accents.* are generated.
 import { LOOK_ACCENTS } from "./accents.js";
-import { getPref } from "../data/prefs.js";
+import { useEffect } from "react";
+import { getPref, usePref } from "../data/prefs.js";
 import { LOOKS, TONED } from "./looks.js";
 
 export { LOOKS, TONED };
 
 export const lookOf = (id) => LOOKS[id] || LOOKS.archive;
-// Accent choices per look (Theme > Adjust): one scalar pref "look:option,look:option". Now Playing keeps its own pref.
+// Accent choices per look (Theme > Adjust): one scalar pref "look:option,look:option". Empty = the look's own color,
+// except Now Playing, which always wears one (green unless chosen; older builds kept its choice in shelf-np-accent).
+export const NP_ACCENTS = [["green", "Green", "#2bd46a"], ["midnight", "Midnight", "#233f8f"], ["oxblood", "Oxblood", "#9b1c24"], ["creme", "Creme", "#e9dcc3"]];
+export const ACCENTS = { ...LOOK_ACCENTS, nowplaying: NP_ACCENTS };
 const accentMapOf = (raw) => Object.fromEntries(String(raw || "").split(",").map((s) => s.split(":")).filter((p) => p[0] && p[1]));
 export function accentOf(look, raw = getPref("shelf-accents", "")) {
-  if (look === "nowplaying") return getPref("shelf-np-accent", "green");
-  const opts = LOOK_ACCENTS[look];
-  const v = accentMapOf(raw)[look];
-  return opts && opts.some((o) => o[0] === v) ? v : "";
+  const opts = ACCENTS[look];
+  const v = accentMapOf(raw)[look] ?? (look === "nowplaying" ? getPref("shelf-np-accent", "green") : "");
+  return opts && opts.some((o) => o[0] === v) ? v : look === "nowplaying" ? "green" : "";
 }
 export const withAccent = (raw, look, v) => Object.entries({ ...accentMapOf(raw), [look]: v }).map(([k, x]) => k + ":" + x).join(",");
 // Catalog comes light or dark: "light", "dark", or "auto" (follows the phone's appearance).
@@ -27,6 +30,27 @@ export function applyLook(id, tone = "light") {
   root.dataset.page = TONED.has(id) && !dark ? "light" : "dark";   // what the film page is painted on: drives how title logos are drawn
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? lookOf(id).darkBar || "#1b1915" : lookOf(id).bar);
 }
+// The app wears the saved look: data-look/-tone/-page, status-bar color, accent and the Archive colorway, following
+// the phone's appearance live when a two-tone look is on "Match phone". index.html's boot script paints the same before React starts.
+export function useLook() {
+  const [look] = usePref("shelf-look", "archive");
+  const [tone] = usePref("shelf-catalog-tone", "light");
+  const [accents] = usePref("shelf-accents", "");
+  const [npAccent] = usePref("shelf-np-accent", "green");
+  const [colors] = usePref("shelf-theme", "mix");
+  useEffect(() => { document.documentElement.dataset.theme = colors === "champagne" ? "champagne" : "mix"; }, [colors]);
+  useEffect(() => {
+    const a = accentOf(look, accents);
+    if (a) document.documentElement.dataset.accent = a; else delete document.documentElement.dataset.accent;
+  }, [look, accents, npAccent]);
+  useEffect(() => {
+    applyLook(look, tone);
+    if (!TONED.has(look) || tone !== "auto" || !darkMQ) return;
+    const on = () => applyLook(look, tone);
+    darkMQ.addEventListener?.("change", on);
+    return () => darkMQ.removeEventListener?.("change", on);
+  }, [look, tone]);
+}
 // ─── THEME PAGE ─────────────────────────────────────────────────────────
 // Every look, grouped, with a live swatch of each; plus whatever the current look lets you adjust.
 export const THEME_GROUPS = [
@@ -38,7 +62,6 @@ export const THEME_BLURBS = {
   videoclub: "Parchment and bottle green", softfocus: "Indigo and lavender", nowplaying: "Streaming-app sleek",
   videostore: "Friday night rental", terminal: "Amber CRT", grindhouse: "Scratched double bill",
 };
-export const NP_ACCENTS = [["green", "Green", "#2bd46a"], ["midnight", "Midnight", "#233f8f"], ["oxblood", "Oxblood", "#9b1c24"], ["creme", "Creme", "#e9dcc3"]];
 // The colors and type of a look, read off the stylesheet by switching to it for an instant (no paint happens in between).
 // "" is whatever the app is wearing right now; "<look>-dark" is the dark tone of a look that has one (Catalog, Editorial, Video Club, Gallery, Colorfield).
 export const COLLAGE_LOOKS = Object.entries(LOOKS).flatMap(([k, l]) => {

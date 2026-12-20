@@ -1,26 +1,26 @@
 import { useState, useEffect, useLayoutEffect, useMemo, useRef, memo } from "react";
-import SEED_COLLECTION from "./collection.json";
-import { store, fkey, tmdb, shapeTmdbMovie, todayISO, KNOWN_LABELS, canonicalLabel, newId, isDigital, dayDiff, filmsWord } from "./lib.js";
-import { seasonList } from "./seasons.js";
-import { TAGS, THEMES, feelList, makeFilters, buildRecipes } from "./shelves.js";
-import { pairIndex } from "./pairs.js";
+import { store, fkey, todayISO, newId, dayDiff, filmsWord, dayDate } from "./lib.js";
+import { KNOWN_LABELS, canonicalLabel, isDigital } from "./data/copies.js";
+import { tmdb, shapeTmdbMovie } from "./services/tmdb.js";
+import { seasonList } from "./data/seasons.js";
+import { TAGS, THEMES, feelList, makeFilters, buildRecipes } from "./data/shelves.js";
+import { pairIndex } from "./data/pairs.js";
 import "./theme/styles.css";
 import "./theme/themes.css";
 import "./theme/looks.css";
 import "./theme/accents.css";
-import { loadBundledReviews, combineReviews, reviewOrder } from "./reviews.js";
-import { warmPosterCache } from "./offline.js";
 import { wantId } from "./wantlist.js";
-import { bestDigital, deriveFilm } from "./data/film.js";
-import { shelfKeyResolver, loadHistory, findHistory } from "./data/history.js";
-import { whenIdle } from "./services/images.js";
+import { bestDigital } from "./data/film.js";
+import { useCollection, isSeedFilm } from "./data/collection.js";
+import { useBackgroundChores } from "./data/chores.js";
+import { useReviews } from "./data/reviews.js";
 import { useLetterboxdFeed } from "./services/letterboxd.js";
 import { useEvent, useLongPress } from "./hooks.js";
 import { pinsFor } from "./data/pins.js";
 import { getPref, useStored, usePref } from "./data/prefs.js";
 import { useData } from "./data/useData.js";
 import { useSync } from "./data/sync.js";
-import { accentOf, TONED, darkMQ, applyLook } from "./theme/registry.js";
+import { useLook } from "./theme/registry.js";
 import { reduceMotion, transition, posterFor, onScreen } from "./components/motion.js";
 import { Icon, I } from "./components/Icon.jsx";
 import { useBodyLock, lockedY, forgetScroll, setStillMount, setLockedY } from "./components/Sheet.jsx";
@@ -135,53 +135,13 @@ export default function App() {
   // Preference: a fresh Home pick every time the app opens, instead of one pick per day.
   useEffect(() => { if (getPref("shelf-random-pick", false)) setHome((h) => ({ ...h, pick: h.pick + 1 + Math.floor(Math.random() * 7), key: null })); }, []);
 
-  const [theme] = usePref("shelf-theme", "mix");
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme === "champagne" ? "champagne" : "mix";
-      }, [theme]);
-  const [look] = usePref("shelf-look", "archive");
-  const [tone] = usePref("shelf-catalog-tone", "light");
-  const [npAccent] = usePref("shelf-np-accent", "green");
-  const [accents] = usePref("shelf-accents", "");
-  useEffect(() => {   // the look's accent color: Now Playing's own pref, or the per-look choice (empty = the look's own color)
-    const a = look === "nowplaying" ? npAccent : accentOf(look, accents);
-    if (a) document.documentElement.dataset.accent = a; else delete document.documentElement.dataset.accent;
-  }, [look, npAccent, accents]);
-  useEffect(() => {
-    applyLook(look, tone);
-    if (!TONED.has(look) || tone !== "auto" || !darkMQ) return;
-    const on = () => applyLook(look, tone);
-    darkMQ.addEventListener?.("change", on);
-    return () => darkMQ.removeEventListener?.("change", on);
-  }, [look, tone]);
-  const [hiddenTagsPref] = usePref("shelf-hidden-tags", "");
-  const hiddenTags = useMemo(() => hiddenTagsPref.split(",").filter(Boolean), [hiddenTagsPref]);
-  const films = useMemo(() => {
-    const seedKeys = new Set(SEED_COLLECTION.map(fkey));
-    // A removed film (any film: imported or added here) is flagged in its own data, which syncs and can be undone;
-    // its watch history stays in the diary.
-    return [...SEED_COLLECTION, ...D.added.filter((f) => !seedKeys.has(fkey(f)))]
-      .filter((f) => !D.userData[fkey(f)]?.removed)
-      .map((f) => deriveFilm(f, D.userData, D.watchLog, hiddenTags, D.feelPrefs.custom || []));
-  }, [D.added, D.userData, D.watchLog, hiddenTags, D.feelPrefs.custom]);
+  useLook();
+  const { films, byKey, removedFilms, shelfFilms, hiddenTags } = useCollection(D);
   const feels = useMemo(() => feelList(D.feelPrefs), [D.feelPrefs]);
   const seasons = useMemo(() => seasonList(D.seasonPrefs), [D.seasonPrefs]);
-  const removedFilms = useMemo(() => {
-    const seedKeys = new Set(SEED_COLLECTION.map(fkey));
-    return [...SEED_COLLECTION, ...D.added.filter((f) => !seedKeys.has(fkey(f)))]
-      .filter((f) => D.userData[fkey(f)]?.removed)
-      .map((f) => ({ key: fkey(f), name: f.name, year: f.year, on: D.userData[fkey(f)].removed }))
-      .sort((a, b) => b.on.localeCompare(a.on) || a.name.localeCompare(b.name));
-  }, [D.added, D.userData]);
-  useMemo(() => { [...films].sort((a, b) => b.recency - a.recency).forEach((f, i) => { f.recentRank = i + 1; }); }, [films]);
-  const byKey = useMemo(() => new Map(films.map((f) => [f.key, f])), [films]);
-  // "The shelf" for counts, Home and Stats: digital-only films join only if you say so in Preferences.
-  const [countDigital] = usePref("shelf-count-digital", false);
-  const [hideSell] = usePref("shelf-hide-sell", false);
-  const shelfFilms = useMemo(() => films.filter((f) => (countDigital || !f.digitalOnly) && (!hideSell || !f.tags.includes("sell"))), [films, countDigital, hideSell]);
   const ix = useMemo(() => pairIndex(films), [films]);
   // Poster colors stay a Library sort, not Home shelves.
-  const recipes = useMemo(() => buildRecipes(shelfFilms, D.customTags, D.feelPrefs, D.seasonPrefs, new Date(home.date + "T12:00:00")), [shelfFilms, D.customTags, D.feelPrefs, D.seasonPrefs, home.date]);
+  const recipes = useMemo(() => buildRecipes(shelfFilms, D.customTags, D.feelPrefs, D.seasonPrefs, dayDate(home.date)), [shelfFilms, D.customTags, D.feelPrefs, D.seasonPrefs, home.date]);
   const [wantOpen, setWantOpen] = useState(null); // a want's id, for its sheet
   const [peek, setPeek] = useState(null); // a greyed-out filmography film
   const wanted = useMemo(() => new Set(D.want.filter((w) => !w.bought).map((w) => wantId(w).toLowerCase())), [D.want]);
@@ -199,52 +159,7 @@ export default function App() {
     });
   }, []);
   useLetterboxdFeed(films, D);
-  // Digital used to be stored as a copy; fold any such copies into the film's digital setting, once.
-  useEffect(() => {
-    Object.entries(D.userData).forEach(([k, u]) => {
-      if (!(u.copies || []).some(isDigital)) return;
-      const qs = u.copies.filter(isDigital).map((c) => c.format.replace(/^Digital\s*/, ""));
-      D.updateFilm(k, { copies: u.copies.filter((c) => !isDigital(c)), ...(u.digital === undefined ? { digital: bestDigital(qs) } : {}) });
-    });
-  }, [D.userData]);
-  // Films you add (scanned or typed) pick up your Letterboxd rating and watch dates, once each.
-  useEffect(() => {
-    const todo = D.added.filter((f) => !f.histChecked);
-    if (!todo.length) return;
-    loadHistory().then((idx) => todo.forEach((f) => {
-      const v = findHistory(idx, f.name, f.year);
-      D.patchAdded(fkey(f), {
-        ...(v && f.rating == null && v[0] != null ? { rating: v[0] } : {}),
-        ...(v && v.length > 1 && !(f.views || []).length ? { views: v.slice(1) } : {}),
-        histChecked: true,
-      });
-      D.adoptLog(fkey(f), f.name, f.year);
-    })).catch(() => {});
-  }, [D.added]);
-  const offlinePosterKey = useMemo(() => films.map((f) => f.posterPath || "").join("\n"), [films]);
-  // Offline: once the service worker is running, quietly save a small copy of every owned poster (about 3 MB),
-  // so the Library still has pictures with no signal. Cache Storage, not a fulfilled fetch, is truth.
-  useEffect(() => {
-    if (!("serviceWorker" in navigator) || !("caches" in window)) return;
-    let t, running;
-    const schedule = () => {
-      if (!navigator.serviceWorker.controller || !navigator.onLine || running) return;
-      clearTimeout(t);
-      t = setTimeout(async () => {
-        running = new AbortController();
-        try { await warmPosterCache(films.map((f) => f.posterPath), { signal: running.signal }); }
-        finally { running = null; }
-      }, 12000);
-    };
-    schedule();
-    navigator.serviceWorker.addEventListener("controllerchange", schedule);
-    window.addEventListener("online", schedule);
-    return () => {
-      clearTimeout(t); running?.abort();
-      navigator.serviceWorker.removeEventListener("controllerchange", schedule);
-      window.removeEventListener("online", schedule);
-    };
-  }, [offlinePosterKey]);
+  useBackgroundChores(D, films);
   const [night, setNight] = useState(null);
   const [finish, setFinish] = useStored("shelf-finishby", 23);
   const defs = useMemo(() => makeFilters(D.customTags, hiddenTags, recipes, feels, seasons), [D.customTags, hiddenTags, recipes, feels, seasons]);
@@ -307,43 +222,14 @@ export default function App() {
       showToast({ text: "Review draft saved", action: "Open", run: () => setReviewing({ key, id }) });
     }
   };
-  // Reviews: the Letterboxd export arrives once the app is idle; drafts and feed reviews are in D.reviews.
-  const [lbReviews, setLbReviews] = useState(null);
-  useEffect(() => whenIdle(() => { loadBundledReviews().then(setLbReviews, () => {}); }, 8000), []);
-  // Reviews are keyed by Letterboxd's title and year; a film added in the app can carry TMDB's spelling or a year off,
-  // so anything that doesn't hit a shelf key exactly is matched the way watch history is.
-  const reviews = useMemo(() => {
-    const shelfKey = shelfKeyResolver(films);
-    return combineReviews(lbReviews || [], D.reviews).map((r) => { const k = shelfKey(r.key); return k === r.key ? r : { ...r, key: k }; });
-  }, [lbReviews, D.reviews, films]);
-  const reviewsByKey = useMemo(() => {
-    const m = new Map();
-    reviews.forEach((r) => (m.get(r.key) || m.set(r.key, []).get(r.key)).push(r));
-    m.forEach((list) => list.sort(reviewOrder));
-    return m;
-  }, [reviews]);
+  const { reviews, reviewsByKey, draftCount } = useReviews(D, films, byKey);
   const [reviewing, setReviewing] = useState(null); // { key, id }, plus fresh: true for one not saved yet
   const reviewOpen = reviewing && (() => {
     const list = reviewsByKey.get(reviewing.key) || [];
     return list.find((r) => r.id === reviewing.id) || (reviewing.fresh ? { id: reviewing.id, key: reviewing.key, date: todayISO(), text: "", status: "draft" } : null);
   })();
-  const draftCount = useMemo(() => D.reviews.filter((r) => r.status === "draft" && byKey.has(r.key)).length, [D.reviews, byKey]);
   useLongPress((key) => { if (byKey.has(key)) setPress(key); });
 
-  // Films added by hand in the old app have no TMDB data yet: look them up once.
-  const tried = useRef(new Set());
-  useEffect(() => {
-    D.added.filter((f) => !f.tmdb && !tried.current.has(fkey(f))).forEach(async (f) => {
-      tried.current.add(fkey(f));
-      try {
-        const res = await tmdb("/search/movie", { query: f.name, year: f.year });
-        const hit = (res.results || []).find((r) => (r.release_date || "").startsWith(f.year)) || res.results?.[0];
-        if (!hit) return;
-        const d = await tmdb(`/movie/${hit.id}`, { append_to_response: "credits,images,keywords", include_image_language: "en,null" });
-        D.patchAdded(fkey(f), shapeTmdbMovie(d));
-      } catch {}
-    });
-  }, [D.added]);
 
   // The stack holds film keys (strings) and pushed lists ({ id, kind, label, test }).
   const top = stack.length ? stack[stack.length - 1] : null;
@@ -600,7 +486,7 @@ export default function App() {
       <Toast toast={toast} onAction={() => { const t = toast; setToast(null); t?.run?.(); if (t?.go === "deck" && !(top && top.kind === "deck")) pushList({ kind: "deck", label: "On deck" }); }} />
       {adding && <AddSheet prefill={adding} existing={films} onAdd={(f) => {
         if (D.userData[fkey(f)]?.removed) restoreFilm(fkey(f)); // it was removed earlier: bring it back with its notes and copies
-        if (!SEED_COLLECTION.some((x) => fkey(x) === fkey(f)) && !D.added.some((x) => fkey(x) === fkey(f))) D.addFilm({ ...f, addedAt: todayISO() });
+        if (!isSeedFilm(fkey(f)) && !D.added.some((x) => fkey(x) === fkey(f))) D.addFilm({ ...f, addedAt: todayISO() });
         setAdding(null);
       }} onClose={() => setAdding(null)} />}
     </div>

@@ -5,8 +5,9 @@
 // then ranks them the way it ranks films on your shelf, so the reasons read the same.
 // Streaming availability is TMDB's watch-provider data, which comes from JustWatch.
 
-import { readJSON, store, shapeTmdbMovie, todayISO } from "./lib.js";
-import { scorePair } from "./pairs.js";
+import { readJSON, store, todayISO } from "../lib.js";
+import { shapeTmdbMovie } from "./tmdb.js";
+import { scorePair } from "../data/pairs.js";
 
 export const REGION = "US";
 // "Streaming" = a subscription service or free with ads. Rentals and purchases don't count.

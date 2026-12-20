@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { BACKUP_FIELDS, backupSummary, validateBackup } from "../src/backup-data.js";
+import { BACKUP_FIELDS, backupSummary, validateBackup } from "../src/data/backup-data.js";
 
 const full = {
   userData: { "Heat|1995": { rating: 5, tags: ["Neo-noir"], copies: [{ format: "4K" }] } },

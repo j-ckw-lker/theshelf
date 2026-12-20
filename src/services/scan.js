@@ -1,5 +1,5 @@
 // Barcode scanning for Add a film: read a disc's barcode and turn its retail title into a film title and edition.
-import { LABEL_PATTERNS } from "./lib.js";
+import { LABEL_PATTERNS } from "../data/copies.js";
 
 // "Thief (The Criterion Collection) [4K UHD + Blu-ray]" -> { title: "Thief", format: "4K", label: "Criterion" }
 export function cleanRetailTitle(raw = "") {

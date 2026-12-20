@@ -1,6 +1,6 @@
 // Poster collages of what you watched (week, month, year), drawn on a canvas in any look.
 import { MONTHS, allWatches, withRewatches, filmsIn } from "../data/watches.js";
-import { stars } from "../lib.js";
+import { stars, dayDate } from "../lib.js";
 import { appLookId } from "../theme/registry.js";
 import { LayoutPicker, LookPicker } from "../components/CardStudio.jsx";
 import { cardCanvas, posterLayout, useCardRender, shareImage, fileName } from "../components/sharecard.js";
@@ -70,7 +70,7 @@ async function drawCollage({ items, raw, rg, opt, art, layout, look, min = 0, sc
       return ph;
     };
     let py = y0 + 10 * s + 2;
-    if (o.dates && w >= 90) py += pill(new Date(it.date + "T12:00:00").toLocaleDateString([], { month: "short", day: "numeric" }), x0 + 10 * s + 2, py) + 6 * s;
+    if (o.dates && w >= 90) py += pill(dayDate(it.date).toLocaleDateString([], { month: "short", day: "numeric" }), x0 + 10 * s + 2, py) + 6 * s;
     if (w >= 80 && (it.n > 1 || (it.n ? it.again : it.re))) pill(it.n > 1 ? "×" + it.n : "↻", x0 + 10 * s + 2, py);
     if (opt.shelf && it.film) { const t = Math.max(10, 46 * s); g.fillStyle = P.accBg; g.beginPath(); g.moveTo(x0 + w - t, y0); g.lineTo(x0 + w, y0); g.lineTo(x0 + w, y0 + t); g.closePath(); g.fill(); }
     g.restore();
@@ -79,7 +79,7 @@ async function drawCollage({ items, raw, rg, opt, art, layout, look, min = 0, sc
   const shown = layout === "calendar" ? raw : items;
   if (!shown.length) { g.fillStyle = P.dim; g.font = `500 40px ${P.body}`; g.fillText("Nothing watched yet.", M, top + 80); }
   else if (layout === "calendar") {
-    const day0 = new Date(rg.start + "T12:00:00"), dEnd = new Date(rg.end + "T12:00:00");
+    const day0 = dayDate(rg.start), dEnd = dayDate(rg.end);
     const days = []; for (let d = new Date(day0); d <= dEnd; d.setDate(d.getDate() + 1)) days.push(isoDay(d));
     const byDay = new Map(); raw.forEach((w) => byDay.set(w.date, [...(byDay.get(w.date) || []), w]));
     const lead = day0.getDay(), rows = Math.ceil((lead + days.length) / 7), gap = 8, headH = 40;
@@ -129,7 +129,7 @@ async function drawCollage({ items, raw, rg, opt, art, layout, look, min = 0, sc
         tile(fx, fy, L.fw, L.fh, it, ims[i], { square: true, dates: false });
         if (L.fw >= 70) {
           g.fillStyle = "#e8a33a"; g.font = `600 ${Math.max(10, Math.round(L.band * 0.5))}px ui-monospace, Menlo, monospace`;
-          const t = String(i + 1) + "▸" + (opt.dates ? "  " + new Date(it.date + "T12:00:00").toLocaleDateString([], { month: "short", day: "2-digit" }).toUpperCase() : "");
+          const t = String(i + 1) + "▸" + (opt.dates ? "  " + dayDate(it.date).toLocaleDateString([], { month: "short", day: "2-digit" }).toUpperCase() : "");
           g.fillText(t, fx + 2, sy + L.sh - L.band * 0.22);
         }
       }

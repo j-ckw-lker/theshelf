@@ -1,12 +1,13 @@
 // Preferences: streaming services, Home and Library settings, About (build, update, image problems).
 import { useState, useEffect } from "react";
-import { img, tmdb, store } from "../lib.js";
-import { loadProviders } from "../streaming.js";
+import { store } from "../lib.js";
+import { img, tmdb } from "../services/tmdb.js";
+import { loadProviders } from "../services/streaming.js";
 import { useServices, usePref } from "../data/prefs.js";
 import { Icon, I } from "../components/Icon.jsx";
 import { Sheet } from "../components/Sheet.jsx";
 import { IMG_PROBLEMS_KEY, readImgProblems } from "../services/images.js";
-import { FINISH } from "../pairs.js";
+import { FINISH } from "../data/pairs.js";
 import { SegRow, Switch, PickRow } from "../components/controls.jsx";
 import { FADE_MODES, useFade, SORTS } from "./Library.jsx";
 

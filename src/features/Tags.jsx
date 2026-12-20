@@ -3,9 +3,9 @@ import { useState } from "react";
 import { Icon, I } from "../components/Icon.jsx";
 import { Poster } from "../components/Poster.jsx";
 import { toggleThemeOf, toggleSeasonOf } from "./Film.jsx";
-import { FEELS, TAGS } from "../shelves.js";
-import { SEASONS } from "../seasons.js";
-import { KNOWN_LABELS } from "../lib.js";
+import { FEELS, TAGS } from "../data/shelves.js";
+import { SEASONS } from "../data/seasons.js";
+import { KNOWN_LABELS } from "../data/copies.js";
 import { usePref } from "../data/prefs.js";
 
 // Pick films: tick the films that belong to one feel. Same hand-correction as a film page's Edit themes.

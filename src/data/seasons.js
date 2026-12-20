@@ -1,6 +1,6 @@
 // Season: "when I want to watch it", not when it's set. Multi-select per film, editable like Feels.
 // The seed (src/seasons.json) only fills films whose own season data has never been touched, so an edit always wins.
-import seedRaw from "./seasons.json";
+import seedRaw from "./bundled/seasons.json";
 
 export const SEASONS = [["fall", "Fall"], ["summer", "Summer"], ["winter", "Winter"], ["christmas", "Christmas"], ["halloween", "Halloween"]];
 const ID_BY_NAME = Object.fromEntries(SEASONS.map(([id, name]) => [name.toLowerCase(), id]));

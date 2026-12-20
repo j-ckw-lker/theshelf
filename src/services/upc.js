@@ -12,7 +12,7 @@ export async function lookupUpc(code) {
   const r = await fetch("/api/upc?code=" + code);
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || "Couldn't look that barcode up.");
-  const { cleanRetailTitle } = await import("../scan.js");
+  const { cleanRetailTitle } = await import("./scan.js");
   return { ...cleanRetailTitle(j.title), retail: j.title, code };
 }
 export function rememberUpc(code, v) {

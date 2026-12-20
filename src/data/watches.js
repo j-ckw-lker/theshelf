@@ -1,5 +1,5 @@
 // Watches across the collection and the diary: every logged watch, whether it was a rewatch, and the year in review.
-import { entriesOf } from "../merge.js";
+import { entriesOf } from "./merge.js";
 import { shelfKeyResolver } from "./history.js";
 
 export const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];

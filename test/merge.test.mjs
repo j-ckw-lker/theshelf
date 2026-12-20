@@ -1,7 +1,7 @@
 // Run with: npm test
 import assert from "node:assert/strict";
-import { combineReviews } from "../src/reviews.js";
-import { mergeDocs } from "../src/merge.js";
+import { combineReviews } from "../src/data/reviews.js";
+import { mergeDocs } from "../src/data/merge.js";
 
 let n = 0;
 const t = (name, fn) => { fn(); n++; console.log("ok  " + name); };

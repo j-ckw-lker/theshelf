@@ -6,7 +6,7 @@
 // device) it falls back to the union, since there's nothing to tell a deletion from a never-had.
 // Where both sides still have the same thing, the side that changed it since base wins; if both changed it (or
 // there's no base), this device wins. (Before Dec 2026 this device always won, which undid the other device's edits.)
-import { fkey } from "./lib.js";
+import { fkey } from "../lib.js";
 
 export const entriesOf = (v) => (Array.isArray(v) ? v : v ? [{ date: v }] : []);
 

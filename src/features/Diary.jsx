@@ -1,6 +1,6 @@
 // Diary: every watch by month, from Letterboxd and logged here.
 import { useState, useMemo } from "react";
-import { thisYear, stars } from "../lib.js";
+import { thisYear, stars, dayDate } from "../lib.js";
 import { preloadFilm } from "../services/images.js";
 import { useWatchArt } from "../services/art.js";
 import { usePref } from "../data/prefs.js";
@@ -20,7 +20,7 @@ export function Diary({ films, watchLog, onOpen }) {
   const avg = r.length ? r.reduce((n, e) => n + e.rating, 0) / r.length : null;
   const months = [];
   shown.forEach((e) => { const m = e.date.slice(0, 7); const g = months[months.length - 1]; if (g && g.m === m) g.list.push(e); else months.push({ m, list: [e] }); });
-  const day = (d) => new Date(d + "T12:00:00");
+  const day = dayDate;
   return (
     <div className="page diary">
       <div className="page-head">

@@ -1,6 +1,7 @@
 // Film title logos: measured once on a canvas (tone for dark pages, ink/mixed/pale for light ones), cached in localStorage,
 // and drawn by LogoTitle. Measuring and drawing stay together here on purpose: the title must never wait on the measure.
-import { readJSON, store, img } from "../lib.js";
+import { readJSON, store } from "../lib.js";
+import { img } from "../services/tmdb.js";
 import { loadImg, imgCors, logoPng } from "../services/images.js";
 import { usePref } from "../data/prefs.js";
 import { useState, useEffect, useRef } from "react";

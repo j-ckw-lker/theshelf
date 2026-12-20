@@ -1,9 +1,9 @@
 // Cloud backup and two-device sync through /api/sync (three-way merge in merge.js).
-import { BACKUP_FIELDS, validateBackup } from "../backup-data.js";
+import { BACKUP_FIELDS, validateBackup } from "./backup-data.js";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { store, readJSON, newId } from "../lib.js";
-import { mergeDocs } from "../merge.js";
-import { hasPersonalDeviceData } from "../sync-data.js";
+import { mergeDocs } from "./merge.js";
+import { hasPersonalDeviceData } from "./sync-data.js";
 
 // ─── SYNC ───────────────────────────────────────────────────────────────
 // Keeps a copy of everything personal on the server (api/sync.js), locked with a passphrase:

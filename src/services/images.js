@@ -1,5 +1,6 @@
 // Image URLs, warming and preloading for posters, banners and title logos; failed loads are logged for Preferences → About.
-import { readJSON, store, img } from "../lib.js";
+import { readJSON, store } from "../lib.js";
+import { img } from "./tmdb.js";
 
 // Remember the last few images that failed to load (Preferences > About), so a broken banner says what actually broke.
 export const IMG_PROBLEMS_KEY = "shelf-img-problems";

@@ -1,6 +1,6 @@
 // Poster and banner images (TMDB paths through the image helpers), with a placeholder while loading or when missing.
 import { useState, useEffect } from "react";
-import { img } from "../lib.js";
+import { img } from "../services/tmdb.js";
 import { logImgProblem } from "../services/images.js";
 
 // ─── SHARED BITS ────────────────────────────────────────────────────────

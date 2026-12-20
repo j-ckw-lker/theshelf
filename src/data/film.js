@@ -1,8 +1,9 @@
 // Film derivation: bundled data + your overrides (u) -> the film object every screen reads.
-import { fkey, sortKey, letterOf, parseEdition, copyBadges, pkgsOf, canonicalLabel, isDigital } from "../lib.js";
-import { filmSeasons } from "../seasons.js";
-import { ALL_THEMES } from "../shelves.js";
-import { entriesOf } from "../merge.js";
+import { fkey, sortKey, letterOf } from "../lib.js";
+import { parseEdition, copyBadges, pkgsOf, canonicalLabel, isDigital } from "./copies.js";
+import { filmSeasons } from "./seasons.js";
+import { ALL_THEMES } from "./shelves.js";
+import { entriesOf } from "./merge.js";
 
 export const DIGITAL_QUALITIES = ["4K", "HD", "SD"];
 export const bestDigital = (qs) => DIGITAL_QUALITIES.find((q) => qs.includes(q)) || (qs.length ? "HD" : null);

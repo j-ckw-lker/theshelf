@@ -1,6 +1,7 @@
 // Add a film: search TMDB, pick the match, add copies.
+import { normTitle } from "../data/history.js";
 import { useState, useEffect, useRef } from "react";
-import { tmdb, shapeTmdbMovie } from "../lib.js";
+import { tmdb, shapeTmdbMovie } from "../services/tmdb.js";
 import { lookupUpc, rememberUpc } from "../services/upc.js";
 import { Icon, I } from "../components/Icon.jsx";
 import { Poster } from "../components/Poster.jsx";
@@ -14,7 +15,7 @@ function CameraScan({ onCode, onError }) {
     (async () => {
       try {
         if (!navigator.mediaDevices?.getUserMedia) throw new Error("This browser can't use the camera here. Type the title instead.");
-        const { startScanner } = await import("../scan.js");
+        const { startScanner } = await import("../services/scan.js");
         const s = await startScanner(videoRef.current, (code) => { if (!dead) { navigator.vibrate?.(30); onCode(code); } });
         if (dead) s(); else stop = s;
       } catch (e) {
@@ -50,7 +51,7 @@ export function AddSheet({ prefill, existing, onAdd, onClose }) {
     setScan("looking"); setError("");
     try {
       const hit = await lookupUpc(code);
-      const { editionFrom } = await import("../scan.js");
+      const { editionFrom } = await import("../services/scan.js");
       setManual(false); setChosen(null);
       autoPick.current = hit.title;
       setQ(hit.title); setEdition(editionFrom(hit));
@@ -69,8 +70,7 @@ export function AddSheet({ prefill, existing, onAdd, onClose }) {
           setResults(list); setError("");
           // After a scan: if TMDB's top hit is the same title, choose it (the poster and year are there to check).
           const want = autoPick.current; autoPick.current = null;
-          const norm = (x) => String(x || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
-          if (want && list[0] && norm(list[0].title) === norm(want)) setChosen(list[0]);
+          if (want && list[0] && normTitle(list[0].title) === normTitle(want)) setChosen(list[0]);
         })
         .catch((e) => !dead && setError(e.message));
     }, 300);

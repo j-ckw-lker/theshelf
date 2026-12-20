@@ -1,7 +1,9 @@
 // The Library: the poster wall, search, sort, filters, fade-watched, and person/label lists.
-import { yearsSince, FORMATS, PACKAGES, pkgsOf, thisYear, dayDiff, stars, store, img } from "../lib.js";
-import { seasonList, seasonOptions } from "../seasons.js";
-import { THEMES, feelList, feelOptions } from "../shelves.js";
+import { yearsSince, thisYear, dayDiff, stars, store } from "../lib.js";
+import { FORMATS, PACKAGES, pkgsOf } from "../data/copies.js";
+import { img } from "../services/tmdb.js";
+import { seasonList, seasonOptions } from "../data/seasons.js";
+import { THEMES, feelList, feelOptions } from "../data/shelves.js";
 import { usePref } from "../data/prefs.js";
 import { pinsFor } from "../data/pins.js";
 import { byColor, usePosterColors } from "../services/poster-colors.js";

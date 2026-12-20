@@ -1,4 +1,4 @@
-import { img } from "./lib.js";
+import { img } from "./tmdb.js";
 
 // Warm the exact small poster URLs the offline Library needs. A path is only reported complete after Cache Storage
 // confirms it exists; failed responses and failed cache writes stay eligible for a later retry.

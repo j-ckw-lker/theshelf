@@ -1,8 +1,9 @@
 // Artwork looked up for films you don't own: wishlist entries and diary watches.
-import { readJSON, store, tmdb } from "../lib.js";
+import { readJSON, store } from "../lib.js";
+import { tmdb } from "./tmdb.js";
 import { useState, useEffect } from "react";
 import { wantId } from "../wantlist.js";
-import { pool } from "../streaming.js";
+import { pool } from "./streaming.js";
 
 // ─── WISHLIST ───────────────────────────────────────────────────────────
 // Posters for wants are looked up on TMDB once and kept on this device.

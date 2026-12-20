@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { warmPosterCache } from "../src/offline.js";
+import { warmPosterCache } from "../src/services/offline.js";
 
 const cached = new Set(["https://image.tmdb.org/t/p/w92/already.jpg"]);
 const requests = [];

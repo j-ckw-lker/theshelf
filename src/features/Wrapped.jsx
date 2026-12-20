@@ -5,8 +5,8 @@ import { useCardRender, shareImage } from "../components/sharecard.js";
 import { LayoutPicker, LookPicker, SizePicker } from "../components/CardStudio.jsx";
 import { drawYear, YEAR_LAYOUTS } from "./cards.js";
 import { useState, useMemo } from "react";
-import { thisYear, shuffled, rng } from "../lib.js";
-import { entriesOf } from "../merge.js";
+import { thisYear, shuffled, rng, dayDate } from "../lib.js";
+import { entriesOf } from "../data/merge.js";
 import { useWatchArt } from "../services/art.js";
 import { usePref } from "../data/prefs.js";
 import { Icon, I } from "../components/Icon.jsx";
@@ -60,7 +60,7 @@ export function Wrapped({ films, watchLog, want, onOpen, onPerson, onBackup, onC
     setMsg(card.busy ? "Making the card…" : "");
     setMsg(await shareImage(card.blob && !card.busy ? card.blob : await card.latest(), `the-shelf-${yr}.png`, yr + " in review"));
   };
-  const fmt = (d) => new Date(d + "T12:00:00").toLocaleDateString([], { month: "short", day: "numeric" });
+  const fmt = (d) => dayDate(d).toLocaleDateString([], { month: "short", day: "numeric" });
   return (
     <div className="page stats wrapped">
       <div className="page-head">

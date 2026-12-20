@@ -1,9 +1,9 @@
 // Shareable images: one canvas kit for every card the app makes (year in review, collages, double features), the hook
 // that renders a card from its options, and sharing or saving the result.
 import { useState, useEffect, useRef } from "react";
-import { img } from "../lib.js";
+import { img } from "../services/tmdb.js";
 import { loadImg, imgCors } from "../services/images.js";
-import { pool } from "../streaming.js";
+import { pool } from "../services/streaming.js";
 import { lookPalette } from "../theme/registry.js";
 
 // Card sizes: a portrait post (4:5) and a story (9:16), both 1080 wide.

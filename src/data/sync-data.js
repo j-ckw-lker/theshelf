@@ -1,4 +1,4 @@
-import { SEED_WANTLIST } from "./wantlist.js";
+import { SEED_WANTLIST } from "../wantlist.js";
 
 // Object key order can change after an import/localStorage round trip without changing the data.
 const stable = (value) => (Array.isArray(value) ? "[" + value.map(stable).join(",") + "]"
@@ -24,7 +24,7 @@ export async function hasPersonalDeviceData(d) {
   if (!hasPersonalData({ ...d, want: undefined })) {
     if (!hasPersonalData(d)) return false;
     try {
-      const { IMPORTED_WANTS, IMPORT2_PATCH, IMPORT2_ADD } = await import("./imports.js");
+      const { IMPORTED_WANTS, IMPORT2_PATCH, IMPORT2_ADD } = await import("../imports.js");
       const first = mergeWishlist(seedWishlist(), IMPORTED_WANTS);
       const second = (list) => mergeWishlist(mergeWishlist(list, IMPORT2_PATCH, { addNew: false }), IMPORT2_ADD);
       const actual = stable(d.want);

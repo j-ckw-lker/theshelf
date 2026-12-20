@@ -2,6 +2,7 @@
 // Set OMDB_API_KEY in Vercel → Project → Settings → Environment Variables (free key from omdbapi.com).
 // The app asks by TMDB id; this looks up the IMDb id on TMDB (server-side, with TMDB_API_KEY), then asks OMDb.
 // Until OMDB_API_KEY exists it answers 503 and the app simply hides scores.
+import { fromThisSite } from "./_lib/origin.js";
 
 const tmdbKey = () => (process.env.TMDB_API_KEY || process.env.TMDB || "").trim();
 
@@ -20,15 +21,6 @@ async function imdbIdFor(tmdbId) {
 
 const num = (s) => { const n = parseFloat(String(s || "").replace(/[^0-9.]/g, "")); return Number.isFinite(n) ? n : null; };
 
-// Only answer this app's own pages: stops other sites and casual scripts spending the daily lookup quota.
-// (Browsers send Sec-Fetch-Site on every request; older ones fall back to Origin/Referer.) Not a lock: a determined
-// script can fake these headers. Edge-cached answers are served without reaching this check, which is fine.
-const fromThisSite = (req) => {
-  const site = req.headers["sec-fetch-site"];
-  if (site) return site === "same-origin";
-  const src = req.headers.origin || req.headers.referer || "";
-  try { return !!src && new URL(src).host === req.headers.host; } catch { return false; }
-};
 
 export default async function handler(req, res) {
   if (!fromThisSite(req)) return res.status(403).json({ error: "Only The Shelf can use this." });

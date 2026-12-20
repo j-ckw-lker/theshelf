@@ -1,11 +1,11 @@
 // The collection and everything you change about it: overrides, copies, watches, wishlist, deck, reviews. One owner of all stored data.
 import { fkey, todayISO, newId } from "../lib.js";
-import { SEASONS, NO_SEASON_CFG, seasonList } from "../seasons.js";
-import { TAGS, FEELS, feelList, NO_FEEL_CFG } from "../shelves.js";
-import { entriesOf } from "../merge.js";
-import { mergeWishlist, seedWishlist } from "../sync-data.js";
-import { validateBackup } from "../backup-data.js";
-import { reconcileDiaryLog } from "../diary.js";
+import { SEASONS, NO_SEASON_CFG, seasonList } from "./seasons.js";
+import { TAGS, FEELS, feelList, NO_FEEL_CFG } from "./shelves.js";
+import { entriesOf } from "./merge.js";
+import { mergeWishlist, seedWishlist } from "./sync-data.js";
+import { validateBackup } from "./backup-data.js";
+import { reconcileDiaryLog } from "./diary.js";
 import { wantId } from "../wantlist.js";
 import { normTitle } from "./history.js";
 import { useStored } from "./prefs.js";

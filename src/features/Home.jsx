@@ -1,11 +1,12 @@
 // Home: tonight's pick, its filters, and today's shelves.
 import { useEffect, useState, useRef, useLayoutEffect, useMemo, useCallback } from "react";
-import { todayISO, hashStr, rng, img, runtimeLabel, stars, peopleLabel, yearsSince } from "../lib.js";
+import { todayISO, hashStr, rng, runtimeLabel, stars, peopleLabel, yearsSince } from "../lib.js";
+import { img } from "../services/tmdb.js";
 import { useStored, usePref } from "../data/prefs.js";
-import { filterTest, activeFilterLabels, dealShelves, filterPicks, toggleFilter } from "../shelves.js";
+import { filterTest, activeFilterLabels, dealShelves, filterPicks, toggleFilter } from "../data/shelves.js";
 import { pinsFor } from "../data/pins.js";
 import { useLongPress } from "../hooks.js";
-import { seasonActive } from "../seasons.js";
+import { seasonActive } from "../data/seasons.js";
 import { logImgProblem, preloadFilm, HERO_SIZES, heroSrcSet, warmHero, whenIdle, logoPng } from "../services/images.js";
 import { LOOKS, lookOf } from "../theme/registry.js";
 import { Icon, I } from "../components/Icon.jsx";

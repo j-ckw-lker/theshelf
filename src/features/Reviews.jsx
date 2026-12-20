@@ -1,5 +1,5 @@
 // Letterboxd reviews: on film pages, You → Reviews, and drafts written here.
-import { unent, lbFilmUrl, lbReviewUrl, reviewOrder } from "../reviews.js";
+import { unent, lbFilmUrl, lbReviewUrl, reviewOrder } from "../data/reviews.js";
 import { fmtDate, stars, todayISO } from "../lib.js";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { Sheet } from "../components/Sheet.jsx";

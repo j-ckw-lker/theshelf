@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { hasPersonalData, hasPersonalDeviceData, mergeWishlist, seedWishlist } from "../src/sync-data.js";
+import { hasPersonalData, hasPersonalDeviceData, mergeWishlist, seedWishlist } from "../src/data/sync-data.js";
 import { IMPORTED_WANTS, IMPORT2_PATCH, IMPORT2_ADD } from "../src/imports.js";
 import { SEED_WANTLIST } from "../src/wantlist.js";
 

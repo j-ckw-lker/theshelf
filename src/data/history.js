@@ -20,7 +20,7 @@ export function shelfKeyResolver(films) {
   };
 }
 let histIdx = null;
-export const loadHistory = () => (histIdx ? Promise.resolve(histIdx) : import("../history.json").then((m) => {
+export const loadHistory = () => (histIdx ? Promise.resolve(histIdx) : import("./bundled/history.json").then((m) => {
   const exact = new Map(), loose = new Map();
   Object.entries(m.default).forEach(([k, v]) => { const i = k.lastIndexOf("|"); exact.set(k, v); loose.set(normTitle(k.slice(0, i)) + "|" + k.slice(i + 1), v); });
   return (histIdx = { exact, loose });
@@ -30,7 +30,7 @@ export const findHistory = (idx, name, year) => {
   for (const yy of [y, y - 1, y + 1]) { const v = idx.exact.get((name + "|" + yy).toLowerCase()) || idx.loose.get(normTitle(name) + "|" + yy); if (v) return v; }
   return null;
 };
-export const loadSeen = () => (seenSet ? Promise.resolve(seenSet) : import("../seen.json").then((m) => {
+export const loadSeen = () => (seenSet ? Promise.resolve(seenSet) : import("./bundled/seen.json").then((m) => {
   seenSet = new Set(m.default);
   Object.keys(readJSON("shelf-watchlog", {})).forEach((k) => seenSet.add(k.toLowerCase()));
   return seenSet;

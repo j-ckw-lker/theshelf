@@ -1,6 +1,6 @@
 // On deck: films queued to watch next, tonight's pin, and reordering.
-import { dayDiff, runtimeLabel, filmsWord, peopleLabel, fmtDate } from "../lib.js";
-import { scorePair, nightPlan, reasonLine, FINISH } from "../pairs.js";
+import { dayDiff, runtimeLabel, filmsWord, peopleLabel, fmtDate, dayDate } from "../lib.js";
+import { scorePair, nightPlan, reasonLine, FINISH } from "../data/pairs.js";
 import { getPref } from "../data/prefs.js";
 import { Icon, I } from "../components/Icon.jsx";
 import { useEffect, useRef, useState, useMemo } from "react";
@@ -16,11 +16,11 @@ const deckAge = (it, days, long) => {
   if (d >= days - 1 && days > 2) return "Leaves tomorrow";
   if (d <= 0) return long ? "Added today" : "Today";
   if (d === 1) return long ? "Added yesterday" : "Yesterday";
-  if (d < 7) { const w = WEEKDAYS[new Date(it.added + "T12:00:00").getDay()]; return long ? "Added " + w : w; }
+  if (d < 7) { const w = WEEKDAYS[dayDate(it.added).getDay()]; return long ? "Added " + w : w; }
   return long ? `Added ${d} days ago` : d + " days";
 };
 export const deckUntil = (it, days) => {
-  const d = new Date(it.added + "T12:00:00"); d.setDate(d.getDate() + days - 1);
+  const d = dayDate(it.added); d.setDate(d.getDate() + days - 1);
   return d.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
 };
 const totalRuntime = (list) => { const m = list.reduce((n, x) => n + (x.f.runtime || 0), 0); return m ? runtimeLabel(m) : null; };

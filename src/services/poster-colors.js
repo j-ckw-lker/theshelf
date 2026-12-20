@@ -1,5 +1,6 @@
 // Each poster's dominant colour, read once on a canvas and kept, for the Library's colour sort.
-import { store, readJSON, img } from "../lib.js";
+import { store, readJSON } from "../lib.js";
+import { img } from "./tmdb.js";
 import { loadImg, imgCors } from "./images.js";
 import { useState, useEffect } from "react";
 

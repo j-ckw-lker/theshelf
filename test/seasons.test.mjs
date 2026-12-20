@@ -4,11 +4,11 @@ import { createServer } from "vite";
 
 const v = await createServer({ server: { middlewareMode: true }, appType: "custom", logLevel: "silent" });
 try {
-  const S = await v.ssrLoadModule("/src/seasons.js");
-  const sh = await v.ssrLoadModule("/src/shelves.js");
-  const raw = (await v.ssrLoadModule("/src/collection.json")).default;
+  const S = await v.ssrLoadModule("/src/data/seasons.js");
+  const sh = await v.ssrLoadModule("/src/data/shelves.js");
+  const raw = (await v.ssrLoadModule("/src/data/bundled/collection.json")).default;
   const owned = new Set((Array.isArray(raw) ? raw : raw.films).map((f) => f.name + "|" + f.year));
-  const seed = (await v.ssrLoadModule("/src/seasons.json")).default.films;
+  const seed = (await v.ssrLoadModule("/src/data/bundled/seasons.json")).default.films;
   let n = 0;
   const t = (name, fn) => { fn(); n++; console.log("ok  " + name); };
 

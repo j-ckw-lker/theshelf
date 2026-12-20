@@ -1,8 +1,8 @@
 // Backup & sync: cloud sync panel, backup files, restores, Letterboxd and CSV imports.
 import { useState, useEffect, useRef } from "react";
 import { readJSON, todayISO, fmtDate } from "../lib.js";
-import { entriesOf } from "../merge.js";
-import { backupSummary, validateBackup } from "../backup-data.js";
+import { entriesOf } from "../data/merge.js";
+import { backupSummary, validateBackup } from "../data/backup-data.js";
 import { LB_SEEN } from "../services/letterboxd.js";
 import { shelfKeyResolver } from "../data/history.js";
 

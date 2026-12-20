@@ -1,5 +1,6 @@
 // Per-film TMDB extras that aren't in the bundled data: synopsis, trailer, director filmography.
-import { readJSON, store, tmdb, todayISO } from "../lib.js";
+import { readJSON, store, todayISO } from "../lib.js";
+import { tmdb } from "./tmdb.js";
 import { useState, useEffect } from "react";
 
 // ─── DIRECTOR ───────────────────────────────────────────────────────────

@@ -1,8 +1,8 @@
 // Tonight's filters and Home's shelf recipes. Each test takes a derived film
 // (see deriveFilm in App.jsx): genres, countries, keywords, runtime, tags, badges…
 
-import { yearsSince, rng, shuffled, runtimeLabel } from "./lib.js";
-import curatedRaw from "./curated.json";
+import { yearsSince, rng, shuffled, runtimeLabel } from "../lib.js";
+import curatedRaw from "./bundled/curated.json";
 import { seasonList, seasonOptions, seasonActive } from "./seasons.js";
 
 export const TAGS = {

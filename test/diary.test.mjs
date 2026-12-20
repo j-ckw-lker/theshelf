@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { reconcileDiaryLog } from "../src/diary.js";
+import { reconcileDiaryLog } from "../src/data/diary.js";
 
 const local = { "Heat|1995": [{ date: "2026-12-16" }, { date: "2026-12-17", rating: 3 }] };
 const adjacent = reconcileDiaryLog(local, { "Heat|1995": [{ date: "2026-12-17", rating: 4.5, rewatch: true }] });

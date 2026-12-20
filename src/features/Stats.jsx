@@ -1,8 +1,9 @@
 // Stats: the collection and watching in numbers, plus critic scores.
 import { useState, useMemo } from "react";
-import COLLECTIONS from "../collections.json";
-import META from "../meta.json";
-import { thisYear, fmtDate, money, FORMATS, stars } from "../lib.js";
+import COLLECTIONS from "../data/bundled/collections.json";
+import META from "../data/bundled/meta.json";
+import { thisYear, fmtDate, money, stars } from "../lib.js";
+import { FORMATS } from "../data/copies.js";
 import { Icon, I } from "../components/Icon.jsx";
 import { Bars } from "../components/controls.jsx";
 import { scoreFresh, fetchScores, useScores, criticOf } from "../services/scores.js";

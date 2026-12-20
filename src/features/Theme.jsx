@@ -1,8 +1,7 @@
 // Theme page (You → Theme): look tiles, appearance, accents.
 import { useMemo } from "react";
-import { LOOK_ACCENTS } from "../theme/accents.js";
 import { usePref } from "../data/prefs.js";
-import { LOOKS, accentOf, withAccent, TONES, TONED, THEME_GROUPS, THEME_BLURBS, NP_ACCENTS, lookPalette } from "../theme/registry.js";
+import { LOOKS, accentOf, withAccent, TONES, TONED, THEME_GROUPS, THEME_BLURBS, ACCENTS, lookPalette } from "../theme/registry.js";
 import { Icon, I } from "../components/Icon.jsx";
 import { SegRow } from "../components/controls.jsx";
 
@@ -20,7 +19,6 @@ export function ThemePage() {
   const [look, setLook] = usePref("shelf-look", "archive");
   const [tone, setTone] = usePref("shelf-catalog-tone", "light");
   const [colors, setColors] = usePref("shelf-theme", "mix");
-  const [npAccent, setNpAccent] = usePref("shelf-np-accent", "green");
   const [accents, setAccents] = usePref("shelf-accents", "");
   const [titles, setTitles] = usePref("shelf-title-style", "logo");
   const current = LOOKS[look] ? look : "archive";
@@ -29,7 +27,7 @@ export function ThemePage() {
     const out = {};
     Object.keys(LOOKS).forEach((k) => { out[k] = lookPalette(k); if (TONED.has(k)) out[k + "-dark"] = lookPalette(k + "-dark"); });
     return out;
-  }, [npAccent, colors, accents]);
+  }, [colors, accents]);
   const name = (k) => LOOKS[k].name.replace(" (original)", "");
   return (
     <div className="page theme-page">
@@ -68,24 +66,14 @@ export function ThemePage() {
             </div>
           )}
           {current === "archive" && <SegRow label="Colors" value={colors} options={[["mix", "Mix"], ["champagne", "Champagne"]]} onChange={setColors} />}
-          {LOOK_ACCENTS[current] && (
+          {ACCENTS[current] && (
             <div className="pref-cell">
               <span className="grow">Accent</span>
               <span className="np-dots" role="group" aria-label="Accent">
-                {LOOK_ACCENTS[current].map(([k, l, c]) => {
-                  const on = (accentOf(current, accents) || LOOK_ACCENTS[current][0][0]) === k;
+                {ACCENTS[current].map(([k, l, c]) => {
+                  const on = (accentOf(current, accents) || ACCENTS[current][0][0]) === k;
                   return <button key={k} className={"np-dot" + (on ? " on" : "")} style={{ background: c }} aria-label={l} aria-pressed={on} onClick={() => setAccents(withAccent(accents, current, k))} />;
                 })}
-              </span>
-            </div>
-          )}
-          {current === "nowplaying" && (
-            <div className="pref-cell">
-              <span className="grow">Accent</span>
-              <span className="np-dots" role="group" aria-label="Accent">
-                {NP_ACCENTS.map(([k, l, c]) => (
-                  <button key={k} className={"np-dot" + (npAccent === k ? " on" : "")} style={{ background: c }} aria-label={l} aria-pressed={npAccent === k} onClick={() => setNpAccent(k)} />
-                ))}
               </span>
             </div>
           )}
