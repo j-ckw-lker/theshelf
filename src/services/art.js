@@ -38,22 +38,27 @@ export function useWatchArt(items) {
 // The search tries the diary's year, then any year, and prefers a result whose title matches; miniseries and shorts
 // Letterboxd lists aren't TMDB movies, so those come back 0 ("not found") and the year page names them.
 // Remembered per title and year. v2 retries everything v1 couldn't find (it searched one way only).
-const WATCH_RUNTIME = "shelf-watch-runtime-v2";
-const readRuntimes = () => {
-  const v2 = readJSON(WATCH_RUNTIME, null);
-  if (v2) return v2;
-  return Object.fromEntries(Object.entries(readJSON("shelf-watch-runtime", {})).filter(([, m]) => m > 0));
-};
+// v3: fresh lookups. v1/v2 kept matches from looser rules (wrong films, miniseries matched to a random doc), so nothing is carried over.
+const WATCH_RUNTIME = "shelf-watch-runtime-v3";
+const readRuntimes = () => readJSON(WATCH_RUNTIME, {});
+// Minutes for a diary title that isn't on the shelf. Same title (±1 year) as a film first, then as a miniseries
+// (Letterboxd lists some, e.g. 11.22.63; counted as all its episodes), and only then any film from that year.
 async function findRuntime(title, year) {
-  const same = (m) => [m.title, m.original_title].some((t) => t && normTitle(t) === normTitle(title));
-  const near = (m) => Math.abs(parseInt(m.release_date) - parseInt(year)) <= 1;
-  let pick = null;
-  for (const params of year ? [{ query: title, year }, { query: title }] : [{ query: title }]) {
-    const res = (await tmdb("/search/movie", params)).results || [];
-    pick = res.find((m) => same(m) && near(m)) || res.find(same) || (params.year ? res.find(near) : null);
-    if (pick) break;
+  const same = (m) => [m.title, m.original_title, m.name, m.original_name].some((t) => t && normTitle(t) === normTitle(title));
+  const near = (m) => Math.abs(parseInt(m.release_date || m.first_air_date) - parseInt(year)) <= 1;
+  const search = async (params) => (await tmdb("/search/movie", params)).results || [];
+  const byYear = year ? await search({ query: title, year }) : [];
+  const film = byYear.find((m) => same(m) && near(m)) || byYear.find(same) || (year && (await search({ query: title })).find(same));
+  if (film) return (await tmdb("/movie/" + film.id)).runtime || 0;
+  const shows = (await tmdb("/search/tv", { query: title })).results || [];
+  const show = shows.find((m) => same(m) && (!year || near(m)));
+  if (show) {
+    const seasons = ((await tmdb("/tv/" + show.id)).seasons || []).filter((x) => x.season_number > 0);
+    const eps = await Promise.all(seasons.map(async (x) => (await tmdb(`/tv/${show.id}/season/${x.season_number}`)).episodes || []));
+    return eps.flat().reduce((a, e) => a + (e.runtime || 0), 0);
   }
-  return pick ? (await tmdb("/movie/" + pick.id)).runtime || 0 : 0;
+  const loose = byYear.find(near);
+  return loose ? (await tmdb("/movie/" + loose.id)).runtime || 0 : 0;
 }
 export function useWatchRuntimes(items) {
   const [mins, setMins] = useState(readRuntimes);

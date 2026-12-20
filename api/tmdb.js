@@ -3,8 +3,9 @@
 // Accepts either the short v3 "API Key" or the long v4 "Read Access Token".
 
 const ALLOWED = [
-  /^\/search\/movie$/,
+  /^\/search\/(movie|tv)$/,
   /^\/(movie|tv)\/\d+$/,
+  /^\/tv\/\d+\/season\/\d+$/, // a miniseries' episode runtimes (year in review hours)
   /^\/(movie|tv)\/\d+\/images$/,
   /^\/movie\/\d+\/videos$/,
   /^\/movie\/\d+\/(recommendations|similar)$/,
