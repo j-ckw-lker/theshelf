@@ -10,3 +10,4 @@
 - Verified: harness before/after on all seven looks/tones; only Halation differs.
 - Follow-up (Jack): poster glow now shows top and bottom too (horizontal rows clip overflow-y, so Halation's `.shelf-row` and chip rows get padding-block with a matching negative margin). Faint ember glow on chips. Ember deepened to #E88A5C (links #EF9A6C) and Soft Focus's Peach added back as its own dot.
 - Follow-up 2 (Jack): Home banner bloom a few notches softer (.38 bloom, .16 edge vs film page .72/.34). Glow (--ember-rgb/--rim-rgb) now follows the accent via gen-accents.py `glow=True`; Ember keeps its red bloom.
+- Follow-up 3 (Jack): banner glow removed entirely (Home and film page). Glow now lives only on poster rims, chips and the filled button.
