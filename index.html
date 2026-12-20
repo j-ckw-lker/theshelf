@@ -49,25 +49,33 @@
     </script>
   </head>
   <body>
-    <div id="intro" class="intro" aria-hidden="true"><span class="mark"><span class="brand"><span class="words"><span class="w"><span>The</span></span> <em class="w"><span>Shelf</span></em></span></span></span><i class="rule"></i></div>
+    <div id="intro" class="intro" aria-hidden="true"><span class="mark"><span class="brand"><span class="words"><span class="w"><span>The</span></span> <em class="w"><span>Shelf</span></em></span></span></span><i class="rule"></i><img class="paint-hint" alt="" src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2264%22 height=%2264%22/%3E"></div>
     <div id="root"></div>
     <script>
       // The intro never holds the app back: the app boots underneath while it plays, and it leaves once it has played and the app
-      // has drawn, whichever comes last. A tap dismisses it, and after 4s it goes regardless.
+      // has drawn, whichever comes last. A tap dismisses it, and after 4.5s it goes regardless. The invisible 64px image makes the
+      // page count as "visually non-empty" for WebKit, so iOS paints the intro's background at once instead of a white launch flash.
       (function () {
         var d = document.documentElement, el = document.getElementById("intro");
         if (!("intro" in d.dataset)) return el.remove();
-        var root = document.getElementById("root"), played = false, gone = false, watch;
+        var root = document.getElementById("root"), started = false, played = false, gone = false, watch;
         var leave = function () {
           if (gone) return; gone = true; watch.disconnect(); el.classList.add("out");
           setTimeout(function () { el.remove(); delete d.dataset.intro; }, 380);
         };
-        var ready = function () { if (played && root.firstChild) leave(); };
+        // The rise is CSS, held until .go, which comes once the app has drawn its first frame (1.5s at most): started at first
+        // paint, it ran while iOS still showed nothing of the page, and the intro appeared half risen.
+        var go = function () { if (!started) { started = true; el.classList.add("go"); } };
+        var ready = function () {
+          if (!root.firstChild) return;
+          if (played) return leave();
+          requestAnimationFrame(function () { requestAnimationFrame(go); });
+        };
         watch = new MutationObserver(ready); watch.observe(root, { childList: true });
-        // The animation itself is pure CSS, so it starts with the first paint; this only decides when it leaves.
         el.querySelector(".rule").addEventListener("animationend", function () { setTimeout(function () { played = true; ready(); }, 300); });
         el.addEventListener("pointerdown", leave);
-        setTimeout(leave, 4000);
+        setTimeout(go, 1500);
+        setTimeout(leave, 4500);
       })();
     </script>
     <script type="module" src="/src/main.jsx"></script>

@@ -895,7 +895,7 @@ img.logo-in { animation: logo-in 0.35s ease-out; }
 /* ── Cold-start intro ─────────────────────────────
    index.html shows it once per launch (its boot scripts decide and dismiss it): the Home header's brand mark, in the look's
    own type (the .brand rules above and in each look), enlarged on the page colour. Each word rises out of its own clip,
-   then the accent rule draws; index.html dismisses it when the rule's animation ends (plus a beat). Reduce Motion never gets it. */
+   then the accent rule draws; index.html starts it (.go) and dismisses it when the rule's animation ends (plus a beat). Reduce Motion never gets it. */
 #intro { display: none; }
 html[data-intro] #intro {
   display: flex; flex-direction: column; align-items: center; justify-content: center; position: fixed; inset: 0; z-index: 1000;
@@ -911,6 +911,9 @@ html[data-intro] #intro {
 #intro em.w > span { animation-delay: .16s; }
 #intro .rule { width: 64px; height: 3px; margin-top: 22px; border-radius: 2px; background: var(--accent-text); transform: scaleX(0);
   animation: intro-in .45s cubic-bezier(.16, 1, .3, 1) .55s both; }
+/* Held until index.html adds .go, right after the app's first frame (see the script there). .paint-hint: index.html's invisible image. */
+#intro:not(.go) :is(.w > span, .rule), #intro:not(.go) .brand::before, #intro:not(.go)::before { animation-play-state: paused; }
+#intro .paint-hint { position: absolute; width: 64px; height: 64px; opacity: 0; pointer-events: none; }
 #intro.out { animation: intro-hide .35s ease-in both; pointer-events: none; }
 #intro.out .mark { animation: intro-lift .35s ease-in both; }
 @keyframes intro-in { to { transform: none; } }

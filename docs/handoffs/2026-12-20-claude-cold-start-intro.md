@@ -22,3 +22,12 @@
   ~1060ms (after the app had drawn); now the animations are plain CSS on `html[data-intro] #intro` and start with the first paint (~215ms,
   same throttle). Timings ~1.4x: words .6s (+.16s), rule .45s at .55s, exit .35s; it leaves 300ms after the rule's animationend.
 - `themes` 28/28 byte-identical vs main again.
+
+## Follow-up: iPhone jank (Jack's screen recording)
+- Frames: ~1.7s black iOS launch, then ~170ms fade from black to light grey (an unpainted, white web view), then a hard cut to the intro
+  already half risen with the tab bar showing. So iOS put the page on screen only once the app had rendered, and the CSS rise (started at
+  first paint) had run unseen. Not reproducible in Chromium (it paints at once); no WebKit in the sandbox.
+- Fix: rise held (animation-play-state) until `.go`, added two frames after #root gets children (1.5s fallback). Plus an invisible 64px
+  data-URI image in the intro so WebKit's "visually non-empty" check (200 chars or 32x32 image pixels) passes as soon as the CSS is in,
+  meant to paint the background instead of the white launch fade. That second part is the WebKit heuristic as I understand it; confirm on
+  the phone. `themes` 24/24 byte-identical vs main. Halation was cut on main meanwhile (its intro bloom went with it).
