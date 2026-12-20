@@ -185,11 +185,13 @@ img { display: block; }
 .rail button:first-child { border-radius: 8px 8px 0 0; padding-top: 5px; }
 .rail button:last-child { border-radius: 0 0 8px 8px; padding-bottom: 5px; }
 
-.wall { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 2px; padding: 0 2px; touch-action: pan-y; }
+/* Gallery framing: gutters, each look's own poster radius, a soft lift (shows on light looks, vanishes on dark ones)
+   and a hairline edge in the look's ink, so dark posters keep their outline on dark pages and pale ones on light. */
+.wall { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 6px; padding: 0 12px; touch-action: pan-y; }
 .wall > button { display: block; min-width: 0; }
 .wall > button[id] { scroll-margin-top: 8px; }
-.wall .poster { border-radius: 0; }
-.wall .poster::after { box-shadow: none; }
+.wall .poster { border-radius: var(--radius-poster); box-shadow: 0 1px 1.5px rgba(0, 0, 0, 0.12), 0 5px 12px -4px rgba(0, 0, 0, 0.22); }
+.wall .poster::after { box-shadow: inset 0 0 0 0.5px rgba(var(--hi-rgb), 0.14); }
 .wall > button:active .poster { opacity: 0.75; }
 .wall .poster-empty { font-size: 10px; padding: 5px; }
 .density { display: inline-flex; align-items: flex-end; gap: 2px; padding: 3px; border-radius: 8px; background: var(--fill); }
