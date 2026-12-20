@@ -5,7 +5,9 @@
 //   node test/visual/shots.cjs themes 4173 out/new colorfield softfocus videoclub:dark ...   Home, shelves, film page, Library per look
 //   node test/visual/shots.cjs cover  4173 out/cov colorfield videoclub:dark ...          ~24 screens per look (sheets, You, Stats...); ONLY=you,film limits it
 //   node test/visual/shots.cjs logos  4173 out/logos softfocus colorfield ...            white/black/red/tall logos, banner + film page
-//   node test/visual/shots.cjs intro  4173 out/intro softfocus halation ...             the cold-start intro (every other mode skips it)
+//   node test/visual/shots.cjs intro  4173 out/intro softfocus nowplaying ...           the cold-start intro (every other mode skips it)
+//   GLOW=strong node test/visual/shots.cjs ...   turns on Theme > Glow (subtle|strong); it shows on dark pages only
+//   node test/visual/shots.cjs glow   4173 out/glow                                     old Halation wearers move to Soft Focus + glow; the Glow row persists
 //   TOP=59 node test/visual/shots.cjs ...    fakes the iPhone status-bar inset (--top), which is 0 in Playwright
 //   REAL=1 node test/visual/shots.cjs ...   lets real TMDB art through (needs image.tmdb.org reachable) to judge a look with real posters
 //   node test/visual/shots.cjs diff   out/base out/new                                   pixel diff of same-named PNGs (exit 1 if any differ)
@@ -19,7 +21,7 @@
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const [, , mode, a1, a2, ...rest] = process.argv;
-const LOOKS_ALL = ['colorfield', 'colorfield:dark', 'softfocus', 'halation', 'nowplaying', 'videoclub', 'videoclub:dark'];
+const LOOKS_ALL = ['colorfield', 'colorfield:dark', 'softfocus', 'nowplaying', 'videoclub', 'videoclub:dark'];
 const FIXED_NOW = Date.UTC(2026, 11, 19, 20, 0, 0); // a Saturday evening: Tonight's pick, shelves and "days ago" never drift
 const hash = (s) => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 const posterSvg = (u) => { const h = hash(u) % 360; return `<svg xmlns="http://www.w3.org/2000/svg" width="342" height="513" viewBox="0 0 342 513"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="hsl(${h},55%,45%)"/><stop offset="1" stop-color="hsl(${(h + 40) % 360},60%,15%)"/></linearGradient></defs><rect width="342" height="513" fill="url(#g)"/><circle cx="171" cy="210" r="90" fill="hsl(${(h + 180) % 360},70%,60%)" opacity=".55"/><text x="24" y="470" font-family="Georgia" font-size="40" fill="#fff">FILM ${hash(u) % 97}</text></svg>`; };
@@ -39,15 +41,16 @@ async function open(b, port, look, { logo = null, scheme = 'light', intro = fals
     return svg(r, m && /w780|w1280|original/.test(m[1]) ? heroSvg : posterSvg(u)); });
   await p.route('**/api/**', (r) => r.fulfill({ status: 503, json: {} }));
   if (intro) { await p.clock.install({ time: FIXED_NOW }); await p.clock.pauseAt(FIXED_NOW + 1000); }   // page timers wait for clock.runFor: the intro stays up while it's filmed
-  await p.addInitScript(([k, tone, fixed, intro]) => {
+  await p.addInitScript(([k, tone, fixed, intro, glow]) => {
     if (!localStorage.getItem('shelf-look')) localStorage.setItem('shelf-look', k);
     if (!intro) sessionStorage.setItem('shelf-intro', '1');   // the cold-start intro would cover every shot; `intro` mode films it
     localStorage.setItem('shelf-catalog-tone', tone || 'light');
+    if (glow) localStorage.setItem('shelf-glow', glow);
     // Shift the clock, don't stop it: timers, animations and "how long did that take" still behave.
     const Real = Date, shift = fixed - Real.now();
     class Fixed extends Real { constructor(...a) { if (a.length) super(...a); else super(Real.now() + shift); } static now() { return Real.now() + shift; } }
     globalThis.Date = Fixed;
-  }, [k, tone, FIXED_NOW, intro]);
+  }, [k, tone, FIXED_NOW, intro, process.env.GLOW || '']);
   await p.goto(`http://localhost:${port}/`, { waitUntil: intro ? 'load' : 'networkidle' });
   if (intro) { p.ctx = ctx; return p; }
   if (process.env.TOP) await p.addStyleTag({ content: `:root { --top: ${process.env.TOP}px !important; }` });   // TOP=59 fakes an iPhone status bar (no safe area in Playwright)
@@ -114,24 +117,24 @@ const SCREENS = {
   const port = a1, out = a2, looks = rest.length ? rest : LOOKS_ALL; fs.mkdirSync(out, { recursive: true });
   const b = await chromium.launch(); let failed = 0;
   const shot = async (p, name) => { await p.waitForTimeout(1000); await p.screenshot({ path: path.join(out, name + '.png') }); };
-  if (mode === 'halation') {
+  if (mode === 'glow') {
     const assert = require('node:assert/strict');
-    const p = await open(b, port, 'softfocus');
+    const p = await open(b, port, 'halation');   // a saved look that no longer exists
     try {
-      await SCREENS.theme(p);
-      await p.getByRole('button', { name: /Halation/ }).click();
-      await p.waitForFunction(() => document.documentElement.dataset.look === 'halation');
-      assert.equal(await p.evaluate(() => localStorage.getItem('shelf-look')), 'halation');
+      await p.evaluate(() => { localStorage.setItem('shelf-accents', 'halation:mint,videoclub:teal'); localStorage.removeItem('shelf-glow'); localStorage.setItem('shelf-look', 'halation'); });
       await p.reload({ waitUntil: 'networkidle' });
-      await p.waitForFunction(() => document.documentElement.dataset.look === 'halation');
-      assert.equal(await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()), '#151315');
-      await shot(p, 'halation--reloaded');
+      const st = await p.evaluate(() => [document.documentElement.dataset.look, document.documentElement.dataset.glow, localStorage.getItem('shelf-look'), localStorage.getItem('shelf-accents')]);
+      assert.deepEqual(st, ['softfocus', 'strong', 'softfocus', 'videoclub:teal,softfocus:mint']);
+      await shot(p, 'glow--migrated');
+      await SCREENS.theme(p);
+      await p.getByRole('button', { name: 'Subtle' }).click();
+      await p.reload({ waitUntil: 'networkidle' });
+      assert.equal(await p.evaluate(() => document.documentElement.dataset.glow), 'subtle');
       await tab(p, 2); await B(p, /^Theme/).click();
-      await p.getByRole('button', { name: /Soft Focus/ }).click();
-      await p.waitForFunction(() => document.documentElement.dataset.look === 'softfocus');
-      assert.equal(await p.evaluate(() => localStorage.getItem('shelf-look')), 'softfocus');
+      await p.getByRole('button', { name: 'Off', exact: true }).click();
+      assert.equal(await p.evaluate(() => 'glow' in document.documentElement.dataset), false);
       assert.equal(p.errs.length, 0, p.errs.join('\n'));
-      console.log('Halation selection and reload passed');
+      console.log('Glow migration and setting passed');
     } finally { await p.ctx.close(); await b.close(); }
     return;
   }

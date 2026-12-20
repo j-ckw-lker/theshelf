@@ -17,6 +17,16 @@
       // The same as applyLook (src/theme/registry.js), before first paint. The look list comes from src/theme/looks.js at build time.
       try {
         var d = document.documentElement, L = __LOOK_BOOT__, lk = localStorage.getItem("shelf-look"), tn = localStorage.getItem("shelf-catalog-tone");
+        // Halation became the Glow setting (Dec 20 2026): its wearers move to Soft Focus with the glow on and the nearest accent.
+        if (lk === "halation") {
+          var am = localStorage.getItem("shelf-accents") || "", ha = (am.match(/(?:^|,)halation:(\w+)/) || [])[1];
+          var sa = ha && ha !== "ember" ? ha : "peach";
+          localStorage.setItem("shelf-accents", am.split(",").filter(function (x) { return x && !/^(halation|softfocus):/.test(x); }).concat("softfocus:" + sa).join(","));
+          if (!localStorage.getItem("shelf-glow")) localStorage.setItem("shelf-glow", "strong");
+          localStorage.setItem("shelf-look", lk = "softfocus");
+        }
+        var gl = localStorage.getItem("shelf-glow");
+        if (gl === "subtle" || gl === "strong") d.dataset.glow = gl;
         var look = lk && Object.prototype.hasOwnProperty.call(L.looks, lk) ? lk : L.def, toned = L.toned.indexOf(look) >= 0;
         var dark = toned && (tn === "dark" || (tn === "auto" && !!(window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches)));
         d.dataset.look = look;

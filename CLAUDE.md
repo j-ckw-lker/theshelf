@@ -29,7 +29,7 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
   - Rule: features import from components/data/services/theme and each other, never from App.jsx. No import cycles.
 - `src/theme/`: `looks.js` the look list + `DEFAULT_LOOK` (plain data, also read by vite.config.js for index.html's boot script), `registry.js` everything
   else about looks (useLook/useLookId, tones, accents, applyLook, card palettes), `styles.css` base styles (every look builds on them), `themes.css`
-  Now Playing, `looks.css` Video Club / Soft Focus / Colorfield / Halation — **generated**: edit `scripts/gen-looks.py` and run `python3 scripts/gen-looks.py`.
+  Now Playing, `looks.css` Video Club / Soft Focus / Colorfield — **generated**: edit `scripts/gen-looks.py` and run `python3 scripts/gen-looks.py`.
   Never hand-edit looks.css or accents.*. `card-looks.js` + `card-fonts.css`: retired looks that share cards can still wear.
 - `api/` Vercel functions: `tmdb.js` (TMDB proxy, param allowlist), `img.js` (TMDB image proxy w92/w185/w342, jpg/png only),
   `omdb.js` (critic scores), `letterboxd.js` (RSS diary sync), `sync.js` (cloud backup, Upstash/KV), `upc.js` (barcode lookup).
@@ -47,22 +47,22 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
 - Pinned chips (Library filter row, Tonight): synced `pins` in useData, one list per screen, helpers in `src/data/pins.js`.
 
 ## Themes
-- Five looks: Colorfield (default + fallback), Soft Focus, Now Playing, Video Club, Halation. `LOOKS` in `src/theme/looks.js` (name, brand words,
+- Four looks: Colorfield (default + fallback), Soft Focus, Now Playing, Video Club. `LOOKS` in `src/theme/looks.js` (name, brand words,
   "pick another" wording, status-bar colors). Two-tone looks: `TONED` (videoclub, colorfield) get `html[data-tone="dark"]`.
 - Cut looks live in `archive/looks/` (not bundled) with restore steps: Neon, Catalog, Giallo, Technicolor, Noir, After Hours (Dec 18) and Archive,
-  Editorial, Gallery, Video store, Terminal, Grindhouse (Dec 20; still offered on share cards via `card-looks.js`).
+  Editorial, Gallery, Video store, Terminal, Grindhouse, Halation (Dec 20; still offered on share cards via `card-looks.js`).
 - Applied as `html[data-look=<id>]` (+ `data-tone`, `data-accent` for Now Playing). Everything reads CSS variables
   (--bg, --label, --accent, --accent-text, …), so new screens theme themselves if they use the variables.
 - Theme page (You → Theme): one tile per look, swatches read from each look's own CSS via `lookPalette()`. Share-card look pickers
   (`COLLAGE_LOOKS`) list the live looks, then the retired ones (stored palettes).
-- Halation (dark only, Codex Dec 20, reworked by Claude): Lora headings, peach on near-black, Pick another filled like Colorfield/Soft Focus (SWAP).
-  Its glow is ember rims on posters, chips and the filled button. No glow on banners (Jack removed it, Dec 20);
-  tuned via `--ember-rgb`/`--rim-rgb` in gen-looks.py, no other hard-coded colors. Accents (gen-accents.py): Ember (#E88A5C), Peach, Lavender, Mint, Sky; the glow (--ember-rgb, --rim-rgb) follows the accent. Rows (.shelf-row, chip rows) get padding-block + negative margin so the glow is not clipped top and bottom.
-  Run `node test/visual/shots.cjs halation 4173 out/halation` to check selection and persistence.
+- Glow (Theme → Adjust, Off / Subtle / Strong; device pref `shelf-glow`, `html[data-glow]`): what was the Halation look, now a setting for any look
+  on a dark page (`data-page="dark"`). `src/theme/glow.css` (loaded last): accent-colored rims + halo on film tiles (`.shelf-item`/`.wall` posters),
+  chips, and the cold-start intro; scrolling rows get padding-block + negative margin so it isn't clipped. Never on banners (Jack).
+  index.html's boot script moves old Halation wearers to Soft Focus + Glow Strong + their accent. `shots.cjs glow` tests that; `GLOW=strong` shoots with it.
 - Home: your rating sits on the banner beside the title in every look (one rule in styles.css).
 - Cold-start intro (Dec 20): index.html paints the Home header's brand mark (`.intro .brand`, styled by the same per-look `.brand` rules) and its boot
   scripts play it once per launch (sessionStorage `shelf-intro`; never with Reduce Motion) and dismiss it once it has played AND #root has drawn
-  (tap skips, 4s cap). The animation is pure CSS so it starts at first paint; never gate it on script. CSS at the end of styles.css; Halation's ember bloom in gen-looks.py. The harness skips it; `shots.cjs intro` films it.
+  (tap skips, 4s cap). The animation is pure CSS so it starts at first paint; never gate it on script. CSS at the end of styles.css; its glow bloom in glow.css. The harness skips it; `shots.cjs intro` films it.
 - The handoff looks follow Jack's "The Shelf Claude Design Specs" (palettes, fonts, radii; kept in the Claude project's knowledge,
   not the repo) except: the Home banner stays full-bleed in every look (Jack's call). Dark tones of the light looks are extrapolated.
 
