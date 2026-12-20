@@ -1,4 +1,4 @@
-import { useState, useEffect, useLayoutEffect, useMemo, useRef, memo } from "react";
+import { useState, useEffect, useLayoutEffect, useMemo, useRef, memo, Suspense } from "react";
 import { fkey, todayISO, newId, dayDiff, filmsWord, dayDate } from "./lib.js";
 import { KNOWN_LABELS, canonicalLabel, isDigital } from "./data/copies.js";
 import { tmdb, shapeTmdbMovie } from "./services/tmdb.js";
@@ -13,7 +13,8 @@ import { useCollection, isSeedFilm } from "./data/collection.js";
 import { useBackgroundChores } from "./data/chores.js";
 import { useReviews } from "./data/reviews.js";
 import { useLetterboxdFeed } from "./services/letterboxd.js";
-import { useEvent, useLongPress } from "./hooks.js";
+import { useEvent, useLongPress, lazyScreen } from "./hooks.js";
+import { whenIdle } from "./services/images.js";
 import { pinsFor } from "./data/pins.js";
 import { getPref, useStored, usePref } from "./data/prefs.js";
 import { useData } from "./data/useData.js";
@@ -24,19 +25,22 @@ import { Icon, I } from "./components/Icon.jsx";
 import { useBodyLock, lockedY, forgetScroll, setStillMount, setLockedY } from "./components/Sheet.jsx";
 import { BackToTop, PressMenu, Toast } from "./components/controls.jsx";
 import { StackPage } from "./components/StackPage.jsx";
-import { Collage } from "./features/Collage.jsx";
-import { Wrapped } from "./features/Wrapped.jsx";
-import { Backup } from "./features/Backup.jsx";
-import { Stats } from "./features/Stats.jsx";
 import { deckPairOf, DeckPage, DeckAddSheet } from "./features/Deck.jsx";
 import { NO_REVIEWS, ReviewSheet, reviewFilm, ReviewsPage } from "./features/Reviews.jsx";
 import { FilmPage, LogSheet, PosterPicker, CopySheet, DetailsSheet } from "./features/Film.jsx";
 import { AddSheet, PeekSheet } from "./features/Add.jsx";
 import { Library, ListPage } from "./features/Library.jsx";
 import { Diary } from "./features/Diary.jsx";
-import { ThemePage } from "./features/Theme.jsx";
 import { UpdateBar, Prefs } from "./features/Prefs.jsx";
-import { DoublesPage, NightSheet } from "./features/Doubles.jsx";
+// Screens you open now and then load on first use (fetched quietly once the app is idle, so opening one rarely waits).
+const Collage = lazyScreen(() => import("./features/Collage.jsx"), "Collage");
+const Wrapped = lazyScreen(() => import("./features/Wrapped.jsx"), "Wrapped");
+const Backup = lazyScreen(() => import("./features/Backup.jsx"), "Backup");
+const Stats = lazyScreen(() => import("./features/Stats.jsx"), "Stats");
+const ThemePage = lazyScreen(() => import("./features/Theme.jsx"), "ThemePage");
+const DoublesPage = lazyScreen(() => import("./features/Doubles.jsx"), "DoublesPage");
+const NightSheet = lazyScreen(() => import("./features/Doubles.jsx"), "NightSheet");
+const RARE_SCREENS = [Collage, Wrapped, Backup, Stats, ThemePage, DoublesPage];
 import { FeelPick, FeelsView, SeasonPick, SeasonsView, TagsView } from "./features/Tags.jsx";
 import { You } from "./features/You.jsx";
 import { Home, useHomeState, FilterSheet } from "./features/Home.jsx";
@@ -141,6 +145,7 @@ export default function App() {
   const recipes = useMemo(() => buildRecipes(shelfFilms, D.customTags, D.feelPrefs, D.seasonPrefs, dayDate(home.date)), [shelfFilms, D.customTags, D.feelPrefs, D.seasonPrefs, home.date]);
   const [peek, setPeek] = useState(null); // a greyed-out filmography film
   useLetterboxdFeed(films, D);
+  useEffect(() => whenIdle(() => RARE_SCREENS.forEach((c) => c.preload()), 6000), []);
   useBackgroundChores(D, films);
   const [night, setNight] = useState(null);
   const [finish, setFinish] = useStored("shelf-finishby", 23);
@@ -369,7 +374,7 @@ export default function App() {
         const label = depth > 0 ? entryName(stack[depth - 1]) : TAB_NAMES[tab];
         const nav = isTop && leaving ? "leaving" : "in";
         const below = !isTop && !leaving;
-        const page = (children) => <StackPage key={depth + ":" + e.id} nav={nav} below={below} label={e.label} backLabel={label} onBack={back}>{children}</StackPage>;
+        const page = (children) => <StackPage key={depth + ":" + e.id} nav={nav} below={below} label={e.label} backLabel={label} onBack={back}><Suspense fallback={null}>{children}</Suspense></StackPage>;
         if (typeof e !== "string" && e.kind === "deck") return page(<DeckPage deck={deck} days={deckDays} pair={deckPair} finish={finish} onOpen={openFilm} onPin={pinDeck}
           onRemove={(x) => D.removeDeck(x.key)} onKeep={(x) => D.keepDeck(x.key)} onAdd={() => setDeckAdd(true)} onPair={setNight} />);
         if (typeof e !== "string" && e.kind === "wrapped") return page(<Wrapped films={films} watchLog={D.watchLog} onOpen={openFilm} onPerson={onPerson} onBackup={() => pushList({ kind: "backup", label: "Backup & sync" })} onCollage={(init) => pushList({ kind: "collage", label: "Collage", init })} />);
@@ -386,7 +391,7 @@ export default function App() {
         if (typeof e !== "string" && e.kind === "seasonpick") return page(<SeasonPick id={e.fid} name={e.label} films={films} D={D} />);
         if (typeof e !== "string" && e.kind === "backup") return page(<div className="page"><div className="page-head"><h1>Backup &amp; sync</h1></div><Backup bare D={D} sync={sync} films={films} /></div>);
         if (typeof e !== "string" && e.kind === "doubles") {
-          return <DoublesPage key={depth + ":" + e.id} nav={nav} below={below} entry={e} films={films} ix={ix} programs={D.programs} onNight={setNight} finish={finish} backLabel={label} onBack={back} />;
+          return <Suspense key={depth + ":" + e.id} fallback={null}><DoublesPage nav={nav} below={below} entry={e} films={films} ix={ix} programs={D.programs} onNight={setNight} finish={finish} backLabel={label} onBack={back} /></Suspense>;
         }
         if (typeof e !== "string") {
           return <ListPage key={depth + ":" + e.id} nav={nav} below={below} entry={e} films={films} backLabel={label} onBack={back} onOpen={openFilm} />;
@@ -413,9 +418,9 @@ export default function App() {
       </nav>
 
       {night && (
-        <NightSheet key={night.key} pair={night} programs={D.programs} finish={finish} setFinish={setFinish}
+        <Suspense fallback={null}><NightSheet key={night.key} pair={night} programs={D.programs} finish={finish} setFinish={setFinish}
           onSave={D.saveProgram} onDelete={D.removeProgram} onLog={logBoth}
-          onOpenFilm={(f) => { setNight(null); openFilm(f); }} onClose={() => setNight(null)} />
+          onOpenFilm={(f) => { setNight(null); openFilm(f); }} onClose={() => setNight(null)} /></Suspense>
       )}
       {copyEdit && byKey.get(copyEdit.key) && (
         <CopySheet film={byKey.get(copyEdit.key)} copy={copyEdit.copy} labels={labels} onNewLabel={D.addLabel} onClose={() => setCopyEdit(null)}

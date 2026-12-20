@@ -1,5 +1,5 @@
 // Small React hooks shared across the app.
-import { useEffect, useRef, useCallback } from "react";
+import { lazy, useEffect, useRef, useCallback } from "react";
 
 // A callback whose identity never changes but always runs the latest code, so memoized tabs
 // don't re-render just because the parent made a new function.
@@ -156,4 +156,11 @@ export function useLongPress(onPress, attr = "key") { // fires with the held ele
       document.removeEventListener("contextmenu", onCtx);
     };
   }, []);
+}
+
+// A screen loaded on first use: React.lazy for a named export, plus preload() to fetch it ahead of time.
+export function lazyScreen(load, name) {
+  const Screen = lazy(() => load().then((m) => ({ default: m[name] })));
+  Screen.preload = load;
+  return Screen;
 }
