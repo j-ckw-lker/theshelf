@@ -26,6 +26,9 @@ export function Wrapped({ films, watchLog, onOpen, onPerson, onBackup, onCollage
   const base = useMemo(() => wrapStats(films, watchLog, yr), [films, watchLog, yr]);
   const runtimes = useWatchRuntimes(base ? base.films : []);
   const st = useMemo(() => base && { ...base, hours: watchHours(base.all, runtimes) }, [base, runtimes]);
+  // Films the hours can't count yet: no runtime on TMDB (miniseries, shorts, odd titles), or still being looked up.
+  const noRuntime = useMemo(() => (base ? base.films.filter((f) => (f.film ? !f.film.runtime : runtimes[f.title + "|" + f.year] === 0)) : []), [base, runtimes]);
+  const lookingUp = base ? base.films.some((f) => !f.film && runtimes[f.title + "|" + f.year] === undefined) : false;
   const [msg, setMsg] = useState("");
   const [sel, setSel] = useState(null);
   // The card: drawn up front so you see exactly what you're about to share.
@@ -92,10 +95,15 @@ export function Wrapped({ films, watchLog, onOpen, onPerson, onBackup, onCollage
           <p className="stat-lede">
             Busiest month: <b>{st.busiest.label}</b> ({st.busiest.n}).
             {st.perDay && st.perDay[1] > 1 ? <> Biggest day: <b>{fmt(st.perDay[0])}</b>, {st.perDay[1]} films.</> : null}
-            {st.hours ? <> About <b>{st.hours} hours</b> of films.</> : null}
+            {st.hours ? <> About <b>{st.hours} hours</b> of films{lookingUp ? " so far (still looking up runtimes)" : ""}.</> : null}
             {st.mostRe ? <> Rewatched most: {st.mostRe.film ? <button className="link inline" onClick={() => onOpen(st.mostRe.film)}>{st.mostRe.title}</button> : <b>{st.mostRe.title}</b>} ({st.mostRe.n} times).</> : null}
             {st.bought ? <> You added <b>{st.bought}</b> films to the shelf.</> : null}
           </p>
+          {noRuntime.length > 0 && (
+            <p className="muted" style={{ fontSize: 13, margin: "-14px 0 0" }}>
+              Not in the hours ({noRuntime.length}, no runtime on TMDB): {noRuntime.map((f) => f.title + " (" + f.year + ")").join(", ")}.
+            </p>
+          )}
           <section className="stat-section">
             <div className="stat-head"><h2>Month by month</h2><span className="tnum">{st.months[sel ?? st.months.indexOf(st.busiest)].label} · {st.months[sel ?? st.months.indexOf(st.busiest)].n}</span></div>
             <Bars data={st.months} height={110} sel={sel ?? st.months.indexOf(st.busiest)} setSel={setSel} label="Watches by month" />
