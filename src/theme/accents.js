@@ -2,5 +2,6 @@
 // look -> [[id, label, swatch color]]; the first entry is the look's own accent.
 export const LOOK_ACCENTS = {
   softfocus: [["lavender", "Lavender", "#C4B5FD"], ["peach", "Peach", "#FFC2A1"], ["mint", "Mint", "#9FE3C8"], ["sky", "Sky", "#9CC9FF"]],
+  halation: [["ember", "Ember", "#F2AA82"], ["lavender", "Lavender", "#C4B5FD"], ["mint", "Mint", "#9FE3C8"], ["sky", "Sky", "#9CC9FF"]],
   videoclub: [["brick", "Brick", "#A53E32"], ["mustard", "Mustard", "#A87612"], ["teal", "Teal", "#1F7A72"], ["plum", "Plum", "#7A3560"]],
 };

@@ -208,7 +208,7 @@ export function Home({ films, defs, recipes, filters, setFilters, pins: allPins,
         <span>{refreshing ? "Dealing a fresh shelf" : pull >= 64 ? "Release to refresh" : pull > 0 ? "Pull to refresh" : ""}</span>
       </div>
 
-      <div className="home-content" style={{ transform: `translateY(${pull}px)`, transition: dragging ? "none" : "transform 0.3s cubic-bezier(.2,.9,.3,1)" }}>
+      <div style={{ transform: `translateY(${pull}px)`, transition: dragging ? "none" : "transform 0.3s cubic-bezier(.2,.9,.3,1)" }}>
         <div className="hero">
           <div className="hero-bg">
             {/* Like the film page: the picture starts below the status bar so the tops of banners don't hide behind the clock,

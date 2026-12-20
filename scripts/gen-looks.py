@@ -150,7 +150,7 @@ out.append("\n/* ---------- dark looks ---------- */")
 out.append(sel(DARK, ".hero::after", plus_dark=True) + " { height: 190px; background: linear-gradient(to bottom, rgba(var(--bg-rgb), 0), rgba(var(--bg-rgb), 0.92)); }")
 
 # Looks where Pick another is the dominant action (spec: prefer it unless the product prioritises Details; boards 4-6 show it)
-SWAP = ["softfocus", "colorfield"]
+SWAP = ["softfocus", "colorfield", "halation"]
 out.append(sel(SWAP, ".btn-row:has(> .btn-another) .btn-another") + " { order: -1; flex: 1.7; background: var(--primary); color: var(--on-primary); border: 0; }")
 out.append(sel(SWAP, ".btn-row:has(> .btn-another) .btn-primary") + " { background: var(--surface); color: var(--label); }")
 # Red-family link accents (Video Club brick, Colorfield coral) sit too close to danger red:
@@ -203,6 +203,8 @@ html[data-look="colorfield"] .tab.on svg { background: var(--selected); border-r
 ''')
 out.append(r'''
 /* ---------- Halation: warm light, Lora headings, precise edges ---------- */
+/* Its own light: ember bloom in the banners and ember rims on posters, whatever the accent; the filled button glows in the accent. */
+html[data-look="halation"] { --ember-rgb: 227, 89, 48; --rim-rgb: 245, 186, 153; }
 html[data-look="halation"] :is(h1, h2, h3) {
   font-family: var(--font-display); font-weight: 600; letter-spacing: -.5px;
 }
@@ -212,46 +214,30 @@ html[data-look="halation"] .hero-top .brand {
 html[data-look="halation"] .hero-top .brand em { color: var(--accent-text); }
 html[data-look="halation"] .hero-title span { font-size: 42px; line-height: 1.04; }
 html[data-look="halation"] .hero-stars { color: var(--star); }
-html[data-look="halation"] .shelf-head h2 { font-size: 21px; line-height: 1.2; }
+html[data-look="halation"] .shelf-head h2 { font-size: 18px; line-height: 1.2; letter-spacing: -.3px; }
 html[data-look="halation"] .page-head h1 { font-size: 30px; }
 html[data-look="halation"] .sheet-bar h2 { font-size: 19px; }
-html[data-look="halation"] .home-content {
-  background: linear-gradient(to bottom, transparent 240px, #352326 calc(var(--top) + 330px),
-    #21191C calc(var(--top) + 565px), var(--bg) calc(var(--top) + 920px));
+html[data-look="halation"] :is(.hero-bg, .film-hero)::before {   /* screen-blended, so it lights the picture instead of browning it; faded out before the seam */
+  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; mix-blend-mode: screen;
+  background: radial-gradient(ellipse 90% 40% at 28% 80%, rgba(var(--ember-rgb), .72), transparent 72%);
+  box-shadow: inset 0 0 42px rgba(var(--ember-rgb), .34);
+  -webkit-mask-image: linear-gradient(to bottom, #000 65%, transparent); mask-image: linear-gradient(to bottom, #000 65%, transparent);
 }
-html[data-look="halation"] .hero::after {
-  height: 190px;
-  background: radial-gradient(ellipse 70% 31% at 25% 84%, rgba(227, 89, 48, .39), transparent 78%),
-    linear-gradient(to bottom, transparent 5%, rgba(111, 41, 31, .24) 55%, #352326 100%);
+html[data-look="halation"] :is(.btn-primary, .btn-row:has(> .btn-another) .btn-another) {
+  border: 1px solid rgba(255, 255, 255, .28);
+  box-shadow: 0 0 22px rgba(var(--accent-rgb), .34), inset 0 1px 0 rgba(255, 255, 255, .3);
 }
-html[data-look="halation"] :is(.hero-bg, .film-hero)::before {
-  content: ""; position: absolute; inset: 0; z-index: 1;
-  box-shadow: inset 0 0 24px rgba(224, 91, 52, .16); pointer-events: none;
-}
-html[data-look="halation"] .film-inner {
-  background: linear-gradient(to bottom, #352326 0, #352326 calc(var(--top) + 245px),
-    #21191C calc(var(--top) + 590px), var(--bg) calc(var(--top) + 1050px));
-}
-html[data-look="halation"] .film-hero::after {
-  height: 135px;
-  background: radial-gradient(ellipse 72% 38% at 30% 86%, rgba(230, 90, 49, .35), transparent 78%),
-    linear-gradient(to bottom, transparent, #352326);
-}
-html[data-look="halation"] .btn-primary {
-  border: 1px solid #F5BA99;
-  box-shadow: 0 0 18px rgba(211, 83, 46, .22), inset 0 1px 0 rgba(255, 226, 199, .3);
-}
-html[data-look="halation"] .btn-outline { background: transparent; }
-html[data-look="halation"] .btn-row:has(> .btn-another) .btn-another { order: -1; flex: 1.7; }
-html[data-look="halation"] .chip { background: #2C2225; border-color: #594044; }
+html[data-look="halation"] .btn-outline,
+html[data-look="halation"] .btn-row:has(> .btn-another) .btn-primary { background: transparent; border: 1px solid var(--control); box-shadow: none; }
+html[data-look="halation"] .chip { background: var(--raised); border-color: var(--rule); }
 html[data-look="halation"] .chip.on { background: var(--primary); border-color: var(--primary); }
 html[data-look="halation"] .sheet { border-radius: 12px 12px 0 0; }
 html[data-look="halation"] .poster {
-  box-shadow: 0 0 0 1px rgba(231, 146, 104, .23), 0 4px 14px rgba(0, 0, 0, .34), 0 0 14px rgba(171, 66, 38, .12);
+  box-shadow: 0 0 0 1px rgba(var(--rim-rgb), .3), 0 4px 14px rgba(0, 0, 0, .4), 0 0 18px rgba(var(--ember-rgb), .42);
 }
 html[data-look="halation"] .tab.on { color: var(--accent-text); }
 html[data-look="halation"] .tab.on svg {
-  background: rgba(242, 170, 130, .12); border-radius: 7px; padding: 4px 14px; margin: -4px 0 -1px; box-sizing: content-box;
+  background: rgba(var(--accent-rgb), .12); border-radius: 7px; padding: 4px 14px; margin: -4px 0 -1px; box-sizing: content-box;
 }
 ''')
 Path(__file__).resolve().parent.parent.joinpath("src/theme/looks.css").write_text("\n".join(out) + "\n")
