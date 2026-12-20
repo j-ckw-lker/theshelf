@@ -26,6 +26,9 @@ export function accentOf(look, raw = getPref("shelf-accents", "")) {
   return opts && opts.some((o) => o[0] === v) ? v : look === "nowplaying" ? "green" : "";
 }
 export const withAccent = (raw, look, v) => Object.entries({ ...accentMapOf(raw), [look]: v }).map(([k, x]) => k + ":" + x).join(",");
+// Glow (Theme > Adjust): the light of the retired Halation look as a setting, on dark pages only (glow.css). Device pref "shelf-glow".
+export const GLOWS = [["off", "Off"], ["subtle", "Subtle"], ["strong", "Strong"]];
+const applyGlow = (g) => { const r = document.documentElement; if (g === "subtle" || g === "strong") r.dataset.glow = g; else delete r.dataset.glow; };
 // Two-tone looks come light or dark: "light", "dark", or "auto" (follows the phone's appearance).
 export const TONES = [["light", "Light"], ["dark", "Dark"], ["auto", "Match phone"]];
 export const darkMQ = typeof window !== "undefined" && window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
@@ -45,6 +48,8 @@ export function useLook() {
   const [tone] = usePref("shelf-catalog-tone", "light");
   const [accents] = usePref("shelf-accents", "");
   const [npAccent] = usePref("shelf-np-accent", "green");
+  const [glow] = usePref("shelf-glow", "off");
+  useEffect(() => applyGlow(glow), [glow]);
   useEffect(() => {
     const a = accentOf(look, accents);
     if (a) document.documentElement.dataset.accent = a; else delete document.documentElement.dataset.accent;
@@ -59,7 +64,7 @@ export function useLook() {
 }
 // ─── THEME PAGE ─────────────────────────────────────────────────────────
 export const THEME_BLURBS = {
-  halation: "Ember on near-black", colorfield: "Teal and coral", softfocus: "Indigo and lavender", nowplaying: "Streaming-app sleek", videoclub: "Parchment and bottle green",
+  colorfield: "Teal and coral", softfocus: "Indigo and lavender", nowplaying: "Streaming-app sleek", videoclub: "Parchment and bottle green",
 };
 // ─── SHARE CARD LOOKS ───────────────────────────────────────────────────
 // Every look a card can wear: the app's looks (and their dark tones), then the retired ones. "<look>-dark" is a dark tone.

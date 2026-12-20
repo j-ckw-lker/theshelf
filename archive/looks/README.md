@@ -2,12 +2,14 @@
 
 Cut from the app on Dec 18 2026 (Jack's call): **Neon, Catalog (light + dark), Giallo, Technicolor, Noir, After Hours**.
 Cut on Dec 20 2026 (Jack's call): **Archive (the original), Editorial (light + dark), Gallery (light + dark), Video store,
-Terminal, Grindhouse**. The app keeps Colorfield, Soft Focus, Now Playing and Video Club.
+Terminal, Grindhouse**. Also Dec 20: **Halation**, which became the Glow setting (Theme > Adjust, `src/theme/glow.css`).
+The app keeps Colorfield, Soft Focus, Now Playing and Video Club.
 Nothing here is imported or bundled. Kept verbatim so any one can come back.
 
-Anyone whose saved look was cut lands on `DEFAULT_LOOK` (Colorfield, `src/theme/looks.js`).
+Anyone whose saved look was cut lands on `DEFAULT_LOOK` (Colorfield, `src/theme/looks.js`), except Halation: index.html's boot
+script moves its wearers to Soft Focus with Glow on Strong and the matching accent.
 
-The Dec 20 looks are still offered on share cards (Collage, year in review, double features): their palettes are stored in
+The Dec 20 looks (Halation too) are still offered on share cards (Collage, year in review, double features): their palettes are stored in
 `src/theme/card-looks.js` and their fonts in `src/theme/card-fonts.css`. Archive's tokens are still the base layer of
 `src/theme/styles.css` (every look is built on top of them), so only its selector, Theme tile and Colors row went.
 
@@ -21,6 +23,7 @@ The Dec 20 looks are still offered on share cards (Collage, year in review, doub
 | `handoff-cut-gen-looks.txt` | Dec 20: Editorial and Gallery tokens, dark tones and rules (was `scripts/gen-looks.py`) |
 | `accents-cut-2.txt` | Dec 20: accent options for Terminal, Grindhouse, Editorial, Gallery (was `scripts/gen-accents.py`) |
 | `app-registry-2.txt` | Dec 20: `LOOKS` entries, Theme groups and blurbs |
+| `halation-cut.txt` | Dec 20: Halation's gen-looks entry and block, accents, LOOKS entry, blurb, and how to restore it |
 
 ## Bringing one back
 1. Paste its CSS back into `src/theme/themes.css` (Neon/Catalog/Giallo/Technicolor/Noir, including any font imports it uses),

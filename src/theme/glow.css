@@ -1,0 +1,30 @@
+/* Glow (Theme > Adjust > Glow): the light of the retired Halation look, as a setting for any look on a dark page.
+   data-glow ("subtle" | "strong") is painted by index.html's boot script and useLook; data-page="dark" by applyLook.
+   It lights the edges of film tiles (Home shelves, Library wall, filmography, On deck) and chips in the look's accent.
+   Loaded after the look sheets so it wins over their tile shadows at the same specificity. */
+html[data-page="dark"][data-glow="subtle"] { --glow-k: 0.55; }
+html[data-page="dark"][data-glow="strong"] { --glow-k: 1; }
+html[data-page="dark"][data-glow] {
+  --glow-rim: color-mix(in srgb, var(--accent) calc(var(--glow-k) * 32%), transparent);
+  --glow-halo: color-mix(in srgb, var(--accent) calc(var(--glow-k) * 44%), transparent);
+  --glow-soft: color-mix(in srgb, var(--accent) calc(var(--glow-k) * 18%), transparent);
+}
+html[data-page="dark"][data-glow] :is(.shelf-item, .wall) .poster {
+  box-shadow: 0 0 0 1px var(--glow-rim), 0 4px 14px rgba(0, 0, 0, 0.4), 0 0 18px var(--glow-halo);
+}
+/* Tiles that already wear an accent ring (this film in a filmography, Tonight's pick on deck) keep it, with the glow around it */
+html[data-page="dark"][data-glow] :is(.dir-films .here, .deck-tile.tonight .shelf-item, .deck-thumb.on) .poster {
+  box-shadow: 0 0 0 2px var(--accent), 0 0 18px var(--glow-halo);
+}
+html[data-page="dark"][data-glow] .chip { box-shadow: 0 0 10px var(--glow-soft); }
+html[data-page="dark"][data-glow] .chip.on { box-shadow: 0 0 14px var(--glow-rim); }
+/* Scrolling rows clip vertically (overflow-x forces it), so give the glow room above and below without moving anything */
+html[data-page="dark"][data-glow] .shelf-row { padding-block: 20px; margin-block: -20px; }
+html[data-page="dark"][data-glow] :is(.chips, .fmt-pills) { padding-block: 12px; margin-block: -12px; }
+/* The cold-start intro (end of styles.css) glows too: a bloom behind the brand mark and a soft halo on the letters. */
+html[data-page="dark"][data-glow] #intro .brand { text-shadow: 0 0 28px var(--glow-rim); }
+html[data-page="dark"][data-glow] #intro::before {
+  content: ""; position: absolute; left: 50%; top: 46%; width: 420px; height: 260px; translate: -50% -50%; opacity: 0; pointer-events: none;
+  background: radial-gradient(ellipse 50% 42% at 50% 50%, var(--glow-halo), transparent 72%); mix-blend-mode: screen;
+  animation: intro-show .8s ease-out .4s both;
+}

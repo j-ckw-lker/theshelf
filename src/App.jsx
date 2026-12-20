@@ -9,6 +9,7 @@ import "./theme/styles.css";
 import "./theme/themes.css";
 import "./theme/looks.css";
 import "./theme/accents.css";
+import "./theme/glow.css";
 import { useCollection, isSeedFilm } from "./data/collection.js";
 import { useBackgroundChores } from "./data/chores.js";
 import { useReviews } from "./data/reviews.js";

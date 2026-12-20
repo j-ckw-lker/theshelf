@@ -1,0 +1,70 @@
+Halation, cut Dec 20 2026 (Jack): it became the Glow setting (Theme > Adjust > Glow, src/theme/glow.css) for any dark look.
+Built by Codex (a357433), reworked by Claude (glow on posters/chips/button, SWAP, accents; banner glow removed at Jack's ask).
+Share cards still offer it: palette in src/theme/card-looks.js (RETIRED_LOOKS.halation). Lora is bundled via card-fonts.css.
+To bring it back: paste the entry into LOOKS in scripts/gen-looks.py, add "halation" to SWAP, "lora/latin-600" to the font imports,
+the block before the final write; the accents into ACCENTS in scripts/gen-accents.py (its `glow=True` flag added
+`--ember-rgb: <rgb>; --rim-rgb: <rgb>;` per accent in decls()); and to src/theme/looks.js:
+  halation:   { name: "Halation", brand: ["The", "Shelf"], another: "Pick another", bar: "#151315" },
+THEME_BLURBS: halation: "Ember on near-black". Remove index.html's halation -> softfocus migration and RETIRED_LOOKS.halation.
+
+---- scripts/gen-looks.py LOOKS entry ----
+  "halation": dict(light=False, bg="#151315", surface="#282023", raised="#302527", selected="#39282A", text="#F5ECE3", text2="#BDB1AC",
+    text3="#978983", primary="#E88A5C", onPrimary="#241515", accent="#EF9A6C", divider="#493436", control="#8C675C", nav="#191517",
+    danger="#FF9B92", star="#EF9A6C", band="#151315", glyph="#EF9A6C",
+    body='"Manrope"', display='"Lora", Georgia, serif', poster=5, btn=12, chip=9, card=12),
+
+---- scripts/gen-looks.py block ----
+out.append(r'''
+/* ---------- Halation: warm light, Lora headings, precise edges ---------- */
+/* Its own light: rims on posters, chips and the filled button (none on banners, Jack); ember by default, the accent otherwise (gen-accents.py). */
+html[data-look="halation"] { --ember-rgb: 227, 89, 48; --rim-rgb: 245, 186, 153; }
+html[data-look="halation"] :is(h1, h2, h3) {
+  font-family: var(--font-display); font-weight: 600; letter-spacing: -.5px;
+}
+html[data-look="halation"] :is(.hero-top, .intro) .brand {
+  font-family: var(--font); font-size: 24px; font-weight: 700; letter-spacing: -.7px;
+}
+html[data-look="halation"] :is(.hero-top, .intro) .brand em { color: var(--accent-text); }
+/* The cold-start intro (styles.css) glows: an ember bloom behind the mark and a soft halo on the letters. */
+html[data-look="halation"] #intro .brand { text-shadow: 0 0 28px rgba(var(--ember-rgb), .35); }
+html[data-look="halation"] #intro::before {
+  content: ""; position: absolute; left: 50%; top: 46%; width: 420px; height: 260px; translate: -50% -50%; opacity: 0; pointer-events: none;
+  background: radial-gradient(ellipse 50% 42% at 50% 50%, rgba(var(--ember-rgb), .5), transparent 72%); mix-blend-mode: screen;
+}
+html[data-look="halation"] #intro::before { animation: intro-show .8s ease-out .4s both; }
+html[data-look="halation"] .hero-title span { font-size: 42px; line-height: 1.04; }
+html[data-look="halation"] .hero-stars { color: var(--star); }
+html[data-look="halation"] .shelf-head h2 { font-size: 18px; line-height: 1.2; letter-spacing: -.3px; }
+html[data-look="halation"] .page-head h1 { font-size: 30px; }
+html[data-look="halation"] .sheet-bar h2 { font-size: 19px; }
+html[data-look="halation"] :is(.btn-primary, .btn-row:has(> .btn-another) .btn-another) {
+  border: 1px solid rgba(255, 255, 255, .28);
+  box-shadow: 0 0 22px rgba(var(--accent-rgb), .34), inset 0 1px 0 rgba(255, 255, 255, .3);
+}
+html[data-look="halation"] .btn-outline,
+html[data-look="halation"] .btn-row:has(> .btn-another) .btn-primary { background: transparent; border: 1px solid var(--control); box-shadow: none; }
+html[data-look="halation"] .chip { background: var(--raised); border-color: var(--rule); box-shadow: 0 0 10px rgba(var(--ember-rgb), .16); }
+html[data-look="halation"] .chip.on { box-shadow: 0 0 14px rgba(var(--accent-rgb), .3); }
+html[data-look="halation"] .chip.on { background: var(--primary); border-color: var(--primary); }
+html[data-look="halation"] .sheet { border-radius: 12px 12px 0 0; }
+html[data-look="halation"] .poster {
+  box-shadow: 0 0 0 1px rgba(var(--rim-rgb), .3), 0 4px 14px rgba(0, 0, 0, .4), 0 0 18px rgba(var(--ember-rgb), .42);
+}
+/* Scrolling rows clip vertically (overflow-x forces it), so give the glow room above and below without moving anything */
+html[data-look="halation"] .shelf-row { padding-block: 20px; margin-block: -20px; }
+html[data-look="halation"] :is(.chips, .fmt-pills) { padding-block: 12px; margin-block: -12px; }
+html[data-look="halation"] .tab.on { color: var(--accent-text); }
+html[data-look="halation"] .tab.on svg {
+  background: rgba(var(--accent-rgb), .12); border-radius: 7px; padding: 4px 14px; margin: -4px 0 -1px; box-sizing: content-box;
+}
+''')
+
+---- scripts/gen-accents.py ----
+  # Halation: its own deeper ember first, then Soft Focus's set (Jack, Dec 20).
+  # glow: the banner bloom, poster rims and chip glow take the accent too (Jack); Ember keeps its deeper red bloom.
+  "halation": dict(mode="full", kind="hand", glow=True, opts=[
+    ("ember", "Ember", T("#E88A5C", "#241515", "#EF9A6C"), None),
+    ("peach", "Peach", T("#FFC2A1", "#2a160c", "#FFC2A1"), None),
+    ("lavender", "Lavender", T("#C4B5FD", "#191328", "#C4B5FD"), None),
+    ("mint", "Mint", T("#9FE3C8", "#0c2219", "#9FE3C8"), None),
+    ("sky", "Sky", T("#9CC9FF", "#0c1c2e", "#9CC9FF"), None)]),
