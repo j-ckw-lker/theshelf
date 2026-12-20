@@ -58,6 +58,9 @@ html[data-look="nowplaying"] .btn { border-radius: 500px; height: 46px; font-wei
 html[data-look="nowplaying"] .btn-primary { background: var(--np-fill); color: var(--np-on); }
 html[data-look="nowplaying"] .btn-primary:active { transform: scale(0.98); filter: brightness(1.12); }
 html[data-look="nowplaying"] .btn-outline { border: 1px solid #7a7a7a; color: #fff; }
+/* Tonight hero: Shuffle leads in the accent fill, Details sits right in black with the outline (Jack, Dec 20) */
+html[data-look="nowplaying"] .btn-row:has(> .btn-another) .btn-another { order: -1; background: var(--np-fill); color: var(--np-on); border: 0; }
+html[data-look="nowplaying"] .btn-row:has(> .btn-another) .btn-primary { background: #000; color: #fff; border: 1px solid #7a7a7a; }
 html[data-look="nowplaying"] .chip { border: 0; border-radius: 500px; background: #2a2a2a; padding: 7px 14px; font-weight: 500; }
 html[data-look="nowplaying"] .chip.on { background: var(--np-fill); color: var(--np-on); font-weight: 700; }
 html[data-look="nowplaying"] .caps-badge.solid { background: var(--np-fill); color: var(--np-on); border-radius: 500px; }
