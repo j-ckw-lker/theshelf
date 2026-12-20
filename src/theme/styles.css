@@ -680,7 +680,6 @@ html[data-vt="reflow"]::view-transition-old(root), html[data-vt="reflow"]::view-
 .deck-shelf + .deal-head { margin-top: 26px; padding-top: 0; border-top: 0; }
 .deck-shelf + .deal-head > span:first-child { font-size: 12px; font-weight: 600; letter-spacing: 0.9px; text-transform: uppercase; color: var(--label-2); }
 .deck-shelf .shelf-links { display: flex; gap: 16px; align-items: center; }
-.deck-pick { display: inline-flex; align-items: center; gap: 5px; }
 .deck-tile { position: relative; flex-shrink: 0; scroll-snap-align: start; transition: opacity 0.2s; }
 .deck-tile.fading { opacity: 0.5; }
 .deck-tile .shelf-item .poster { transition: box-shadow 0.2s, transform 0.15s; }

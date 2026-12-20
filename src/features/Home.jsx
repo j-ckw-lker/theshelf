@@ -106,7 +106,7 @@ function usePullToRefresh(onRefresh, enabled) {
   }, [onRefresh, enabled]);
   return { pull, refreshing, dragging: pull > 0 && !refreshing };
 }
-export function Home({ films, defs, recipes, filters, setFilters, home, setHome, onOpen, onSeeAll, onSearch, onScan, onFilters, active, deck = [], deckDays = 7, onDeckPin, onDeckRemove, onDeckPick, onDeckAll }) {
+export function Home({ films, defs, recipes, filters, setFilters, home, setHome, onOpen, onSeeAll, onSearch, onScan, onFilters, active, deck = [], deckDays = 7, onDeckPin, onDeckRemove, onDeckAll }) {
   const [lookId] = usePref("shelf-look", "archive");
   const look = lookOf(lookId);
   const eligible = useMemo(() => films.filter(filterTest(defs, filters)), [films, defs, filters]);

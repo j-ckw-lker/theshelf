@@ -60,6 +60,7 @@ const SCREENS = {
   'log-sheet': async (p) => { await p.click('.hero-title'); await p.waitForTimeout(800); await B(p, 'Log a watch').click(); },
   'copy-sheet': async (p) => { await p.click('.hero-title'); await p.waitForTimeout(800); await p.getByText('Add a copy', { exact: true }).first().click(); },
   'artwork-sheet': async (p) => { await p.click('.hero-title'); await p.waitForTimeout(800); await p.click('button[aria-label="Change banner"]'); },
+  deck: async (p) => { await tab(p, 2); await p.click('.deck-shelf .shelf-links .link'); },
   you: async (p) => tab(p, 2), 'you-lower': async (p) => { await tab(p, 2); await p.mouse.wheel(0, 900); },
   theme: you(/^Theme/), preferences: you(/^Preferences/), diary: you(/this year/), wishlist: you(/^Wishlist/), stats: you(/^Stats/),
   'year-review': you(/in review/), feels: you(/^Feels/), tags: you(/^Tags & labels/),

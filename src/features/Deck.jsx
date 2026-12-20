@@ -130,7 +130,7 @@ function useDragReorder(row, keys, onReorder) {
   }, [row]);
 }
 // On Home the deck's own pair suggestion stays on the On deck page; Double features is right below.
-export function DeckShelf({ deck, days, onOpen, onRemove, onPick, onSeeAll, onReorder }) {
+export function DeckShelf({ deck, days, onOpen, onRemove, onSeeAll, onReorder }) {
   const [row, setRow] = useState(null);   // the row only exists while the deck has films
   useDragReorder(row, deck.map((x) => x.key), onReorder);
   return (
@@ -141,7 +141,6 @@ export function DeckShelf({ deck, days, onOpen, onRemove, onPick, onSeeAll, onRe
           <p className="tnum">{deck.length ? `${filmsWord(deck.length)} · this week` : "Nothing yet"}</p>
         </div>
         <span className="shelf-links">
-          {deck.length > 1 && <button className="link deck-pick" onClick={onPick}><Icon d={I.shuffle} size={15} sw={2.2} />Pick for me</button>}
           <button className="link" onClick={onSeeAll}>See all</button>
         </span>
       </div>
@@ -167,7 +166,7 @@ export function DeckShelf({ deck, days, onOpen, onRemove, onPick, onSeeAll, onRe
     </section>
   );
 }
-export function DeckPage({ deck, days, pair, finish, onOpen, onPin, onRemove, onKeep, onPick, onAdd, onPair }) {
+export function DeckPage({ deck, days, pair, finish, onOpen, onPin, onRemove, onKeep, onAdd, onPair }) {
   const tonight = deck.find((x) => x.tonight);
   const fresh = deck.filter((x) => !(dayDiff(x.added) >= days - 1 && days > 2));
   const fading = deck.filter((x) => !fresh.includes(x));
@@ -197,7 +196,6 @@ export function DeckPage({ deck, days, pair, finish, onOpen, onPin, onRemove, on
         <span className="muted tnum" style={{ fontSize: 15 }}>{deck.length ? filmsWord(deck.length) + (total ? ` · ${total} of film` : "") : "Nothing on deck"}</span>
       </div>
       <div className="btn-row">
-        <button className="btn btn-primary" onClick={onPick} disabled={deck.length < 1}>Pick for me</button>
         <button className="btn btn-outline" onClick={onAdd}><Icon d={I.plus} size={16} sw={2.4} />Add a film</button>
       </div>
       {tonight && (
