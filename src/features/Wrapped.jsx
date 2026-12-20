@@ -5,7 +5,7 @@ import { useCardRender, shareImage } from "../components/sharecard.js";
 import { LayoutPicker, LookPicker, SizePicker } from "../components/CardStudio.jsx";
 import { drawYear, YEAR_LAYOUTS } from "./cards.js";
 import { useState, useMemo } from "react";
-import { thisYear } from "../lib.js";
+import { thisYear, shuffled, rng } from "../lib.js";
 import { entriesOf } from "../merge.js";
 import { useWatchArt } from "../services/art.js";
 import { usePref } from "../data/prefs.js";
@@ -32,9 +32,18 @@ export function Wrapped({ films, watchLog, want, onOpen, onPerson, onBackup, onC
   const [cardLookPref, setCardLook] = usePref("shelf-card-look", "");   // "" = match the app
   const [cardMin, setCardMin] = useState(0);
   const cardLook = cardLookPref || appLookId();
-  // One sheet: most-watched first, then in order. Poster wall: every film, or only the 4★+ / 5★ ones.
-  const sheetFilms = useMemo(() => (st ? st.films.slice().sort((a, b) => b.n - a.n || a.date.localeCompare(b.date)).slice(0, 40) : []), [st]);
-  const wallFilms = useMemo(() => (st ? st.films.filter((f) => !cardMin || (f.rating ?? 0) >= cardMin) : []), [st, cardMin]);
+  // The posters' order, on both layouts: most watched, top rated, latest, or shuffled (tap Shuffle again to reshuffle).
+  // The one sheet shows the first 40; the wall shows every film, or only the 4★+ / 5★ ones.
+  const [order, setOrder] = usePref("shelf-card-order", "most");
+  const [seed, setSeed] = useState(1);
+  const ordered = useMemo(() => {
+    if (!st) return [];
+    if (order === "shuffle") return shuffled(st.films, rng(seed));
+    const by = { most: (a, b) => b.n - a.n, rated: (a, b) => (b.rating ?? -1) - (a.rating ?? -1), latest: (a, b) => b.last.localeCompare(a.last) }[order] || ((a, b) => b.n - a.n);
+    return st.films.slice().sort((a, b) => by(a, b) || b.n - a.n || a.date.localeCompare(b.date));
+  }, [st, order, seed]);
+  const sheetFilms = useMemo(() => ordered.slice(0, 40), [ordered]);
+  const wallFilms = useMemo(() => ordered.filter((f) => !cardMin || (f.rating ?? 0) >= cardMin), [ordered, cardMin]);
   const sheetArt = useWatchArt(sheetFilms), wallArt = useWatchArt(wallFilms);
   const postersFor = (list, art) => list.map((f) => ({ path: (f.film ? f.film.posterPath : art[f.title + "|" + f.year]) || null }));
   const opts = useMemo(() => ({
@@ -104,6 +113,11 @@ export function Wrapped({ films, watchLog, want, onOpen, onPerson, onBackup, onC
           <section className="stat-section">
             <div className={"collage-preview" + (cardSize === "story" ? " story" : "")}>{card.url ? <img src={card.url} alt={`Your ${yr} in review card`} /> : <div className="collage-wait muted">Drawing the card…</div>}</div>
             <SizePicker value={cardSize} onChange={setCardSize} />
+            <div className="chips collage-chips" aria-label="Poster order">
+              {[["most", "Most watched"], ["rated", "Top rated"], ["latest", "Latest"], ["shuffle", "Shuffle"]].map(([k, l]) => (
+                <button key={k} className={"chip" + (order === k ? " on" : "")} aria-pressed={order === k} onClick={() => (k === "shuffle" && order === k ? setSeed(seed + 1) : setOrder(k))}>{l}</button>
+              ))}
+            </div>
             {cardLayout === "wall" && (
               <div className="chips collage-chips" aria-label="Posters on the wall">
                 {[[0, "All posters"], [4, "4★ and up"], [5, "5★ only"]].map(([m, l]) => <button key={m} className={"chip" + (cardMin === m ? " on" : "")} onClick={() => setCardMin(m)}>{l}</button>)}

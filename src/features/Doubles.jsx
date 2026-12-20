@@ -419,8 +419,14 @@ export function NightSheet({ pair, programs, finish, setFinish, onSave, onDelete
   const [brk] = usePref("shelf-break-min", 15);
   const plan = nightPlan(first, second, finish, brk);
   const save = () => onSave({ id: existing?.id || newId(), a: first.key, b: second.key, title: title.trim(), note: note.trim() });
+  // Sharing swaps this sheet's contents for the card studio (Back returns, Done closes both), instead of a second
+  // sheet: closing a sheet stacked in its place slid this one away and back in.
   const [sharing, setSharing] = useState(false);
-  if (sharing) return <DoubleShare night={{ a: first, b: second, title: title.trim(), reasons: (pair.reasons || []).map((r) => r.text), start: plan?.start, total: plan?.total, brk }} onClose={() => setSharing(false)} />;
+  if (sharing) return (
+    <Sheet title="Share the night" onClose={onClose} tall left={<button className="left" onClick={() => setSharing(false)}>Back</button>}>
+      <DoubleShare night={{ a: first, b: second, title: title.trim(), reasons: (pair.reasons || []).map((r) => r.text), start: plan?.start, total: plan?.total, brk }} />
+    </Sheet>
+  );
   return (
     <Sheet title="Double feature" onClose={onClose} tall
       foot={(
@@ -481,7 +487,7 @@ export function NightSheet({ pair, programs, finish, setFinish, onSave, onDelete
   );
 }
 // The night as a shareable card: a double bill or a marquee, post or story, in any look.
-function DoubleShare({ night, onClose }) {
+function DoubleShare({ night }) {
   const [layout, setLayout] = usePref("shelf-double-card", "bill");
   const [size, setSize] = usePref("shelf-card-size", "post");
   const [lookPref, setLook] = usePref("shelf-double-look", "");   // "" = match the app
@@ -497,8 +503,6 @@ function DoubleShare({ night, onClose }) {
   const name = night.title || night.a.name + " and " + night.b.name;
   const share = async () => setMsg(await shareImage(card.blob && !card.busy ? card.blob : await card.latest(), fileName(name), name));
   return (
-    <Sheet title="Share the night" onClose={onClose} tall
-      foot={<button className="btn btn-primary" style={{ height: 48, width: "100%" }} disabled={!card.url} onClick={share}>Share</button>}>
       <div className="stat-section share-studio">
         <div className={"collage-preview" + (card.busy ? " busy" : "") + (size === "story" ? " story" : "")}>
           {card.url ? <img src={card.url} alt={`${name}, a double feature card`} /> : <div className="collage-wait muted">Drawing the card…</div>}
@@ -506,8 +510,8 @@ function DoubleShare({ night, onClose }) {
         <SizePicker value={size} onChange={setSize} />
         <LayoutPicker layouts={DOUBLE_LAYOUTS} value={layout} onChange={setLayout} thumbs={thumbs} label="Card layout" size={size} />
         <LookPicker look={look} onChange={setLook} label="Card look" />
+        <button className="btn btn-primary" style={{ height: 48 }} disabled={!card.url} onClick={share}>Share</button>
         {(msg || card.error) && <span className="muted" style={{ fontSize: 13 }}>{msg || "Couldn't draw the card."}</span>}
       </div>
-    </Sheet>
   );
 }

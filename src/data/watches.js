@@ -45,13 +45,14 @@ export function withRewatches(watches) {
 }
 
 // The films watched between two dates (inclusive), one entry each, in order of first watch in the range.
-// `marked` comes from withRewatches. `re`: the first watch in the range was a rewatch; `again`: any of them was.
+// `marked` comes from withRewatches. `re`: the first watch in the range was a rewatch; `again`: any of them was;
+// `last`: the latest watch in the range.
 export function filmsIn(marked, start, end) {
   const by = new Map();
   marked.forEach((w) => {
     if (w.date < start || w.date > end) return;
     const it = by.get(w.key) || { key: w.key, id: w.id, title: w.title, year: w.year, film: w.film, date: w.date, n: 0, rating: null, rated: [], re: w.re, again: false };
-    it.n++; if (w.re) it.again = true;
+    it.n++; it.last = w.date; if (w.re) it.again = true;
     if (w.rating != null) { it.rating = Math.max(it.rating ?? 0, w.rating); it.rated.push(w.rating); }
     by.set(w.key, it);
   });

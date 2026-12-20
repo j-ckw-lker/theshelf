@@ -164,7 +164,8 @@ async function drawCollage({ items, raw, rg, opt, art, layout, look, min = 0, sc
   if (id === "terminal") { g.fillStyle = "rgba(0,0,0,0.16)"; for (let y = 0; y < H; y += 4) g.fillRect(0, y, W, 2); }
   // Footer: the numbers, and what the corner mark means.
   const owned = items.filter((it) => it.film).length, rated = items.flatMap((it) => it.rated);
-  const cap = [items.length + (items.length === 1 ? " film" : " films"), owned + " from my shelf", rated.length ? "avg " + (rated.reduce((a, b) => a + b, 0) / rated.length).toFixed(1) + "★" : null].filter(Boolean).join("  ·  ");
+  // The average only means something for everything you watched: filtered to 4★+ or 5★ it just repeats the filter.
+  const cap = [items.length + (items.length === 1 ? " film" : " films"), owned + " from my shelf", !min && rated.length ? "avg " + (rated.reduce((a, b) => a + b, 0) / rated.length).toFixed(1) + "★" : null].filter(Boolean).join("  ·  ");
   g.font = `500 26px ${P.body}`;
   const legendW = opt.shelf && owned ? g.measureText("on my shelf").width + 50 : 0;
   let cf = 34; do { g.font = `600 ${cf}px ${P.body}`; cf -= 1; } while (g.measureText(cap).width > W - 2 * M - legendW - 20 && cf > 18);
