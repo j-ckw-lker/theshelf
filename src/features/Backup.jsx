@@ -4,6 +4,7 @@ import { readJSON, todayISO, fmtDate } from "../lib.js";
 import { entriesOf } from "../merge.js";
 import { backupSummary, validateBackup } from "../backup-data.js";
 import { LB_SEEN } from "../services/letterboxd.js";
+import { shelfKeyResolver } from "../data/history.js";
 
 // RFC 4180-ish CSV: quoted fields, doubled quotes, commas and newlines inside quotes.
 function parseCSV(text) {
@@ -114,17 +115,17 @@ export function Backup({ D, sync, films, bare }) {
       const col = (n) => head.indexOf(n);
       const iName = col("name"), iYear = col("year"), iRating = col("rating"), iWatched = col("watched date"), iDate = col("date"), iRe = col("rewatch");
       if (iName < 0 || iWatched < 0) { setLbMsg("That isn't diary.csv. It's the file with a Watched Date column, inside the Letterboxd export."); return; }
-      const owned = new Map(films.map((f) => [(f.name + "|" + f.year).toLowerCase(), f.key]));
+      const shelfKey = shelfKeyResolver(films), owned = new Set(films.map((f) => f.key));
       const byKey = {};
       let n = 0, mine = 0;
       rows.forEach((row) => {
         const name = (row[iName] || "").trim(), year = (row[iYear] || "").trim(), date = (row[iWatched] || row[iDate] || "").trim();
         if (!name || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
-        const key = owned.get((name + "|" + year).toLowerCase()) || name + "|" + year;
+        const key = shelfKey(name + "|" + year);
         const rating = parseFloat(row[iRating]);
         const re = iRe >= 0 && /^yes$/i.test((row[iRe] || "").trim());
         (byKey[key] ||= []).push({ date, ...(Number.isFinite(rating) ? { rating } : {}), ...(re ? { rewatch: true } : {}) });
-        n++; if (owned.has((name + "|" + year).toLowerCase())) mine++;
+        n++; if (owned.has(key)) mine++;
       });
       if (!n) { setLbMsg("No diary entries found in that file."); return; }
       D.importDiary(byKey); D.reconcileDiary(byKey);

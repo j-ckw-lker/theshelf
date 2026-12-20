@@ -10,6 +10,10 @@ import { streamLine, streamingPartners, peekStreaming } from "../streaming.js";
 import { usePref, useServices } from "../data/prefs.js";
 import { Poster } from "../components/Poster.jsx";
 import { ServicesSheet } from "./Prefs.jsx";
+import { appLookId } from "../theme/registry.js";
+import { useCardRender, shareImage, fileName } from "../components/sharecard.js";
+import { LayoutPicker, LookPicker, SizePicker } from "../components/CardStudio.jsx";
+import { drawDouble, DOUBLE_LAYOUTS } from "./cards.js";
 
 // Double features, pushed onto the stack from You or a film page instead of living in a tab.
 export function DoublesPage({ nav = "in", below = false, entry, films, ix, programs, onNight, finish, backLabel, onBack }) {
@@ -415,6 +419,8 @@ export function NightSheet({ pair, programs, finish, setFinish, onSave, onDelete
   const [brk] = usePref("shelf-break-min", 15);
   const plan = nightPlan(first, second, finish, brk);
   const save = () => onSave({ id: existing?.id || newId(), a: first.key, b: second.key, title: title.trim(), note: note.trim() });
+  const [sharing, setSharing] = useState(false);
+  if (sharing) return <DoubleShare night={{ a: first, b: second, title: title.trim(), reasons: (pair.reasons || []).map((r) => r.text), start: plan?.start, total: plan?.total, brk }} onClose={() => setSharing(false)} />;
   return (
     <Sheet title="Double feature" onClose={onClose} tall
       foot={(
@@ -463,12 +469,45 @@ export function NightSheet({ pair, programs, finish, setFinish, onSave, onDelete
         </section>
       )}
 
+      <button className="btn btn-outline" style={{ height: 46 }} onClick={() => setSharing(true)}>Share the night as a card</button>
+
       <section className="stat-section">
         <div className="section-label" style={{ marginBottom: 0 }}>Make it yours</div>
         <input className="field" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Name the night, e.g. Paranoia night" aria-label="Program name" maxLength={48} />
         <textarea className="notes" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Why these two, snacks, who's coming" aria-label="Program note" />
         {existing && <button className="danger" style={{ alignSelf: "flex-start", fontSize: 15 }} onClick={() => { onDelete(existing.id); onClose(); }}>Delete this double feature</button>}
       </section>
+    </Sheet>
+  );
+}
+// The night as a shareable card: a double bill or a marquee, post or story, in any look.
+function DoubleShare({ night, onClose }) {
+  const [layout, setLayout] = usePref("shelf-double-card", "bill");
+  const [size, setSize] = usePref("shelf-card-size", "post");
+  const [lookPref, setLook] = usePref("shelf-double-look", "");   // "" = match the app
+  const look = lookPref || appLookId();
+  const [msg, setMsg] = useState("");
+  const key = [night.a.key, night.b.key, night.title, night.start, look, size].join("|");
+  const card = useCardRender(() => drawDouble(night, { look, size, layout }), [key, layout]);
+  const thumbs = useCardRender(async () => {
+    const next = {};
+    for (const [k] of DOUBLE_LAYOUTS) { try { next[k] = await drawDouble(night, { look, size, layout: k, sc: 0.3 }); } catch {} }
+    return next;
+  }, [key], { delay: 400 }).url || {};
+  const name = night.title || night.a.name + " and " + night.b.name;
+  const share = async () => setMsg(await shareImage(card.blob && !card.busy ? card.blob : await card.latest(), fileName(name), name));
+  return (
+    <Sheet title="Share the night" onClose={onClose} tall
+      foot={<button className="btn btn-primary" style={{ height: 48, width: "100%" }} disabled={!card.url} onClick={share}>Share</button>}>
+      <div className="stat-section share-studio">
+        <div className={"collage-preview" + (card.busy ? " busy" : "") + (size === "story" ? " story" : "")}>
+          {card.url ? <img src={card.url} alt={`${name}, a double feature card`} /> : <div className="collage-wait muted">Drawing the card…</div>}
+        </div>
+        <SizePicker value={size} onChange={setSize} />
+        <LayoutPicker layouts={DOUBLE_LAYOUTS} value={layout} onChange={setLayout} thumbs={thumbs} label="Card layout" size={size} />
+        <LookPicker look={look} onChange={setLook} label="Card look" />
+        {(msg || card.error) && <span className="muted" style={{ fontSize: 13 }}>{msg || "Couldn't draw the card."}</span>}
+      </div>
     </Sheet>
   );
 }

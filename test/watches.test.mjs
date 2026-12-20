@@ -1,0 +1,36 @@
+import assert from "node:assert/strict";
+import { allWatches, withRewatches, wrapStats } from "../src/data/watches.js";
+
+const film = (name, year, views, extra = {}) => ({ key: name + "|" + year, name, year, views, diary: [], directors: ["Someone"], rating: null, runtime: 100, ...extra });
+
+// Seen for the first time in March, again in November (Letterboxd flags the second one): one first watch, one rewatch.
+const heat = film("Heat", "1995", ["2026-03-01", "2026-11-02"], { diary: [{ date: "2026-11-02", rewatch: true }] });
+// Seen in 2024, once in 2026: a rewatch.
+const alien = film("Alien", "1979", ["2024-05-05", "2026-06-06"]);
+let st = wrapStats([heat, alien], {}, [], "2026");
+assert.equal(st.watches, 3);
+assert.equal(st.unique, 2);
+assert.equal(st.rewatches, 2, "Heat's second watch and Alien count, Heat's first watch doesn't");
+assert.equal(st.firsts, 1, "only Heat was new this year");
+
+// Letterboxd's spelling of a shelf film: its diary entries are that film's watches, not a second film.
+const seven = film("Amelie", "2001", ["2026-02-02"]);
+const log = { "Amélie|2001": [{ date: "2026-02-02", rating: 5 }, { date: "2026-08-08", rewatch: true }] };
+const w = allWatches([seven], log);
+assert.equal(w.length, 2, "the shared date is one watch, the other date is added");
+assert.ok(w.every((x) => x.film === seven), "both belong to the shelf film");
+assert.equal(w.find((x) => x.date === "2026-02-02").rating, 5, "the diary's rating fills the shelf watch");
+st = wrapStats([seven], log, [], "2026");
+assert.equal(st.shelfShare, 100);
+assert.equal(st.unique, 1);
+assert.equal(st.fives.length, 1);
+
+// A film you don't own stays its own film; a year off by one still resolves.
+const w2 = allWatches([seven], { "amélie|2002": [{ date: "2026-03-03" }], "Tusk|2014": [{ date: "2026-04-04" }] });
+assert.equal(w2.filter((x) => x.film === seven).length, 2);
+assert.equal(w2.filter((x) => !x.film).length, 1);
+
+// Flag on the first watch in range: Letterboxd knew it was a rewatch even with no earlier watch on record.
+assert.deepEqual(withRewatches(allWatches([], { "Jaws|1975": [{ date: "2026-01-01", rewatch: true }, { date: "2026-02-01" }] })).map((x) => x.re), [true, true]);
+
+console.log("\n13 watch provenance checks passed");

@@ -12,7 +12,7 @@ import { loadBundledReviews, combineReviews, reviewOrder } from "./reviews.js";
 import { warmPosterCache } from "./offline.js";
 import { wantId } from "./wantlist.js";
 import { bestDigital, deriveFilm } from "./data/film.js";
-import { normTitle, loadHistory, findHistory } from "./data/history.js";
+import { shelfKeyResolver, loadHistory, findHistory } from "./data/history.js";
 import { whenIdle } from "./services/images.js";
 import { useLetterboxdFeed } from "./services/letterboxd.js";
 import { useEvent, useLongPress } from "./hooks.js";
@@ -311,17 +311,12 @@ export default function App() {
   // Reviews: the Letterboxd export arrives once the app is idle; drafts and feed reviews are in D.reviews.
   const [lbReviews, setLbReviews] = useState(null);
   useEffect(() => whenIdle(() => { loadBundledReviews().then(setLbReviews, () => {}); }, 8000), []);
-  // Reviews are keyed by Letterboxd's title and year; a film added in the app can carry TMDB's ("Se7en" vs "Seven",
-  // a year off), so anything that doesn't hit a shelf key exactly is matched the way watch history is.
+  // Reviews are keyed by Letterboxd's title and year; a film added in the app can carry TMDB's spelling or a year off,
+  // so anything that doesn't hit a shelf key exactly is matched the way watch history is.
   const reviews = useMemo(() => {
-    const loose = new Map(films.map((f) => [normTitle(f.name) + "|" + f.year, f.key]));
-    const shelfKey = (k) => {
-      if (byKey.has(k)) return k;
-      const i = k.lastIndexOf("|"), t = normTitle(k.slice(0, i)), y = +k.slice(i + 1);
-      return loose.get(t + "|" + y) || loose.get(t + "|" + (y - 1)) || loose.get(t + "|" + (y + 1)) || k;
-    };
+    const shelfKey = shelfKeyResolver(films);
     return combineReviews(lbReviews || [], D.reviews).map((r) => { const k = shelfKey(r.key); return k === r.key ? r : { ...r, key: k }; });
-  }, [lbReviews, D.reviews, films, byKey]);
+  }, [lbReviews, D.reviews, films]);
   const reviewsByKey = useMemo(() => {
     const m = new Map();
     reviews.forEach((r) => (m.get(r.key) || m.set(r.key, []).get(r.key)).push(r));

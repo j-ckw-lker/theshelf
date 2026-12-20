@@ -1,6 +1,7 @@
 // Letterboxd RSS diary feed through /api/letterboxd.
 import { useEffect, useRef } from "react";
 import { store, readJSON } from "../lib.js";
+import { shelfKeyResolver } from "../data/history.js";
 
 // ─── LETTERBOXD FEED ────────────────────────────────────────────────────
 // New diary entries come in on their own from your public Letterboxd RSS (api/letterboxd.js): checked on launch and
@@ -21,8 +22,8 @@ export function useLetterboxdFeed(films, D) {
         const seen = new Set(st.ids);
         const fresh = entries.filter((e) => e.id && !seen.has(e.id));
         const byTmdb = new Map(filmsRef.current.filter((f) => f.tmdb).map((f) => [Number(f.tmdb), f.key]));
-        const byName = new Map(filmsRef.current.map((f) => [(f.name + "|" + f.year).toLowerCase(), f.key]));
-        const keyOf = (e) => (e.tmdb && byTmdb.get(e.tmdb)) || byName.get((e.name + "|" + e.year).toLowerCase()) || e.name + "|" + e.year;
+        const byName = shelfKeyResolver(filmsRef.current);
+        const keyOf = (e) => (e.tmdb && byTmdb.get(e.tmdb)) || byName(e.name + "|" + e.year);
         const keyed = (list) => {
           const byKey = {};
           list.forEach((e) => {
