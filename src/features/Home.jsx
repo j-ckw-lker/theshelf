@@ -248,7 +248,7 @@ export function Home({ films, defs, recipes, filters, setFilters, home, setHome,
         </div>
 
         <div style={{ padding: "6px 20px 0", display: "flex", flexDirection: "column", gap: 14 }}>
-          {pick ? (
+          {pick && (
             <>
               <div className="pick-meta tnum">
                 <span>{pick.year}</span>
@@ -257,24 +257,8 @@ export function Home({ films, defs, recipes, filters, setFilters, home, setHome,
                 {pick.rating != null && <span className="accent rating">{stars(pick.rating)}</span>}
               </div>
               {!tonight && !showShort && (() => { const r = reasonFor(pick, defs); return r && <div className="pick-why">{r}</div>; })()}
-              <div className="btn-row">
-                <button className="btn btn-primary" onClick={() => onOpen(pick)}>Details</button>
-                {tonight
-                  ? <button className="btn btn-outline" onClick={() => onDeckPin(tonight)}>Not tonight</button>
-                  : <button className="btn btn-outline btn-another" onClick={another} disabled={eligible.length < 2}><span className="btn-ico"><Icon d={I.shuffle} size={16} sw={2.2} /></span>{look.another}</button>}
-              </div>
             </>
-          ) : (
-            <div className="btn-row">
-              <button className="btn btn-primary" onClick={onFilters}>Loosen filters</button>
-              <button className="btn btn-outline" onClick={() => onFilters("reset")}>Reset all</button>
-            </div>
           )}
-          <div className="fmt-pills tonight-presets" role="group" aria-label="Quick picks">
-            {QUICK.map(([key, o, l]) => (
-              <button key={o} className={"chip" + (filters[key] === o ? " on" : "")} aria-pressed={filters[key] === o} onClick={() => toggle(key, o)}>{l}</button>
-            ))}
-          </div>
           <div className="tonight-line">
             <span className="tnum">{eligible.length === 1 ? "1 film fits" : eligible.length + " films fit"}{labels.length ? "" : " tonight"}</span>
             <span style={{ display: "flex", gap: 16 }}>
@@ -282,6 +266,24 @@ export function Home({ films, defs, recipes, filters, setFilters, home, setHome,
               <button className="filter-btn" onClick={onFilters}>{filterLabel}<Icon d={I.down} size={11} sw={2.8} /></button>
             </span>
           </div>
+          <div className="fmt-pills tonight-presets" role="group" aria-label="Quick picks">
+            {QUICK.map(([key, o, l]) => (
+              <button key={o} className={"chip" + (filters[key] === o ? " on" : "")} aria-pressed={filters[key] === o} onClick={() => toggle(key, o)}>{l}</button>
+            ))}
+          </div>
+          {pick ? (
+            <div className="btn-row">
+              <button className="btn btn-primary" onClick={() => onOpen(pick)}>Details</button>
+              {tonight
+                ? <button className="btn btn-outline" onClick={() => onDeckPin(tonight)}>Not tonight</button>
+                : <button className="btn btn-outline btn-another" onClick={another} disabled={eligible.length < 2}><span className="btn-ico"><Icon d={I.shuffle} size={16} sw={2.2} /></span>{look.another}</button>}
+            </div>
+          ) : (
+            <div className="btn-row">
+              <button className="btn btn-primary" onClick={onFilters}>Loosen filters</button>
+              <button className="btn btn-outline" onClick={() => onFilters("reset")}>Reset all</button>
+            </div>
+          )}
           {showShort && (
             <div className="shortlist">
               {shortKeys.map((k) => byKey.get(k)).filter(Boolean).map((f) => {
