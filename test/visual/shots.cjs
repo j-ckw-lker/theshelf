@@ -141,9 +141,8 @@ const SCREENS = {
     for (const look of looks) {
       const tag = look.replace(':', '-'), p = await open(b, port, look, { intro: true });
       try {
-        for (let i = 0; i < 40 && !(await p.$('#intro.go')); i++) { await p.clock.runFor(10); await p.waitForTimeout(25); }
         await p.evaluate(() => document.fonts.ready);
-        for (const t of [0, 150, 250, 350, 550, 900]) { await seek(p, t); await p.screenshot({ path: path.join(out, `${tag}--intro-${t}.png`) }); }
+        for (const t of [0, 200, 350, 500, 750, 1200]) { await seek(p, t); await p.screenshot({ path: path.join(out, `${tag}--intro-${t}.png`) }); }
         for (let i = 0; i < 100 && !(await p.evaluate(() => !!document.getElementById('root').firstChild)); i++) await p.waitForTimeout(100);
         for (let i = 0; i < 60 && !(await p.$('#intro.out')); i++) await p.clock.runFor(50);
         await seek(p, 0, 140);

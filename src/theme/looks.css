@@ -268,7 +268,7 @@ html[data-look="halation"] #intro::before {
   content: ""; position: absolute; left: 50%; top: 46%; width: 420px; height: 260px; translate: -50% -50%; opacity: 0; pointer-events: none;
   background: radial-gradient(ellipse 50% 42% at 50% 50%, rgba(var(--ember-rgb), .5), transparent 72%); mix-blend-mode: screen;
 }
-html[data-look="halation"] #intro.go::before { animation: intro-show .6s ease-out .3s both; }
+html[data-look="halation"] #intro::before { animation: intro-show .8s ease-out .4s both; }
 html[data-look="halation"] .hero-title span { font-size: 42px; line-height: 1.04; }
 html[data-look="halation"] .hero-stars { color: var(--star); }
 html[data-look="halation"] .shelf-head h2 { font-size: 18px; line-height: 1.2; letter-spacing: -.3px; }

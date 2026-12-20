@@ -895,7 +895,7 @@ img.logo-in { animation: logo-in 0.35s ease-out; }
 /* ── Cold-start intro ─────────────────────────────
    index.html shows it once per launch (its boot scripts decide and dismiss it): the Home header's brand mark, in the look's
    own type (the .brand rules above and in each look), enlarged on the page colour. Each word rises out of its own clip,
-   then the accent rule draws. Reduce Motion never gets it. */
+   then the accent rule draws; index.html dismisses it when the rule's animation ends (plus a beat). Reduce Motion never gets it. */
 #intro { display: none; }
 html[data-intro] #intro {
   display: flex; flex-direction: column; align-items: center; justify-content: center; position: fixed; inset: 0; z-index: 1000;
@@ -904,16 +904,15 @@ html[data-intro] #intro {
 #intro .mark { zoom: 2; }
 #intro .brand { color: var(--label); text-shadow: none; }
 #intro .brand em { color: var(--accent-text); }
-#intro .brand::before { filter: none; opacity: 0; }
+#intro .brand::before { filter: none; opacity: 0; animation: intro-show .55s ease-out .06s both; }
 #intro .w { display: inline-block; overflow: hidden; vertical-align: top; padding: 0 1px .14em; margin-bottom: -.14em; }
-#intro .w > span { display: inline-block; transform: translateY(110%); }
-#intro .rule { width: 64px; height: 3px; margin-top: 22px; border-radius: 2px; background: var(--accent-text); transform: scaleX(0); }
-#intro.go .w > span { animation: intro-in .42s cubic-bezier(.16, 1, .3, 1) both; }
-#intro.go em.w > span { animation-delay: .11s; }
-#intro.go .brand::before { animation: intro-show .4s ease-out .05s both; }
-#intro.go .rule { animation: intro-in .32s cubic-bezier(.16, 1, .3, 1) .4s both; }
-#intro.out { animation: intro-hide .28s ease-in both; pointer-events: none; }
-#intro.out .mark { animation: intro-lift .28s ease-in both; }
+/* CSS-started, so the rise runs from the first paint, even while the app's script still has the main thread */
+#intro .w > span { display: inline-block; transform: translateY(110%); animation: intro-in .6s cubic-bezier(.16, 1, .3, 1) both; }
+#intro em.w > span { animation-delay: .16s; }
+#intro .rule { width: 64px; height: 3px; margin-top: 22px; border-radius: 2px; background: var(--accent-text); transform: scaleX(0);
+  animation: intro-in .45s cubic-bezier(.16, 1, .3, 1) .55s both; }
+#intro.out { animation: intro-hide .35s ease-in both; pointer-events: none; }
+#intro.out .mark { animation: intro-lift .35s ease-in both; }
 @keyframes intro-in { to { transform: none; } }
 @keyframes intro-show { to { opacity: 1; } }
 @keyframes intro-hide { to { opacity: 0; } }

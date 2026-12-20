@@ -50,19 +50,14 @@
         var root = document.getElementById("root"), played = false, gone = false, watch;
         var leave = function () {
           if (gone) return; gone = true; watch.disconnect(); el.classList.add("out");
-          setTimeout(function () { el.remove(); delete d.dataset.intro; }, 300);
+          setTimeout(function () { el.remove(); delete d.dataset.intro; }, 380);
         };
         var ready = function () { if (played && root.firstChild) leave(); };
-        var go = function () {
-          if (el.classList.contains("go")) return; el.classList.add("go");
-          setTimeout(function () { played = true; ready(); }, 1000);
-        };
         watch = new MutationObserver(ready); watch.observe(root, { childList: true });
+        // The animation itself is pure CSS, so it starts with the first paint; this only decides when it leaves.
+        el.querySelector(".rule").addEventListener("animationend", function () { setTimeout(function () { played = true; ready(); }, 300); });
         el.addEventListener("pointerdown", leave);
         setTimeout(leave, 4000);
-        // Rise once the mark's font is in (it comes from the offline cache), so the letters don't swap typeface mid-rise; 250ms at most.
-        try { document.fonts.load(getComputedStyle(el.querySelector(".brand")).font).then(go, go); } catch (e) {}
-        setTimeout(go, 250);
       })();
     </script>
     <script type="module" src="/src/main.jsx"></script>

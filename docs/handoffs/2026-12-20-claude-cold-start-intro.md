@@ -15,3 +15,10 @@
   npm test green.
 - Not verified on a real iPhone: whether iOS keeps sessionStorage when it silently reloads a backgrounded PWA (then a resume that is really
   a reload would skip the intro, which is the right way round).
+
+## Follow-up (same day): slower, starts sooner
+- Jack: "slow the animation down a bit, let the animation start quicker from pressing app icon". Cause of the late start: `.go` was added
+  by script after a font wait, and the script only ran once the app bundle let go of the main thread. At 6x CPU throttle the rise began at
+  ~1060ms (after the app had drawn); now the animations are plain CSS on `html[data-intro] #intro` and start with the first paint (~215ms,
+  same throttle). Timings ~1.4x: words .6s (+.16s), rule .45s at .55s, exit .35s; it leaves 300ms after the rule's animationend.
+- `themes` 28/28 byte-identical vs main again.
