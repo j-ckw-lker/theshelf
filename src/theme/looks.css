@@ -146,9 +146,12 @@ html[data-look="colorfield"][data-tone="dark"] {
 }
 
 /* ---------- shared components (all six) ---------- */
-html:is([data-look="videoclub"], [data-look="halation"], [data-look="softfocus"], [data-look="colorfield"]) .hero-top .brand { display: inline-flex; align-items: center; gap: 9px; font-size: 26px; color: #fff; }
-html:is([data-look="videoclub"], [data-look="halation"], [data-look="softfocus"], [data-look="colorfield"]) .hero-top .brand em { font-style: normal; }
-html:is([data-look="videoclub"], [data-look="halation"], [data-look="softfocus"], [data-look="colorfield"]) .hero-top .brand::before {
+html:is([data-look="videoclub"], [data-look="halation"], [data-look="softfocus"], [data-look="colorfield"]) .hero-top .brand,
+html:is([data-look="videoclub"], [data-look="halation"], [data-look="softfocus"], [data-look="colorfield"]) .intro .brand { display: inline-flex; align-items: center; gap: 9px; font-size: 26px; color: #fff; }
+html:is([data-look="videoclub"], [data-look="halation"], [data-look="softfocus"], [data-look="colorfield"]) .hero-top .brand em,
+html:is([data-look="videoclub"], [data-look="halation"], [data-look="softfocus"], [data-look="colorfield"]) .intro .brand em { font-style: normal; }
+html:is([data-look="videoclub"], [data-look="halation"], [data-look="softfocus"], [data-look="colorfield"]) .hero-top .brand::before,
+html:is([data-look="videoclub"], [data-look="halation"], [data-look="softfocus"], [data-look="colorfield"]) .intro .brand::before {
   content: ""; width: 26px; height: 26px; flex: none; background: var(--glyph); filter: drop-shadow(0 1px 6px rgba(0, 0, 0, 0.35));
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2' y='6' width='3.2' height='13.6' rx='.4'/%3E%3Crect x='7' y='2.6' width='3.2' height='17' rx='.4'/%3E%3Crect x='12' y='8' width='3.2' height='11.6' rx='.4'/%3E%3Cpath d='M16.4 5.2l3-.8 3.4 14.6-3 .8z'/%3E%3Crect x='1' y='20.8' width='22.4' height='2.2' rx='.4'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2' y='6' width='3.2' height='13.6' rx='.4'/%3E%3Crect x='7' y='2.6' width='3.2' height='17' rx='.4'/%3E%3Crect x='12' y='8' width='3.2' height='11.6' rx='.4'/%3E%3Cpath d='M16.4 5.2l3-.8 3.4 14.6-3 .8z'/%3E%3Crect x='1' y='20.8' width='22.4' height='2.2' rx='.4'/%3E%3C/svg%3E") center / contain no-repeat;
 }
@@ -209,7 +212,7 @@ html:is([data-look="videoclub"], [data-look="colorfield"]) .danger { font-weight
 
 /* ---------- Video Club: Fraunces / DM Sans, parchment, bottle green, brick red ---------- */
 html[data-look="videoclub"] .hero { border-radius: 0 0 14px 14px; }
-html[data-look="videoclub"] .hero-top .brand { font-family: "Fraunces", Georgia, serif; font-weight: 700; font-size: 29px; letter-spacing: -0.4px; text-transform: lowercase; }
+html[data-look="videoclub"] :is(.hero-top, .intro) .brand { font-family: "Fraunces", Georgia, serif; font-weight: 700; font-size: 29px; letter-spacing: -0.4px; text-transform: lowercase; }
 html[data-look="videoclub"] .hero-title span { font-weight: 700; font-size: 46px; letter-spacing: -0.8px; line-height: 1; }
 html[data-look="videoclub"] .film-title span { font-weight: 700; letter-spacing: -0.4px; }
 html[data-look="videoclub"] .page-head h1 { font-weight: 700; letter-spacing: -0.4px; }
@@ -224,7 +227,7 @@ html[data-look="videoclub"][data-tone="dark"] .shelf-item .poster { box-shadow: 
 
 /* ---------- Soft Focus: Manrope, deep indigo, lavender ---------- */
 html[data-look="softfocus"] .hero { border-radius: 0 0 16px 16px; }
-html[data-look="softfocus"] .hero-top .brand { font-weight: 700; letter-spacing: -0.6px; font-size: 28px; }
+html[data-look="softfocus"] :is(.hero-top, .intro) .brand { font-weight: 700; letter-spacing: -0.6px; font-size: 28px; }
 html[data-look="softfocus"] .hero-title span { font-size: 46px; font-weight: 700; letter-spacing: -1.4px; line-height: 0.98; }
 html[data-look="softfocus"] .film-title span { font-weight: 700; letter-spacing: -0.8px; }
 html[data-look="softfocus"] .page-head h1 { font-weight: 700; letter-spacing: -0.8px; }
@@ -236,7 +239,7 @@ html[data-look="softfocus"] .tab.on { color: var(--primary); }
 html[data-look="softfocus"] .tab.on svg { background: rgba(196, 181, 253, 0.16); border-radius: 14px; padding: 4px 14px; margin: -4px 0 -1px; box-sizing: content-box; }
 
 /* ---------- Colorfield: Jost / DM Sans, warm white, teal, brick-coral ---------- */
-html[data-look="colorfield"] .hero-top .brand { font-family: "Jost", system-ui, sans-serif; font-weight: 600; font-size: 29px; letter-spacing: -0.3px; }
+html[data-look="colorfield"] :is(.hero-top, .intro) .brand { font-family: "Jost", system-ui, sans-serif; font-weight: 600; font-size: 29px; letter-spacing: -0.3px; }
 html[data-look="colorfield"] .hero::after { height: 150px; background: linear-gradient(to bottom, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.7)); }
 html[data-look="colorfield"] .hero-title span { font-size: 42px; font-weight: 600; letter-spacing: -0.6px; line-height: 1; }
 html[data-look="colorfield"] .film-title span { font-weight: 600; letter-spacing: -0.4px; }
@@ -255,10 +258,17 @@ html[data-look="halation"] { --ember-rgb: 227, 89, 48; --rim-rgb: 245, 186, 153;
 html[data-look="halation"] :is(h1, h2, h3) {
   font-family: var(--font-display); font-weight: 600; letter-spacing: -.5px;
 }
-html[data-look="halation"] .hero-top .brand {
+html[data-look="halation"] :is(.hero-top, .intro) .brand {
   font-family: var(--font); font-size: 24px; font-weight: 700; letter-spacing: -.7px;
 }
-html[data-look="halation"] .hero-top .brand em { color: var(--accent-text); }
+html[data-look="halation"] :is(.hero-top, .intro) .brand em { color: var(--accent-text); }
+/* The cold-start intro (styles.css) glows: an ember bloom behind the mark and a soft halo on the letters. */
+html[data-look="halation"] #intro .brand { text-shadow: 0 0 28px rgba(var(--ember-rgb), .35); }
+html[data-look="halation"] #intro::before {
+  content: ""; position: absolute; left: 50%; top: 46%; width: 420px; height: 260px; translate: -50% -50%; opacity: 0; pointer-events: none;
+  background: radial-gradient(ellipse 50% 42% at 50% 50%, rgba(var(--ember-rgb), .5), transparent 72%); mix-blend-mode: screen;
+}
+html[data-look="halation"] #intro.go::before { animation: intro-show .6s ease-out .3s both; }
 html[data-look="halation"] .hero-title span { font-size: 42px; line-height: 1.04; }
 html[data-look="halation"] .hero-stars { color: var(--star); }
 html[data-look="halation"] .shelf-head h2 { font-size: 18px; line-height: 1.2; letter-spacing: -.3px; }

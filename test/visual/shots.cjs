@@ -5,6 +5,7 @@
 //   node test/visual/shots.cjs themes 4173 out/new colorfield softfocus videoclub:dark ...   Home, shelves, film page, Library per look
 //   node test/visual/shots.cjs cover  4173 out/cov colorfield videoclub:dark ...          ~24 screens per look (sheets, You, Stats...); ONLY=you,film limits it
 //   node test/visual/shots.cjs logos  4173 out/logos softfocus colorfield ...            white/black/red/tall logos, banner + film page
+//   node test/visual/shots.cjs intro  4173 out/intro softfocus halation ...             the cold-start intro (every other mode skips it)
 //   TOP=59 node test/visual/shots.cjs ...    fakes the iPhone status-bar inset (--top), which is 0 in Playwright
 //   REAL=1 node test/visual/shots.cjs ...   lets real TMDB art through (needs image.tmdb.org reachable) to judge a look with real posters
 //   node test/visual/shots.cjs diff   out/base out/new                                   pixel diff of same-named PNGs (exit 1 if any differ)
@@ -28,7 +29,7 @@ const LOGOS = { white: logoSvg('#fff', 'WHITE LOGO'), black: logoSvg('#151515', 
   tall: `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400"><rect x="180" y="20" width="40" height="200" fill="#222"/><text x="10" y="360" font-size="120" font-family="Georgia" font-style="italic" fill="#c0302a">Tall</text></svg>` };
 const svg = (r, body) => r.fulfill({ status: 200, contentType: 'image/svg+xml', headers: { 'Access-Control-Allow-Origin': '*' }, body });
 
-async function open(b, port, look, { logo = null, scheme = 'light' } = {}) {
+async function open(b, port, look, { logo = null, scheme = 'light', intro = false } = {}) {
   const [k, tone] = look.split(':');
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: 'block', colorScheme: scheme });
   const p = await ctx.newPage(); p.errs = []; p.on('pageerror', (e) => p.errs.push(e.message));
@@ -37,15 +38,18 @@ async function open(b, port, look, { logo = null, scheme = 'light' } = {}) {
     if (m && /\.(png|svg)$/.test(m[2])) return logo ? svg(r, LOGOS[logo]) : r.fulfill({ status: 404, body: '' });
     return svg(r, m && /w780|w1280|original/.test(m[1]) ? heroSvg : posterSvg(u)); });
   await p.route('**/api/**', (r) => r.fulfill({ status: 503, json: {} }));
-  await p.addInitScript(([k, tone, fixed]) => {
+  if (intro) { await p.clock.install({ time: FIXED_NOW }); await p.clock.pauseAt(FIXED_NOW + 1000); }   // page timers wait for clock.runFor: the intro stays up while it's filmed
+  await p.addInitScript(([k, tone, fixed, intro]) => {
     if (!localStorage.getItem('shelf-look')) localStorage.setItem('shelf-look', k);
+    if (!intro) sessionStorage.setItem('shelf-intro', '1');   // the cold-start intro would cover every shot; `intro` mode films it
     localStorage.setItem('shelf-catalog-tone', tone || 'light');
     // Shift the clock, don't stop it: timers, animations and "how long did that take" still behave.
     const Real = Date, shift = fixed - Real.now();
     class Fixed extends Real { constructor(...a) { if (a.length) super(...a); else super(Real.now() + shift); } static now() { return Real.now() + shift; } }
     globalThis.Date = Fixed;
-  }, [k, tone, FIXED_NOW]);
-  await p.goto(`http://localhost:${port}/`, { waitUntil: 'networkidle' });
+  }, [k, tone, FIXED_NOW, intro]);
+  await p.goto(`http://localhost:${port}/`, { waitUntil: intro ? 'load' : 'networkidle' });
+  if (intro) { p.ctx = ctx; return p; }
   if (process.env.TOP) await p.addStyleTag({ content: `:root { --top: ${process.env.TOP}px !important; }` });   // TOP=59 fakes an iPhone status bar (no safe area in Playwright)
   await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(900);
   p.ctx = ctx; return p;
@@ -130,6 +134,24 @@ const SCREENS = {
       console.log('Halation selection and reload passed');
     } finally { await p.ctx.close(); await b.close(); }
     return;
+  }
+  if (mode === 'intro') {   // the cold-start intro per look: the rise at fixed moments, then the hand-off to Home
+    const seek = (p, t, out = null) => p.evaluate(([t, out]) => document.getAnimations().forEach((a) => {   // out: the exit's moment, the rest done
+      a.pause(); a.currentTime = out === null ? t : /intro-(hide|lift)/.test(a.animationName) ? out : 5000; }), [t, out]).then(() => p.clock.runFor(34));   // frames are faked too: let two render
+    for (const look of looks) {
+      const tag = look.replace(':', '-'), p = await open(b, port, look, { intro: true });
+      try {
+        for (let i = 0; i < 40 && !(await p.$('#intro.go')); i++) { await p.clock.runFor(10); await p.waitForTimeout(25); }
+        await p.evaluate(() => document.fonts.ready);
+        for (const t of [0, 150, 250, 350, 550, 900]) { await seek(p, t); await p.screenshot({ path: path.join(out, `${tag}--intro-${t}.png`) }); }
+        for (let i = 0; i < 100 && !(await p.evaluate(() => !!document.getElementById('root').firstChild)); i++) await p.waitForTimeout(100);
+        for (let i = 0; i < 60 && !(await p.$('#intro.out')); i++) await p.clock.runFor(50);
+        await seek(p, 0, 140);
+        await p.screenshot({ path: path.join(out, `${tag}--intro-out.png`) });
+      } catch (e) { failed++; console.log('FAIL', tag, 'intro', e.message.split('\n')[0]); }
+      if (p.errs.length) { failed++; console.log('PAGE ERROR', tag, 'intro', p.errs[0]); } await p.ctx.close(); console.log('done', tag);
+    }
+    await b.close(); if (failed) process.exit(1); return;
   }
   for (const look of looks) {
     const tag = look.replace(':', '-');

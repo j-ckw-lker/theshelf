@@ -60,6 +60,9 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
   tuned via `--ember-rgb`/`--rim-rgb` in gen-looks.py, no other hard-coded colors. Accents (gen-accents.py): Ember, Lavender, Mint, Sky.
   Run `node test/visual/shots.cjs halation 4173 out/halation` to check selection and persistence.
 - Home: your rating sits on the banner beside the title in every look (one rule in styles.css).
+- Cold-start intro (Dec 20): index.html paints the Home header's brand mark (`.intro .brand`, styled by the same per-look `.brand` rules) and its boot
+  scripts play it once per launch (sessionStorage `shelf-intro`; never with Reduce Motion) and dismiss it once it has played AND #root has drawn
+  (tap skips, 4s cap). CSS at the end of styles.css; Halation's ember bloom in gen-looks.py. The harness skips it; `shots.cjs intro` films it.
 - The handoff looks follow Jack's "The Shelf Claude Design Specs" (palettes, fonts, radii; kept in the Claude project's knowledge,
   not the repo) except: the Home banner stays full-bleed in every look (Jack's call). Dark tones of the light looks are extrapolated.
 

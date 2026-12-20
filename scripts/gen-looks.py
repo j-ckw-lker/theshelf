@@ -90,9 +90,9 @@ for k, t in LOOKS.items(): tokens(f'html[data-look="{k}"]', t, k)
 for k, t in DARKS.items(): tokens(f'html[data-look="{k}"][data-tone="dark"]', {**LOOKS[k], **t}, k)
 
 out.append("\n/* ---------- shared components (all six) ---------- */")
-out.append(sel(ALL, ".hero-top .brand") + " { display: inline-flex; align-items: center; gap: 9px; font-size: 26px; color: #fff; }")
-out.append(sel(ALL, ".hero-top .brand em") + " { font-style: normal; }")
-out.append(sel(ALL, ".hero-top .brand::before") + f''' {{
+out.append(sel(ALL, ".hero-top .brand, .intro .brand") + " { display: inline-flex; align-items: center; gap: 9px; font-size: 26px; color: #fff; }")
+out.append(sel(ALL, ".hero-top .brand em, .intro .brand em") + " { font-style: normal; }")
+out.append(sel(ALL, ".hero-top .brand::before, .intro .brand::before") + f''' {{
   content: ""; width: 26px; height: 26px; flex: none; background: var(--glyph); filter: drop-shadow(0 1px 6px rgba(0, 0, 0, 0.35));
   -webkit-mask: url("{GLYPH}") center / contain no-repeat; mask: url("{GLYPH}") center / contain no-repeat;
 }}''')
@@ -162,7 +162,7 @@ out.append(sel(REDLINK, 'button[style*="--danger"], .danger') + " { font-weight:
 out.append(r'''
 /* ---------- Video Club: Fraunces / DM Sans, parchment, bottle green, brick red ---------- */
 html[data-look="videoclub"] .hero { border-radius: 0 0 14px 14px; }
-html[data-look="videoclub"] .hero-top .brand { font-family: "Fraunces", Georgia, serif; font-weight: 700; font-size: 29px; letter-spacing: -0.4px; text-transform: lowercase; }
+html[data-look="videoclub"] :is(.hero-top, .intro) .brand { font-family: "Fraunces", Georgia, serif; font-weight: 700; font-size: 29px; letter-spacing: -0.4px; text-transform: lowercase; }
 html[data-look="videoclub"] .hero-title span { font-weight: 700; font-size: 46px; letter-spacing: -0.8px; line-height: 1; }
 html[data-look="videoclub"] .film-title span { font-weight: 700; letter-spacing: -0.4px; }
 html[data-look="videoclub"] .page-head h1 { font-weight: 700; letter-spacing: -0.4px; }
@@ -177,7 +177,7 @@ html[data-look="videoclub"][data-tone="dark"] .shelf-item .poster { box-shadow: 
 
 /* ---------- Soft Focus: Manrope, deep indigo, lavender ---------- */
 html[data-look="softfocus"] .hero { border-radius: 0 0 16px 16px; }
-html[data-look="softfocus"] .hero-top .brand { font-weight: 700; letter-spacing: -0.6px; font-size: 28px; }
+html[data-look="softfocus"] :is(.hero-top, .intro) .brand { font-weight: 700; letter-spacing: -0.6px; font-size: 28px; }
 html[data-look="softfocus"] .hero-title span { font-size: 46px; font-weight: 700; letter-spacing: -1.4px; line-height: 0.98; }
 html[data-look="softfocus"] .film-title span { font-weight: 700; letter-spacing: -0.8px; }
 html[data-look="softfocus"] .page-head h1 { font-weight: 700; letter-spacing: -0.8px; }
@@ -189,7 +189,7 @@ html[data-look="softfocus"] .tab.on { color: var(--primary); }
 html[data-look="softfocus"] .tab.on svg { background: rgba(196, 181, 253, 0.16); border-radius: 14px; padding: 4px 14px; margin: -4px 0 -1px; box-sizing: content-box; }
 
 /* ---------- Colorfield: Jost / DM Sans, warm white, teal, brick-coral ---------- */
-html[data-look="colorfield"] .hero-top .brand { font-family: "Jost", system-ui, sans-serif; font-weight: 600; font-size: 29px; letter-spacing: -0.3px; }
+html[data-look="colorfield"] :is(.hero-top, .intro) .brand { font-family: "Jost", system-ui, sans-serif; font-weight: 600; font-size: 29px; letter-spacing: -0.3px; }
 html[data-look="colorfield"] .hero::after { height: 150px; background: linear-gradient(to bottom, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.7)); }
 html[data-look="colorfield"] .hero-title span { font-size: 42px; font-weight: 600; letter-spacing: -0.6px; line-height: 1; }
 html[data-look="colorfield"] .film-title span { font-weight: 600; letter-spacing: -0.4px; }
@@ -208,10 +208,17 @@ html[data-look="halation"] { --ember-rgb: 227, 89, 48; --rim-rgb: 245, 186, 153;
 html[data-look="halation"] :is(h1, h2, h3) {
   font-family: var(--font-display); font-weight: 600; letter-spacing: -.5px;
 }
-html[data-look="halation"] .hero-top .brand {
+html[data-look="halation"] :is(.hero-top, .intro) .brand {
   font-family: var(--font); font-size: 24px; font-weight: 700; letter-spacing: -.7px;
 }
-html[data-look="halation"] .hero-top .brand em { color: var(--accent-text); }
+html[data-look="halation"] :is(.hero-top, .intro) .brand em { color: var(--accent-text); }
+/* The cold-start intro (styles.css) glows: an ember bloom behind the mark and a soft halo on the letters. */
+html[data-look="halation"] #intro .brand { text-shadow: 0 0 28px rgba(var(--ember-rgb), .35); }
+html[data-look="halation"] #intro::before {
+  content: ""; position: absolute; left: 50%; top: 46%; width: 420px; height: 260px; translate: -50% -50%; opacity: 0; pointer-events: none;
+  background: radial-gradient(ellipse 50% 42% at 50% 50%, rgba(var(--ember-rgb), .5), transparent 72%); mix-blend-mode: screen;
+}
+html[data-look="halation"] #intro.go::before { animation: intro-show .6s ease-out .3s both; }
 html[data-look="halation"] .hero-title span { font-size: 42px; line-height: 1.04; }
 html[data-look="halation"] .hero-stars { color: var(--star); }
 html[data-look="halation"] .shelf-head h2 { font-size: 18px; line-height: 1.2; letter-spacing: -.3px; }

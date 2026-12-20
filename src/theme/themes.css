@@ -11,12 +11,12 @@
    Only Now Playing lives here; the handoff looks are generated into looks.css. Every look sets data-look; styles.css is the
    shared base under all of them (it was the original "Archive" look, now retired). */
 
-.hero-top .brand em { font-style: inherit; }
+:is(.hero-top, .intro) .brand em { font-style: inherit; }
 
 /* ── Shared shape for every look ─────────────────── */
 html[data-look] .page-head h1,
 html[data-look] .shelf-head h2,
-html[data-look] .hero-top .brand,
+html[data-look] :is(.hero-top, .intro) .brand,
 html[data-look] .hero-title span,
 html[data-look] .film-title span { font-family: var(--font-display); }
 
@@ -49,8 +49,8 @@ html[data-look="nowplaying"] .page-head h1 { font-size: 32px; font-weight: 800; 
 html[data-look="nowplaying"] .shelf-head h2 { font-size: 21px; font-weight: 800; letter-spacing: -0.5px; }
 html[data-look="nowplaying"] .shelf-head p { font-size: 13px; }
 html[data-look="nowplaying"] .shelf-head .link { color: var(--label-2); font-weight: 700; font-size: 13px; }
-html[data-look="nowplaying"] .hero-top .brand { font-weight: 800; letter-spacing: -0.4px; font-size: 21px; }
-html[data-look="nowplaying"] .hero-top .brand em { font-style: normal; color: var(--np-text); }
+html[data-look="nowplaying"] :is(.hero-top, .intro) .brand { font-weight: 800; letter-spacing: -0.4px; font-size: 21px; }
+html[data-look="nowplaying"] :is(.hero-top, .intro) .brand em { font-style: normal; color: var(--np-text); }
 html[data-look="nowplaying"] .hero-title span { font-size: 42px; font-weight: 900; letter-spacing: -1.4px; line-height: 0.98; }
 html[data-look="nowplaying"] .film-title span { font-weight: 900; letter-spacing: -1px; }
 html[data-look="nowplaying"] .hero-bg img, html[data-look="nowplaying"] .film-hero img { filter: saturate(1.05) brightness(0.85); }

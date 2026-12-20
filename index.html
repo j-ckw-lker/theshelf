@@ -24,6 +24,10 @@
         d.dataset.page = toned && !dark ? "light" : "dark";
         document.querySelector('meta[name="theme-color"]').setAttribute("content", dark ? L.looks[look][1] || "#1b1915" : L.looks[look][0]);
       } catch (e) {}
+      // Cold-start intro (styles.css): once per launch, since sessionStorage survives a reload but not a relaunch. Never with Reduce Motion.
+      try {
+        if (!sessionStorage.getItem("shelf-intro") && !matchMedia("(prefers-reduced-motion: reduce)").matches) { sessionStorage.setItem("shelf-intro", "1"); d.dataset.intro = ""; }
+      } catch (e) {}
     </script>
     <script>
       // Start the last Home hero's banner and title downloading now, before the app has booted (they come from the device cache when it has them).
@@ -35,7 +39,32 @@
     </script>
   </head>
   <body>
+    <div id="intro" class="intro" aria-hidden="true"><span class="mark"><span class="brand"><span class="words"><span class="w"><span>The</span></span> <em class="w"><span>Shelf</span></em></span></span></span><i class="rule"></i></div>
     <div id="root"></div>
+    <script>
+      // The intro never holds the app back: the app boots underneath while it plays, and it leaves once it has played and the app
+      // has drawn, whichever comes last. A tap dismisses it, and after 4s it goes regardless.
+      (function () {
+        var d = document.documentElement, el = document.getElementById("intro");
+        if (!("intro" in d.dataset)) return el.remove();
+        var root = document.getElementById("root"), played = false, gone = false, watch;
+        var leave = function () {
+          if (gone) return; gone = true; watch.disconnect(); el.classList.add("out");
+          setTimeout(function () { el.remove(); delete d.dataset.intro; }, 300);
+        };
+        var ready = function () { if (played && root.firstChild) leave(); };
+        var go = function () {
+          if (el.classList.contains("go")) return; el.classList.add("go");
+          setTimeout(function () { played = true; ready(); }, 1000);
+        };
+        watch = new MutationObserver(ready); watch.observe(root, { childList: true });
+        el.addEventListener("pointerdown", leave);
+        setTimeout(leave, 4000);
+        // Rise once the mark's font is in (it comes from the offline cache), so the letters don't swap typeface mid-rise; 250ms at most.
+        try { document.fonts.load(getComputedStyle(el.querySelector(".brand")).font).then(go, go); } catch (e) {}
+        setTimeout(go, 250);
+      })();
+    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
