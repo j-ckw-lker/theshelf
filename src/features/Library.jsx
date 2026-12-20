@@ -14,7 +14,7 @@ import { Icon, I } from "../components/Icon.jsx";
 import { Poster } from "../components/Poster.jsx";
 import { useBodyLock, Sheet, stillMount } from "../components/Sheet.jsx";
 import { peopleCache } from "../services/film-info.js";
-import { useSwipeBack, useLongPress } from "../hooks.js";
+import { useSwipeBack, useLongPress, useDragReorder } from "../hooks.js";
 import { stackClass } from "../components/StackPage.jsx";
 
 // One filter model: OR within a group (except Feel, which is AND), AND across groups. The chip row only shows shortcuts into it.
@@ -132,7 +132,7 @@ const optionOf = (groups, key) => {
   const o = groups.find((x) => x[0] === g)?.[2].find((x) => x[0] === k);
   return o ? [g, k, o[1]] : null;
 };
-export function Library({ films: allFilms, customTags, pins: allPins, onPin, feels, seasons, extra, setExtra, onOpen, onAdd, searchFocus, onFocused, reset }) {
+export function Library({ films: allFilms, customTags, pins: allPins, onPin, onPinOrder, feels, seasons, extra, setExtra, onOpen, onAdd, searchFocus, onFocused, reset }) {
   // Preferences: digital-only films and films tagged Sell can stay out of the Library unless you go looking.
   const [countDigital] = usePref("shelf-count-digital", false);
   const [hideSell] = usePref("shelf-hide-sell", false);
@@ -152,7 +152,10 @@ export function Library({ films: allFilms, customTags, pins: allPins, onPin, fee
   const isOn = (g, k) => (sel[g] || []).includes(k);
   const pins = pinsFor(allPins, "library");
   const pinned = useMemo(() => pins.map((p) => optionOf(groups, p)).filter(Boolean), [pins, groups]);
-  useLongPress((key) => { const o = optionOf(groups, key); if (o) onPin("library", key, o[2]); }, "pin");
+  useLongPress((key) => { const o = optionOf(groups, key); if (o) onPin("library", key, o[2]); }, "pin");   // the sheet's chips
+  const [pinRow, setPinRow] = useState(null);
+  useDragReorder(pinRow, { item: "[data-pin]", keys: pinned.map(([g, k]) => pinKey(g, k)), onReorder: (order) => onPinOrder("library", order),
+    onHold: (key) => onPin("library", key, optionOf(groups, key)[2]) });
   const [filtering, setFiltering] = useState(false);
   useBodyLock(filtering);
   const [q, setQ] = useState("");
@@ -233,7 +236,7 @@ export function Library({ films: allFilms, customTags, pins: allPins, onPin, fee
           <input ref={inputRef} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Title, year or anyone in the credits" aria-label="Search the library" />
           {q && <button onClick={() => setQ("")} aria-label="Clear search" style={{ color: "var(--label-2)", display: "grid" }}><Icon d={I.close} size={14} sw={2.4} /></button>}
         </label>
-        <div className="fmt-pills" role="group" aria-label="Pinned filters">
+        <div className="fmt-pills" role="group" aria-label="Pinned filters" data-reorder ref={setPinRow}>
           {pinned.map(([g, k, l]) => (
             <button key={pinKey(g, k)} data-pin={pinKey(g, k)} className={"chip" + (isOn(g, k) ? " on" : "")} aria-pressed={isOn(g, k)} onClick={() => reflow(() => toggle(g, k))}>{l}</button>
           ))}

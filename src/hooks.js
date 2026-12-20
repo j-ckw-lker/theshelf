@@ -1,5 +1,6 @@
 // Small React hooks shared across the app.
 import { lazy, useEffect, useRef, useCallback } from "react";
+import { flushSync } from "react-dom";
 
 // A callback whose identity never changes but always runs the latest code, so memoized tabs
 // don't re-render just because the parent made a new function.
@@ -156,6 +157,95 @@ export function useLongPress(onPress, attr = "key") { // fires with the held ele
       document.removeEventListener("contextmenu", onCtx);
     };
   }, []);
+}
+
+// Press and hold an item in a row to lift it, slide it along, let go to drop it there (On deck tiles, pinned chips).
+// Items can differ in width; a neighbour gives way once the lifted item's leading edge passes its middle. The row
+// scrolls itself when the finger nears an edge. Let go without moving and `onHold(key)` runs instead (pinned chips:
+// unpin). Touch only (it's a phone app); the row needs data-reorder so the global long-press menu leaves it alone.
+export function useDragReorder(row, { item, skip, keys, onReorder, onHold }) {
+  const live = useRef(); live.current = { keys, onReorder, onHold };
+  useEffect(() => {
+    if (!row) return;
+    let timer = null, start = null, drag = null, raf = 0;
+    const place = () => {
+      const { el, ts, from, box, x, x0, scroll0 } = drag;
+      const dx = x - x0 + row.scrollLeft - scroll0;
+      const gap = ts.length > 1 ? box[1].left - box[0].right : 0, shift = box[from].width + gap;
+      const mid = (i) => box[i].left + box[i].width / 2;
+      let to = from;
+      for (let i = from + 1; i < ts.length && box[from].right + dx > mid(i); i++) to = i;
+      for (let i = from - 1; i >= 0 && box[from].left + dx < mid(i); i--) to = i;
+      drag.to = to;
+      if (Math.abs(x - x0) > 9) drag.moved = true;
+      ts.forEach((t, i) => {
+        t.style.transform = t === el ? `translateX(${dx}px)` : from < i && i <= to ? `translateX(${-shift}px)` : to <= i && i < from ? `translateX(${shift}px)` : "";
+      });
+    };
+    const edge = () => {   // auto-scroll while the finger rests near either end of the row
+      if (!drag) return;
+      const r = row.getBoundingClientRect(), zone = 44;
+      const v = drag.x < r.left + zone ? -(r.left + zone - drag.x) / 4 : drag.x > r.right - zone ? (drag.x - r.right + zone) / 4 : 0;
+      if (v) { row.scrollLeft += v; place(); }
+      raf = requestAnimationFrame(edge);
+    };
+    const lift = (el) => {
+      const ts = [...row.querySelectorAll(item)];
+      const box = ts.map((t) => ({ left: t.offsetLeft, width: t.offsetWidth, right: t.offsetLeft + t.offsetWidth }));
+      drag = { el, ts, box, from: ts.indexOf(el), to: ts.indexOf(el), x: start.x, x0: start.x, scroll0: row.scrollLeft, moved: false };
+      row.classList.add("reordering"); el.classList.add("lifted");
+      navigator.vibrate?.(8);
+      raf = requestAnimationFrame(edge);
+    };
+    const drop = () => {
+      cancelAnimationFrame(raf);
+      const { ts, from, to, el, moved } = drag;
+      drag = null;
+      const { keys, onReorder, onHold } = live.current;
+      const order = [...keys];
+      if (to !== from) order.splice(to, 0, order.splice(from, 1)[0]);
+      // Commit the new order and clear the offsets in the same frame, so nothing jumps back for a beat.
+      if (to !== from) flushSync(() => onReorder(order));
+      row.classList.remove("reordering"); el.classList.remove("lifted");
+      ts.forEach((t) => { t.style.transition = "none"; t.style.transform = ""; });
+      requestAnimationFrame(() => ts.forEach((t) => { t.style.transition = ""; }));
+      if (!moved && onHold) onHold(keys[from]);
+    };
+    const onStart = (e) => {
+      const el = e.target.closest(item);
+      if (!el || !row.contains(el) || (skip && e.target.closest(skip)) || e.touches.length > 1) return;
+      start = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      clearTimeout(timer);
+      timer = setTimeout(() => { timer = null; lift(el); }, 420);
+    };
+    const onMove = (e) => {
+      const p = e.touches[0];
+      if (drag) { e.preventDefault(); drag.x = p.clientX; place(); return; }
+      if (timer && Math.hypot(p.clientX - start.x, p.clientY - start.y) > 9) { clearTimeout(timer); timer = null; }
+    };
+    const onEnd = (e) => {
+      clearTimeout(timer); timer = null;
+      if (!drag) return;
+      if (e.cancelable) e.preventDefault();   // no tap (film page, chip toggle) from the drop
+      drop();
+    };
+    const onCancel = () => { clearTimeout(timer); timer = null; if (drag) { drag.moved = true; drop(); } };   // never a hold
+    const opts = { passive: false };
+    row.addEventListener("touchstart", onStart, { passive: true });
+    row.addEventListener("touchmove", onMove, opts);
+    row.addEventListener("touchend", onEnd, opts);
+    row.addEventListener("touchcancel", onCancel);
+    const onCtx = (e) => e.preventDefault();   // no iOS callout under the held finger
+    row.addEventListener("contextmenu", onCtx);
+    return () => {
+      clearTimeout(timer); cancelAnimationFrame(raf);
+      row.removeEventListener("touchstart", onStart);
+      row.removeEventListener("touchmove", onMove, opts);
+      row.removeEventListener("touchend", onEnd, opts);
+      row.removeEventListener("touchcancel", onCancel);
+      row.removeEventListener("contextmenu", onCtx);
+    };
+  }, [row, item, skip]);
 }
 
 // A screen loaded on first use: React.lazy for a named export, plus preload() to fetch it ahead of time.

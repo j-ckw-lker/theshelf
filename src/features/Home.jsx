@@ -5,7 +5,7 @@ import { img } from "../services/tmdb.js";
 import { useStored, usePref } from "../data/prefs.js";
 import { filterTest, activeFilterLabels, dealShelves, filterPicks, toggleFilter } from "../data/shelves.js";
 import { pinsFor } from "../data/pins.js";
-import { useLongPress } from "../hooks.js";
+import { useLongPress, useDragReorder } from "../hooks.js";
 import { seasonActive } from "../data/seasons.js";
 import { logImgProblem, preloadFilm, HERO_SIZES, heroSrcSet, warmHero, whenIdle, logoPng } from "../services/images.js";
 import { lookOf, useLookId } from "../theme/registry.js";
@@ -116,7 +116,7 @@ function usePullToRefresh(onRefresh, enabled) {
   }, [onRefresh, enabled]);
   return { pull, refreshing, dragging: pull > 0 && !refreshing };
 }
-export function Home({ films, defs, recipes, filters, setFilters, pins: allPins, onPin, home, setHome, onOpen, onSeeAll, onSearch, onFilters, active, deck = [], deckDays = 7, onDeckPin, onDeckRemove, onDeckAll }) {
+export function Home({ films, defs, recipes, filters, setFilters, pins: allPins, onPin, onPinOrder, home, setHome, onOpen, onSeeAll, onSearch, onFilters, active, deck = [], deckDays = 7, onDeckPin, onDeckRemove, onDeckAll }) {
   const look = lookOf(useLookId()[0]);
   const eligible = useMemo(() => films.filter(filterTest(defs, filters)), [films, defs, filters]);
   // A film pinned for tonight from On deck takes the hero; otherwise it's the day's pick.
@@ -151,7 +151,10 @@ export function Home({ films, defs, recipes, filters, setFilters, pins: allPins,
     if (!v.startsWith("tonight/")) return;
     const o = pinOption(defs, v.slice(8));
     if (o) onPin("tonight", v.slice(8), o[2]);
-  }, "pin");
+  }, "pin");   // the sheet's chips
+  const [pinRow, setPinRow] = useState(null);
+  useDragReorder(pinRow, { item: "[data-pin]", keys: pinned.map(([g, k]) => `${g}:${k}`), onReorder: (order) => onPinOrder("tonight", order),
+    onHold: (key) => onPin("tonight", key, pinOption(defs, key)[2]) });
 
 
   // Remember what's been shown. When every eligible film has had its turn, start a fresh round (minus the current one).
@@ -252,7 +255,7 @@ export function Home({ films, defs, recipes, filters, setFilters, pins: allPins,
               {!tonight && (() => { const r = reasonFor(pick, defs); return r && <div className="pick-why">{r}</div>; })()}
             </>
           )}
-          <div className="fmt-pills tonight-presets" role="group" aria-label="Tonight">
+          <div className="fmt-pills tonight-presets" role="group" aria-label="Tonight" data-reorder ref={setPinRow}>
             <button className={"chip chip-filters" + (moreFilters ? " on" : "")} onClick={onFilters} aria-label={`Filters, ${eligible.length} films fit`}>
               <Icon d={I.sliders} size={16} sw={2.2} />{moreFilters > 0 && <span className="tnum">{moreFilters}</span>}
             </button>

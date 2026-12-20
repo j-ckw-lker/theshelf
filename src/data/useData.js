@@ -7,7 +7,7 @@ import { validateBackup } from "./backup-data.js";
 import { reconcileDiaryLog } from "./diary.js";
 import { normTitle } from "./history.js";
 import { useStored } from "./prefs.js";
-import { togglePin } from "./pins.js";
+import { togglePin, movePins } from "./pins.js";
 
 // Watch log: per film, a list of { date, rating? }. Older saves stored a single date string.
 
@@ -31,6 +31,7 @@ export function useData() {
     userData, added, watchLog, customTags, programs, labels, deck, feelPrefs, seasonPrefs, reviews, pins,
     setDeck,
     togglePin: (surface, key) => setPins((p) => togglePin(p, surface, key)),
+    movePins: (surface, order) => setPins((p) => movePins(p, surface, order)),
     saveReview: (r) => setReviews((rs) => {
       const next = { ...r, updated: new Date().toISOString() };
       return rs.some((x) => x.id === r.id) ? rs.map((x) => (x.id === r.id ? next : x)) : [next, ...rs];
