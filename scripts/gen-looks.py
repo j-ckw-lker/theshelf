@@ -213,7 +213,7 @@ html[data-look="halation"] :is(.hero-top, .intro) .brand {
 }
 html[data-look="halation"] :is(.hero-top, .intro) .brand em { color: var(--accent-text); }
 /* The cold-start intro (styles.css) glows: an ember bloom behind the mark and a soft halo on the letters. */
-html[data-look="halation"] #intro .brand { text-shadow: 0 0 28px rgba(var(--ember-rgb), .35); }
+html[data-look="halation"] #intro .brand { filter: drop-shadow(0 0 14px rgba(var(--ember-rgb), .35)); }   /* a filter, not text-shadow: the word clips would cut a text-shadow into boxes */
 html[data-look="halation"] #intro::before {
   content: ""; position: absolute; left: 50%; top: 46%; width: 420px; height: 260px; translate: -50% -50%; opacity: 0; pointer-events: none;
   background: radial-gradient(ellipse 50% 42% at 50% 50%, rgba(var(--ember-rgb), .5), transparent 72%); mix-blend-mode: screen;
