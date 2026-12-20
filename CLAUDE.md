@@ -55,7 +55,9 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
   (--bg, --label, --accent, --accent-text, …), so new screens theme themselves if they use the variables.
 - Theme page (You → Theme): one tile per look, swatches read from each look's own CSS via `lookPalette()`. Share-card look pickers
   (`COLLAGE_LOOKS`) list the live looks, then the retired ones (stored palettes).
-- Halation uses fixed warm colors, Lora headings, tighter controls and CSS lighting at artwork edges. It makes no palette requests.
+- Halation (dark only, Codex Dec 20, reworked by Claude): Lora headings, peach on near-black, Pick another filled like Colorfield/Soft Focus (SWAP).
+  Its glow is a screen-blended ember bloom inside the banners (faded out before the seam) plus ember rims on posters and the filled button;
+  tuned via `--ember-rgb`/`--rim-rgb` in gen-looks.py, no other hard-coded colors. Accents (gen-accents.py): Ember, Lavender, Mint, Sky.
   Run `node test/visual/shots.cjs halation 4173 out/halation` to check selection and persistence.
 - Home: your rating sits on the banner beside the title in every look (one rule in styles.css).
 - The handoff looks follow Jack's "The Shelf Claude Design Specs" (palettes, fonts, radii; kept in the Claude project's knowledge,
