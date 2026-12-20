@@ -182,8 +182,9 @@ html:is([data-look="videoclub"], [data-look="colorfield"]):not([data-tone="dark"
 
 /* ---------- dark looks ---------- */
 html:is([data-look="softfocus"], [data-look="videoclub"][data-tone="dark"], [data-look="colorfield"][data-tone="dark"]) .hero::after { height: 190px; background: linear-gradient(to bottom, rgba(var(--bg-rgb), 0), rgba(var(--bg-rgb), 0.92)); }
-html:is([data-look="softfocus"], [data-look="colorfield"]) .btn-row:has(> .btn-another) .btn-another { order: -1; flex: 1.7; background: var(--primary); color: var(--on-primary); border: 0; }
-html:is([data-look="softfocus"], [data-look="colorfield"]) .btn-row:has(> .btn-another) .btn-primary { background: var(--surface); color: var(--label); }
+html:is([data-look="softfocus"], [data-look="colorfield"], [data-look="videoclub"]) .btn-row:has(> .btn-another) .btn-another { order: -1; flex: 1.7; background: var(--primary); color: var(--on-primary); border: 0; }
+html:is([data-look="softfocus"], [data-look="colorfield"], [data-look="videoclub"]) .btn-row:has(> .btn-another) .btn-primary { background: var(--surface); color: var(--label); }
+html:is([data-look="videoclub"]) .btn-row:has(> .btn-another) .btn-primary { border: 1px solid var(--control); }
 html:is([data-look="videoclub"], [data-look="colorfield"]) .link:has(+ button[style*="--danger"]) { color: var(--primary); }
 html:is([data-look="videoclub"], [data-look="colorfield"]) button[style*="--danger"],
 html:is([data-look="videoclub"], [data-look="colorfield"]) .danger { font-weight: 600; }

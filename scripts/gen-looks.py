@@ -146,9 +146,10 @@ out.append("\n/* ---------- dark looks ---------- */")
 out.append(sel(DARK, ".hero::after", plus_dark=True) + " { height: 190px; background: linear-gradient(to bottom, rgba(var(--bg-rgb), 0), rgba(var(--bg-rgb), 0.92)); }")
 
 # Looks where Pick another is the dominant action (spec: prefer it unless the product prioritises Details; boards 4-6 show it)
-SWAP = ["softfocus", "colorfield"]
+SWAP = ["softfocus", "colorfield", "videoclub"]
 out.append(sel(SWAP, ".btn-row:has(> .btn-another) .btn-another") + " { order: -1; flex: 1.7; background: var(--primary); color: var(--on-primary); border: 0; }")
 out.append(sel(SWAP, ".btn-row:has(> .btn-another) .btn-primary") + " { background: var(--surface); color: var(--label); }")
+out.append(sel(["videoclub"], ".btn-row:has(> .btn-another) .btn-primary") + " { border: 1px solid var(--control); }")  # Details keeps the outline (Jack, Dec 20)
 # Red-family link accents (Video Club brick, Colorfield coral) sit too close to danger red:
 # when a link is paired with a destructive button, the safe one takes the theme's ink/primary and the destructive one gets weight.
 REDLINK = ["videoclub", "colorfield"]
