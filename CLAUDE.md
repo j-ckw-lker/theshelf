@@ -12,22 +12,28 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
 - Never put API keys, the sync passphrase or other secrets in code, commits or chat. They live in Vercel env vars.
 
 ## Stack and layout
-- React 18 + Vite, plain CSS, no router. `src/App.jsx` (~620 lines) is only the shell: tabs and tab memory, page stack, overlays, state composition.
+- React 18 + Vite, plain CSS, no router. `src/App.jsx` (~460 lines) is only the shell: tabs and tab memory, page stack, overlays, state composition.
+  Rare screens (Collage, Wrapped, Backup, Stats, Theme, Doubles) are `lazyScreen`s (hooks.js), preloaded when the app goes idle.
   - `src/features/` one file per screen family: Home, Library (+ person/label lists), Film (+ log, artwork, copy, details sheets), Add, Doubles,
-    Deck, Diary, Reviews, Stats, Wrapped (year in review), Collage, cards (share card designs: year, double features), Backup (sync + imports), Wishlist, Theme, Prefs, Tags, You.
+    Deck, Diary, Reviews, Stats, Wrapped (year in review), Collage, cards (share card designs: year, double features), Backup (sync + imports), Theme, Prefs, Tags, You.
   - `src/components/` shared UI: sharecard (one canvas kit + useCardRender + shareImage for every share image; CardStudio = its pickers), Icon, Poster/Banner, Sheet (+ body scroll lock), StackPage, LogoTitle (logo measuring + cache live here, with the
     title, on purpose), controls (Switch, rows, stars, bars, toast, press menu), motion (view transitions, Library reflow).
-  - `src/data/` stored data and derivation: `useData` (all collection data), `sync` (cloud sync), `prefs` (usePref/useStored), `film` (deriveFilm),
-    `history` (Letterboxd export, taste model, shelfKeyResolver), `watches` (allWatches, rewatch provenance, wrapStats). `src/services/` client fetch + cache: images, scores (OMDb), film-info (synopsis,
-    trailer, director), art, poster-colors, upc, letterboxd feed. `src/hooks.js` generic hooks (useEvent, useLongPress, useSwipeBack).
+  - `src/data/` stored data and derivation: `useData` (all stored data), `collection` (useCollection: films, removed, shelf films), `chores`
+    (background upkeep: digital fold, Letterboxd backfill, TMDB lookup, offline posters), `sync` + `sync-data` + `merge` (cloud sync, three-way merge),
+    `backup-data`, `prefs` (usePref/useStored), `film` (deriveFilm), `copies` (formats, packaging, labels, edition notes), `history` (Letterboxd export,
+    normTitle, shelfKeyResolver), `watches` (allWatches, rewatch provenance, wrapStats), `reviews` (useReviews), `diary`, `pins`, `shelves` (Home recipes),
+    `pairs` (double features), `seasons`. Bundled JSON (collection, history, reviews export, seasons, curated…) in `src/data/bundled/`.
+  - `src/services/` client fetch + cache: tmdb (proxy fetch, img URLs, shapeTmdbMovie), images, scores (OMDb), film-info (synopsis, trailer, director),
+    art, poster-colors, upc, scan, streaming, offline, letterboxd feed. `src/lib.js` small generic helpers only (storage, dates incl. dayDate, formatting, RNG).
+    `src/hooks.js` generic hooks (useEvent, useLongPress, useSwipeBack, lazyScreen).
   - Rule: features import from components/data/services/theme and each other, never from App.jsx. No import cycles.
-- `src/theme/`: `looks.js` the look list (plain data, also read by vite.config.js for index.html's boot script), `registry.js` everything
-  else about looks (tones, accents, applyLook, Theme page groups, palettes), `styles.css` base styles, `themes.css` the original looks, `looks.css` the six handoff looks — **generated**:
-  edit `scripts/gen-looks.py` and run `python3 scripts/gen-looks.py`. Never hand-edit looks.css.
-- `src/shelves.js` Home shelf recipes and dealing; `src/pairs.js` double features; `src/seasons.js`; `src/streaming.js`;
-  `src/imports.js` Letterboxd/CSV imports; `src/merge.js` three-way sync merge; `src/history.json` ratings/diary from the Letterboxd export.
+- `src/theme/`: `looks.js` the look list + `DEFAULT_LOOK` (plain data, also read by vite.config.js for index.html's boot script), `registry.js` everything
+  else about looks (useLook/useLookId, tones, accents, applyLook, card palettes), `styles.css` base styles (every look builds on them), `themes.css`
+  Now Playing, `looks.css` Video Club / Soft Focus / Colorfield — **generated**: edit `scripts/gen-looks.py` and run `python3 scripts/gen-looks.py`.
+  Never hand-edit looks.css or accents.*. `card-looks.js` + `card-fonts.css`: retired looks that share cards can still wear.
 - `api/` Vercel functions: `tmdb.js` (TMDB proxy, param allowlist), `img.js` (TMDB image proxy w92/w185/w342, jpg/png only),
   `omdb.js` (critic scores), `letterboxd.js` (RSS diary sync), `sync.js` (cloud backup, Upstash/KV), `upc.js` (barcode lookup).
+  Shared helpers in `api/_lib/` (underscore: not deployed as endpoints).
   Env var names: TMDB_API_KEY, OMDB_API_KEY, KV_REST_API_URL/TOKEN or UPSTASH_REDIS_REST_URL/TOKEN.
 - `public/sw.js` service worker: TMDB images cache-first. Users may need to reopen the app to get a new build.
 
@@ -35,25 +41,28 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
 - Film = bundled data + user overrides `u` (poster, backdrop, backdropPos, logo, tags, rating, copies, digital, …) + optional `u.match`
   (TMDB re-match). `u.logo`: chosen title logo path, or `"none"` for text only. Copies are physical; Digital is a film-level setting.
 - Prefs: `usePref(key, default)` stores scalar strings only (no function updaters). Arrays/objects → `useStored` (JSON, updaters).
-- Key prefs: `shelf-look` (theme id), `shelf-catalog-tone` (light/dark/auto, shared by all two-tone looks), `shelf-theme` (Archive Mix/Champagne),
-  `shelf-np-accent`, `shelf-title-style` (logo/text), `shelf-pinned-shelves`.
+- Key prefs: `shelf-look` (theme id), `shelf-catalog-tone` (light/dark/auto, shared by all two-tone looks), `shelf-accents` (per-look accent map,
+  Now Playing included; old `shelf-np-accent` is read as its fallback), `shelf-title-style` (logo/text), `shelf-pinned-shelves`.
+- Wishlist: binned Dec 20 2026. Stored `want` is still carried untouched through sync/backups (no UI reads it); ask Jack before wiping it.
 - Pinned chips (Library filter row, Tonight): synced `pins` in useData, one list per screen, helpers in `src/data/pins.js`.
 
 ## Themes
-- Registry: `LOOKS` in `src/theme/looks.js` (name, brand words, "pick another" wording, status-bar colors). Two-tone looks: `TONED`
-  (editorial, videoclub, gallery, colorfield) get `html[data-tone="dark"]`.
-- Cut looks (Neon, Catalog, Giallo, Technicolor, Noir, After Hours) live in `archive/looks/` (not bundled) with restore steps.
+- Four looks (Dec 20): Colorfield (default + fallback), Soft Focus, Now Playing, Video Club. `LOOKS` in `src/theme/looks.js` (name, brand words,
+  "pick another" wording, status-bar colors). Two-tone looks: `TONED` (videoclub, colorfield) get `html[data-tone="dark"]`.
+- Cut looks live in `archive/looks/` (not bundled) with restore steps: Neon, Catalog, Giallo, Technicolor, Noir, After Hours (Dec 18) and Archive,
+  Editorial, Gallery, Video store, Terminal, Grindhouse (Dec 20; still offered on share cards via `card-looks.js`).
 - Applied as `html[data-look=<id>]` (+ `data-tone`, `data-accent` for Now Playing). Everything reads CSS variables
   (--bg, --label, --accent, --accent-text, …), so new screens theme themselves if they use the variables.
-- Theme page (You → Theme): tiles grouped "Main features" / "Midnight movies" (`THEME_GROUPS`), swatches read from each look's own CSS
-  via `lookPalette()`. Collage and year-in-review look pickers use the same palettes.
-- The six handoff looks follow Jack's "The Shelf Claude Design Specs" (palettes, fonts, radii; kept in the Claude project's knowledge,
+- Theme page (You → Theme): one tile per look, swatches read from each look's own CSS via `lookPalette()`. Share-card look pickers
+  (`COLLAGE_LOOKS`) list the live looks, then the retired ones (stored palettes).
+- Home: your rating sits on the banner beside the title in every look (one rule in styles.css).
+- The handoff looks follow Jack's "The Shelf Claude Design Specs" (palettes, fonts, radii; kept in the Claude project's knowledge,
   not the repo) except: the Home banner stays full-bleed in every look (Jack's call). Dark tones of the light looks are extrapolated.
 
 ## Title logos (lots of past bugs here — test all cases)
 - `LogoTitle` → `LogoTitleArt`. TMDB `.svg` logos are always requested as `.png` (Safari can't size SVGs; 0px titles).
 - Each logo's tone is measured on a canvas and cached in localStorage (`shelf-logo-art-v1`, see `src/components/LogoTitle.jsx`): `dark` → flipped light with
-  `invert(1) hue-rotate(180deg)` (never a silhouette), `vivid` (mostly strong color) → Terminal/Noir lift it before tinting, `light`, `empty`.
+  `invert(1) hue-rotate(180deg)` (never a silhouette), `vivid` (mostly strong color; Terminal/Noir used to lift it before tinting), `light`, `empty`.
 - Light looks' film page: dark logos keep their colors; light/vivid logos are replaced by the name in the look's type (`.logo-alt`).
 - Always check: white, black, outlined, banner-backed, red, navy, tall logos × several looks. `test/visual/shots.cjs logos` does this.
 
@@ -61,7 +70,8 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
 - `npm test` (merge + seasons unit tests), `npx vite build`.
 - Visual harness (Playwright, everything mocked with SVGs, offline): see header of `test/visual/shots.cjs`.
   Baseline = build of `main` in a git worktree served on another port. Typical: `themes` for all looks on both builds, then `diff`.
-  Runs are deterministic (fixed clock, fonts awaited, errors exit 1): for refactors use `same` (byte-for-byte), not `diff`.
+  Runs are deterministic (fixed clock, fonts awaited, errors and error-boundary crashes exit 1): for refactors use `same` (byte-for-byte), not `diff`.
+  A full `cover` run is slow (~15 min per look in the sandbox): start it early, in the background.
 - Preview servers started in the sandbox can die between commands; start with `setsid nohup npx vite preview --port 4173 &`.
 
 ## Cross-agent session handoff
