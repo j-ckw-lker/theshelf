@@ -46,16 +46,16 @@ html[data-look="halation"] {
   --label-2: #BDB1AC; --label-3: #978983;
   --rule: #493436; --rule-soft: rgba(255, 255, 255, 0.07);
   --fill: #282023; --fill-strong: #302527;
-  --accent: #F2AA82; --accent-text: #F4B28E; --accent-rgb: 244, 178, 142; --accent-soft: rgba(244, 178, 142, 0.14);
-  --star: #F4B28E; --people: #F5ECE3;
-  --mark-fill: #39282A; --mark-line: #8C675C; --mark-ink: #F4B28E;
+  --accent: #E88A5C; --accent-text: #EF9A6C; --accent-rgb: 239, 154, 108; --accent-soft: rgba(239, 154, 108, 0.14);
+  --star: #EF9A6C; --people: #F5ECE3;
+  --mark-fill: #39282A; --mark-line: #8C675C; --mark-ink: #EF9A6C;
   --danger: #FF9B92;
   --bar-bg: #191517; --float-bg: #302527; --menu-bg: #302527;
   --raised: #302527; --raised-2: #282023; --switch-off: #8C675C;
   --empty-a: #282023; --empty-b: #39282A; --dim: #8C675C;
   --radius-poster: 5px;
-  --primary: #F2AA82; --on-primary: #241515; --surface: #282023; --selected: #39282A;
-  --control: #8C675C; --band: #151315; --glyph: #F4B28E;
+  --primary: #E88A5C; --on-primary: #241515; --surface: #282023; --selected: #39282A;
+  --control: #8C675C; --band: #151315; --glyph: #EF9A6C;
   --r-btn: 12px; --r-chip: 9px; --r-card: 12px;
   --font: "Manrope", -apple-system, system-ui, sans-serif;
   --font-display: "Lora", Georgia, serif;
@@ -276,12 +276,16 @@ html[data-look="halation"] :is(.btn-primary, .btn-row:has(> .btn-another) .btn-a
 }
 html[data-look="halation"] .btn-outline,
 html[data-look="halation"] .btn-row:has(> .btn-another) .btn-primary { background: transparent; border: 1px solid var(--control); box-shadow: none; }
-html[data-look="halation"] .chip { background: var(--raised); border-color: var(--rule); }
+html[data-look="halation"] .chip { background: var(--raised); border-color: var(--rule); box-shadow: 0 0 10px rgba(var(--ember-rgb), .16); }
+html[data-look="halation"] .chip.on { box-shadow: 0 0 14px rgba(var(--accent-rgb), .3); }
 html[data-look="halation"] .chip.on { background: var(--primary); border-color: var(--primary); }
 html[data-look="halation"] .sheet { border-radius: 12px 12px 0 0; }
 html[data-look="halation"] .poster {
   box-shadow: 0 0 0 1px rgba(var(--rim-rgb), .3), 0 4px 14px rgba(0, 0, 0, .4), 0 0 18px rgba(var(--ember-rgb), .42);
 }
+/* Scrolling rows clip vertically (overflow-x forces it), so give the glow room above and below without moving anything */
+html[data-look="halation"] .shelf-row { padding-block: 20px; margin-block: -20px; }
+html[data-look="halation"] :is(.chips, .fmt-pills) { padding-block: 12px; margin-block: -12px; }
 html[data-look="halation"] .tab.on { color: var(--accent-text); }
 html[data-look="halation"] .tab.on svg {
   background: rgba(var(--accent-rgb), .12); border-radius: 7px; padding: 4px 14px; margin: -4px 0 -1px; box-sizing: content-box;

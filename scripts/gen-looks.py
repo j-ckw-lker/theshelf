@@ -19,8 +19,8 @@ LOOKS = {
     danger="#A52A28", star="#A53E32", band="#253C30", glyph="#C04A36",
     body='"DM Sans"', display='"Fraunces", Georgia, serif', poster=6, btn=20, chip=18, card=14),
   "halation": dict(light=False, bg="#151315", surface="#282023", raised="#302527", selected="#39282A", text="#F5ECE3", text2="#BDB1AC",
-    text3="#978983", primary="#F2AA82", onPrimary="#241515", accent="#F4B28E", divider="#493436", control="#8C675C", nav="#191517",
-    danger="#FF9B92", star="#F4B28E", band="#151315", glyph="#F4B28E",
+    text3="#978983", primary="#E88A5C", onPrimary="#241515", accent="#EF9A6C", divider="#493436", control="#8C675C", nav="#191517",
+    danger="#FF9B92", star="#EF9A6C", band="#151315", glyph="#EF9A6C",
     body='"Manrope"', display='"Lora", Georgia, serif', poster=5, btn=12, chip=9, card=12),
   "softfocus": dict(light=False, bg="#10131E", surface="#1F2332", raised="#292D3D", selected="#292D3D", text="#F6F4F9", text2="#A6A9BD",
     text3="#7F839A", primary="#C4B5FD", onPrimary="#191328", accent="#C4B5FD", divider="#303442", control="#777D96", nav="#161925",
@@ -229,12 +229,16 @@ html[data-look="halation"] :is(.btn-primary, .btn-row:has(> .btn-another) .btn-a
 }
 html[data-look="halation"] .btn-outline,
 html[data-look="halation"] .btn-row:has(> .btn-another) .btn-primary { background: transparent; border: 1px solid var(--control); box-shadow: none; }
-html[data-look="halation"] .chip { background: var(--raised); border-color: var(--rule); }
+html[data-look="halation"] .chip { background: var(--raised); border-color: var(--rule); box-shadow: 0 0 10px rgba(var(--ember-rgb), .16); }
+html[data-look="halation"] .chip.on { box-shadow: 0 0 14px rgba(var(--accent-rgb), .3); }
 html[data-look="halation"] .chip.on { background: var(--primary); border-color: var(--primary); }
 html[data-look="halation"] .sheet { border-radius: 12px 12px 0 0; }
 html[data-look="halation"] .poster {
   box-shadow: 0 0 0 1px rgba(var(--rim-rgb), .3), 0 4px 14px rgba(0, 0, 0, .4), 0 0 18px rgba(var(--ember-rgb), .42);
 }
+/* Scrolling rows clip vertically (overflow-x forces it), so give the glow room above and below without moving anything */
+html[data-look="halation"] .shelf-row { padding-block: 20px; margin-block: -20px; }
+html[data-look="halation"] :is(.chips, .fmt-pills) { padding-block: 12px; margin-block: -12px; }
 html[data-look="halation"] .tab.on { color: var(--accent-text); }
 html[data-look="halation"] .tab.on svg {
   background: rgba(var(--accent-rgb), .12); border-radius: 7px; padding: 4px 14px; margin: -4px 0 -1px; box-sizing: content-box;

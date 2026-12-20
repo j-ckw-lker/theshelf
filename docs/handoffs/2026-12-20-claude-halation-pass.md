@@ -8,3 +8,4 @@
 - Cleanup: hard-coded hex in the Halation block replaced by tokens (`--ember-rgb`, `--rim-rgb`, `--raised`, `--rule`, `--accent-rgb`). Theme blurb "Warm ivory and ember light" became "Ember on near-black" (it has no light tone).
 - Added (Jack): accent picker with Soft Focus's set: Ember (own), Lavender, Mint, Sky in gen-accents.py. Soft Focus's Peach left out, it duplicates Ember. Banner bloom and poster rims stay ember; the filled button's glow follows the accent.
 - Verified: harness before/after on all seven looks/tones; only Halation differs.
+- Follow-up (Jack): poster glow now shows top and bottom too (horizontal rows clip overflow-y, so Halation's `.shelf-row` and chip rows get padding-block with a matching negative margin). Faint ember glow on chips. Ember deepened to #E88A5C (links #EF9A6C) and Soft Focus's Peach added back as its own dot.
