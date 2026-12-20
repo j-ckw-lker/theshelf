@@ -26,7 +26,6 @@ import { Icon, I } from "./components/Icon.jsx";
 import { useBodyLock, lockedY, forgetScroll, setStillMount, setLockedY } from "./components/Sheet.jsx";
 import { BackToTop, PressMenu, Toast } from "./components/controls.jsx";
 import { StackPage } from "./components/StackPage.jsx";
-import { StoreSheet } from "./features/Store.jsx";
 import { Collage } from "./features/Collage.jsx";
 import { Wrapped } from "./features/Wrapped.jsx";
 import { Backup } from "./features/Backup.jsx";
@@ -224,7 +223,7 @@ export default function App() {
   }, [D.added]);
   const offlinePosterKey = useMemo(() => films.map((f) => f.posterPath || "").join("\n"), [films]);
   // Offline: once the service worker is running, quietly save a small copy of every owned poster (about 3 MB),
-  // so the Library and store mode still have pictures with no signal. Cache Storage, not a fulfilled fetch, is truth.
+  // so the Library still has pictures with no signal. Cache Storage, not a fulfilled fetch, is truth.
   useEffect(() => {
     if (!("serviceWorker" in navigator) || !("caches" in window)) return;
     let t, running;
@@ -460,8 +459,6 @@ export default function App() {
   const openFilmE = useEvent(openFilm);
   const onSeeAllE = useEvent((s) => pushList({ kind: "shelf", label: s.title, test: s.test, sort: s.listSort }));
   const onSearchE = useEvent(() => { toLibrary(null); setSearchFocus((n) => n + 1); });
-  const [scanning, setScanning] = useState(false);
-  const onScanE = useEvent(() => setScanning(true));
   const onFiltersE = useEvent((x) => (x === "reset" ? setFilters({}) : setShowFilters(true)));
   const onOpenWantE = useEvent((w) => setWantOpen(wantId(w)));
   const onNewWantE = useEvent(() => setWantOpen("new"));
@@ -489,7 +486,7 @@ export default function App() {
       <div className={"under" + (covered ? " covered" : "")}>
       <main hidden={tab !== "home"}>
         <HomeTab films={shelfFilms} defs={defs} recipes={recipes} filters={filters} setFilters={setFilters} pins={D.pins} onPin={onPinE} home={home} setHome={setHome} active={tab === "home"}
-          onOpen={openFilmE} onSeeAll={onSeeAllE} onSearch={onSearchE} onScan={onScanE} onFilters={onFiltersE}
+          onOpen={openFilmE} onSeeAll={onSeeAllE} onSearch={onSearchE} onFilters={onFiltersE}
           deck={deck} deckDays={deckDays} onDeckPin={onDeckPinE} onDeckRemove={onDeckRemoveE} onDeckAll={onDeckAllE} />
       </main>
       {/* Tabs stay built in the background, so switching back is instant and keeps your place. */}
@@ -569,13 +566,6 @@ export default function App() {
             D.updateFilm(picking.key, kind === "poster" ? { poster: v } : { backdrop: v, backdropPos: undefined });
             if (kind === "poster") setPicking(null);
           }} />
-      )}
-      {scanning && (
-        <StoreSheet films={films} wants={D.want} onClose={() => setScanning(false)}
-          onOpenFilm={(f) => { setScanning(false); openFilmE(f); }}
-          onOpenWant={(w) => { setScanning(false); setWantOpen(wantId(w)); }}
-          onAddWant={(w) => { D.addWant(w); }}
-          onAddShelf={(p) => { setScanning(false); if (p.wantId) D.updateWant(p.wantId, { bought: true, boughtAt: todayISO() }); setAdding(p); }} />
       )}
       {wantOpen === "new" && <NewWantSheet onAdd={(w) => { D.addWant(w); setWantOpen(null); }} onClose={() => setWantOpen(null)} />}
       {wantOpen && wantOpen !== "new" && D.want.find((w) => wantId(w) === wantOpen) && (() => {

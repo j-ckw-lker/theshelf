@@ -5,7 +5,32 @@ import { lookupUpc, rememberUpc } from "../services/upc.js";
 import { Icon, I } from "../components/Icon.jsx";
 import { Poster } from "../components/Poster.jsx";
 import { Sheet } from "../components/Sheet.jsx";
-import { CameraScan } from "./Store.jsx";
+
+// The camera viewfinder. Calls onCode once with the first barcode it reads.
+function CameraScan({ onCode, onError }) {
+  const videoRef = useRef(null);
+  useEffect(() => {
+    let stop = null, dead = false;
+    (async () => {
+      try {
+        if (!navigator.mediaDevices?.getUserMedia) throw new Error("This browser can't use the camera here. Type the title instead.");
+        const { startScanner } = await import("../scan.js");
+        const s = await startScanner(videoRef.current, (code) => { if (!dead) { navigator.vibrate?.(30); onCode(code); } });
+        if (dead) s(); else stop = s;
+      } catch (e) {
+        onError(e?.name === "NotAllowedError" ? "Camera access is off for The Shelf. Allow it in Settings, or type the title." : e.message || "Couldn't start the camera.");
+      }
+    })();
+    return () => { dead = true; stop?.(); };
+  }, []);
+  return (
+    <div className="scan-cam">
+      <video ref={videoRef} muted playsInline />
+      <div className="scan-frame" />
+      <span className="scan-hint">Point at the barcode on the back</span>
+    </div>
+  );
+}
 
 export function AddSheet({ prefill, existing, onAdd, onClose }) {
   const [q, setQ] = useState(prefill?.name || "");
@@ -19,7 +44,7 @@ export function AddSheet({ prefill, existing, onAdd, onClose }) {
   const [saving, setSaving] = useState(false);
   // Scanning a disc: the barcode's retail title fills the search, its format/label/packaging fill the edition,
   // and an exact title match is picked for you, so most scans are scan, check, "Add to shelf".
-  const [scan, setScan] = useState(prefill?.scan ? "camera" : null); // null | "camera" | "looking" | { code, retail, title }
+  const [scan, setScan] = useState(null); // null | "camera" | "looking" | { code, retail, title }
   const autoPick = useRef(null);
   const onCode = async (code) => {
     setScan("looking"); setError("");
@@ -72,7 +97,7 @@ export function AddSheet({ prefill, existing, onAdd, onClose }) {
       details = shapeTmdbMovie(d);
     } catch {}
     onAdd({ name: chosen.title, year: yr, ...details, ...base() });
-    if (scan?.code) rememberUpc(scan.code, { key: chosen.title + "|" + yr, title: scan.title, format: scan.format, label: scan.label }); // store mode knows this disc now
+    if (scan?.code) rememberUpc(scan.code, { title: scan.title, format: scan.format, label: scan.label }); // a second scan of this disc works offline
     onClose();
   };
 
@@ -118,7 +143,7 @@ export function AddSheet({ prefill, existing, onAdd, onClose }) {
           <div>
             <label className="field-label" htmlFor="title">{manual ? "Title" : "Search TMDB"}</label>
             <div style={{ display: "flex", gap: 8 }}>
-              <input id="title" className="field" style={{ flex: 1 }} value={q} onChange={(e) => setQ(e.target.value)} placeholder="The Conversation" autoFocus={!prefill?.scan} />
+              <input id="title" className="field" style={{ flex: 1 }} value={q} onChange={(e) => setQ(e.target.value)} placeholder="The Conversation" autoFocus />
               {!manual && <button className="btn btn-outline add-scan" onClick={() => { setError(""); setScan("camera"); }} aria-label="Scan a barcode"><Icon d={I.scan} size={20} sw={2} />Scan</button>}
             </div>
             {scan?.retail && <div className="muted" style={{ fontSize: 13, marginTop: 6 }}>Scanned: {scan.retail}{edition ? " · edition set to " + edition : ""}</div>}

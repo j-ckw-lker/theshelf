@@ -782,24 +782,11 @@ html[data-vt="reflow"]::view-transition-old(root), html[data-vt="reflow"]::view-
 .crash .link { align-self: center; padding: 8px; }
 .crash code { margin-top: 18px; font-size: 12px; color: var(--label-3); word-break: break-word; }
 
-/* ─── Store mode ─── */
-.store { display: flex; flex-direction: column; gap: 16px; padding-bottom: 12px; }
-.store-cam { position: relative; aspect-ratio: 4 / 3; border-radius: 14px; overflow: hidden; background: #000; }
-.store-cam video { width: 100%; height: 100%; object-fit: cover; display: block; }
-.store-frame { position: absolute; left: 12%; right: 12%; top: 34%; bottom: 34%; border: 2px solid rgba(255, 255, 255, 0.85); border-radius: 10px; box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.35); }
-.store-hint { position: absolute; left: 0; right: 0; bottom: 12px; text-align: center; font-size: 13px; color: rgba(255, 255, 255, 0.85); }
-.store-msg { font-size: 15px; line-height: 1.45; padding: 8px 0; }
-.store-type input { width: 100%; height: 46px; border-radius: 10px; border: 1px solid var(--rule); background: var(--fill); color: var(--label); padding: 0 14px; font: inherit; font-size: 16px; }
-.store-hit { display: grid; grid-template-columns: 104px 1fr; gap: 16px; align-items: start; }
-.store-hit .poster { width: 104px; }
-.store-hit .poster.empty { aspect-ratio: 2 / 3; border-radius: var(--radius-poster); background: linear-gradient(var(--empty-a), var(--empty-b)); }
-.store-hit > div:last-child { display: flex; flex-direction: column; gap: 6px; }
-.store-verdict { font-size: 20px; font-weight: 700; line-height: 1.2; }
-.store-hit.owned .store-verdict { color: var(--accent-text); }
-.store-film { font-size: 16px; font-weight: 600; }
-.store-copies { font-size: 14px; line-height: 1.35; }
-.store-hit .btn { margin-top: 6px; height: 40px; align-self: flex-start; padding: 0 16px; }
-.store-again { height: 46px; }
+/* ─── Barcode scanner (Add a film) ─── */
+.scan-cam { position: relative; aspect-ratio: 4 / 3; border-radius: 14px; overflow: hidden; background: #000; }
+.scan-cam video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.scan-frame { position: absolute; left: 12%; right: 12%; top: 34%; bottom: 34%; border: 2px solid rgba(255, 255, 255, 0.85); border-radius: 10px; box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.35); }
+.scan-hint { position: absolute; left: 0; right: 0; bottom: 12px; text-align: center; font-size: 13px; color: rgba(255, 255, 255, 0.85); }
 
 /* ─── Year in review ─── */
 .wrap-hero { display: flex; flex-direction: column; gap: 4px; }

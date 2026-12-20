@@ -1,4 +1,4 @@
-// Store mode helpers: read a disc's barcode, turn the retail title into a film title, and find it on your shelf.
+// Barcode scanning for Add a film: read a disc's barcode and turn its retail title into a film title and edition.
 import { LABEL_PATTERNS } from "./lib.js";
 
 // "Thief (The Criterion Collection) [4K UHD + Blu-ray]" -> { title: "Thief", format: "4K", label: "Criterion" }
@@ -21,28 +21,6 @@ export function cleanRetailTitle(raw = "") {
 }
 // An edition line the app's copy parser understands ("Criterion 4K steelbook"), so a scanned disc arrives with its copy filled in.
 export const editionFrom = ({ label = "", format = "", pkg = [] } = {}) => [label, format, ...pkg].filter(Boolean).join(" ");
-
-const norm = (s) => String(s || "").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "")
-  .replace(/&/g, " and ").replace(/[^a-z0-9 ]+/g, " ").replace(/^(the|a|an) /, "").replace(/\s+/g, " ").trim();
-const words = (s) => new Set(norm(s).split(" ").filter(Boolean));
-function similarity(a, b) {
-  const x = norm(a), y = norm(b);
-  if (!x || !y) return 0;
-  if (x === y) return 1;
-  if (y.startsWith(x + " ") || x.startsWith(y + " ")) return 0.85; // "alien" vs "alien director's cut"
-  const A = words(a), B = words(b);
-  const n = [...A].filter((w) => B.has(w)).length;
-  return n / Math.max(A.size, B.size);
-}
-
-// Best match among owned films and wants; null if nothing is close enough to trust.
-export function findOnShelf(title, films, wants = []) {
-  let best = null;
-  films.forEach((f) => { const s = similarity(title, f.name); if (!best || s > best.score) best = { kind: "owned", film: f, score: s }; });
-  wants.filter((w) => !w.bought).forEach((w) => { const s = similarity(title, w.film) - 0.01; if (!best || s > best.score) best = { kind: "want", want: w, score: s }; });
-  return best && best.score >= 0.8 ? best : null;
-}
-export const FORMAT_RANK = { DVD: 1, "Blu-ray": 2, "4K": 3 };
 
 // Camera scanning. Uses the browser's own barcode reader where there is one (Chrome); otherwise loads ZXing
 // (only when you open the scanner). Returns a stop() function.
