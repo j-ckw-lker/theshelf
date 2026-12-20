@@ -432,6 +432,7 @@ input[type="date"].field::-webkit-date-and-time-value { text-align: left; }
 .fmt-pills { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -20px; padding: 0 20px; }
 .fmt-pills::-webkit-scrollbar { display: none; }
 .pin-hint { margin: 0 0 12px; font-size: 13px; }
+.chip.pinned { display: inline-flex; align-items: center; gap: 5px; }
 .lib-bar .filter-btn { flex-shrink: 0; }
 .lib-count { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; white-space: nowrap; overflow: hidden; }
 .lib-count .link { font-size: 13px; }

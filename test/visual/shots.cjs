@@ -52,6 +52,8 @@ const you = (n) => async (p) => { await tab(p, 2); await B(p, n).click(); };
 const SCREENS = {
   home: async () => {}, 'home-shelves': async (p) => p.mouse.wheel(0, 650), 'tonight-filters': async (p) => p.click('.chip-filters'),
   'home-quick': async (p) => B(p, '100 min').click(),
+  'home-pinned': async (p) => { await p.click('.chip-filters'); await p.waitForTimeout(500); await p.click('[data-pin="tonight/genre:horror"]', { button: 'right' });
+    await p.waitForTimeout(300); await p.getByRole('button', { name: /^Pick from/ }).click(); await p.waitForTimeout(700); await p.click('[data-pin="tonight/seen:never"]', { button: 'right' }); await p.waitForTimeout(3500); },
   library: async (p) => tab(p, 1), 'library-filter': async (p) => { await tab(p, 1); await B(p, 'Filter').click(); },
   'library-list': async (p) => { await tab(p, 1); await B(p, 'Show as list').click(); },
   'library-noresults': async (p) => { await tab(p, 1); await p.fill('.search input', 'zzzqqq'); },

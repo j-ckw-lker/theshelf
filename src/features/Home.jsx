@@ -2,7 +2,9 @@
 import { useEffect, useState, useRef, useLayoutEffect, useMemo, useCallback } from "react";
 import { todayISO, hashStr, rng, img, runtimeLabel, stars, peopleLabel, yearsSince } from "../lib.js";
 import { useStored, usePref } from "../data/prefs.js";
-import { filterTest, activeFilterLabels, dealShelves } from "../shelves.js";
+import { filterTest, activeFilterLabels, dealShelves, filterPicks, toggleFilter } from "../shelves.js";
+import { pinsFor } from "../data/pins.js";
+import { useLongPress } from "../hooks.js";
 import { seasonActive } from "../seasons.js";
 import { logImgProblem, preloadFilm, HERO_SIZES, heroSrcSet, warmHero, whenIdle, logoPng } from "../services/images.js";
 import { LOOKS, lookOf } from "../theme/registry.js";
@@ -36,7 +38,14 @@ const RECENT_PICKS_MAX = 2000;
 
 // ─── Tonight 2.0 ────────────────────────────────────────────────────────
 // Quick picks: shortcuts into Tonight's filters (Length, Mood, Last watched), so the sheet and the pills always agree.
-const QUICK = [["length", "u100", "100 min"], ["mood", "comfort", "Comfort"], ["seen", "never", "Unseen"]];
+// Tonight's row: pinned filters (data/pins.js, surface "tonight"), held to pin from the sheet or unpin from the row.
+// A few get shorter names on the row than in the sheet.
+const PIN_NAMES = { "length:u100": "100 min", "seen:never": "Unseen" };
+const pinOption = (defs, key) => {
+  const i = key.indexOf(":"), g = key.slice(0, i), k = key.slice(i + 1);
+  const o = defs.find((d) => d[0] === g)?.[2].find((x) => x[0] === k);
+  return o ? [g, k, PIN_NAMES[key] || o[1]] : null;
+};
 // One line on why this film tonight, from what the app already knows: watch history, your rating, season, feel.
 function reasonFor(f, defs) {
   const bits = [];
@@ -106,7 +115,7 @@ function usePullToRefresh(onRefresh, enabled) {
   }, [onRefresh, enabled]);
   return { pull, refreshing, dragging: pull > 0 && !refreshing };
 }
-export function Home({ films, defs, recipes, filters, setFilters, home, setHome, onOpen, onSeeAll, onSearch, onScan, onFilters, active, deck = [], deckDays = 7, onDeckPin, onDeckRemove, onDeckAll }) {
+export function Home({ films, defs, recipes, filters, setFilters, pins: allPins, onPin, home, setHome, onOpen, onSeeAll, onSearch, onScan, onFilters, active, deck = [], deckDays = 7, onDeckPin, onDeckRemove, onDeckAll }) {
   const [lookId] = usePref("shelf-look", "archive");
   const look = lookOf(lookId);
   const eligible = useMemo(() => films.filter(filterTest(defs, filters)), [films, defs, filters]);
@@ -134,9 +143,16 @@ export function Home({ films, defs, recipes, filters, setFilters, home, setHome,
   const togglePin = (id) => { pinY.current = window.scrollY; setPins((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id])); };
   useLayoutEffect(() => { if (pinY.current != null) { window.scrollTo(0, pinY.current); pinY.current = null; } }, [pins]);
   // Filters picked in the sheet beyond the quick pills, counted on the Filters pill.
-  const moreFilters = activeFilterLabels(defs, filters).length - QUICK.filter(([key, o]) => filters[key] === o).length;
+  const pinned = useMemo(() => pinsFor(allPins, "tonight").map((p) => pinOption(defs, p)).filter(Boolean), [allPins, defs]);
+  const isOn = (g, k) => filterPicks(filters, g).includes(k);
+  // Picks made in the sheet beyond the pinned chips, counted on the Filters chip.
+  const moreFilters = activeFilterLabels(defs, filters).length - pinned.filter(([g, k]) => isOn(g, k)).length;
+  useLongPress((v) => {
+    if (!v.startsWith("tonight/")) return;
+    const o = pinOption(defs, v.slice(8));
+    if (o) onPin("tonight", v.slice(8), o[2]);
+  }, "pin");
 
-  const toggle = (key, o) => setFilters({ ...filters, [key]: filters[key] === o ? "any" : o });
 
   // Remember what's been shown. When every eligible film has had its turn, start a fresh round (minus the current one).
   useEffect(() => {
@@ -239,8 +255,8 @@ export function Home({ films, defs, recipes, filters, setFilters, home, setHome,
             <button className={"chip chip-filters" + (moreFilters ? " on" : "")} onClick={onFilters} aria-label={`Filters, ${eligible.length} films fit`}>
               <Icon d={I.sliders} size={16} sw={2.2} />{moreFilters > 0 && <span className="tnum">{moreFilters}</span>}
             </button>
-            {QUICK.map(([key, o, l]) => (
-              <button key={o} className={"chip" + (filters[key] === o ? " on" : "")} aria-pressed={filters[key] === o} onClick={() => toggle(key, o)}>{l}</button>
+            {pinned.map(([g, k, l]) => (
+              <button key={g + k} data-pin={`tonight/${g}:${k}`} className={"chip" + (isOn(g, k) ? " on" : "")} aria-pressed={isOn(g, k)} onClick={() => setFilters(toggleFilter(filters, g, k))}>{l}</button>
             ))}
           </div>
           {pick ? (
@@ -296,16 +312,18 @@ export function Home({ films, defs, recipes, filters, setFilters, home, setHome,
     </>
   );
 }
-export function FilterSheet({ films, defs, filters, setFilters, onClose }) {
+export function FilterSheet({ films, defs, filters, setFilters, pins: allPins, onClose }) {
+  const pins = pinsFor(allPins, "tonight");
   const matching = films.filter(filterTest(defs, filters)).length;
   const groups = useMemo(() => defs.map(([key, label, opts]) => {
     const base = films.filter(filterTest(defs, filters, key === "feel" ? null : key)); // feel counts keep the feels already picked, since each pick narrows
     return { key, label, opts: opts.map(([o, l, test]) => ({ o, l, n: base.filter(test).length })) };
   }), [films, defs, filters]);
   // Feel takes several picks (films must have all of them); every other group takes one.
-  const picks = (key) => [].concat(filters[key] && filters[key] !== "any" ? filters[key] : []);
+  const picks = (key) => filterPicks(filters, key);
   const isOn = (key, o) => picks(key).includes(o);
-  const set = (key, o) => setFilters({ ...filters, [key]: key === "feel" ? (isOn(key, o) ? picks(key).filter((x) => x !== o) : [...picks(key), o]) : (filters[key] === o ? "any" : o) });
+  const set = (key, o) => setFilters(toggleFilter(filters, key, o));
+  const pinnedHere = (key, o) => pins.includes(key + ":" + o);
   // Long groups (People, Shelf) show their first dozen plus whatever's picked, with the rest one tap away.
   const [open, setOpen] = useState({});
   const CAP = 12;
@@ -324,6 +342,7 @@ export function FilterSheet({ films, defs, filters, setFilters, onClose }) {
         })}
       </nav>}
       foot={<button className="btn btn-primary" onClick={onClose} disabled={!matching}>{matching ? `Pick from ${matching} films` : "Nothing matches yet"}</button>}>
+      <p className="muted pin-hint">Hold a filter to pin it on Home.</p>
       {shownGroups.map((g) => (
         <div key={g.key} id={"tf-" + g.key} className="tf-group">
           <div className="section-label">{g.label}</div>
@@ -331,8 +350,8 @@ export function FilterSheet({ films, defs, filters, setFilters, onClose }) {
             {g.opts.filter((x, i) => open[g.key] || i < CAP || isOn(g.key, x.o)).map(({ o, l, n }) => {
               const on = isOn(g.key, o);
               return (
-                <button key={o} className={"chip tnum" + (on ? " on" : "") + (!on && n === 0 ? " dim" : "")} aria-pressed={on} onClick={() => set(g.key, o)}>
-                  {l} · {n}
+                <button key={o} data-pin={`tonight/${g.key}:${o}`} className={"chip tnum" + (on ? " on" : "") + (!on && n === 0 ? " dim" : "") + (pinnedHere(g.key, o) ? " pinned" : "")} aria-pressed={on} onClick={() => set(g.key, o)}>
+                  {pinnedHere(g.key, o) && <Icon d={I.pin} size={12} sw={2.2} />}{l} · {n}
                 </button>
               );
             })}

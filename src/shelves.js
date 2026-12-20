@@ -96,6 +96,13 @@ export const filterTest = (defs, filters, skipKey) => (f) =>
     return !opt || opt[2](f);
   });
 
+// What a group has picked. Feel can hold several picks; every other group holds one (or "any").
+export const filterPicks = (filters, key) => [].concat(filters[key] && filters[key] !== "any" ? filters[key] : []);
+export const toggleFilter = (filters, key, o) => {
+  const on = filterPicks(filters, key).includes(o);
+  return { ...filters, [key]: key === "feel" ? (on ? filterPicks(filters, key).filter((x) => x !== o) : [...filterPicks(filters, key), o]) : (on ? "any" : o) };
+};
+
 export const activeFilterLabels = (defs, filters) =>
   defs.flatMap(([key, , opts]) => {
     const picked = [].concat(filters[key] ?? []);
