@@ -59,7 +59,11 @@ export function filmsIn(marked, start, end) {
   return [...by.values()];
 }
 
-// Everything you watched in a year, boiled down. Directors and runtimes are only known for films on your shelf.
+// Hours watched: shelf films know their runtime; `runtimes` (title|year -> minutes, looked up on TMDB) fills in the rest.
+export const watchHours = (watches, runtimes = {}) => Math.round(watches.reduce((n, e) => n + ((e.film ? e.film.runtime : runtimes[e.title + "|" + e.year]) || 0), 0) / 60);
+
+// Everything you watched in a year, boiled down. Directors are only known for films on your shelf.
+// Hours are left to watchHours, once the runtimes of films you don't own have arrived.
 export function wrapStats(films, watchLog, yr) {
   const marked = withRewatches(allWatches(films, watchLog));
   const all = marked.filter((e) => e.date.startsWith(yr));
@@ -67,11 +71,9 @@ export function wrapStats(films, watchLog, yr) {
   const list = filmsIn(marked, yr + "-01-01", yr + "-12-31");
   const rated = all.filter((e) => e.rating != null);
   const owned = all.filter((e) => e.film);
-  const minutes = owned.reduce((n, e) => n + (e.film.runtime || 0), 0);
   const months = MONTHS.map((m, i) => ({ label: m, short: m[0], n: all.filter((e) => +e.date.slice(5, 7) === i + 1).length }));
   const tally = (xs) => { const m = new Map(); xs.forEach((x) => x && m.set(x, (m.get(x) || 0) + 1)); return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])); };
   const dirs = tally(owned.map((e) => e.film.directors[0]));
-  const decades = tally(all.map((e) => (parseInt(e.year) ? Math.floor(parseInt(e.year) / 10) * 10 + "s" : null)));
   // Longest run of days in a row with a film.
   const days = [...new Set(all.map((e) => e.date))].sort();
   let run = 1, best = 1;
@@ -81,8 +83,8 @@ export function wrapStats(films, watchLog, yr) {
     all, films: list, watches: all.length, unique: list.length,
     rewatches: all.filter((e) => e.re).length, firsts: list.filter((f) => !f.re).length,
     avg: rated.length ? rated.reduce((n, e) => n + e.rating, 0) / rated.length : null,
-    hours: Math.round(minutes / 60), shelfShare: Math.round((owned.length / all.length) * 100),
-    months, busiest: months.reduce((b, m) => (m.n > b.n ? m : b), months[0]), dirs: dirs.slice(0, 5), decades: decades.slice(0, 3),
+    shelfShare: Math.round((owned.length / all.length) * 100),
+    months, busiest: months.reduce((b, m) => (m.n > b.n ? m : b), months[0]), dirs: dirs.slice(0, 5),
     streak: best, perDay: tally(all.map((e) => e.date))[0], fives: list.filter((f) => f.rating === 5),
     first: all[0], last: all[all.length - 1],
     mostRe: list.filter((f) => f.n > 1).sort((a, b) => b.n - a.n)[0] || null, bought: bought.length,
