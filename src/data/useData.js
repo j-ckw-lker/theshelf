@@ -14,9 +14,6 @@ import { togglePin } from "./pins.js";
 export function useData() {
   const [userData, setUserData] = useStored("shelf-userdata", {});
   const [added, setAdded] = useStored("shelf-added", []);
-  // The old wishlist (the feature was binned Dec 2026). Nothing shows or edits it; it is only carried through sync and
-  // backups untouched, so no device ever deletes it by accident.
-  const [want, setWant] = useStored("shelf-want", []);
   const [watchLog, setWatchLog] = useStored("shelf-watchlog", {});
   const [customTags, setCustomTags] = useStored("shelf-customtags", []);
   const [programs, setPrograms] = useStored("shelf-programs", []);
@@ -31,7 +28,7 @@ export function useData() {
   const [pins, setPins] = useStored("shelf-pins", {});
   const retag = (fn) => setUserData((d) => Object.fromEntries(Object.entries(d).map(([k, u]) => [k, u.tags ? { ...u, tags: fn(u.tags) } : u])));
   return {
-    userData, added, want, watchLog, customTags, programs, labels, deck, feelPrefs, seasonPrefs, reviews, pins,
+    userData, added, watchLog, customTags, programs, labels, deck, feelPrefs, seasonPrefs, reviews, pins,
     setDeck,
     togglePin: (surface, key) => setPins((p) => togglePin(p, surface, key)),
     saveReview: (r) => setReviews((rs) => {
@@ -164,7 +161,6 @@ export function useData() {
       p = validateBackup(p);
       if (p.userData) setUserData(p.userData);
       if (p.added) setAdded(p.added);
-      if (p.want) setWant(p.want);
       if (p.watchLog) setWatchLog(p.watchLog);
       if (p.customTags) setCustomTags(p.customTags);
       if (p.programs) setPrograms(p.programs);
@@ -175,7 +171,7 @@ export function useData() {
       if (p.reviews) setReviews(p.reviews);
       if (p.pins) setPins(p.pins);
     },
-    exportPayload: () => ({ userData, added, want, watchLog, customTags, programs, labels, deck, feelPrefs, seasonPrefs, reviews, pins }),
+    exportPayload: () => ({ userData, added, watchLog, customTags, programs, labels, deck, feelPrefs, seasonPrefs, reviews, pins }),
   };
 }
 // Merging lives in merge.js (three-way, so deletions stick).

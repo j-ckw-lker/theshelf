@@ -43,7 +43,7 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
 - Prefs: `usePref(key, default)` stores scalar strings only (no function updaters). Arrays/objects → `useStored` (JSON, updaters).
 - Key prefs: `shelf-look` (theme id), `shelf-catalog-tone` (light/dark/auto, shared by all two-tone looks), `shelf-accents` (per-look accent map,
   Now Playing included; old `shelf-np-accent` is read as its fallback), `shelf-title-style` (logo/text), `shelf-pinned-shelves`.
-- Wishlist: binned Dec 20 2026. Stored `want` is still carried untouched through sync/backups (no UI reads it); ask Jack before wiping it.
+- Wishlist: binned and its data deleted Dec 20 2026 (Jack). Old `want` in cloud copies or backups is ignored and dropped on the next save; device keys cleared by data/chores.js.
 - Pinned chips (Library filter row, Tonight): synced `pins` in useData, one list per screen, helpers in `src/data/pins.js`.
 
 ## Themes

@@ -36,8 +36,12 @@
   - Retired card looks render with their own fonts (terminal, grindhouse, editorial-dark, gallery, videostore, archive checked).
 - Harness gap found and fixed: a render crash caught by the error boundary didn't fail the run (it now does).
 
+6. **Wishlist data deleted** (Jack: "delete the wishlist data"): `want` is out of useData, sync merge, backups (BACKUP_FIELDS/validators)
+   and first-connect checks. On launch, data/chores.js removes the device keys (`shelf-want`, `shelf-want-art`, the two October import
+   flags). The next sync save writes the cloud copy without it; an old backup's `want` is ignored on restore. Day snapshots on the
+   server keep their old copy until they expire (8 days). An old build on another device could push it back until it updates.
+
 ## Open
-- Wipe the stored `want` data? Needs Jack's OK (it's carried, invisible).
 - Optional: reserve the star room only when the pick has a rating (would also give unrated films a wider logo in Soft Focus / Video Club).
 - Branch `claude/project-thread-idaj4q` (director line fix) touches gen-looks.py / Home.jsx / styles.css: its Colorfield star tweak is dead
   after this branch; expect a small conflict whichever merges second.

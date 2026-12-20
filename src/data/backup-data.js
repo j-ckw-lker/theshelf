@@ -1,4 +1,4 @@
-export const BACKUP_FIELDS = ["userData", "added", "want", "watchLog", "customTags", "programs", "labels", "deck", "feelPrefs", "seasonPrefs", "reviews", "pins"];
+export const BACKUP_FIELDS = ["userData", "added", "watchLog", "customTags", "programs", "labels", "deck", "feelPrefs", "seasonPrefs", "reviews", "pins"];
 
 const record = (value) => !!value && typeof value === "object" && !Array.isArray(value);
 const string = (value) => typeof value === "string";
@@ -34,7 +34,6 @@ const validOverride = (value) => record(value)
 const validators = {
   userData: (value) => record(value) && Object.values(value).every(validOverride),
   added: (value) => records(value) && value.every((x) => filmFields(x) && string(x.name) && (string(x.year) || number(x.year))),
-  want: (value) => records(value) && value.every((x) => string(x.film) && (x.year === undefined || string(x.year) || typeof x.year === "number")),
   watchLog: (value) => record(value) && Object.values(value).every((entries) => validDate(entries)
     || (records(entries) && entries.every((x) => validDate(x.date) && optional(x.rating, number)))),
   customTags: strings,

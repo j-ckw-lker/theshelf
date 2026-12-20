@@ -7,7 +7,12 @@ import { warmPosterCache } from "../services/offline.js";
 import { bestDigital } from "./film.js";
 import { loadHistory, findHistory } from "./history.js";
 
+// Device keys of features that are gone (the wishlist, binned and deleted Dec 2026, and its October imports).
+const RETIRED_KEYS = ["shelf-want", "shelf-want-art", "shelf-import-orbit-amazon-2026-10", "shelf-import-amazon-full-2026-10-12"];
+
 export function useBackgroundChores(D, films) {
+  useEffect(() => { try { RETIRED_KEYS.forEach((k) => localStorage.removeItem(k)); } catch {} }, []);
+
   // Digital used to be stored as a copy; fold any such copies into the film's digital setting, once.
   useEffect(() => {
     Object.entries(D.userData).forEach(([k, u]) => {

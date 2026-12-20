@@ -4,7 +4,6 @@ import { BACKUP_FIELDS, backupSummary, validateBackup } from "../src/data/backup
 const full = {
   userData: { "Heat|1995": { rating: 5, tags: ["Neo-noir"], copies: [{ format: "4K" }] } },
   added: [{ name: "Nope", year: "2022" }],
-  want: [{ film: "Thief", year: "1981" }],
   watchLog: { "Heat|1995": [{ date: "2026-12-19", rating: 5 }], "Thief|1981": "2026-12-18" },
   customTags: ["Neo-noir"], programs: [{ id: "p1", a: "Heat|1995", b: "Thief|1981" }], labels: ["Criterion"],
   deck: [{ key: "Heat|1995", added: "2026-12-19" }],
@@ -22,8 +21,8 @@ assert.throws(() => validateBackup({ added: { invalid: true } }), /invalid added
 assert.throws(() => validateBackup({ watchLog: { "Heat|1995": [{ rating: 5 }] } }), /invalid watchLog/);
 assert.throws(() => validateBackup({ userData: { "Heat|1995": { copies: "4K" } } }), /invalid userData/);
 
-const legacy = validateBackup({ userData: {}, added: [], want: [], watchLog: { "Heat|1995": "2020-01-01" } });
-assert.deepEqual(Object.keys(legacy), BACKUP_FIELDS.filter((key) => ["userData", "added", "want", "watchLog"].includes(key)));
+const legacy = validateBackup({ userData: {}, added: [], want: [{ film: "Thief", year: "1981" }], watchLog: { "Heat|1995": "2020-01-01" } });
+assert.deepEqual(Object.keys(legacy), BACKUP_FIELDS.filter((key) => ["userData", "added", "watchLog"].includes(key)));   // an old backup's wishlist is ignored
 assert.equal(Object.hasOwn(legacy, "deck"), false);
 assert.equal(Object.hasOwn(legacy, "feelPrefs"), false);
 assert.deepEqual(validateBackup({ userData: { "Heat|1995": { rating: null, match: { genres: null }, copies: [{ id: "legacy", package: "Steelbook" }] } } }).userData["Heat|1995"].rating, null);

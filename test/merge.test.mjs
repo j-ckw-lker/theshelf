@@ -5,19 +5,19 @@ import { mergeDocs } from "../src/data/merge.js";
 
 let n = 0;
 const t = (name, fn) => { fn(); n++; console.log("ok  " + name); };
-const doc = (o = {}) => ({ userData: {}, watchLog: {}, added: [], customTags: [], programs: [], want: [], labels: [], deck: [], reviews: [], feelPrefs: {}, seasonPrefs: {}, ...o });
+const doc = (o = {}) => ({ userData: {}, watchLog: {}, added: [], customTags: [], programs: [], labels: [], deck: [], reviews: [], feelPrefs: {}, seasonPrefs: {}, ...o });
 
 t("no base (first connect): plain union, this device wins on the same thing", () => {
   const m = mergeDocs(doc({ customTags: ["a"], userData: { "X|1": { note: "cloud" } } }), doc({ customTags: ["b"], userData: { "X|1": { note: "phone" } } }));
   assert.deepEqual(m.customTags.sort(), ["a", "b"]);
   assert.equal(m.userData["X|1"].note, "phone");
 });
-t("deleted on this device stays deleted (wishlist, tag, deck)", () => {
-  const base = doc({ want: [{ film: "Heat", year: "1995" }], customTags: ["B&W"], deck: [{ key: "Thief|1981" }] });
-  const cloud = doc({ want: [{ film: "Heat", year: "1995" }, { film: "Ran", year: "1985" }], customTags: ["B&W"], deck: [{ key: "Thief|1981" }] });
-  const phone = doc({ want: [], customTags: [], deck: [] });
+t("deleted on this device stays deleted (double feature, tag, deck)", () => {
+  const base = doc({ programs: [{ id: "p1", a: "Heat|1995", b: "Thief|1981" }], customTags: ["B&W"], deck: [{ key: "Thief|1981" }] });
+  const cloud = doc({ programs: [{ id: "p1", a: "Heat|1995", b: "Thief|1981" }, { id: "p2", a: "Ran|1985", b: "Kagemusha|1980" }], customTags: ["B&W"], deck: [{ key: "Thief|1981" }] });
+  const phone = doc({ programs: [], customTags: [], deck: [] });
   const m = mergeDocs(cloud, phone, base);
-  assert.deepEqual(m.want.map((w) => w.film), ["Ran"]); // the cloud's new add survives, the deletion sticks
+  assert.deepEqual(m.programs.map((p) => p.id), ["p2"]); // the cloud's new add survives, the deletion sticks
   assert.deepEqual(m.customTags, []);
   assert.deepEqual(m.deck, []);
 });
@@ -63,13 +63,13 @@ t("key order doesn't count as a change", () => {
   const phone = doc({ userData: { "Heat|1995": { copies: [{ l: "Arrow", f: "4K" }] } } });
   assert.equal(mergeDocs(cloud, phone, base).userData["Heat|1995"].copies[0].l, "Criterion");
 });
-t("an edited wishlist item and watch rating from elsewhere are kept", () => {
-  const base = doc({ want: [{ film: "Heat", year: "1995", price: 30 }], watchLog: { "Heat|1995": [{ date: "2026-12-01", rating: 3 }] } });
-  const cloud = doc({ want: [{ film: "Heat", year: "1995", price: 25 }], watchLog: { "Heat|1995": [{ date: "2026-12-01", rating: 4.5 }] } });
-  const phone = doc({ want: [{ film: "Heat", year: "1995", price: 30 }, { film: "Ran", year: "1985" }], watchLog: { "Heat|1995": [{ date: "2026-12-01", rating: 3 }] } });
+t("an edited double feature and watch rating from elsewhere are kept", () => {
+  const base = doc({ programs: [{ id: "p1", a: "Heat|1995", b: "Thief|1981", note: "old" }], watchLog: { "Heat|1995": [{ date: "2026-12-01", rating: 3 }] } });
+  const cloud = doc({ programs: [{ id: "p1", a: "Heat|1995", b: "Thief|1981", note: "new" }], watchLog: { "Heat|1995": [{ date: "2026-12-01", rating: 4.5 }] } });
+  const phone = doc({ programs: [{ id: "p1", a: "Heat|1995", b: "Thief|1981", note: "old" }, { id: "p2", a: "Ran|1985", b: "Kagemusha|1980" }], watchLog: { "Heat|1995": [{ date: "2026-12-01", rating: 3 }] } });
   const m = mergeDocs(cloud, phone, base);
-  assert.equal(m.want.find((w) => w.film === "Heat").price, 25);
-  assert.equal(m.want.length, 2);
+  assert.equal(m.programs.find((p) => p.id === "p1").note, "new");
+  assert.equal(m.programs.length, 2);
   assert.equal(m.watchLog["Heat|1995"][0].rating, 4.5);
 });
 t("renames and hidden lists: whichever side changed wins", () => {
@@ -83,9 +83,9 @@ t("renames and hidden lists: whichever side changed wins", () => {
   assert.deepEqual(restored.feelPrefs.hidden, []);
 });
 t("no base: identical behaviour to before (this device wins every tie)", () => {
-  const m = mergeDocs(doc({ want: [{ film: "Heat", year: "1995", price: 25 }], userData: { "X|1": { rating: 5, note: "c" } } }),
-    doc({ want: [{ film: "Heat", year: "1995", price: 30 }], userData: { "X|1": { rating: 4 } } }));
-  assert.equal(m.want[0].price, 30);
+  const m = mergeDocs(doc({ programs: [{ id: "p1", a: "A|1", b: "B|2", note: "cloud" }], userData: { "X|1": { rating: 5, note: "c" } } }),
+    doc({ programs: [{ id: "p1", a: "A|1", b: "B|2", note: "phone" }], userData: { "X|1": { rating: 4 } } }));
+  assert.equal(m.programs[0].note, "phone");
   assert.deepEqual(m.userData["X|1"], { rating: 4, note: "c" });
 });
 t("custom feels: a deleted one stays gone", () => {
