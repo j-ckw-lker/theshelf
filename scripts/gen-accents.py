@@ -23,8 +23,8 @@ ACCENTS = {
     ("mint", "Mint", T("#9FE3C8", "#0c2219", "#9FE3C8"), None),
     ("sky", "Sky", T("#9CC9FF", "#0c1c2e", "#9CC9FF"), None)]),
   # Halation: its own deeper ember first, then Soft Focus's set (Jack, Dec 20).
-  # The banner bloom and poster rims stay ember whatever the accent: that light is the look.
-  "halation": dict(mode="full", kind="hand", opts=[
+  # glow: the banner bloom, poster rims and chip glow take the accent too (Jack); Ember keeps its deeper red bloom.
+  "halation": dict(mode="full", kind="hand", glow=True, opts=[
     ("ember", "Ember", T("#E88A5C", "#241515", "#EF9A6C"), None),
     ("peach", "Peach", T("#FFC2A1", "#2a160c", "#FFC2A1"), None),
     ("lavender", "Lavender", T("#C4B5FD", "#191328", "#C4B5FD"), None),
@@ -49,6 +49,8 @@ def decls(cfg, t):
         d += f" --selected: rgba({a}, 0.2); --mark-fill: rgba({a}, 0.2); --glyph: {fill};"
     else:
         d += f" --mark-line: rgba({a}, 0.6); --mark-fill: rgba({a}, 0.14);"
+    if cfg.get("glow"):
+        d += f" --ember-rgb: {a}; --rim-rgb: {a};"
     if cfg.get("extra") == "people":
         sh = lambda k: "#" + "".join(f"{round(int(fill[i:i + 2], 16) * k):02x}" for i in (1, 3, 5))
         d += f" --people: {text}; --label-2: {sh(0.79)}; --label-3: {sh(0.56)};"

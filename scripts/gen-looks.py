@@ -203,7 +203,7 @@ html[data-look="colorfield"] .tab.on svg { background: var(--selected); border-r
 ''')
 out.append(r'''
 /* ---------- Halation: warm light, Lora headings, precise edges ---------- */
-/* Its own light: ember bloom in the banners and ember rims on posters, whatever the accent; the filled button glows in the accent. */
+/* Its own light: a bloom in the banners and rims on posters and chips; ember by default, the accent otherwise (gen-accents.py). */
 html[data-look="halation"] { --ember-rgb: 227, 89, 48; --rim-rgb: 245, 186, 153; }
 html[data-look="halation"] :is(h1, h2, h3) {
   font-family: var(--font-display); font-weight: 600; letter-spacing: -.5px;
@@ -229,6 +229,10 @@ html[data-look="halation"] :is(.hero-bg, .film-hero)::before {   /* screen-blend
   background: radial-gradient(ellipse 90% 40% at 28% 80%, rgba(var(--ember-rgb), .72), transparent 72%);
   box-shadow: inset 0 0 42px rgba(var(--ember-rgb), .34);
   -webkit-mask-image: linear-gradient(to bottom, #000 65%, transparent); mask-image: linear-gradient(to bottom, #000 65%, transparent);
+}
+html[data-look="halation"] .hero-bg::before {   /* Home's banner is twice the size: a few notches softer (Jack) */
+  background: radial-gradient(ellipse 90% 40% at 28% 80%, rgba(var(--ember-rgb), .38), transparent 72%);
+  box-shadow: inset 0 0 36px rgba(var(--ember-rgb), .16);
 }
 html[data-look="halation"] :is(.btn-primary, .btn-row:has(> .btn-another) .btn-another) {
   border: 1px solid rgba(255, 255, 255, .28);
