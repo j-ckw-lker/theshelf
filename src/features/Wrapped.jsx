@@ -1,58 +1,17 @@
 // Year in review: the stats (wrapStats, in data/watches.js) and the shareable card.
 import { allWatches, wrapStats } from "../data/watches.js";
-import { lookPalette, appLookId, COLLAGE_LOOKS } from "../theme/registry.js";
-import { cardCanvas, gridCells, posterLayout, alpha, useCardRender, shareImage } from "../components/sharecard.js";
+import { appLookId } from "../theme/registry.js";
+import { useCardRender, shareImage } from "../components/sharecard.js";
+import { LayoutPicker, LookPicker, SizePicker } from "../components/CardStudio.jsx";
+import { drawYear, YEAR_LAYOUTS } from "./cards.js";
 import { useState, useMemo } from "react";
 import { thisYear } from "../lib.js";
 import { entriesOf } from "../merge.js";
 import { useWatchArt } from "../services/art.js";
 import { usePref } from "../data/prefs.js";
 import { Icon, I } from "../components/Icon.jsx";
-import { Poster } from "../components/Poster.jsx";
 import { Bars } from "../components/controls.jsx";
 
-// The share card: drawn straight onto a canvas (1080x1350, a phone-friendly portrait) in the current theme's colors.
-// Layouts: "numbers" (the stats), "fives" (the stats with your five-star posters), "wall" (the stats over a dimmed wall
-// of the year's posters, optionally only the 4★+ or 5★ ones). Any look, defaulting to the app's.
-const CARD_LAYOUTS = [["numbers", "Numbers"], ["fives", "Five stars"], ["wall", "Poster wall"]];
-async function wrapCard(st, yr, o = {}) {
-  const { look = appLookId(), layout = "numbers", posters = [], min = 0, sc = 1 } = o;
-  const W = 1080, H = 1350, K = await cardCanvas(look, W, H, sc), { g, P } = K;
-  const bg = P.bg, ink = P.ink, dim = P.dim, acc = P.acc, disp = P.disp, body = P.body;
-  const draw = async (list, x, y, bw, bh, gap) => {   // a centered poster grid in a box
-    if (!list.length) return;
-    const L = posterLayout(list.length, bw, bh), cells = gridCells(list.length, x, y, bw, bh, L, gap ?? L.gap);
-    const ims = await K.posters(list.map((p) => p.path), Math.min(L.w, 342));
-    cells.forEach((cl, i) => K.poster(ims[i], cl.x, cl.y, cl.w, cl.h));
-  };
-  if (layout === "wall") {
-    await draw(posters, 0, 0, W, H, 4);
-    const veil = g.createLinearGradient(0, 0, 0, H);
-    veil.addColorStop(0, alpha(bg, 0.9)); veil.addColorStop(0.55, alpha(bg, 0.82)); veil.addColorStop(1, alpha(bg, 0.94));
-    g.fillStyle = veil; g.fillRect(0, 0, W, H);
-  }
-  g.fillStyle = acc; g.font = `600 34px ${body}`;
-  g.fillText("THE SHELF · " + yr + " IN REVIEW", 80, 120);
-  g.fillStyle = ink; g.font = `800 220px ${disp}`; g.fillText(String(st.watches), 72, 360);
-  g.fillStyle = dim; g.font = `500 44px ${body}`; g.fillText(st.watches === 1 ? "watch" : "watches · " + st.unique + " different films", 84, 430);
-  const stat = (x, y, big, small) => { g.fillStyle = ink; g.font = `700 84px ${disp}`; g.fillText(big, x, y); g.fillStyle = dim; g.font = `500 32px ${body}`; g.fillText(small, x, y + 48); };
-  stat(80, 590, st.avg != null ? st.avg.toFixed(1) + "★" : "–", "average rating");
-  stat(420, 590, String(st.rewatches), "rewatches");
-  stat(740, 590, st.shelfShare + "%", "from my shelf");
-  if (layout === "fives") {
-    g.fillStyle = acc; g.font = `600 30px ${body}`; g.fillText("FIVE STARS · " + st.fives.length, 80, 740);
-    if (posters.length) await draw(posters, 80, 770, W - 160, 440);
-    else { g.fillStyle = ink; g.font = `600 44px ${body}`; g.fillText("None this year. Harsh.", 80, 830); }
-  } else {
-    g.fillStyle = acc; g.font = `600 30px ${body}`; g.fillText("FIVE STARS", 80, 760);
-    g.fillStyle = ink; g.font = `600 44px ${body}`;
-    (st.fives.length ? st.fives.slice(0, 6).map((f) => f.title + " (" + f.year + ")") : ["None this year. Harsh."]).forEach((t, i) => g.fillText(K.fit(t, W - 160), 80, 830 + i * 62));
-  }
-  g.fillStyle = dim; g.font = `500 34px ${body}`;
-  const foot = [st.dirs[0] ? "Most watched director: " + st.dirs[0][0] + " (" + st.dirs[0][1] + ")" : null, layout === "wall" && min ? "Posters: " + (min === 5 ? "5★ only" : min + "★ and up") : null].filter(Boolean);
-  foot.forEach((t, i) => g.fillText(K.fit(t, W - 160), 80, 1250 - (foot.length - 1 - i) * 46));
-  return K.blob();
-}
 export function Wrapped({ films, watchLog, want, onOpen, onPerson, onBackup, onCollage }) {
   // Without the full Letterboxd diary, only shelf history and the feed's last ~50 entries are here, so films you
   // don't own are mostly missing and "From your shelf" reads far too high. Imported diaries reach back months.
@@ -66,30 +25,28 @@ export function Wrapped({ films, watchLog, want, onOpen, onPerson, onBackup, onC
   const st = useMemo(() => wrapStats(films, watchLog, want, yr), [films, watchLog, want, yr]);
   const [msg, setMsg] = useState("");
   const [sel, setSel] = useState(null);
-  const watchArt = useWatchArt(st ? st.fives : []);
-  const [cardLayout, setCardLayout] = usePref("shelf-card-layout", "numbers");
+  // The card: drawn up front so you see exactly what you're about to share.
+  const [layoutPref, setCardLayout] = usePref("shelf-card-layout", "onesheet");
+  const cardLayout = YEAR_LAYOUTS.some(([k]) => k === layoutPref) ? layoutPref : "onesheet";   // older builds stored numbers/fives
+  const [cardSize, setCardSize] = usePref("shelf-card-size", "post");
   const [cardLookPref, setCardLook] = usePref("shelf-card-look", "");   // "" = match the app
   const [cardMin, setCardMin] = useState(0);
   const cardLook = cardLookPref || appLookId();
+  // One sheet: most-watched first, then in order. Poster wall: every film, or only the 4★+ / 5★ ones.
+  const sheetFilms = useMemo(() => (st ? st.films.slice().sort((a, b) => b.n - a.n || a.date.localeCompare(b.date)).slice(0, 40) : []), [st]);
   const wallFilms = useMemo(() => (st ? st.films.filter((f) => !cardMin || (f.rating ?? 0) >= cardMin) : []), [st, cardMin]);
-  const wallArt = useWatchArt(cardLayout === "wall" ? wallFilms : []);
+  const sheetArt = useWatchArt(sheetFilms), wallArt = useWatchArt(wallFilms);
   const postersFor = (list, art) => list.map((f) => ({ path: (f.film ? f.film.posterPath : art[f.title + "|" + f.year]) || null }));
-  const cardOpts = useMemo(() => ({
-    look: cardLook, min: cardMin,
-    posters: cardLayout === "wall" ? postersFor(wallFilms, wallArt) : cardLayout === "fives" && st ? postersFor(st.fives, watchArt) : [],
-  }), [cardLook, cardMin, cardLayout, wallFilms, wallArt, watchArt, st]);
-  // Draw the card up front so you can see exactly what you're about to share.
-  const card = useCardRender(() => wrapCard(st, yr, { ...cardOpts, layout: cardLayout }), [st, yr, cardOpts, cardLayout], { enabled: !!st });
-  const cardThumbs = useCardRender(async () => {
+  const opts = useMemo(() => ({
+    look: cardLook, size: cardSize, min: cardMin,
+    posters: { onesheet: postersFor(sheetFilms, sheetArt), wall: postersFor(wallFilms, wallArt) },
+  }), [cardLook, cardSize, cardMin, sheetFilms, sheetArt, wallFilms, wallArt]);
+  const card = useCardRender(() => drawYear(st, yr, { ...opts, layout: cardLayout, posters: opts.posters[cardLayout] }), [st, yr, opts, cardLayout], { enabled: !!st });
+  const thumbs = useCardRender(async () => {
     const next = {};
-    for (const [k] of CARD_LAYOUTS) {
-      const posters = k === "wall" ? postersFor(wallFilms, wallArt) : k === "fives" ? postersFor(st.fives, watchArt) : [];
-      try { next[k] = await wrapCard(st, yr, { ...cardOpts, posters, layout: k, sc: 0.3 }); } catch {}
-    }
+    for (const [k] of YEAR_LAYOUTS) { try { next[k] = await drawYear(st, yr, { ...opts, layout: k, posters: opts.posters[k], sc: 0.3 }); } catch {} }
     return next;
-  }, [st, yr, cardOpts], { delay: 500, enabled: !!st }).url || {};
-  const cardPalettes = useMemo(() => Object.fromEntries(COLLAGE_LOOKS.map(([k]) => [k, lookPalette(k)])), []);
-  const appLook = appLookId();
+  }, [st, yr, opts], { delay: 500, enabled: !!st }).url || {};
   const share = async () => {
     setMsg(card.busy ? "Making the card…" : "");
     setMsg(await shareImage(card.blob && !card.busy ? card.blob : await card.latest(), `the-shelf-${yr}.png`, yr + " in review"));
@@ -145,32 +102,15 @@ export function Wrapped({ films, watchLog, want, onOpen, onPerson, onBackup, onC
             ))}
           </section>
           <section className="stat-section">
-            <div className="collage-preview">{card.url ? <img src={card.url} alt={`Your ${yr} in review card`} /> : <div className="collage-wait muted">Drawing the card…</div>}</div>
+            <div className={"collage-preview" + (cardSize === "story" ? " story" : "")}>{card.url ? <img src={card.url} alt={`Your ${yr} in review card`} /> : <div className="collage-wait muted">Drawing the card…</div>}</div>
+            <SizePicker value={cardSize} onChange={setCardSize} />
             {cardLayout === "wall" && (
               <div className="chips collage-chips" aria-label="Posters on the wall">
                 {[[0, "All posters"], [4, "4★ and up"], [5, "5★ only"]].map(([m, l]) => <button key={m} className={"chip" + (cardMin === m ? " on" : "")} onClick={() => setCardMin(m)}>{l}</button>)}
               </div>
             )}
-            <div className="section-label caps">Layout</div>
-            <div className="collage-layouts three" role="radiogroup" aria-label="Card layout">
-              {CARD_LAYOUTS.map(([k, l]) => (
-                <button key={k} role="radio" aria-checked={cardLayout === k} className={"collage-thumb" + (cardLayout === k ? " on" : "")} onClick={() => setCardLayout(k)}>
-                  <span className="collage-thumb-img">{cardThumbs[k] ? <img src={cardThumbs[k]} alt="" /> : null}</span><span>{l}</span>
-                </button>
-              ))}
-            </div>
-            <div className="section-label caps">Look</div>
-            <div className="collage-looks" role="radiogroup" aria-label="Card look">
-              {COLLAGE_LOOKS.map(([k, l]) => {
-                const p = cardPalettes[k];
-                return (
-                  <button key={k} role="radio" aria-checked={cardLook === k} className={"collage-look" + (cardLook === k ? " on" : "")} onClick={() => setCardLook(k === appLook ? "" : k)}>
-                    <span className="collage-swatch" style={{ background: p.bg, color: p.ink, fontFamily: p.disp, boxShadow: `inset 0 0 0 1px ${p.rule}` }}>Aa<i style={{ background: p.accBg }} /></span>
-                    <span>{l}</span>{k === appLook && <small>App theme</small>}
-                  </button>
-                );
-              })}
-            </div>
+            <LayoutPicker layouts={YEAR_LAYOUTS} value={cardLayout} onChange={setCardLayout} thumbs={thumbs} label="Card layout" size={cardSize} />
+            <LookPicker look={cardLookPref || appLookId()} onChange={setCardLook} label="Card look" />
             <button className="btn btn-primary" style={{ height: 48 }} onClick={share}>Share your {yr}</button>
             {onCollage && <button className="btn btn-outline" style={{ height: 48 }} onClick={() => onCollage({ range: "year", off: +yr - thisYear() })}>Make a poster collage</button>}
             {msg && <span className="muted" style={{ fontSize: 13 }}>{msg}</span>}

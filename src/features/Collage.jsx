@@ -1,7 +1,8 @@
 // Poster collages of what you watched (week, month, year), drawn on a canvas in any look.
 import { MONTHS, allWatches, withRewatches, filmsIn } from "../data/watches.js";
 import { stars } from "../lib.js";
-import { lookPalette, appLookId, COLLAGE_LOOKS } from "../theme/registry.js";
+import { appLookId } from "../theme/registry.js";
+import { LayoutPicker, LookPicker } from "../components/CardStudio.jsx";
 import { cardCanvas, posterLayout, useCardRender, shareImage, fileName } from "../components/sharecard.js";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { useWatchArt } from "../services/art.js";
@@ -217,8 +218,6 @@ export function Collage({ films, watchLog, init }) {
     if (j !== i) setLayout(usable[j]);
   };
   const share = async () => setMsg(await shareImage(card.blob && !card.busy ? card.blob : await card.latest(), fileName(rg.label), rg.label));
-  const palettes = useMemo(() => Object.fromEntries(COLLAGE_LOOKS.map(([k]) => [k, lookPalette(k)])), []);
-  const appLook = appLookId();
   const tog = (k) => setOpt((o) => ({ ...o, [k]: !o[k] }));
   const many = items.length > 120;
   return (
@@ -246,32 +245,8 @@ export function Collage({ films, watchLog, init }) {
         {url ? <img src={url} alt={`Collage of ${items.length} films, ${rg.label}`} draggable={false} /> : <div className="collage-wait muted">Finding posters…</div>}
       </div>
       {many && min < 5 && layout !== "calendar" && <p className="muted" style={{ fontSize: 13, margin: 0 }}>{items.length} films is a lot of confetti at phone size. {min ? "“5★ only”" : "“4★ and up”"} makes a better picture.</p>}
-      <div className="section-label caps">Layout</div>
-      <div className="collage-layouts" role="radiogroup" aria-label="Layout">
-        {COLLAGE_LAYOUTS.map(([k, l]) => {
-          const ok = layoutFits(k, range);
-          return (
-            <button key={k} role="radio" aria-checked={layout === k} disabled={!ok} className={"collage-thumb" + (layout === k ? " on" : "")} onClick={() => setLayout(k)}>
-              <span className="collage-thumb-img">{ok && thumbs[k] ? <img src={thumbs[k]} alt="" /> : null}</span>
-              <span>{l}</span>{!ok && <small>Week &amp; month</small>}
-            </button>
-          );
-        })}
-      </div>
-      <div className="section-label caps">Look</div>
-      <div className="collage-looks" role="radiogroup" aria-label="Look">
-        {COLLAGE_LOOKS.map(([k, l]) => {
-          const p = palettes[k];
-          return (
-            <button key={k} role="radio" aria-checked={look === k} className={"collage-look" + (look === k ? " on" : "")} onClick={() => setLook(k === appLook ? "" : k)}>
-              <span className="collage-swatch" style={{ background: p.bg, color: p.ink, fontFamily: p.disp, boxShadow: `inset 0 0 0 1px ${p.rule}` }}>
-                Aa<i style={{ background: p.accBg }} />
-              </span>
-              <span>{l}</span>{k === appLook && <small>App theme</small>}
-            </button>
-          );
-        })}
-      </div>
+      <LayoutPicker layouts={COLLAGE_LAYOUTS} value={layout} onChange={setLayout} thumbs={thumbs} fits={(k) => layoutFits(k, range)} unfit="Week & month" />
+      <LookPicker look={look} onChange={setLook} />
       <button className="btn btn-primary" style={{ height: 48 }} disabled={!url || busy || !items.length} onClick={share}>Share collage</button>
       {(msg || card.error) && <span className="muted" style={{ fontSize: 13 }}>{msg || "Couldn't draw the collage."}</span>}
     </div>

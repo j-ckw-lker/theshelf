@@ -1,5 +1,5 @@
 // Share card designs drawn with the canvas kit (components/sharecard.js): the year's one-sheet and double-feature bills.
-import { cardCanvas, cardPoster, alpha } from "../components/sharecard.js";
+import { cardCanvas, cardPoster, alpha, gridCells } from "../components/sharecard.js";
 import { runtimeLabel } from "../lib.js";
 
 // A poster blurred the way every browser can (Safari's canvas has no filter): drawn tiny, then stretched back up.
@@ -19,12 +19,23 @@ function billing(K, lines, cx, y, { size = 30, lh = 40, squeeze = 0.74, max = 90
   g.restore();
 }
 
-// ── The year as a one-sheet ─────────────────────────────────────────────────
-// A bleed of the year's posters (most watched first, then in order) fading into the look's background, the year huge, a billing block of the numbers.
-export async function drawOneSheet(st, yr, { look, size = "post", posters = [], sc = 1 }) {
+// ── The year in review ──────────────────────────────────────────────────────
+// "onesheet": a bleed of the year's posters (most watched first) fading into the look's background, the year huge and
+// a billing block of the numbers. "wall": the same type over a dimmed wall of every poster (or only the 4★+ / 5★ ones).
+export const YEAR_LAYOUTS = [["onesheet", "One sheet"], ["wall", "Poster wall"]];
+export async function drawYear(st, yr, { look, size = "post", layout = "onesheet", posters = [], min = 0, sc = 1 }) {
   const W = 1080, H = size === "story" ? 1920 : 1350;
   const K = await cardCanvas(look, W, H, sc), { g, P } = K;
-  const story = size === "story", band = story ? 820 : 700;
+  const story = size === "story", wall = layout === "wall", band = story ? 820 : 700;
+  if (wall) {
+    if (posters.length) {
+      const cells = gridCells(posters.length, 0, 0, W, H, undefined, 4), ims = await K.posters(posters.map((p) => p.path), Math.min(cells[0].w, 342));
+      cells.forEach((c, i) => K.poster(ims[i], c.x, c.y, c.w, c.h));
+    }
+    const veil = g.createLinearGradient(0, 0, 0, H);
+    veil.addColorStop(0, alpha(P.bg, 0.86)); veil.addColorStop(0.5, alpha(P.bg, 0.8)); veil.addColorStop(1, alpha(P.bg, 0.92));
+    g.fillStyle = veil; g.fillRect(0, 0, W, H);
+  } else {
   // The mosaic: rows of posters running off both edges.
   const cols = 5, gap = 8, pw = (W + 120 - (cols - 1) * gap) / cols, ph = pw * 1.5, rows = Math.ceil((band + 60) / (ph + gap));
   const n = Math.min(posters.length, cols * rows), ims = await K.posters(posters.slice(0, n).map((p) => p.path), pw);
@@ -36,8 +47,9 @@ export async function drawOneSheet(st, yr, { look, size = "post", posters = [], 
   fade.addColorStop(0, alpha(P.bg, 0)); fade.addColorStop(0.5, alpha(P.bg, 0.55)); fade.addColorStop(0.8, alpha(P.bg, 0.92)); fade.addColorStop(1, P.bg);
   g.fillStyle = fade; g.fillRect(0, 0, W, band + 41);
   g.fillStyle = P.bg; g.fillRect(0, band + 40, W, H - band - 40);
-  // Title block.
-  let y = band - (story ? 40 : 110);
+  }
+  // Title block (on the wall it sits in the middle of the card).
+  let y = wall ? (story ? 470 : 330) : band - (story ? 40 : 110);
   g.fillStyle = P.acc; g.font = `700 30px ${P.body}`; K.spaced("THE SHELF PRESENTS", W / 2, y, 8, "center");
   y += story ? 250 : 230;
   g.fillStyle = P.ink; K.shrink(yr, (s) => `800 ${s}px ${P.disp}`, story ? 300 : 270, W - 120);
@@ -71,7 +83,8 @@ export async function drawOneSheet(st, yr, { look, size = "post", posters = [], 
       g.fillStyle = P.dim; g.font = `700 22px ${P.body}`; g.textAlign = "center"; g.fillText(m.label[0], x + bw / 2, y + hMax + 36); g.textAlign = "left";
     });
   }
-  g.fillStyle = P.dim; g.font = `600 22px ${P.body}`; K.spaced("THE SHELF", W / 2, H - 60, 8, "center");
+  const foot = "THE SHELF" + (wall && min ? " · POSTERS " + (min === 5 ? "5★ ONLY" : min + "★ AND UP") : "");
+  g.fillStyle = P.dim; g.font = `600 22px ${P.body}`; K.spaced(foot, W / 2, H - 60, 8, "center");
   return K.blob();
 }
 
