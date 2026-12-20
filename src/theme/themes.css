@@ -65,7 +65,7 @@ html[data-look="videostore"] .hero-top .brand { color: #ff7a1a; text-shadow: 0 0
 html[data-look="videostore"] .hero-top .brand em { color: #ffd23f; }
 html[data-look="videostore"] .hero { border-bottom: 6px solid #1fa39a; }
 html[data-look="videostore"] .caps-badge.solid { font-family: "Permanent Marker", cursive; font-weight: 400; letter-spacing: 0.5px; background: #ffd23f; color: #1e1c19; border-radius: 2px; transform: rotate(-3deg); }
-html[data-look="videostore"] .pick-meta .rating, html[data-look="videostore"] .tonight-line .tnum { font-family: "Permanent Marker", cursive; }
+html[data-look="videostore"] .pick-meta .rating { font-family: "Permanent Marker", cursive; }
 html[data-look="videostore"] .btn { border-radius: 4px; font-family: var(--font-display); font-weight: 400; font-size: 14px; }
 html[data-look="videostore"] .btn-primary { background: #ff7a1a; color: #141210; }
 html[data-look="videostore"] .btn-outline { border: 2px solid #1fa39a; color: #f2eadb; }

@@ -44,7 +44,7 @@ export const tonightTest = (home) => {
   return (f) => !skip.has(f.key);
 };
 // Quick picks: shortcuts into Tonight's filters (Length, Mood, Last watched), so the sheet and the pills always agree.
-const QUICK = [["length", "u100", "100 minutes"], ["mood", "comfort", "Comfort"], ["seen", "never", "Unseen"]];
+const QUICK = [["length", "u100", "100 min"], ["mood", "comfort", "Comfort"], ["seen", "never", "Unseen"]];
 // One line on why this film tonight, from what the app already knows: watch history, your rating, season, feel.
 function reasonFor(f, defs) {
   const bits = [];
@@ -150,8 +150,8 @@ export function Home({ films, defs, recipes, filters, setFilters, home, setHome,
   const pinY = useRef(null);
   const togglePin = (id) => { pinY.current = window.scrollY; setPins((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id])); };
   useLayoutEffect(() => { if (pinY.current != null) { window.scrollTo(0, pinY.current); pinY.current = null; } }, [pins]);
-  const labels = activeFilterLabels(defs, filters);
-  const filterLabel = labels.length === 0 ? "Filters" : labels.length === 1 ? labels[0] : labels[0] + " +" + (labels.length - 1);
+  // Filters picked in the sheet beyond the quick pills, counted on the Filters pill.
+  const moreFilters = activeFilterLabels(defs, filters).length - QUICK.filter(([key, o]) => filters[key] === o).length;
 
   const [three, setThree] = usePref("shelf-tonight-three", false);
   const byKey = useMemo(() => new Map(eligible.map((f) => [f.key, f])), [eligible]);
@@ -259,17 +259,14 @@ export function Home({ films, defs, recipes, filters, setFilters, home, setHome,
               {!tonight && !showShort && (() => { const r = reasonFor(pick, defs); return r && <div className="pick-why">{r}</div>; })()}
             </>
           )}
-          <div className="tonight-line">
-            <span className="tnum">{eligible.length === 1 ? "1 film fits" : eligible.length + " films fit"}{labels.length ? "" : " tonight"}</span>
-            <span style={{ display: "flex", gap: 16 }}>
-              {!tonight && eligible.length > 1 && <button className="filter-btn" onClick={() => setThree(!three)} aria-pressed={!!three}>{three ? "Just one" : "Shortlist 3"}</button>}
-              <button className="filter-btn" onClick={onFilters}>{filterLabel}<Icon d={I.down} size={11} sw={2.8} /></button>
-            </span>
-          </div>
-          <div className="fmt-pills tonight-presets" role="group" aria-label="Quick picks">
+          <div className="fmt-pills tonight-presets" role="group" aria-label="Tonight">
+            <button className={"chip chip-filters" + (moreFilters ? " on" : "")} onClick={onFilters} aria-label={`Filters, ${eligible.length} films fit`}>
+              <Icon d={I.sliders} size={16} sw={2.2} />{moreFilters > 0 && <span className="tnum">{moreFilters}</span>}
+            </button>
             {QUICK.map(([key, o, l]) => (
               <button key={o} className={"chip" + (filters[key] === o ? " on" : "")} aria-pressed={filters[key] === o} onClick={() => toggle(key, o)}>{l}</button>
             ))}
+            {!tonight && eligible.length > 1 && <button className={"chip" + (three ? " on" : "")} aria-pressed={!!three} onClick={() => setThree(!three)}>Shortlist</button>}
           </div>
           {pick ? (
             <div className="btn-row">
