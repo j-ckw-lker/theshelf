@@ -137,8 +137,6 @@ img { display: block; }
 .pick-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 14px; color: var(--label-2); }
 .pick-why { margin-top: -8px; font-size: 13px; color: var(--accent-text); }
 .tonight-presets { margin-top: 2px; }
-.chip-time { position: relative; }
-.chip-time input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; padding: 0; }
 .shortlist { margin-top: -6px; }
 
 .deal-head { margin: 28px 20px 0; padding-top: 14px; border-top: 0.5px solid var(--rule); display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--label-2); }

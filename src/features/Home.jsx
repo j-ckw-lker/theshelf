@@ -35,24 +35,18 @@ function pickFrom(list, date, n, recent) {
 const RECENT_PICKS_MAX = 2000;
 
 // ─── Tonight 2.0 ────────────────────────────────────────────────────────
-// Everything here lives in shelf-home, which starts over each day: home.time ("90" minutes or "23:30" finish-by),
-// home.skip (films waved off for tonight; the collection and watch history never hear about it) and home.short
-// (the three-film shortlist, kept by key so choosing one of them doesn't reshuffle the other two).
-const minutesLeft = (t, now = new Date()) => {
-  if (!t) return null;
-  if (/^\d+$/.test(t)) return +t;
-  const [h, m] = t.split(":").map(Number);
-  const left = h * 60 + m - (now.getHours() * 60 + now.getMinutes());
-  return left < 0 ? left + 1440 : left;   // "by 1:00" at 10 pm means tonight, not this morning
-};
-const clockLabel = (d) => d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }).replace(/\s?([AP])M$/i, (x, a) => a.toLowerCase() + "m");
+// Both live in shelf-home, which starts over each day: home.skip (films waved off for tonight; the collection and
+// watch history never hear about it) and home.short (the three-film shortlist, kept by key so choosing one of them
+// doesn't reshuffle the other two).
 // Home's own narrowing on top of Tonight's filters. The filter sheet uses it too, so both counts agree.
 export const tonightTest = (home) => {
-  const budget = minutesLeft(home.time), skip = new Set(home.skip || []);
-  return (f) => !skip.has(f.key) && (budget == null || (!!f.runtime && f.runtime <= budget));
+  const skip = new Set(home.skip || []);
+  return (f) => !skip.has(f.key);
 };
+// Quick picks: shortcuts into Tonight's filters (Length, Mood, Last watched), so the sheet and the pills always agree.
+const QUICK = [["length", "u100", "100 minutes"], ["mood", "comfort", "Comfort"], ["seen", "never", "Unseen"]];
 // One line on why this film tonight, from what the app already knows: watch history, your rating, season, feel.
-function reasonFor(f, defs, timed) {
+function reasonFor(f, defs) {
   const bits = [];
   if (!f.lastWatched) bits.push("Never logged");
   else {
@@ -65,9 +59,7 @@ function reasonFor(f, defs, timed) {
   if (season) bits.push(season[1] + " season");
   const feel = opts("feel").find(([id, , t]) => id !== "unfelt" && t(f));
   if (feel) bits.push(feel[1]);
-  // With a time limit set, when it ends matters most, so it leads.
-  const end = timed && f.runtime ? ["Done by " + clockLabel(new Date(Date.now() + f.runtime * 60000))] : [];
-  return [...end, ...bits].slice(0, 3).join(" · ");
+  return bits.slice(0, 2).join(" · ");
 }
 // Keep the shortlist's films that still fit, the hero first; top up from films not shown lately.
 function fillShort(keep, pick, pool, recent, seed) {
@@ -132,10 +124,9 @@ function usePullToRefresh(onRefresh, enabled) {
 export function Home({ films, defs, recipes, filters, setFilters, home, setHome, onOpen, onSeeAll, onSearch, onScan, onFilters, active, deck = [], deckDays = 7, onDeckPin, onDeckRemove, onDeckPick, onDeckAll }) {
   const [lookId] = usePref("shelf-look", "archive");
   const look = lookOf(lookId);
-  const budget = minutesLeft(home.time);
   const skipKey = (home.skip || []).join();
   const eligible = useMemo(() => { const ok = tonightTest(home); return films.filter((f) => filterTest(defs, filters)(f) && ok(f)); },
-    [films, defs, filters, budget, skipKey]); // eslint-disable-line react-hooks/exhaustive-deps
+    [films, defs, filters, skipKey]); // eslint-disable-line react-hooks/exhaustive-deps
   // A film pinned for tonight from On deck takes the hero; otherwise it's the day's pick.
   const tonight = deck.find((x) => x.tonight);
   const [failedHero, setFailedHero] = useState(null);   // backdrop path that failed once; it gets one plain retry
@@ -169,9 +160,7 @@ export function Home({ films, defs, recipes, filters, setFilters, home, setHome,
     [showShort, byKey, pick && pick.key, home.short]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (showShort && shortKeys.join() !== (home.short || []).join()) setHome((h) => ({ ...h, short: shortKeys })); }, [shortKeys.join()]); // eslint-disable-line react-hooks/exhaustive-deps
   const skip = (f) => setHome((h) => ({ ...h, skip: [...(h.skip || []), f.key], short: (h.short || []).filter((k) => k !== f.key), ...(f.key === pick.key ? { key: null, pick: h.pick + 1 } : {}) }));
-  const setTime = (t) => setHome((h) => ({ ...h, time: t || undefined, key: null }));
   const toggle = (key, o) => setFilters({ ...filters, [key]: filters[key] === o ? "any" : o });
-  const by = home.time && home.time.includes(":") ? home.time : null;
 
   // Remember what's been shown. When every eligible film has had its turn, start a fresh round (minus the current one).
   useEffect(() => {
@@ -267,7 +256,7 @@ export function Home({ films, defs, recipes, filters, setFilters, home, setHome,
                 {pick.directors.length > 0 && <span>{peopleLabel(pick.directors)}</span>}
                 {pick.rating != null && <span className="accent rating">{stars(pick.rating)}</span>}
               </div>
-              {!tonight && !showShort && (() => { const r = reasonFor(pick, defs, budget != null); return r && <div className="pick-why">{r}</div>; })()}
+              {!tonight && !showShort && (() => { const r = reasonFor(pick, defs); return r && <div className="pick-why">{r}</div>; })()}
               <div className="btn-row">
                 <button className="btn btn-primary" onClick={() => onOpen(pick)}>Details</button>
                 {tonight
@@ -278,20 +267,16 @@ export function Home({ films, defs, recipes, filters, setFilters, home, setHome,
           ) : (
             <div className="btn-row">
               <button className="btn btn-primary" onClick={onFilters}>Loosen filters</button>
-              <button className="btn btn-outline" onClick={() => { onFilters("reset"); setTime(null); }}>Reset all</button>
+              <button className="btn btn-outline" onClick={() => onFilters("reset")}>Reset all</button>
             </div>
           )}
           <div className="fmt-pills tonight-presets" role="group" aria-label="Quick picks">
-            <button className={"chip" + (home.time === "90" ? " on" : "")} aria-pressed={home.time === "90"} onClick={() => setTime(home.time === "90" ? null : "90")}>90 minutes</button>
-            <label className={"chip chip-time" + (by ? " on" : "")}>
-              {by ? "Done by " + clockLabel(new Date("2000-01-01T" + by)) : "Finish by…"}
-              <input type="time" value={by || ""} onChange={(e) => setTime(e.target.value)} aria-label="Finish by" />
-            </label>
-            <button className={"chip" + (filters.mood === "comfort" ? " on" : "")} aria-pressed={filters.mood === "comfort"} onClick={() => toggle("mood", "comfort")}>Comfort</button>
-            <button className={"chip" + (filters.seen === "never" ? " on" : "")} aria-pressed={filters.seen === "never"} onClick={() => toggle("seen", "never")}>Unseen</button>
+            {QUICK.map(([key, o, l]) => (
+              <button key={o} className={"chip" + (filters[key] === o ? " on" : "")} aria-pressed={filters[key] === o} onClick={() => toggle(key, o)}>{l}</button>
+            ))}
           </div>
           <div className="tonight-line">
-            <span className="tnum">{eligible.length === 1 ? "1 film fits" : eligible.length + " films fit"}{labels.length || budget != null ? "" : " tonight"}</span>
+            <span className="tnum">{eligible.length === 1 ? "1 film fits" : eligible.length + " films fit"}{labels.length ? "" : " tonight"}</span>
             <span style={{ display: "flex", gap: 16 }}>
               {!tonight && eligible.length > 1 && <button className="filter-btn" onClick={() => setThree(!three)} aria-pressed={!!three}>{three ? "Just one" : "Shortlist 3"}</button>}
               <button className="filter-btn" onClick={onFilters}>{filterLabel}<Icon d={I.down} size={11} sw={2.8} /></button>
@@ -309,7 +294,7 @@ export function Home({ films, defs, recipes, filters, setFilters, home, setHome,
                       <span className="body">
                         <span className="title">{f.name} <span className="muted tnum">{f.year}</span></span>
                         <span className="meta">{[runtimeLabel(f.runtime), peopleLabel(f.directors)].filter(Boolean).join(" · ")}</span>
-                        <span className={"meta small" + (on ? " accent" : "")}>{reasonFor(f, defs, budget != null) || "On your shelf"}</span>
+                        <span className={"meta small" + (on ? " accent" : "")}>{reasonFor(f, defs) || "On your shelf"}</span>
                       </span>
                     </button>
                     <button className="deck-ib" onClick={() => skip(f)} aria-label={"Not tonight: " + f.name}><Icon d={I.close} size={16} sw={2.6} /></button>
