@@ -120,7 +120,7 @@ export const SORTS = {
 };
 const isColorSort = (k) => k === "color" || k === "colorcool";
 // Quick format pills: shortcuts into the Format group (a 4K + Blu-ray film is one film under either). Other Format picks are left alone.
-const PILLS = ["4K", "Blu-ray", "DVD", "digital"];
+const PILLS = ["4K", "Blu-ray", "DVD"]; // physical only: Digital stays in the Filter sheet (Jack, Dec 20)
 export function Library({ films: allFilms, customTags, feels, seasons, extra, setExtra, onOpen, onAdd, searchFocus, onFocused, reset }) {
   // Preferences: digital-only films and films tagged Sell can stay out of the Library unless you go looking.
   const [countDigital] = usePref("shelf-count-digital", false);
