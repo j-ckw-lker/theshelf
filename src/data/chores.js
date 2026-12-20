@@ -10,8 +10,22 @@ import { loadHistory, findHistory } from "./history.js";
 // Device keys of features that are gone (the wishlist, binned and deleted Dec 2026, and its October imports).
 const RETIRED_KEYS = ["shelf-want", "shelf-want-art", "shelf-import-orbit-amazon-2026-10", "shelf-import-amazon-full-2026-10-12"];
 
+const GEMS_DONE = "shelf-gems-2026-12";
+const GEMS_2026_12 = new Set([2896, 23761, 16858, 11542, 15383, 34326, 52980, 14580, 20345, 16391, 36095, 31593, 36274, 12516, 11587, 20156,
+  36282, 25623, 14776, 1019939, 10835, 466, 2487, 25188, 11657, 1847, 9942, 982, 22171, 32042, 19426, 3763, 11293, 17365, 10227, 26039, 27292,
+  19542, 13820, 14534, 38985, 11830, 11524, 9846, 5967, 2171, 64578]);
+
 export function useBackgroundChores(D, films) {
   useEffect(() => { try { RETIRED_KEYS.forEach((k) => localStorage.removeItem(k)); } catch {} }, []);
+
+  // One-time, at Jack's request (Dec 20 2026): tag as Gem every shelf film he rated 4★+ that has under 1,000 TMDB votes
+  // (47 films, by TMDB id). Adds the tag only where it's missing, once per device; the tags then sync like any edit.
+  useEffect(() => {
+    if (!films.length || localStorage.getItem(GEMS_DONE)) return;
+    films.filter((f) => GEMS_2026_12.has(Number(f.tmdb)) && !f.rawTags.includes("hidden"))
+      .forEach((f) => D.updateFilm(f.key, { tags: [...f.rawTags, "hidden"] }));
+    try { localStorage.setItem(GEMS_DONE, "1"); } catch {}
+  }, [films]);
 
   // Digital used to be stored as a copy; fold any such copies into the film's digital setting, once.
   useEffect(() => {
