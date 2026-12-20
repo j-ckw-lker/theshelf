@@ -105,6 +105,10 @@ const prefs3 = (s = {}, l = {}, b) => ({
   hidden: (b ? pick(s.hidden || [], l.hidden || [], b.hidden || [], true) : l.hidden || s.hidden) || [],
 });
 
+// Pinned chips, per screen. A side with no list for a screen is still on its defaults, so it never undoes the other side's pins.
+const pins3 = (s = {}, l = {}, b) => Object.fromEntries([...new Set([...Object.keys(s), ...Object.keys(l)])]
+  .map((k) => [k, merge3(s[k], l[k], b ? b[k] || [] : null, id)]));
+
 export function mergeDocs(server = {}, local = {}, base = null) {
   const B = base || {};
   const has = !!base;
@@ -120,5 +124,6 @@ export function mergeDocs(server = {}, local = {}, base = null) {
     reviews: merge3(server.reviews, local.reviews, has ? B.reviews || [] : null, (r) => r.id),
     feelPrefs: prefs3(server.feelPrefs, local.feelPrefs, has ? B.feelPrefs || {} : null),
     seasonPrefs: prefs3(server.seasonPrefs, local.seasonPrefs, has ? B.seasonPrefs || {} : null),
+    pins: pins3(server.pins, local.pins, has ? B.pins || {} : null),
   };
 }

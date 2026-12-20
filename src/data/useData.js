@@ -9,6 +9,7 @@ import { reconcileDiaryLog } from "../diary.js";
 import { wantId } from "../wantlist.js";
 import { normTitle } from "./history.js";
 import { useStored } from "./prefs.js";
+import { togglePin } from "./pins.js";
 
 // Watch log: per film, a list of { date, rating? }. Older saves stored a single date string.
 
@@ -26,10 +27,13 @@ export function useData() {
   const [deck, setDeck] = useStored("shelf-deck", []);
   // Reviews written here, plus ones the Letterboxd feed brought in (shape in reviews.js).
   const [reviews, setReviews] = useStored("shelf-reviews", []);
+  // Pinned chips per screen (shape and defaults in pins.js).
+  const [pins, setPins] = useStored("shelf-pins", {});
   const retag = (fn) => setUserData((d) => Object.fromEntries(Object.entries(d).map(([k, u]) => [k, u.tags ? { ...u, tags: fn(u.tags) } : u])));
   return {
-    userData, added, want, watchLog, customTags, programs, labels, deck, feelPrefs, seasonPrefs, reviews,
+    userData, added, want, watchLog, customTags, programs, labels, deck, feelPrefs, seasonPrefs, reviews, pins,
     setDeck,
+    togglePin: (surface, key) => setPins((p) => togglePin(p, surface, key)),
     saveReview: (r) => setReviews((rs) => {
       const next = { ...r, updated: new Date().toISOString() };
       return rs.some((x) => x.id === r.id) ? rs.map((x) => (x.id === r.id ? next : x)) : [next, ...rs];
@@ -175,8 +179,9 @@ export function useData() {
       if (p.feelPrefs) setFeelPrefs({ ...NO_FEEL_CFG, ...p.feelPrefs });
       if (p.seasonPrefs) setSeasonPrefs({ ...NO_SEASON_CFG, ...p.seasonPrefs });
       if (p.reviews) setReviews(p.reviews);
+      if (p.pins) setPins(p.pins);
     },
-    exportPayload: () => ({ userData, added, want, watchLog, customTags, programs, labels, deck, feelPrefs, seasonPrefs, reviews }),
+    exportPayload: () => ({ userData, added, want, watchLog, customTags, programs, labels, deck, feelPrefs, seasonPrefs, reviews, pins }),
   };
 }
 // Merging lives in merge.js (three-way, so deletions stick).

@@ -151,4 +151,15 @@ t("bundled reviews: real Letterboxd review replaces a draft marked posted, feed 
   assert.deepEqual(combineReviews(lb, mine).map((r) => r.id), ["lb:A", "rss:y", "d:3"]);
 });
 
+t("pinned chips: a screen still on its defaults never undoes the other device's pins", () => {
+  const pins = ["format:4K", "decade:1970", "label:Arrow"];
+  assert.deepEqual(mergeDocs(doc({ pins: { library: pins } }), doc({ pins: {} }), doc()).pins, { library: pins });
+  assert.deepEqual(mergeDocs(doc(), doc({ pins: { library: pins } })).pins, { library: pins });
+  assert.deepEqual(mergeDocs(doc(), doc()).pins, {});
+  // Pin on one, unpin on the other: both stick. Screens merge independently.
+  const base = doc({ pins: { library: ["format:4K", "format:DVD"] } });
+  const m = mergeDocs(doc({ pins: { library: ["format:4K", "format:DVD", "decade:1970"] } }), doc({ pins: { library: ["format:4K"], tonight: ["comfort"] } }), base);
+  assert.deepEqual(m.pins, { library: ["format:4K", "decade:1970"], tonight: ["comfort"] });
+});
+
 console.log(`\n${n} passed`);

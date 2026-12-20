@@ -470,6 +470,7 @@ export default function App() {
   const onOpenWantE = useEvent((w) => setWantOpen(wantId(w)));
   const onNewWantE = useEvent(() => setWantOpen("new"));
   const onAddE = useEvent(() => setAdding({}));
+  const onPinE = useEvent(D.togglePin);
   const onPushE = useEvent(pushList);
   const onFocusedE = useEvent(() => setSearchFocus(0));
   const onPersonE = useEvent(onPerson);
@@ -490,7 +491,7 @@ export default function App() {
           deck={deck} deckDays={deckDays} onDeckPin={onDeckPinE} onDeckRemove={onDeckRemoveE} onDeckAll={onDeckAllE} />
       </main>
       {/* Tabs stay built in the background, so switching back is instant and keeps your place. */}
-      <main hidden={tab !== "library"}><LibraryTab films={films} customTags={D.customTags} feels={feels} seasons={seasons} extra={extra} setExtra={setExtra} onOpen={openFilmE} onAdd={onAddE} searchFocus={searchFocus} onFocused={onFocusedE} reset={libReset} /></main>
+      <main hidden={tab !== "library"}><LibraryTab films={films} customTags={D.customTags} pins={D.pins} onPin={onPinE} feels={feels} seasons={seasons} extra={extra} setExtra={setExtra} onOpen={openFilmE} onAdd={onAddE} searchFocus={searchFocus} onFocused={onFocusedE} reset={libReset} /></main>
       <main hidden={tab !== "you"}><YouTab films={shelfFilms} watchLog={D.watchLog} want={D.want} programs={D.programs} sync={sync} onOpen={openFilmE} onPush={onPushE} drafts={draftCount} reviewCount={reviews.length}
         deck={deck} deckDays={deckDays} onDeckPin={onDeckPinE} onDeckRemove={onDeckRemoveE} onDeckAll={onDeckAllE} onDeckOrder={onDeckOrderE} /></main>
       </div>

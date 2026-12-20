@@ -1,4 +1,4 @@
-export const BACKUP_FIELDS = ["userData", "added", "want", "watchLog", "customTags", "programs", "labels", "deck", "feelPrefs", "seasonPrefs", "reviews"];
+export const BACKUP_FIELDS = ["userData", "added", "want", "watchLog", "customTags", "programs", "labels", "deck", "feelPrefs", "seasonPrefs", "reviews", "pins"];
 
 const record = (value) => !!value && typeof value === "object" && !Array.isArray(value);
 const string = (value) => typeof value === "string";
@@ -45,6 +45,7 @@ const validators = {
     && (x.status === "draft" || x.status === "posted") && optional(x.rating, number)),
   feelPrefs: validPrefs,
   seasonPrefs: validPrefs,
+  pins: (value) => record(value) && Object.values(value).every(strings),
 };
 
 export function validateBackup(value) {

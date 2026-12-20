@@ -37,6 +37,7 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
 - Prefs: `usePref(key, default)` stores scalar strings only (no function updaters). Arrays/objects → `useStored` (JSON, updaters).
 - Key prefs: `shelf-look` (theme id), `shelf-catalog-tone` (light/dark/auto, shared by all two-tone looks), `shelf-theme` (Archive Mix/Champagne),
   `shelf-np-accent`, `shelf-title-style` (logo/text), `shelf-pinned-shelves`.
+- Pinned chips (Library filter row, Tonight): synced `pins` in useData, one list per screen, helpers in `src/data/pins.js`.
 
 ## Themes
 - Registry: `LOOKS` in `src/theme/looks.js` (name, brand words, "pick another" wording, status-bar colors). Two-tone looks: `TONED`
