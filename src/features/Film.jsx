@@ -22,6 +22,8 @@ import { streamLine, streamingLike, peekLike } from "../services/streaming.js";
 import { loadSeen, tasteModel } from "../data/history.js";
 import { useServices } from "../data/prefs.js";
 import { useScore, scoreBits } from "../services/scores.js";
+import { useChromaPalette } from "../theme/chroma.js";
+import { chromaStyle } from "../theme/chroma-palette.js";
 
 function DirectorCard({ film, films, onOpen, onPerson, onPeek }) {
   const name = film.directors[0];
@@ -115,6 +117,7 @@ function FilmTitle({ film }) {
   );
 }
 export function FilmPage({ nav = "in", below = false, onPeek, deckItem, deckDays = 7, onDeckToggle, film, films, ix, onNight, onBuildAround, allTags, backLabel, onBack, onOpen, onPerson, onUpdate, onLog, onUnlog, onRemove, onPicker, onAddTag, onRemoveTag, onEditCopy, onEditDetails, themeDefs = ALL_THEMES, onAddFeel, seasonDefs = [], onAddSeason, reviews = [], onReview }) {
+  const chroma = useChromaPalette(film, !below);
   const [note, setNote] = useState(film.note);
   const [newTag, setNewTag] = useState(null);
   const [editTags, setEditTags] = useState(false);
@@ -172,7 +175,7 @@ export function FilmPage({ nav = "in", below = false, onPeek, deckItem, deckDays
 
   return (
     <div className={stackClass(nav, below, mountedBelow)} ref={ref} role="dialog" aria-label={film.name} aria-hidden={below || undefined}>
-      <div className="film-inner">
+      <div className="film-inner" style={chromaStyle(chroma)}>
         <div className="film-hero">
           {film.posterPath && <img className="banner-blur" src={img(film.posterPath, "w92")} alt="" aria-hidden="true" />}
           {film.backdrop && <Banner key={film.backdrop} path={film.backdrop} pos={film.backdropPos} />}
@@ -398,6 +401,7 @@ export function FilmPage({ nav = "in", below = false, onPeek, deckItem, deckDays
   );
 }
 export function LogSheet({ film, onLog, onUnlog, onClose }) {
+  const chroma = useChromaPalette(film);
   const today = todayISO();
   const yesterday = new Date(Date.now() - 864e5).toLocaleDateString("en-CA");
   const [date, setDate] = useState(today);
@@ -406,7 +410,7 @@ export function LogSheet({ film, onLog, onUnlog, onClose }) {
   const watched = film.diary.slice().reverse();
   const already = film.diary.some((e) => e.date === date);
   return (
-    <Sheet title="Log a watch" onClose={onClose} left={<button className="left" onClick={onClose}>Cancel</button>} right={<span />}
+    <Sheet title="Log a watch" onClose={onClose} chroma={chroma} left={<button className="left" onClick={onClose}>Cancel</button>} right={<span />}
       foot={<button className="btn btn-primary" onClick={() => { onLog(film.key, date, rating, words); onClose(); }}>{already ? "Update this watch" : "Log watch"}</button>}>
       <div className="muted" style={{ fontSize: 14, marginTop: -4 }}>{film.name} ({film.year})</div>
       <section className="stat-section" style={{ gap: 8 }}>

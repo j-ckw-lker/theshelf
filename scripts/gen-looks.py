@@ -22,6 +22,10 @@ LOOKS = {
     text3="#7F839A", primary="#C4B5FD", onPrimary="#191328", accent="#C4B5FD", divider="#303442", control="#777D96", nav="#161925",
     danger="#FF9B92", star="#C4B5FD", band="#10131E", glyph="#C4B5FD",
     body='"Manrope"', display='"Manrope", system-ui, sans-serif', poster=7, btn=26, chip=20, card=14),
+  "chroma": dict(light=False, bg="#14171B", surface="#20262B", raised="#2B3238", selected="#303C40", text="#EAF1EF", text2="#A4AFB5",
+    text3="#87959C", primary="#A8D5C9", onPrimary="#14171B", accent="#A8D5C9", divider="#313A40", control="#617179", nav="#14171B",
+    danger="#FF9B92", star="#A8D5C9", band="#14171B", glyph="#A8D5C9",
+    body='"Manrope"', display='"Manrope", system-ui, sans-serif', poster=7, btn=24, chip=20, card=12),
   "colorfield": dict(light=True, bg="#F8F6EF", surface="#E4EFEB", raised="#FFFFFF", selected="#DCEAE6", text="#163B3A", text2="#526765",
     text3="#768985", primary="#176960", onPrimary="#FFFFFF", accent="#B54A32", divider="#D4DFD9", control="#738B83", nav="#F8F6EF",
     danger="#A52A28", star="#B54A32", band="#163B3A", glyph="#D2593F",
@@ -143,10 +147,10 @@ out.append(sel(LIGHT, ".badge", light_only=True) + " { color: var(--label); }")
 out.append(sel(LIGHT, ".seg button.on", light_only=True) + " { box-shadow: inset 0 0 0 1px var(--control), 0 1px 2px rgba(0, 0, 0, 0.06); }")
 
 out.append("\n/* ---------- dark looks ---------- */")
-out.append(sel(DARK, ".hero::after", plus_dark=True) + " { height: 190px; background: linear-gradient(to bottom, rgba(var(--bg-rgb), 0), rgba(var(--bg-rgb), 0.92)); }")
+out.append(sel([k for k in DARK if k != "chroma"], ".hero::after", plus_dark=True) + " { height: 190px; background: linear-gradient(to bottom, rgba(var(--bg-rgb), 0), rgba(var(--bg-rgb), 0.92)); }")
 
 # Looks where Pick another is the dominant action (spec: prefer it unless the product prioritises Details; boards 4-6 show it)
-SWAP = ["softfocus", "colorfield"]
+SWAP = ["softfocus", "colorfield", "chroma"]
 out.append(sel(SWAP, ".btn-row:has(> .btn-another) .btn-another") + " { order: -1; flex: 1.7; background: var(--primary); color: var(--on-primary); border: 0; }")
 out.append(sel(SWAP, ".btn-row:has(> .btn-another) .btn-primary") + " { background: var(--surface); color: var(--label); }")
 # Red-family link accents (Video Club brick, Colorfield coral) sit too close to danger red:
@@ -196,6 +200,38 @@ html[data-look="colorfield"] .btn { height: 50px; }
 html[data-look="colorfield"] .deal-head { border-top: 0; margin-top: 12px; padding-top: 4px; }
 html[data-look="colorfield"] .tab.on { color: var(--primary); }
 html[data-look="colorfield"] .tab.on svg { background: var(--selected); border-radius: 14px; padding: 4px 14px; margin: -4px 0 -1px; box-sizing: content-box; }
+''')
+out.append(r'''
+/* ---------- Chroma: adaptive accents, neutral graphite shell ---------- */
+@property --chroma-ink { syntax: "<color>"; inherits: true; initial-value: #A8D5C9; }
+@property --chroma-ambient { syntax: "<color>"; inherits: true; initial-value: #1D3333; }
+html[data-look="chroma"] .chroma-home { transition: --chroma-ink .3s ease, --chroma-ambient .3s ease; }
+html[data-look="chroma"] :is(.chroma-home .hero, .chroma-pick, .film-inner, .sheet.chroma-sheet) {
+  --accent: var(--chroma-ink); --accent-text: var(--chroma-ink); --star: var(--chroma-ink);
+  --primary: var(--chroma-ink); --accent-rgb: var(--chroma-rgb, 168, 213, 201);
+  --accent-soft: rgba(var(--accent-rgb), .14); --mark-ink: var(--chroma-ink);
+}
+html[data-look="chroma"] .hero::after { height: 210px; background: linear-gradient(to bottom, transparent, var(--chroma-ambient)); }
+html[data-look="chroma"] .hero-stars { color: var(--star); }
+html[data-look="chroma"] .chroma-pick { background: linear-gradient(var(--chroma-ambient), var(--bg)); }
+html[data-look="chroma"] .film-inner { background: linear-gradient(var(--chroma-ambient) 0, var(--chroma-ambient) calc(var(--top) + 245px), var(--bg) calc(var(--top) + 410px)); }
+html[data-look="chroma"] .film-hero::after { height: 150px; background: linear-gradient(to bottom, transparent, var(--chroma-ambient)); }
+html[data-look="chroma"] .hero-top .brand { font-size: 24px; letter-spacing: -.5px; font-weight: 700; }
+html[data-look="chroma"] .hero-title span { font-size: 42px; line-height: 1.02; letter-spacing: -1px; font-weight: 800; }
+html[data-look="chroma"] .film-title span { font-weight: 800; letter-spacing: -.8px; }
+html[data-look="chroma"] .page-head h1 { font-size: 30px; font-weight: 800; letter-spacing: -.6px; }
+html[data-look="chroma"] .shelf-head h2 { font-size: 21px; font-weight: 700; letter-spacing: -.4px; }
+html[data-look="chroma"] .chip:not(.on):not(.chip-more) { background: var(--surface); border-color: var(--rule); }
+html[data-look="chroma"] .chroma-pick .btn-row:has(> .btn-another) .btn-primary,
+html[data-look="chroma"] .btn-outline { background: transparent; border: 1px solid var(--accent-text); }
+html[data-look="chroma"] .deal-head { border-top: 0; margin-top: 12px; padding-top: 4px; }
+html[data-look="chroma"] .tab.on { color: var(--accent-text); }
+html[data-look="chroma"] .film-head .poster { border-radius: var(--radius-poster); }
+html[data-look="chroma"] .sheet { border-radius: 20px 20px 0 0; }
+html[data-look="chroma"] :is(.film-inner, .sheet.chroma-sheet) { transition: --chroma-ink .3s ease, --chroma-ambient .3s ease; }
+@media (prefers-reduced-motion: reduce) {
+  html[data-look="chroma"] :is(.chroma-home, .film-inner, .sheet.chroma-sheet) { transition: none !important; }
+}
 ''')
 Path(__file__).resolve().parent.parent.joinpath("src/theme/looks.css").write_text("\n".join(out) + "\n")
 print("wrote src/theme/looks.css")

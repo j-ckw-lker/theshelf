@@ -59,7 +59,7 @@ export function useLook() {
 }
 // ─── THEME PAGE ─────────────────────────────────────────────────────────
 export const THEME_BLURBS = {
-  colorfield: "Teal and coral", softfocus: "Indigo and lavender", nowplaying: "Streaming-app sleek", videoclub: "Parchment and bottle green",
+  colorfield: "Teal and coral", softfocus: "Indigo and lavender", nowplaying: "Streaming-app sleek", chroma: "Artwork-led color", videoclub: "Parchment and bottle green",
 };
 // ─── SHARE CARD LOOKS ───────────────────────────────────────────────────
 // Every look a card can wear: the app's looks (and their dark tones), then the retired ones. "<look>-dark" is a dark tone.

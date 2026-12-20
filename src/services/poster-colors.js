@@ -17,7 +17,7 @@ const posterColors = readJSON(COLOR_KEY, {});
 // Saved as it goes (every couple dozen posters), so leaving the app mid-read loses almost nothing.
 const saveColors = () => store.set(COLOR_KEY, JSON.stringify(posterColors));
 // tmdb: does TMDB let us read pixels directly? Learned on the first poster, then the proxy if not
-function readColor(im) {
+export function readColor(im) {
   const W = 24, H = 36;
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
   const cx = cv.getContext("2d", { willReadFrequently: true });

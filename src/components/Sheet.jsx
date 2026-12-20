@@ -2,8 +2,9 @@
 import { useState, useEffect, useRef, useCallback, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
 import { reduceMotion } from "./motion.js";
+import { chromaStyle } from "../theme/chroma-palette.js";
 
-export function Sheet({ title, onClose, left, right, tall, children, foot, sub }) {
+export function Sheet({ title, onClose, left, right, tall, children, foot, sub, chroma }) {
   const sheetRef = useRef(null);
   const [leaving, setLeaving] = useState(false);
   // Close with a slide down instead of vanishing.
@@ -122,7 +123,7 @@ export function Sheet({ title, onClose, left, right, tall, children, foot, sub }
   // Rendered at the top of the page, so a sheet opened from inside a film page still covers the tab bar.
   return createPortal(
     <div ref={scrimRef} className={"scrim" + (leaving ? " leaving" : "")} onClick={close}>
-      <div ref={sheetRef} className={"sheet" + (tall ? " tall" : "") + (leaving ? " leaving" : "")} role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
+      <div ref={sheetRef} className={"sheet" + (tall ? " tall" : "") + (leaving ? " leaving" : "") + (chroma ? " chroma-sheet" : "")} style={chromaStyle(chroma)} role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <div className="sheet-head">
           <div className="grabber" />
           <div className="sheet-bar">

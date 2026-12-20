@@ -128,6 +128,7 @@ export default function App() {
   const [adding, setAdding] = useState(null);
   const [picking, setPicking] = useState(null);
   const [showFilters, setShowFilters] = useState(false);
+  const [filterChroma, setFilterChroma] = useState(null);
   const [searchFocus, setSearchFocus] = useState(0);
   const [libReset, setLibReset] = useState(0);
   const [restore, setRestore] = useState(null);
@@ -332,7 +333,10 @@ export default function App() {
   const openFilmE = useEvent(openFilm);
   const onSeeAllE = useEvent((s) => pushList({ kind: "shelf", label: s.title, test: s.test, sort: s.listSort }));
   const onSearchE = useEvent(() => { toLibrary(null); setSearchFocus((n) => n + 1); });
-  const onFiltersE = useEvent((x) => (x === "reset" ? setFilters({}) : setShowFilters(true)));
+  const onFiltersE = useEvent((x, chroma) => {
+    if (x === "reset") return setFilters({});
+    setFilterChroma(chroma || null); setShowFilters(true);
+  });
   const onAddE = useEvent(() => setAdding({}));
   // Hold a chip to pin or unpin it (Library filters, Tonight's row): the same feedback everywhere.
   const onPinE = useEvent((surface, key, label) => {
@@ -427,7 +431,7 @@ export default function App() {
           onSave={(copies) => { const f0 = byKey.get(copyEdit.key); D.updateFilm(copyEdit.key, { copies: copies.filter((c) => !isDigital(c)), ...(f0 ? { digital: f0.digital } : {}) }); setCopyEdit(null); }} />
       )}
       {detailsFor && byKey.get(detailsFor) && <DetailsSheet film={byKey.get(detailsFor)} onUpdate={D.updateFilm} onClose={() => setDetailsFor(null)} />}
-      {showFilters && <FilterSheet films={films} defs={defs} filters={filters} setFilters={setFilters} pins={D.pins} onClose={() => setShowFilters(false)} />}
+      {showFilters && <FilterSheet chroma={filterChroma} films={films} defs={defs} filters={filters} setFilters={setFilters} pins={D.pins} onClose={() => setShowFilters(false)} />}
       {picking && byKey.get(picking.key) && (
         <PosterPicker key={picking.key} film={byKey.get(picking.key)} startTab={picking.tab} onClose={() => setPicking(null)}
           onPick={(kind, v) => {

@@ -9,6 +9,8 @@ import { useLongPress } from "../hooks.js";
 import { seasonActive } from "../data/seasons.js";
 import { logImgProblem, preloadFilm, HERO_SIZES, heroSrcSet, warmHero, whenIdle, logoPng } from "../services/images.js";
 import { lookOf, useLookId } from "../theme/registry.js";
+import { useChromaPalette } from "../theme/chroma.js";
+import { chromaStyle } from "../theme/chroma-palette.js";
 import { Icon, I } from "../components/Icon.jsx";
 import { Poster } from "../components/Poster.jsx";
 import { LogoTitle } from "../components/LogoTitle.jsx";
@@ -128,6 +130,7 @@ export function Home({ films, defs, recipes, filters, setFilters, pins: allPins,
   const held = home.key && eligible.find((f) => f.key === home.key);
   const daily = held || pickFrom(eligible, home.date, home.pick, recent);
   const pick = tonight ? tonight.f : daily;
+  const chroma = useChromaPalette(pick, active);
   const heroRetry = pick && failedHero === pick.backdrop ? 1 : 0;
   const extra = home.more || 0;
   const [deal] = usePref("shelf-deal-count", 6);
@@ -208,7 +211,7 @@ export function Home({ films, defs, recipes, filters, setFilters, pins: allPins,
         <span>{refreshing ? "Dealing a fresh shelf" : pull >= 64 ? "Release to refresh" : pull > 0 ? "Pull to refresh" : ""}</span>
       </div>
 
-      <div style={{ transform: `translateY(${pull}px)`, transition: dragging ? "none" : "transform 0.3s cubic-bezier(.2,.9,.3,1)" }}>
+      <div className={chroma ? "chroma-home" : undefined} style={{ ...chromaStyle(chroma), transform: `translateY(${pull}px)`, transition: dragging ? "none" : "transform 0.3s cubic-bezier(.2,.9,.3,1)" + (chroma ? ", --chroma-ink .3s ease, --chroma-ambient .3s ease" : "") }}>
         <div className="hero">
           <div className="hero-bg">
             {/* Like the film page: the picture starts below the status bar so the tops of banners don't hide behind the clock,
@@ -241,7 +244,7 @@ export function Home({ films, defs, recipes, filters, setFilters, pins: allPins,
           </div>
         </div>
 
-        <div style={{ padding: "6px 20px 0", display: "flex", flexDirection: "column", gap: 14 }}>
+        <div className={chroma ? "chroma-pick" : undefined} style={{ padding: "6px 20px 0", display: "flex", flexDirection: "column", gap: 14 }}>
           {pick && (
             <>
               <div className="pick-meta tnum">
@@ -253,7 +256,7 @@ export function Home({ films, defs, recipes, filters, setFilters, pins: allPins,
             </>
           )}
           <div className="fmt-pills tonight-presets" role="group" aria-label="Tonight">
-            <button className={"chip chip-filters" + (moreFilters ? " on" : "")} onClick={onFilters} aria-label={`Filters, ${eligible.length} films fit`}>
+            <button className={"chip chip-filters" + (moreFilters ? " on" : "")} onClick={() => onFilters(null, chroma)} aria-label={`Filters, ${eligible.length} films fit`}>
               <Icon d={I.sliders} size={16} sw={2.2} />{moreFilters > 0 && <span className="tnum">{moreFilters}</span>}
             </button>
             {pinned.map(([g, k, l]) => (
@@ -269,7 +272,7 @@ export function Home({ films, defs, recipes, filters, setFilters, pins: allPins,
             </div>
           ) : (
             <div className="btn-row">
-              <button className="btn btn-primary" onClick={onFilters}>Loosen filters</button>
+              <button className="btn btn-primary" onClick={() => onFilters(null, chroma)}>Loosen filters</button>
               <button className="btn btn-outline" onClick={() => onFilters("reset")}>Reset all</button>
             </div>
           )}
@@ -313,7 +316,7 @@ export function Home({ films, defs, recipes, filters, setFilters, pins: allPins,
     </>
   );
 }
-export function FilterSheet({ films, defs, filters, setFilters, pins: allPins, onClose }) {
+export function FilterSheet({ films, defs, filters, setFilters, pins: allPins, onClose, chroma }) {
   const pins = pinsFor(allPins, "tonight");
   const matching = films.filter(filterTest(defs, filters)).length;
   const groups = useMemo(() => defs.map(([key, label, opts]) => {
@@ -330,7 +333,7 @@ export function FilterSheet({ films, defs, filters, setFilters, pins: allPins, o
   const CAP = 12;
   const shownGroups = groups.filter((g) => g.opts.length);
   return (
-    <Sheet title="Tonight's filters" onClose={onClose} tall
+    <Sheet title="Tonight's filters" onClose={onClose} tall chroma={chroma}
       left={<button className="left" onClick={() => setFilters({})}>Reset</button>}
       sub={<nav className="fjump" aria-label="Jump to a section">
         {shownGroups.map((g) => {

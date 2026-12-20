@@ -4,6 +4,7 @@
 //   npx vite build && npx vite preview --port 4173 &          (serve the build you want to test)
 //   node test/visual/shots.cjs themes 4173 out/new colorfield softfocus videoclub:dark ...   Home, shelves, film page, Library per look
 //   node test/visual/shots.cjs cover  4173 out/cov colorfield videoclub:dark ...          ~24 screens per look (sheets, You, Stats...); ONLY=you,film limits it
+//   node test/visual/shots.cjs chroma 4173 out/chroma                         adaptive color, neutral shell, contextual sheets
 //   node test/visual/shots.cjs logos  4173 out/logos softfocus colorfield ...            white/black/red/tall logos, banner + film page
 //   TOP=59 node test/visual/shots.cjs ...    fakes the iPhone status-bar inset (--top), which is 0 in Playwright
 //   REAL=1 node test/visual/shots.cjs ...   lets real TMDB art through (needs image.tmdb.org reachable) to judge a look with real posters
@@ -16,9 +17,9 @@
 // "look:dark" sets Appearance to Dark for looks that have it. Workflow for any visual change: shoot `themes` for ALL looks on the
 // live build (git worktree of main) and on the branch, then `diff`; only the looks you meant to change may differ.
 const { chromium } = require('playwright');
-const fs = require('fs'), path = require('path');
+const fs = require('fs'), path = require('path'), assert = require('node:assert/strict');
 const [, , mode, a1, a2, ...rest] = process.argv;
-const LOOKS_ALL = ['colorfield', 'colorfield:dark', 'softfocus', 'nowplaying', 'videoclub', 'videoclub:dark'];
+const LOOKS_ALL = ['colorfield', 'colorfield:dark', 'softfocus', 'nowplaying', 'videoclub', 'videoclub:dark', 'chroma'];
 const FIXED_NOW = Date.UTC(2026, 11, 19, 20, 0, 0); // a Saturday evening: Tonight's pick, shelves and "days ago" never drift
 const hash = (s) => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 const posterSvg = (u) => { const h = hash(u) % 360; return `<svg xmlns="http://www.w3.org/2000/svg" width="342" height="513" viewBox="0 0 342 513"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="hsl(${h},55%,45%)"/><stop offset="1" stop-color="hsl(${(h + 40) % 360},60%,15%)"/></linearGradient></defs><rect width="342" height="513" fill="url(#g)"/><circle cx="171" cy="210" r="90" fill="hsl(${(h + 180) % 360},70%,60%)" opacity=".55"/><text x="24" y="470" font-family="Georgia" font-size="40" fill="#fff">FILM ${hash(u) % 97}</text></svg>`; };
@@ -28,14 +29,14 @@ const LOGOS = { white: logoSvg('#fff', 'WHITE LOGO'), black: logoSvg('#151515', 
   tall: `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400"><rect x="180" y="20" width="40" height="200" fill="#222"/><text x="10" y="360" font-size="120" font-family="Georgia" font-style="italic" fill="#c0302a">Tall</text></svg>` };
 const svg = (r, body) => r.fulfill({ status: 200, contentType: 'image/svg+xml', headers: { 'Access-Control-Allow-Origin': '*' }, body });
 
-async function open(b, port, look, { logo = null, scheme = 'light' } = {}) {
+async function open(b, port, look, { logo = null, scheme = 'light', artwork = null } = {}) {
   const [k, tone] = look.split(':');
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: 'block', colorScheme: scheme });
   const p = await ctx.newPage(); p.errs = []; p.on('pageerror', (e) => p.errs.push(e.message));
   p.on('console', (m) => { if (/\[shelf\] crashed/.test(m.text())) p.errs.push(m.text().split('\n')[0]); });   // the error boundary swallows render crashes
   if (!process.env.REAL) await p.route('**/image.tmdb.org/**', (r) => { const u = r.request().url(); const m = u.match(/\/t\/p\/(\w+)(\/[^?]+)/);
     if (m && /\.(png|svg)$/.test(m[2])) return logo ? svg(r, LOGOS[logo]) : r.fulfill({ status: 404, body: '' });
-    return svg(r, m && /w780|w1280|original/.test(m[1]) ? heroSvg : posterSvg(u)); });
+    return svg(r, m && /w300|w780|w1280|original/.test(m[1]) ? (artwork || heroSvg) : posterSvg(u)); });
   await p.route('**/api/**', (r) => r.fulfill({ status: 503, json: {} }));
   await p.addInitScript(([k, tone, fixed]) => {
     localStorage.setItem('shelf-look', k); localStorage.setItem('shelf-catalog-tone', tone || 'light');
@@ -109,6 +110,48 @@ const SCREENS = {
   const port = a1, out = a2, looks = rest.length ? rest : LOOKS_ALL; fs.mkdirSync(out, { recursive: true });
   const b = await chromium.launch(); let failed = 0;
   const shot = async (p, name) => { await p.waitForTimeout(1000); await p.screenshot({ path: path.join(out, name + '.png') }); };
+  // Controlled art samples exercise the real image read, not hard-coded CSS variables.
+  if (mode === 'chroma') {
+    const colors = { amber: '#bf803c', blue: '#285cb6', monochrome: '#888888' };
+    const observed = {};
+    const value = (p, selector, prop) => p.locator(selector).first().evaluate((el, prop) => getComputedStyle(el).getPropertyValue(prop).trim(), prop);
+    for (const [name, color] of Object.entries(colors)) {
+      const artwork = `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720"><rect width="1280" height="720" fill="${color}"/></svg>`;
+      const p = await open(b, port, 'chroma', { artwork });
+      try {
+        const neutral = await value(p, 'html', '--primary');
+        const accent = await value(p, '.chroma-pick', '--primary');
+        observed[name] = accent;
+        assert.equal(await value(p, 'html', '--bg'), '#14171B');
+        assert.equal(await value(p, '.tabbar', '--primary'), neutral);
+        assert.equal(await value(p, '.hero', '--star'), accent);
+        const ambient = await value(p, '.chroma-pick', '--chroma-ambient');
+        const fade = await p.locator('.hero').evaluate(el => getComputedStyle(el, '::after').backgroundImage);
+        assert.ok(fade.includes(ambient), 'Hero must fade into the exact metadata background');
+        await shot(p, `chroma--${name}-home`);
+        await SCREENS['tonight-filters'](p); await p.waitForTimeout(500);
+        assert.equal(await value(p, '.chroma-sheet', '--primary'), accent);
+        await shot(p, `chroma--${name}-filters`);
+        await B(p, 'Done').click(); await p.waitForTimeout(500);
+        await SCREENS.film(p); await p.waitForTimeout(900);
+        assert.equal(await value(p, '.film-inner', '--primary'), accent);
+        await shot(p, `chroma--${name}-film`);
+        await B(p, 'Log a watch').click(); await p.waitForTimeout(900);
+        assert.equal(await value(p, '.chroma-sheet', '--primary'), accent);
+        await shot(p, `chroma--${name}-log`);
+        await B(p, 'Cancel').click(); await p.waitForTimeout(500);
+        await tab(p, 1);
+        assert.equal(await value(p, '.wall', '--primary'), neutral);
+        await shot(p, `chroma--${name}-library`);
+        assert.equal(p.errs.length, 0, p.errs.join('\n'));
+      } catch (e) { failed++; console.log('FAIL', name, e.message); }
+      finally { await p.ctx.close(); }
+    }
+    console.log('adaptive accents:', observed);
+    // CSS registered colors normalize to rgb(); compare observed values across the three cases.
+    if (new Set(Object.values(observed)).size !== 3) { failed++; console.log('FAIL: the three artwork palettes must differ'); }
+    await b.close(); process.exit(failed ? 1 : 0);
+  }
   for (const look of looks) {
     const tag = look.replace(':', '-');
     const list = mode === 'themes' ? ['home', 'home-shelves', 'film', 'library'] : mode === 'cover' ? Object.keys(SCREENS).filter((k) => !process.env.ONLY || process.env.ONLY.split(',').includes(k)) : [];
