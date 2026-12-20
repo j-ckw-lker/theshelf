@@ -211,8 +211,11 @@ export function Home({ films, defs, recipes, filters, setFilters, pins: allPins,
       <div style={{ transform: `translateY(${pull}px)`, transition: dragging ? "none" : "transform 0.3s cubic-bezier(.2,.9,.3,1)" }}>
         <div className="hero">
           <div className="hero-bg">
+            {/* Like the film page: the picture starts below the status bar so the tops of banners don't hide behind the clock,
+                and a soft blur of the same picture fills the bar zone. */}
+            {pick && pick.backdrop && <div className="hero-fill" aria-hidden="true"><img key={pick.backdrop} src={img(pick.backdrop, "w780")} alt="" /></div>}
             {pick && pick.backdrop && (
-              <img key={pick.backdrop + heroRetry} style={{ objectPosition: "center " + pick.backdropPos }}
+              <img key={pick.backdrop + heroRetry} className="hero-img" style={{ objectPosition: "center " + pick.backdropPos }}
                 {...(heroRetry
                   ? { src: img(pick.backdrop, "w780") + "?r=" + heroRetry }   // after a failure: one plain request under a new address, so nothing stale can answer it
                   : { src: img(pick.backdrop, "w780"), srcSet: heroSrcSet(pick.backdrop), sizes: HERO_SIZES, fetchPriority: "high", decoding: "async" })}

@@ -5,6 +5,7 @@
 //   node test/visual/shots.cjs themes 4173 out/new archive editorial gallery:dark ...   Home, shelves, film page, Library per look
 //   node test/visual/shots.cjs cover  4173 out/cov editorial videoclub:dark ...          ~24 screens per look (sheets, You, Stats...); ONLY=you,film limits it
 //   node test/visual/shots.cjs logos  4173 out/logos editorial terminal ...            white/black/red/tall logos, banner + film page
+//   TOP=59 node test/visual/shots.cjs ...    fakes the iPhone status-bar inset (--top), which is 0 in Playwright
 //   REAL=1 node test/visual/shots.cjs ...   lets real TMDB art through (needs image.tmdb.org reachable) to judge a look with real posters
 //   node test/visual/shots.cjs diff   out/base out/new                                   pixel diff of same-named PNGs (exit 1 if any differ)
 //   node test/visual/shots.cjs same   out/base out/new                                   byte-for-byte compare; use it for refactors and unaffected looks
@@ -43,7 +44,9 @@ async function open(b, port, look, { logo = null, scheme = 'light' } = {}) {
     class Fixed extends Real { constructor(...a) { if (a.length) super(...a); else super(Real.now() + shift); } static now() { return Real.now() + shift; } }
     globalThis.Date = Fixed;
   }, [k, tone, FIXED_NOW]);
-  await p.goto(`http://localhost:${port}/`, { waitUntil: 'networkidle' }); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(900);
+  await p.goto(`http://localhost:${port}/`, { waitUntil: 'networkidle' });
+  if (process.env.TOP) await p.addStyleTag({ content: `:root { --top: ${process.env.TOP}px !important; }` });   // TOP=59 fakes an iPhone status bar (no safe area in Playwright)
+  await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(900);
   p.ctx = ctx; return p;
 }
 const tab = async (p, i) => { (await p.$$('.tab'))[i].click(); await p.waitForTimeout(500); };
