@@ -28,6 +28,7 @@ export const makeFilters = (customTags = [], hiddenTags = [], recipes = [], feel
   ["mood", "Mood", [
     ["comfort", "Comfort", (f) => (f.rating ?? 0) >= 4.5 || f.tags.includes("comfort")],
     ["five", "5 stars", (f) => f.rating === 5],
+    ...(hiddenTags.includes("hidden") ? [] : [["gem", "Gem", (f) => f.tags.includes("hidden")]]),
   ]],
   ["shelf", "Shelf", recipes
     .filter((r) => r.kind !== "person" && !THEME_IDS.includes(r.id) && !FEEL_IDS.includes(r.id) && !r.id.startsWith("c:") && !r.id.startsWith("season:") && !SHELF_DUPES.has(r.id) && !r.id.startsWith("dec") && !(r.id.startsWith("tag:") && customTags.includes(r.id.slice(4))))

@@ -71,6 +71,8 @@ const libGroups = (films, customTags, hiddenTags = [], feels = feelList(), seaso
     ["watch", "Watching", [
       ["five", "5 stars", (f) => f.rating === 5],
       ["four", "4 stars and up", (f) => (f.rating ?? 0) >= 4],
+      ...(hiddenTags.includes("comfort") ? [] : [["comfort", "Comfort", (f) => f.tags.includes("comfort")]]),
+      ...(hiddenTags.includes("hidden") ? [] : [["gem", "Gem", (f) => f.tags.includes("hidden")]]),
       ["never", "Never logged", (f) => !f.lastWatched],
       ["dusty", "Not seen in 2+ years", (f) => f.lastWatched && yearsSince(f.lastWatched) > 2],
     ]],
