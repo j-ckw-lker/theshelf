@@ -16,7 +16,7 @@ export function cleanRetailTitle(raw = "") {
   // Any boutique or studio label name left in the title ("... Indicator", "... Eureka Masters of Cinema") comes out too.
   LABEL_PATTERNS.forEach(([re]) => { title = title.replace(new RegExp(re.source, "gi"), " "); });
   title = title.replace(/\s+/g, " ").replace(/[\s:-]+$/, "").trim() || t.trim();
-  const pkg = [/steel ?book/.test(low) && "steelbook", /limited/.test(low) && "limited", /collector/.test(low) && "collector's"].filter(Boolean);
+  const pkg = [/steel ?book/.test(low) && "steelbook", /limited|collector/.test(low) && "collector's"].filter(Boolean);
   return { title, format, label: lab ? lab[1] : "", pkg };
 }
 // An edition line the app's copy parser understands ("Criterion 4K steelbook"), so a scanned disc arrives with its copy filled in.
