@@ -1,10 +1,8 @@
 // Barcode lookups through /api/upc, remembered on this device.
 import { readJSON, store } from "../lib.js";
 
-// ─── STORE MODE ─────────────────────────────────────────────────────────
-// Scan a disc in a shop: do you own it, which copy, is this one an upgrade, is it on the wishlist? Barcodes go through
-// api/upc.js to get the retail title (online only); a barcode you've matched before is remembered, so a second scan
-// works offline. Typing a title always works, signal or not.
+// Scanning a disc in Add a film: the barcode goes through api/upc.js to get the retail title (online only). A barcode
+// you've added from before is remembered, so a second scan works offline.
 export const UPC_KEY = "shelf-upc";
 // Barcode -> { title, format, label, pkg, retail }. Remembered barcodes answer offline; new ones go to api/upc.js.
 export async function lookupUpc(code) {

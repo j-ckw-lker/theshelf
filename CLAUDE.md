@@ -14,7 +14,7 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
 ## Stack and layout
 - React 18 + Vite, plain CSS, no router. `src/App.jsx` (~620 lines) is only the shell: tabs and tab memory, page stack, overlays, state composition.
   - `src/features/` one file per screen family: Home, Library (+ person/label lists), Film (+ log, artwork, copy, details sheets), Add, Doubles,
-    Deck, Diary, Reviews, Stats, Wrapped (year in review), Collage, cards (share card designs: year, double features), Backup (sync + imports), Store (barcode mode), Wishlist, Theme, Prefs, Tags, You.
+    Deck, Diary, Reviews, Stats, Wrapped (year in review), Collage, cards (share card designs: year, double features), Backup (sync + imports), Wishlist, Theme, Prefs, Tags, You.
   - `src/components/` shared UI: sharecard (one canvas kit + useCardRender + shareImage for every share image; CardStudio = its pickers), Icon, Poster/Banner, Sheet (+ body scroll lock), StackPage, LogoTitle (logo measuring + cache live here, with the
     title, on purpose), controls (Switch, rows, stars, bars, toast, press menu), motion (view transitions, Library reflow).
   - `src/data/` stored data and derivation: `useData` (all collection data), `sync` (cloud sync), `prefs` (usePref/useStored), `film` (deriveFilm),
