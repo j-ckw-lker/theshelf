@@ -7,7 +7,7 @@ This is the shared development journal for Jack, Claude Code and Codex. `AGENTS.
 1. Fetch `origin/main`, record the exact commit, read `AGENTS.md`, `CLAUDE.md` and the latest entries under `docs/handoffs/`.
 2. Check relevant **unmerged** agent branches as well as `main`. A pending branch is not production; don't assume its decisions are approved or its code is live. Ask Jack if branch ownership or parallel work is ambiguous.
 3. Work only on your own branch. Never merge, deploy, discard another agent's work or make destructive data/model changes without Jack's approval. The journal does not authorize any of these actions.
-4. For visual changes, capture all 14 configurations before/after, inspect the intended changes, run the harness diff and use byte comparison on unaffected PNGs. Reproduce bugs before fixing; title-logo work must use actual TMDB files.
+4. For visual changes, capture every look configuration before/after (`LOOKS_ALL` in `test/visual/shots.cjs`; 6 as of Dec 21), inspect the intended changes, run the harness diff and use byte comparison on unaffected PNGs. Reproduce bugs before fixing; title-logo work must use actual TMDB files.
 
 ## End every substantive session
 
@@ -24,6 +24,9 @@ Every entry includes:
 
 **Public repository:** no secrets, passphrases, credentials, exported user data, private diagnostics, or personal details in handoff entries. Keep entries factual and brief. User data and app settings must never be changed to make an audit easier.
 
-## First entry
+## Entries
+
+All entries live in `docs/handoffs/`, named by date, agent and topic; read the newest ones first. The first one:
+
 
 - [2026-12-18 — Codex: repository and product audit](docs/handoffs/2026-12-18-codex-audit.md)
