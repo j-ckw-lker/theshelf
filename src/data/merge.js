@@ -124,5 +124,7 @@ export function mergeDocs(server = {}, local = {}, base = null) {
     feelPrefs: prefs3(server.feelPrefs, local.feelPrefs, has ? B.feelPrefs || {} : null),
     seasonPrefs: prefs3(server.seasonPrefs, local.seasonPrefs, has ? B.seasonPrefs || {} : null),
     pins: pins3(server.pins, local.pins, has ? B.pins || {} : null),
+    // Challenge slots: per slot, then per field (a tick on the phone and a note written elsewhere both stick).
+    cop: mergeObj3(server.cop, local.cop, has ? B.cop || {} : null, fields3),
   };
 }

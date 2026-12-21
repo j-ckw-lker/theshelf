@@ -60,6 +60,8 @@ async function open(b, port, look, { logo = null, scheme = 'light', intro = fals
 const tab = async (p, i) => { (await p.$$('.tab'))[i].click(); await p.waitForTimeout(500); };
 const B = (p, n) => p.getByRole('button', { name: n }).first();
 const you = (n) => async (p) => { await tab(p, 2); await B(p, n).click(); };
+const copTicked = async (p) => { await you(/^Cult of Personality/)(p); await p.waitForTimeout(600); const c = await p.$$('.cop-row .cop-check'); await c[0].click(); await c[2].click();
+  await p.click('.cop-body'); await p.waitForTimeout(500); await B(p, '4.5 stars').click(); await B(p, 'Done').click(); await p.waitForTimeout(500); };
 const SCREENS = {
   home: async () => {}, 'home-shelves': async (p) => p.mouse.wheel(0, 650), 'tonight-filters': async (p) => p.click('.chip-filters'),
   'home-quick': async (p) => B(p, '100 min').click(),
@@ -83,6 +85,9 @@ const SCREENS = {
   'review-draft': async (p) => { await p.click('.hero-title'); await p.waitForTimeout(800); await B(p, 'Write a review').click(); await p.waitForTimeout(600); await p.click('.review-input'); await p.keyboard.type('Tense, cold, gorgeous. The <i>heat</i> of the title is all in the score.'); },
   collage: async (p) => { await you(/^Stats/)(p); await p.waitForTimeout(500); await p.getByText('Make a collage').first().click(); },
   'year-card': async (p) => { await you(/in review/)(p); await p.waitForTimeout(2500); await p.evaluate(() => document.querySelector('.wrapped .collage-preview').scrollIntoView({ block: 'start' })); },
+  // Cult of Personality 2027: two slots ticked (one rated), the list, grouped by credit, and a slot's sheet.
+  cop: async (p) => { await copTicked(p); }, 'cop-grouped': async (p) => { await copTicked(p); await B(p, 'By credit').click(); await p.waitForTimeout(400); await p.evaluate(() => document.querySelectorAll('.cop-group')[1].scrollIntoView({ block: 'center' })); },
+  'cop-slot': async (p) => { await copTicked(p); await p.click('.cop-body'); },
   'double-share': async (p) => { await you(/^Double features/)(p); await p.waitForTimeout(600); await p.click('.dbl-card'); await p.waitForTimeout(700); await B(p, 'Share the night as a card').click(); await p.waitForTimeout(2500); },
 };
 (async () => {

@@ -18,6 +18,7 @@ import { stackClass } from "../components/StackPage.jsx";
 import { deckUntil } from "./Deck.jsx";
 import { FilmReviews } from "./Reviews.jsx";
 import { StarPicker } from "../components/controls.jsx";
+import { useMovieSearch, MovieResult } from "../components/MovieSearch.jsx";
 import { streamLine, streamingLike, peekLike } from "../services/streaming.js";
 import { loadSeen, tasteModel } from "../data/history.js";
 import { useServices } from "../data/prefs.js";
@@ -447,7 +448,9 @@ export function LogSheet({ film, onLog, onUnlog, onClose }) {
   );
 }
 // Poster and banner art from TMDB. Posters: English first, then textless. Banners: textless first.
-export function PosterPicker({ film, startTab = "poster", onPick, onClose }) {
+const ART_TABS = [["poster", "Poster"], ["banner", "Banner"], ["logo", "Title"]];
+// `posterOnly` for films that only show a poster (challenge slots): no Banner/Title tabs.
+export function PosterPicker({ film, startTab = "poster", posterOnly = false, onPick, onClose }) {
   const [tab, setTab] = useState(startTab);
   const [art, setArt] = useState(null);
   const [error, setError] = useState("");
@@ -479,11 +482,13 @@ export function PosterPicker({ film, startTab = "poster", onPick, onClose }) {
   return (
     <Sheet title={tab === "poster" ? "Choose a poster" : tab === "logo" ? "Choose a title" : "Choose a banner"} onClose={onClose} tall
       left={custom ? <button className="left" onClick={() => onPick(tab, null)}>Use default</button> : null}>
-      <div className="seg" role="tablist" aria-label="Artwork">
-        {[["poster", "Poster"], ["banner", "Banner"], ["logo", "Title"]].map(([k, l]) => (
-          <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>
-        ))}
-      </div>
+      {!posterOnly && (
+        <div className="seg" role="tablist" aria-label="Artwork">
+          {ART_TABS.map(([k, l]) => (
+            <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>
+          ))}
+        </div>
+      )}
       {tab === "banner" && film.backdrop && (
         <div className="banner-preview">
           <img src={img(film.backdrop, "w780")} alt="" style={{ objectPosition: "center " + film.backdropPos }} />
@@ -636,17 +641,10 @@ export function DetailsSheet({ film, onUpdate, onClose }) {
   const [rating, setRating] = useState(film.ratingSet ? String(film.rating ?? "none") : "lb");
   const [q, setQ] = useState(film.name);
   const [searching, setSearching] = useState(false);
-  const [results, setResults] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  useEffect(() => {
-    if (!searching || q.trim().length < 2) return;
-    let dead = false;
-    const t = setTimeout(() => {
-      tmdb("/search/movie", { query: q.trim() }).then((r) => !dead && setResults((r.results || []).slice(0, 8))).catch((e) => !dead && setError(e.message));
-    }, 300);
-    return () => { dead = true; clearTimeout(t); };
-  }, [q, searching]);
+  const [pickError, setError] = useState("");
+  const { results, error: searchError } = useMovieSearch(q, searching);
+  const error = pickError || searchError;
 
   const saveRating = (v) => {
     setRating(v);
@@ -687,15 +685,7 @@ export function DetailsSheet({ film, onUpdate, onClose }) {
       {searching && (
         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
           <input className="field" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search TMDB" autoFocus />
-          {(results || []).map((r) => (
-            <button key={r.id} className="result" disabled={busy} onClick={() => pick(r)}>
-              <Poster path={r.poster_path} title={r.title} size="w92" />
-              <div style={{ minWidth: 0 }}>
-                <div className="t">{r.title}</div>
-                <div className="s">{(r.release_date || "").slice(0, 4) || "Year unknown"}{r.id === film.tmdb ? " · current match" : ""}</div>
-              </div>
-            </button>
-          ))}
+          {(results || []).map((r) => <MovieResult key={r.id} r={r} disabled={busy} note={r.id === film.tmdb && "current match"} onClick={() => pick(r)} />)}
           {results && results.length === 0 && <div className="muted" style={{ fontSize: 14 }}>No matches on TMDB.</div>}
         </div>
       )}

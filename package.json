@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node test/merge.test.mjs && node test/seasons.test.mjs && node test/sync-data.test.mjs && node test/backup.test.mjs && node test/diary.test.mjs && node test/watches.test.mjs && node test/pins.test.mjs && node test/offline.test.mjs && node --test test/tmdb.test.mjs test/api.test.mjs test/sw.test.mjs test/sync-api.test.mjs"
+    "test": "node test/merge.test.mjs && node test/seasons.test.mjs && node test/sync-data.test.mjs && node test/backup.test.mjs && node test/diary.test.mjs && node test/watches.test.mjs && node test/pins.test.mjs && node test/challenge.test.mjs && node test/offline.test.mjs && node --test test/tmdb.test.mjs test/api.test.mjs test/sw.test.mjs test/sync-api.test.mjs"
   },
   "dependencies": {
     "@fontsource/alfa-slab-one": "^5.3.1",

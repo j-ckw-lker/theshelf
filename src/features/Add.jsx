@@ -6,6 +6,7 @@ import { lookupUpc, rememberUpc } from "../services/upc.js";
 import { Icon, I } from "../components/Icon.jsx";
 import { Poster } from "../components/Poster.jsx";
 import { Sheet } from "../components/Sheet.jsx";
+import { useMovieSearch, MovieResult, yearOf } from "../components/MovieSearch.jsx";
 
 // The camera viewfinder. Calls onCode once with the first barcode it reads.
 function CameraScan({ onCode, onError }) {
@@ -35,7 +36,6 @@ function CameraScan({ onCode, onError }) {
 
 export function AddSheet({ prefill, existing, onAdd, onClose }) {
   const [q, setQ] = useState(prefill?.name || "");
-  const [results, setResults] = useState(null);
   const [error, setError] = useState("");
   const [chosen, setChosen] = useState(null);
   const [manual, setManual] = useState(false);
@@ -59,23 +59,13 @@ export function AddSheet({ prefill, existing, onAdd, onClose }) {
     } catch (e) { setScan(null); setError(e.message + " You can still search by title."); }
   };
 
-  useEffect(() => {
-    if (manual || chosen || q.trim().length < 2) { setResults(null); return; }
-    let dead = false;
-    const t = setTimeout(() => {
-      tmdb("/search/movie", { query: q.trim() })
-        .then((r) => {
-          if (dead) return;
-          const list = (r.results || []).slice(0, 8);
-          setResults(list); setError("");
-          // After a scan: if TMDB's top hit is the same title, choose it (the poster and year are there to check).
-          const want = autoPick.current; autoPick.current = null;
-          if (want && list[0] && normTitle(list[0].title) === normTitle(want)) setChosen(list[0]);
-        })
-        .catch((e) => !dead && setError(e.message));
-    }, 300);
-    return () => { dead = true; clearTimeout(t); };
-  }, [q, manual, chosen]);
+  const { results, error: searchError } = useMovieSearch(q, !manual && !chosen, (list) => {
+    setError("");
+    // After a scan: if TMDB's top hit is the same title, choose it (the poster and year are there to check).
+    const want = autoPick.current; autoPick.current = null;
+    if (want && list[0] && normTitle(list[0].title) === normTitle(want)) setChosen(list[0]);
+  });
+  useEffect(() => { if (searchError) setError(searchError); }, [searchError]);
 
   const dupe = (name, yr, id) => existing.some((f) => (id && f.tmdb === id) || (f.name === name && f.year === yr));
   const base = () => ({ edition: edition.trim(), rating: rating === "" ? null : parseFloat(rating), lastWatched: null });
@@ -160,13 +150,7 @@ export function AddSheet({ prefill, existing, onAdd, onClose }) {
             <div>
               {results && results.length === 0 && <div className="empty" style={{ padding: "12px 0" }}>No matches on TMDB.</div>}
               {(results || []).map((r) => (
-                <button key={r.id} className="result" onClick={() => { setChosen(r); setError(""); }}>
-                  <Poster path={r.poster_path} title={r.title} size="w92" />
-                  <div style={{ minWidth: 0 }}>
-                    <div className="t">{r.title}</div>
-                    <div className="s">{(r.release_date || "").slice(0, 4) || "Year unknown"}{dupe(r.title, (r.release_date || "").slice(0, 4), r.id) ? " · already on your shelf" : ""}</div>
-                  </div>
-                </button>
+                <MovieResult key={r.id} r={r} note={dupe(r.title, yearOf(r), r.id) && "already on your shelf"} onClick={() => { setChosen(r); setError(""); }} />
               ))}
             </div>
           )}

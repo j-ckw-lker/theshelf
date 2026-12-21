@@ -13,6 +13,7 @@ import "./theme/glow.css";
 import { useCollection, isSeedFilm } from "./data/collection.js";
 import { useBackgroundChores } from "./data/chores.js";
 import { useReviews } from "./data/reviews.js";
+import { copDone } from "./data/challenge.js";
 import { useLetterboxdFeed } from "./services/letterboxd.js";
 import { useEvent, useLongPress, lazyScreen } from "./hooks.js";
 import { whenIdle } from "./services/images.js";
@@ -39,9 +40,10 @@ const Wrapped = lazyScreen(() => import("./features/Wrapped.jsx"), "Wrapped");
 const Backup = lazyScreen(() => import("./features/Backup.jsx"), "Backup");
 const Stats = lazyScreen(() => import("./features/Stats.jsx"), "Stats");
 const ThemePage = lazyScreen(() => import("./features/Theme.jsx"), "ThemePage");
+const ChallengePage = lazyScreen(() => import("./features/Challenge.jsx"), "ChallengePage");
 const DoublesPage = lazyScreen(() => import("./features/Doubles.jsx"), "DoublesPage");
 const NightSheet = lazyScreen(() => import("./features/Doubles.jsx"), "NightSheet");
-const RARE_SCREENS = [Collage, Wrapped, Backup, Stats, ThemePage, DoublesPage];
+const RARE_SCREENS = [ChallengePage, Collage, Wrapped, Backup, Stats, ThemePage, DoublesPage];
 import { FeelPick, FeelsView, SeasonPick, SeasonsView, TagsView } from "./features/Tags.jsx";
 import { You } from "./features/You.jsx";
 import { Home, useHomeState, FilterSheet } from "./features/Home.jsx";
@@ -364,7 +366,7 @@ export default function App() {
       </main>
       {/* Tabs stay built in the background, so switching back is instant and keeps your place. */}
       <main hidden={tab !== "library"}><LibraryTab films={films} customTags={D.customTags} pins={D.pins} onPin={onPinE} onPinOrder={onPinOrderE} feels={feels} seasons={seasons} extra={extra} setExtra={setExtra} onOpen={openFilmE} onAdd={onAddE} searchFocus={searchFocus} onFocused={onFocusedE} reset={libReset} /></main>
-      <main hidden={tab !== "you"}><YouTab films={shelfFilms} watchLog={D.watchLog} programs={D.programs} sync={sync} onOpen={openFilmE} onPush={onPushE} drafts={draftCount} reviewCount={reviews.length}
+      <main hidden={tab !== "you"}><YouTab films={shelfFilms} watchLog={D.watchLog} programs={D.programs} sync={sync} onOpen={openFilmE} onPush={onPushE} drafts={draftCount} reviewCount={reviews.length} copDone={copDone(D.cop)}
         deck={deck} deckDays={deckDays} onDeckPin={onDeckPinE} onDeckRemove={onDeckRemoveE} onDeckAll={onDeckAllE} onDeckOrder={onDeckOrderE} /></main>
       </div>
       <div className={"nav-dim" + (covered ? " on" : "")} aria-hidden="true" />
@@ -382,6 +384,7 @@ export default function App() {
         if (typeof e !== "string" && e.kind === "wrapped") return page(<Wrapped films={films} watchLog={D.watchLog} onOpen={openFilm} onPerson={onPerson} onBackup={() => pushList({ kind: "backup", label: "Backup & sync" })} onCollage={(init) => pushList({ kind: "collage", label: "Collage", init })} />);
         if (typeof e !== "string" && e.kind === "collage") return page(<Collage films={films} watchLog={D.watchLog} init={e.init} />);
         if (typeof e !== "string" && e.kind === "reviews") return page(<ReviewsPage reviews={reviews} byKey={byKey} onOpenFilm={openFilm} onOpenReview={(r) => setReviewing({ key: r.key, id: r.id })} />);
+        if (typeof e !== "string" && e.kind === "cop") return page(<ChallengePage cop={D.cop} films={films} onUpdate={D.updateCop} onOpen={openFilm} />);
         if (typeof e !== "string" && e.kind === "diary") return page(<Diary films={films} watchLog={D.watchLog} onOpen={openFilm} />);
         if (typeof e !== "string" && e.kind === "stats") return page(<Stats films={shelfFilms} onPerson={onPerson} onLabel={onLabelE} onOpen={openFilm} onPeek={setPeek} onCollage={(init) => pushList({ kind: "collage", label: "Collage", init })} />);
         if (typeof e !== "string" && e.kind === "prefs") return page(<Prefs finish={finish} setFinish={setFinish} removed={removedFilms} onRestore={restoreFilm} />);

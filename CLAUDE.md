@@ -15,8 +15,8 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
 - React 18 + Vite, plain CSS, no router. `src/App.jsx` (~460 lines) is only the shell: tabs and tab memory, page stack, overlays, state composition.
   Rare screens (Collage, Wrapped, Backup, Stats, Theme, Doubles) are `lazyScreen`s (hooks.js), preloaded when the app goes idle.
   - `src/features/` one file per screen family: Home, Library (+ person/label lists), Film (+ log, artwork, copy, details sheets), Add, Doubles,
-    Deck, Diary, Reviews, Stats, Wrapped (year in review), Collage, cards (share card designs: year, double features), Backup (sync + imports), Theme, Prefs, Tags, You.
-  - `src/components/` shared UI: sharecard (one canvas kit + useCardRender + shareImage for every share image; CardStudio = its pickers), Icon, Poster/Banner, Sheet (+ body scroll lock), StackPage, LogoTitle (logo measuring + cache live here, with the
+    Deck, Diary, Reviews, Challenge (Cult of Personality 2027), Stats, Wrapped (year in review), Collage, cards (share card designs: year, double features), Backup (sync + imports), Theme, Prefs, Tags, You.
+  - `src/components/` shared UI: MovieSearch (TMDB search-as-you-type + result row: Add, fix match, challenge swap), sharecard (one canvas kit + useCardRender + shareImage for every share image; CardStudio = its pickers), Icon, Poster/Banner, Sheet (+ body scroll lock), StackPage, LogoTitle (logo measuring + cache live here, with the
     title, on purpose), controls (Switch, rows, stars, bars, toast, press menu), motion (view transitions, Library reflow).
   - `src/data/` stored data and derivation: `useData` (all stored data), `collection` (useCollection: films, removed, shelf films), `chores`
     (background upkeep: digital fold, Letterboxd backfill, TMDB lookup, offline posters), `sync` + `sync-data` + `merge` (cloud sync, three-way merge),
@@ -45,6 +45,9 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
   Now Playing included; old `shelf-np-accent` is read as its fallback), `shelf-title-style` (logo/text), `shelf-pinned-shelves`.
 - Wishlist: binned and its data deleted Dec 20 2026 (Jack). Old `want` in cloud copies or backups is ignored and dropped on the next save; device keys cleared by data/chores.js.
 - Pinned chips (Library filter row, Tonight): synced `pins` in useData, one list per screen, helpers in `src/data/pins.js`.
+- Cult of Personality 2027 (You → row, `features/Challenge.jsx`): 53 slots bundled in `src/data/bundled/cop2027.json` (TMDB ids checked
+  against each film's cast/crew). Synced field `cop` stores only per-slot overrides (date = done, rating, note, credit, swapped film, poster),
+  so the seed is never written and can't overwrite progress. Helpers + merge rule in `src/data/challenge.js`, tests in test/challenge.test.mjs.
 
 ## Themes
 - Four looks: Colorfield (default + fallback), Soft Focus, Now Playing, Video Club. `LOOKS` in `src/theme/looks.js` (name, brand words,

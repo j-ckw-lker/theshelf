@@ -898,6 +898,43 @@ img.logo-in { animation: logo-in 0.35s ease-out; }
 .review-body .title { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .review-body .review-text.clamp { -webkit-line-clamp: 3; font-size: 14px; }
 
+/* ── Cult of Personality 2027 (You → challenge page) ── */
+.cop-progress { display: flex; flex-direction: column; gap: 10px; margin-top: -6px; }
+.cop-count { font-size: 15px; color: var(--label-2); }
+.cop-count b { font-size: 22px; color: var(--label); font-weight: 700; margin-right: 2px; }
+.cop-bar { height: 6px; border-radius: 3px; background: var(--fill); overflow: hidden; }
+.cop-bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); transition: width 0.3s; }
+.cop-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cop-tag { height: 36px; padding: 0 12px; font-size: 14px; }
+.cop-tools { display: flex; align-items: center; gap: 10px; }
+.cop-tools .seg { flex: 1; }
+.cop-group { display: flex; justify-content: space-between; padding: 8px 4px 2px; }
+.cop-group span { color: var(--label-3); }
+.cop-list { display: flex; flex-direction: column; }
+.cop-row { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; }
+.cop-check.check { width: 28px; height: 28px; border-radius: 14px; margin-top: 16px; }
+.cop-check.big { margin-top: 0; }
+.cop-thumb { flex: none; }
+.cop-thumb .poster.thumb { width: 44px; }
+.cop-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; text-align: left; padding-bottom: 12px; border-bottom: 0.5px solid var(--rule-soft); }
+.cop-top { display: flex; align-items: baseline; gap: 8px; }
+.cop-person { font-size: 16px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cop-n { margin-left: auto; font-size: 12px; font-weight: 500; color: var(--label-3); }
+.cop-film { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cop-meta { font-size: 13px; color: var(--label-2); }
+.cop-note { font-size: 13px; color: var(--label-2); font-style: italic; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.cop-row.done .cop-thumb, .cop-row.done .cop-body > * { opacity: 0.45; }
+.cop-row.done .cop-person, .cop-row.done .cop-film { text-decoration: line-through; text-decoration-thickness: 1px; }
+.cop-card { display: flex; gap: 14px; align-items: flex-start; }
+.cop-card-poster { flex: none; width: 96px; }
+.cop-card-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 14px; }
+.cop-card-title { font-size: 18px; font-weight: 600; }
+.cop-card-links { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 6px; }
+.cop-field-row { display: flex; align-items: center; gap: 12px; }
+.cop-field-label { flex: 1; font-size: 16px; }
+.cop-date { width: auto; min-width: 150px; flex: none; }
+.cop-note-input { height: auto; padding: 10px 12px; resize: vertical; }
+
 /* ── Cold-start intro ─────────────────────────────
    index.html shows it once per launch (its boot scripts decide and dismiss it): the Home header's brand mark, in the look's
    own type (the .brand rules above and in each look), enlarged on the page colour. Each word rises out of its own clip,

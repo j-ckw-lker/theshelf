@@ -1,4 +1,4 @@
-export const BACKUP_FIELDS = ["userData", "added", "watchLog", "customTags", "programs", "labels", "deck", "feelPrefs", "seasonPrefs", "reviews", "pins"];
+export const BACKUP_FIELDS = ["userData", "added", "watchLog", "customTags", "programs", "labels", "deck", "feelPrefs", "seasonPrefs", "reviews", "pins", "cop"];
 
 const record = (value) => !!value && typeof value === "object" && !Array.isArray(value);
 const string = (value) => typeof value === "string";
@@ -31,6 +31,11 @@ const validOverride = (value) => record(value)
   && optional(value.match, filmFields)
   && optional(value.rating, number);
 
+const validFilmPick = (value) => record(value) && number(value.tmdb) && string(value.title)
+  && (string(value.year) || number(value.year)) && optional(value.poster, string);
+const validSlot = (value) => record(value) && optional(value.date, validDate) && optional(value.rating, number)
+  && textFields(value, ["note", "credit", "poster"]) && optional(value.film, validFilmPick);
+
 const validators = {
   userData: (value) => record(value) && Object.values(value).every(validOverride),
   added: (value) => records(value) && value.every((x) => filmFields(x) && string(x.name) && (string(x.year) || number(x.year))),
@@ -45,6 +50,7 @@ const validators = {
   feelPrefs: validPrefs,
   seasonPrefs: validPrefs,
   pins: (value) => record(value) && Object.values(value).every(strings),
+  cop: (value) => record(value) && Object.values(value).every(validSlot),
 };
 
 export function validateBackup(value) {
@@ -63,5 +69,6 @@ export function backupSummary(data) {
     deck: data.deck?.length,
     reviews: data.reviews?.length,
     programs: data.programs?.length,
+    ...(data.cop ? { cop: Object.values(data.cop).filter((u) => u.date).length } : {}),
   };
 }

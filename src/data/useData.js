@@ -8,6 +8,7 @@ import { reconcileDiaryLog } from "./diary.js";
 import { normTitle } from "./history.js";
 import { useStored } from "./prefs.js";
 import { togglePin, movePins } from "./pins.js";
+import { patchCop } from "./challenge.js";
 
 // Watch log: per film, a list of { date, rating? }. Older saves stored a single date string.
 
@@ -26,10 +27,13 @@ export function useData() {
   const [reviews, setReviews] = useStored("shelf-reviews", []);
   // Pinned chips per screen (shape and defaults in pins.js).
   const [pins, setPins] = useStored("shelf-pins", {});
+  // Cult of Personality 2027: your changes to the bundled slots (shape in challenge.js).
+  const [cop, setCop] = useStored("shelf-cop", {});
   const retag = (fn) => setUserData((d) => Object.fromEntries(Object.entries(d).map(([k, u]) => [k, u.tags ? { ...u, tags: fn(u.tags) } : u])));
   return {
-    userData, added, watchLog, customTags, programs, labels, deck, feelPrefs, seasonPrefs, reviews, pins,
+    userData, added, watchLog, customTags, programs, labels, deck, feelPrefs, seasonPrefs, reviews, pins, cop,
     setDeck,
+    updateCop: (id, patch) => setCop((c) => patchCop(c, id, patch)),
     togglePin: (surface, key) => setPins((p) => togglePin(p, surface, key)),
     movePins: (surface, order) => setPins((p) => movePins(p, surface, order)),
     saveReview: (r) => setReviews((rs) => {
@@ -171,8 +175,9 @@ export function useData() {
       if (p.seasonPrefs) setSeasonPrefs({ ...NO_SEASON_CFG, ...p.seasonPrefs });
       if (p.reviews) setReviews(p.reviews);
       if (p.pins) setPins(p.pins);
+      if (p.cop) setCop(p.cop);
     },
-    exportPayload: () => ({ userData, added, watchLog, customTags, programs, labels, deck, feelPrefs, seasonPrefs, reviews, pins }),
+    exportPayload: () => ({ userData, added, watchLog, customTags, programs, labels, deck, feelPrefs, seasonPrefs, reviews, pins, cop }),
   };
 }
 // Merging lives in merge.js (three-way, so deletions stick).

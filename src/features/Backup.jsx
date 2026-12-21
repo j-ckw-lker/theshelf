@@ -153,7 +153,7 @@ export function Backup({ D, sync, films, bare }) {
       try {
         const data = validateBackup(JSON.parse(r.result));
         const s = backupSummary(data);
-        const preview = [`${s.films} film records`, `${s.watches} watches`, s.deck != null && `${s.deck} on deck`, s.programs != null && `${s.programs} double features`, s.reviews && `${s.reviews} reviews and drafts`].filter(Boolean);
+        const preview = [`${s.films} film records`, `${s.watches} watches`, s.deck != null && `${s.deck} on deck`, s.programs != null && `${s.programs} double features`, s.reviews && `${s.reviews} reviews and drafts`, s.cop && `${s.cop} Cult of Personality films watched`].filter(Boolean);
         setPendingRestore({ data, preview, safe: false });
         setMsg("");
       } catch (error) { setMsg(error instanceof SyntaxError ? "That file isn't valid JSON. Choose the .json file you exported." : error.message || "That file isn't a valid Shelf backup."); }
