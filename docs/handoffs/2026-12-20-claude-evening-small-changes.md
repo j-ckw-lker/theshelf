@@ -16,4 +16,4 @@ cold-start-intro, pin-reorder, tonight-2, tonight-meta-line, cut-store-mode, dro
   (e.g. 11.22.63) fall back to the TV show and sum its episodes (api/tmdb.js allowlist gained `/search/tv` and `/tv/:id/season/:n`). Runtime
   cache key is `shelf-watch-runtime-v3` (v1/v2 values dropped because they came from looser matching). The year page lists films still
   missing a runtime. Expected total is close to, not equal to, Letterboxd's: the rest is per-film runtime differences.
-- Checks: the threads ran npm test and the visual harness for the visual items; see their commits. This entry is a log only (no code).
+- Checks: done in the threads that made these changes (not re-run here). This entry is a log only, no code.
