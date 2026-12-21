@@ -170,7 +170,8 @@ export function useDragReorder(row, { item, skip, keys, onReorder, onHold }) {
     let timer = null, start = null, drag = null, raf = 0;
     const place = () => {
       const { el, ts, from, box, x, x0, scroll0 } = drag;
-      const dx = x - x0 + row.scrollLeft - scroll0;
+      // Stay between the first and last item: a lifted item past the end widens the row, and auto-scroll would chase it forever.
+      const dx = Math.min(box.at(-1).right - box[from].right, Math.max(box[0].left - box[from].left, x - x0 + row.scrollLeft - scroll0));
       const gap = ts.length > 1 ? box[1].left - box[0].right : 0, shift = box[from].width + gap;
       const mid = (i) => box[i].left + box[i].width / 2;
       let to = from;
@@ -182,10 +183,10 @@ export function useDragReorder(row, { item, skip, keys, onReorder, onHold }) {
         t.style.transform = t === el ? `translateX(${dx}px)` : from < i && i <= to ? `translateX(${-shift}px)` : to <= i && i < from ? `translateX(${shift}px)` : "";
       });
     };
-    const edge = () => {   // auto-scroll while the finger rests near either end of the row
+    const edge = () => {   // auto-scroll while the finger rests near an end of the row it has moved toward (not just picked up there)
       if (!drag) return;
-      const r = row.getBoundingClientRect(), zone = 44;
-      const v = drag.x < r.left + zone ? -(r.left + zone - drag.x) / 4 : drag.x > r.right - zone ? (drag.x - r.right + zone) / 4 : 0;
+      const r = row.getBoundingClientRect(), zone = 44, { x, x0 } = drag;
+      const v = x < x0 && x < r.left + zone ? -(r.left + zone - x) / 4 : x > x0 && x > r.right - zone ? (x - r.right + zone) / 4 : 0;
       if (v) { row.scrollLeft += v; place(); }
       raf = requestAnimationFrame(edge);
     };
