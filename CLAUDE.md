@@ -49,6 +49,9 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
   against each film's cast/crew). Synced field `cop` stores only per-slot overrides (date = done, rating, note, credit, swapped film, poster),
   so the seed is never written and can't overwrite progress. Helpers + merge rule in `src/data/challenge.js`, tests in test/challenge.test.mjs.
 
+- Sync: `shelf-sync-meta` on the device may lag behind the saved data, never run ahead of it (sync.js `storeMeta`), or a restart sends old data over
+  the cloud's newer copy. Bring copies in through `adopt` only. test/sync-client.test.mjs runs the real hooks against a stand-in cloud.
+
 ## Themes
 - Four looks: Colorfield (default + fallback), Soft Focus, Now Playing, Video Club. `LOOKS` in `src/theme/looks.js` (name, brand words,
   "pick another" wording, status-bar colors). Two-tone looks: `TONED` (videoclub, colorfield) get `html[data-tone="dark"]`.
