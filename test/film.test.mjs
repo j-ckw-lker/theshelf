@@ -37,6 +37,23 @@ assert.ok(!finds("heat", "Alien", "Aliens"));
 assert.equal(textMatch("  "), null);
 
 assert.deepEqual([movieId({ tmdb: 5 }), movieId({ tmdb: 5, tmdbType: "tv" }), movieId({})], [5, null, null]);
+
+// A corrected film (renames.js) keeps what was saved on the wrong one.
+const { MOVE, pendingRenames } = await v.ssrLoadModule("/src/data/renames.js");
+const [A, B] = ["Dawn|1978", "Dawn|2004"], renamed = { [A]: B };
+const old = {
+  userData: { [A]: { copies: [code], note: "old", poster: "/wrong.jpg" }, [B]: { note: "new" }, [K]: { note: "x" } },
+  watchLog: { [A]: [{ date: "2026-12-20" }], [B]: [{ date: "2026-10-13", rating: 3.5 }] },
+  deck: [{ key: A, added: "2026-12-20" }, { key: K, added: "2026-12-20" }], programs: [{ id: "p", a: K, b: A }], reviews: [{ id: "r", key: A }],
+};
+const moved = Object.fromEntries(Object.entries(MOVE).map(([k, fn]) => [k, fn(old[k], A, B)]));
+assert.deepEqual(moved.userData, { [K]: { note: "x" }, [B]: { copies: [code], note: "new" } }, "copies follow, the wrong film's poster doesn't");
+assert.deepEqual(moved.watchLog, { [B]: [{ date: "2026-10-13", rating: 3.5 }, { date: "2026-12-20" }] });
+assert.deepEqual([moved.deck.map((x) => x.key), moved.programs, moved.reviews[0].key], [[B, K], [{ id: "p", a: K, b: B }], B]);
+for (const [k, fn] of Object.entries(MOVE)) assert.equal(fn(moved[k], A, B), moved[k], k + ": nothing left to move, same object back");
+assert.equal(pendingRenames({ userData: {}, added: [] }, renamed).length, 1);
+assert.equal(pendingRenames({ userData: {}, added: [{ name: "Dawn", year: "1978" }] }, renamed).length, 0, "the original, bought later");
+assert.equal(pendingRenames({ userData: { [A]: { removed: "2026-12-01" } }, added: [] }, renamed).length, 0, "a removed film stays removed");
 await v.close();
 console.log("film ok");
 process.exit(0);

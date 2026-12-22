@@ -6,6 +6,7 @@ import { tmdb, shapeTmdbMovie } from "../services/tmdb.js";
 import { warmPosterCache } from "../services/offline.js";
 import { bestDigital } from "./film.js";
 import { loadHistory, findHistory } from "./history.js";
+import { pendingRenames } from "./renames.js";
 
 // Device keys nothing reads any more: the wishlist (binned and deleted Dec 2026), its October imports, the old streaming cache,
 // the one-time Gem tagging (done and synced; on a new phone it ran before sync and made an empty phone look used).
@@ -23,6 +24,10 @@ export function useBackgroundChores(D, films) {
       D.updateFilm(k, { copies: u.copies.filter((c) => !isDigital(c)), ...(u.digital === undefined ? { digital: bestDigital(qs) } : {}) });
     });
   }, [D.userData]);
+
+  // What you saved on a bundled film whose title or year was wrong follows it to the corrected one.
+  useEffect(() => { pendingRenames(D).forEach(([from, to]) => D.renameFilm(from, to)); },
+    [D.userData, D.added, D.watchLog, D.deck, D.programs, D.reviews]);
 
   // Films you add (scanned or typed) pick up your Letterboxd rating and watch dates, once each.
   useEffect(() => {
