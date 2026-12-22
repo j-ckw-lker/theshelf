@@ -42,7 +42,6 @@ export const SEASON_WINDOWS = {
   winter: [[12, 1], [2, 28]],
   summer: [[5, 25], [8, 31]],
 };
-export const SPECIFIC_SEASONS = ["halloween", "christmas"];
 export const seasonActive = (id, date = new Date()) => {
   const w = SEASON_WINDOWS[id];
   if (!w) return false;

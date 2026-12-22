@@ -80,13 +80,16 @@ async function whereStreaming(tmdb, id, services) {
 }
 
 const cacheKey = (id, services) => id + "|" + services.slice().sort((a, b) => a - b).join(",");
-const readCache = () => readJSON("shelf-stream-v1", {});
+// What's kept is what TMDB said, not what it means for you: films you own or have seen, and your taste, are applied when
+// results are shown (stillStreaming, rankLike), so a cached answer never recommends last night's film.
+const CACHE = "shelf-stream-v2";
+const readCache = () => readJSON(CACHE, {});
 function cachePut(key, value) {
   const c = readCache();
   const now = Date.now();
   Object.keys(c).forEach((k) => { if (now - c[k].at > STREAM_TTL) delete c[k]; }); // keep it small
   c[key] = { at: now, ...value };
-  store.set("shelf-stream-v1", JSON.stringify(c));
+  store.set(CACHE, JSON.stringify(c));
 }
 
 // What's already on this device for a film and service list, or null. Lets a screen show finished results without a fetch.
@@ -96,7 +99,7 @@ export function peekStreaming(anchorId, services = []) {
 }
 
 // Best streaming partners for one film. `owned` is the set of TMDB ids already on your shelf; those never come back
-// (the shelf's own partners cover them). Resolves to [{ key, a, b, score, reasons, stream: {on, link}, ext: true }].
+// (the shelf's own partners cover them). Show the items through stillStreaming. Resolves to [{ key, a, b, score, reasons, stream: {on, link}, ext: true }].
 export async function streamingPartners({ tmdb, ix, anchorId, owned = new Set(), services = [], fresh = false }) {
   const ck = cacheKey(anchorId, services);
   if (!fresh) {
@@ -154,6 +157,9 @@ export async function streamingPartners({ tmdb, ix, anchorId, owned = new Set(),
   return { anchor, items };
 }
 
+// Kept results minus anything that has joined your shelf since.
+export const stillStreaming = (items, owned) => (items || []).filter((p) => !owned.has((p.a.key === p.outsider ? p.a : p.b).tmdb));
+
 // ─── Films like this, streaming ─────────────────────────────────────────────────────────────────────────
 // Not a double-feature partner but "more like this": candidates from TMDB's recommendations (people who liked this
 // also liked) and similar titles (genre and keywords), plus the partner searches (same people, rare keywords) and a
@@ -177,8 +183,8 @@ export function peekLike(anchorId, services = []) {
   return hit && Date.now() - hit.at < STREAM_TTL ? hit.items : null;
 }
 
-// seen(name, year) -> true for anything you've watched; taste(film) -> roughly -3..+3 from your ratings of its people.
-export async function streamingLike({ tmdb, ix, anchorId, owned = new Set(), seen = () => false, taste = () => 0, services = [], fresh = false }) {
+// Candidates for rankLike, best guesses first. seen(name, year) -> true for anything you've watched.
+export async function streamingLike({ tmdb, ix, anchorId, owned = new Set(), seen = () => false, services = [], fresh = false }) {
   const ck = likeKey(anchorId, services);
   if (!fresh) { const hit = peekLike(anchorId, services); if (hit) return hit; }
   const { like: anchor, ids } = await loadAnchor(tmdb, anchorId);
@@ -237,7 +243,6 @@ export async function streamingLike({ tmdb, ix, anchorId, owned = new Set(), see
     const kw = film.keywords.filter((k) => anchor.keywords.includes(k)).reduce((n, k) => n + Math.max(0, ix.idfExt(k)), 0);
     const match = c.pre - 1.5 * (weighted(c.m.vote_average, c.m.vote_count) - 6.8) // quality is scored on its own below
       + 3 * dirs.length + 1.5 * dop.length + mus.length + 0.75 * cast.length + Math.min(2, kw / 3);
-    const you = Math.max(-3, Math.min(3, taste(film)));
     const quality = 1.2 * (weighted(c.m.vote_average, c.m.vote_count) - 6.8);
     const pop = 0.1 * Math.log10(1 + (c.m.popularity || 0));
     const genres = (c.m.genre_ids || []).filter((g) => ids.genres.includes(g)).slice(0, 2).map((g) => GENRE_NAME[g]).filter(Boolean);
@@ -248,12 +253,22 @@ export async function streamingLike({ tmdb, ix, anchorId, owned = new Set(), see
       : genres.length ? genres.join(", ") : "Similar";
     return {
       key: film.key, tmdb: film.tmdb, name: film.name, year: film.year, posterPath: film.posterPath,
-      score: match + you + quality + pop, why, liked: you >= 1, rating: Math.round(c.m.vote_average * 10) / 10, stream: c.stream,
+      directors: film.directors, dop: film.dop, music: film.music, // what taste reads
+      score: match + quality + pop, why, rating: Math.round(c.m.vote_average * 10) / 10, stream: c.stream,
     };
-  }).filter(Boolean).sort((a, b) => b.score - a.score).slice(0, LIKE_SHOW);
+  }).filter(Boolean);
 
   cachePut(ck, { items });
   return items;
+}
+
+// The list as it stands for you right now: nothing you own or have seen, your taste added to each score, best first.
+// taste(film) -> roughly -3..+3 from your ratings of its people.
+export function rankLike(items, { owned = new Set(), seen = () => false, taste = () => 0 } = {}) {
+  return (items || []).filter((x) => !owned.has(x.tmdb) && !seen(x.name, x.year)).map((x) => {
+    const you = Math.max(-3, Math.min(3, taste(x)));
+    return { ...x, score: x.score + you, liked: you >= 1 };
+  }).sort((a, b) => b.score - a.score).slice(0, LIKE_SHOW);
 }
 
 // "Max · Tubi (free)" for a pair card.

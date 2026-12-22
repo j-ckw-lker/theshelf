@@ -34,7 +34,6 @@
   --float-bg: rgba(44, 44, 48, 0.82);
   --menu-bg: rgba(40, 40, 44, 0.96);
   --raised: #2a2a2d;
-  --raised-2: #1d1d1f;
   --switch-off: #3a3a3d;
   --empty-a: #222226;
   --empty-b: #141416;
@@ -227,7 +226,6 @@ img { display: block; }
 .nav-dim { position: fixed; z-index: 39; inset: 0 0 var(--tabbar) 0; background: rgba(0, 0, 0, 0.32); opacity: 0; pointer-events: none; transition: opacity 0.36s cubic-bezier(.2, .9, .3, 1); }
 .nav-dim.on { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .under, .nav-dim, .film-page { transition: none; } .film-page { animation: none; } }
-@keyframes fade-in { from { opacity: 0; } }
 .film-inner { max-width: 560px; margin: 0 auto; padding-bottom: 32px; }
 .film-hero { position: relative; height: calc(var(--top) + 230px); overflow: hidden; background: var(--bg-2); }
 .film-hero img { width: 100%; height: 100%; object-fit: cover; }
@@ -353,8 +351,6 @@ img { display: block; }
 .fgroup { scroll-margin-top: 4px; }
 
 /* Double features and dealing more */
-.pair { flex-shrink: 0; width: 176px; display: flex; flex-direction: column; gap: 6px; scroll-snap-align: start; }
-.pair-why { font-size: 12px; color: var(--label-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .deal-more { padding: 28px 20px 8px; display: flex; justify-content: center; }
 .deal-more .btn { min-width: 200px; }
 
@@ -410,7 +406,6 @@ img { display: block; }
 .night-film .muted { font-size: 13px; }
 .night-n { position: absolute; top: 6px; left: 6px; z-index: 1; width: 22px; height: 22px; border-radius: 11px; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: var(--accent); color: var(--bg); }
 .night-swap { position: absolute; left: 50%; top: 32%; transform: translate(-50%, -50%); width: 38px; height: 38px; border-radius: 19px; display: grid; place-items: center; background: var(--sheet); color: var(--accent-text); border: 0.5px solid var(--rule); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5); }
-.pair { text-align: left; }
 
 /* Banner picker */
 .picker-grid.wide { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -430,9 +425,6 @@ img { display: block; }
 /* iOS date inputs carry an intrinsic width and spill out of their box */
 input[type="date"].field { min-width: 0; max-width: 100%; display: block; -webkit-appearance: none; appearance: none; line-height: 44px; }
 input[type="date"].field::-webkit-date-and-time-value { text-align: left; }
-.lib-filter { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.lib-filter .chip.on { min-width: 0; max-width: 60%; }
-.lib-filter .extra-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lib-bar { gap: 8px; }
 .fmt-pills { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -20px; padding: 0 20px; }
 .fmt-pills::-webkit-scrollbar { display: none; }
@@ -447,60 +439,10 @@ input[type="date"].field::-webkit-date-and-time-value { text-align: left; }
 .accent.rating { color: var(--star); }
 
 /* ─── Motion ─── */
-.tabbar { view-transition-name: tabbar; }
-::view-transition-group(film-poster) { animation-duration: 0.5s; animation-timing-function: cubic-bezier(.2, .9, .3, 1); }
-::view-transition-old(film-poster), ::view-transition-new(film-poster) { height: 100%; width: 100%; object-fit: cover; border-radius: 4px; }
-html[data-vt="morph"]::view-transition-old(root), html[data-vt="morph"]::view-transition-new(root),
-html[data-vt="push"]::view-transition-old(root), html[data-vt="push"]::view-transition-new(root),
-html[data-vt="pop"]::view-transition-old(root), html[data-vt="pop"]::view-transition-new(root) { animation: none; }
-::view-transition-group(film-page) { animation-duration: 0.42s; animation-timing-function: cubic-bezier(.2, .9, .3, 1); }
-html[data-vt="morph"]::view-transition-new(film-page) { animation: vt-fade-up 0.3s cubic-bezier(.2, .9, .3, 1) both; }
-html[data-vt="push"]::view-transition-new(film-page) { animation: vt-slide-in 0.44s cubic-bezier(.2, .9, .3, 1) both; }
-html[data-vt="morph"]::view-transition-old(film-page), html[data-vt="push"]::view-transition-old(film-page) { animation: vt-out 0.24s ease both; }
-html[data-vt="pop"]::view-transition-old(film-page) { animation: vt-slide-out 0.38s cubic-bezier(.4, 0, .2, 1) both; }
-html[data-vt="pop"]::view-transition-new(film-page) { animation: vt-in 0.28s ease both; }
-@keyframes vt-slide-in { from { transform: translateX(100%); } }
-@keyframes vt-slide-out { to { transform: translateX(100%); } }
-@keyframes vt-fade-up { from { opacity: 0.45; transform: translateX(14px); } }
-html[data-vt="tab"]::view-transition-old(root) { animation: vt-out 0.16s ease both; }
-html[data-vt="tab"]::view-transition-new(root) { animation: vt-in 0.24s ease 0.05s both; }
-@keyframes vt-out { to { opacity: 0; } }
-@keyframes vt-in { from { opacity: 0; } }
-@keyframes vt-push-in { from { opacity: 0; transform: translateX(28px); } }
-@keyframes vt-pop-out { to { opacity: 0; transform: translateX(36%); } }
 .scrim.leaving { animation: fade-out 0.26s ease forwards; }
 .sheet.leaving { animation: sink 0.27s cubic-bezier(.4, 0, 1, 1) forwards; }
 @keyframes fade-out { to { opacity: 0; } }
 @keyframes sink { to { transform: translateY(100%); } }
-@media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
-
-/* See all: shelf → Library */
-html[data-vt="seeall"]::view-transition-old(root) { animation: vt-out 0.24s ease both; }
-html[data-vt="seeall"]::view-transition-new(root) { animation: vt-in 0.34s ease 0.1s both; }
-::view-transition-group(see-title) { animation-duration: 0.46s; animation-timing-function: cubic-bezier(.2, .9, .3, 1); }
-::view-transition-group(see-0) { animation-duration: 0.56s; animation-delay: 0ms; animation-timing-function: cubic-bezier(.2, .9, .3, 1); }
-::view-transition-old(see-0), ::view-transition-new(see-0) { height: 100%; width: 100%; object-fit: cover; }
-::view-transition-group(see-1) { animation-duration: 0.56s; animation-delay: 28ms; animation-timing-function: cubic-bezier(.2, .9, .3, 1); }
-::view-transition-old(see-1), ::view-transition-new(see-1) { height: 100%; width: 100%; object-fit: cover; }
-::view-transition-group(see-2) { animation-duration: 0.56s; animation-delay: 56ms; animation-timing-function: cubic-bezier(.2, .9, .3, 1); }
-::view-transition-old(see-2), ::view-transition-new(see-2) { height: 100%; width: 100%; object-fit: cover; }
-::view-transition-group(see-3) { animation-duration: 0.56s; animation-delay: 84ms; animation-timing-function: cubic-bezier(.2, .9, .3, 1); }
-::view-transition-old(see-3), ::view-transition-new(see-3) { height: 100%; width: 100%; object-fit: cover; }
-::view-transition-group(see-4) { animation-duration: 0.56s; animation-delay: 112ms; animation-timing-function: cubic-bezier(.2, .9, .3, 1); }
-::view-transition-old(see-4), ::view-transition-new(see-4) { height: 100%; width: 100%; object-fit: cover; }
-::view-transition-group(see-5) { animation-duration: 0.56s; animation-delay: 140ms; animation-timing-function: cubic-bezier(.2, .9, .3, 1); }
-::view-transition-old(see-5), ::view-transition-new(see-5) { height: 100%; width: 100%; object-fit: cover; }
-::view-transition-group(see-6) { animation-duration: 0.56s; animation-delay: 168ms; animation-timing-function: cubic-bezier(.2, .9, .3, 1); }
-::view-transition-old(see-6), ::view-transition-new(see-6) { height: 100%; width: 100%; object-fit: cover; }
-::view-transition-group(see-7) { animation-duration: 0.56s; animation-delay: 196ms; animation-timing-function: cubic-bezier(.2, .9, .3, 1); }
-::view-transition-old(see-7), ::view-transition-new(see-7) { height: 100%; width: 100%; object-fit: cover; }
-/* Removing filters: posters on screen glide to their new spots, the rest fade in */
-html[data-vt="reflow"]::view-transition-old(root) { animation: vt-out 0.2s ease both; }
-html[data-vt="reflow"]::view-transition-new(root) { animation: vt-in 0.34s ease 0.12s both; }
-html[data-vt="reflow"]::view-transition-group(*) { animation-duration: 0.48s; animation-timing-function: cubic-bezier(.2, .9, .3, 1); }
-html[data-vt="reflow"]::view-transition-group(root), html[data-vt="reflow"]::view-transition-group(tabbar) { animation-duration: 0.34s; }
-html[data-vt="reflow"]::view-transition-old(*), html[data-vt="reflow"]::view-transition-new(*) { height: 100%; }
-html[data-vt="reflow"]::view-transition-old(root), html[data-vt="reflow"]::view-transition-new(root) { height: auto; }
 
 /* Director feature on the film page */
 .director { display: flex; flex-direction: column; gap: 12px; }
@@ -828,9 +770,9 @@ html:not([data-look="nowplaying"]) .reordering > [data-pin].lifted:not(.on) { ba
 /* ---- Title logos (see LogoTitleArt: each logo is measured once and tagged logo-dark / logo-vivid and logo-ink / logo-mixed / logo-pale) ----
    Dark banner (Home, and the film page of dark looks): dark logos get their lightness flipped, not flattened: invert + hue-rotate turns
    black lettering white but keeps any banner, outline or second color as its own shape (a flat white silhouette melted Sunset
-   Boulevard's banner into a blob). Terminal and Noir add their own tinting in themes.css. */
+   Boulevard's banner into a blob). */
 .hero-title img.logo-dark, .film-title img.logo-dark { filter: invert(1) hue-rotate(180deg) drop-shadow(0 2px 12px rgba(0, 0, 0, 0.6)); }
-/* Film page on paper (html[data-page="light"]: the light tone of Catalog, Editorial, Video Club, Gallery, Colorfield): always the real logo art.
+/* Film page on paper (html[data-page="light"]: the light tone of Video Club and Colorfield): always the real logo art.
    Dark enough (ink): as drawn. Middling or pale (white, gold, yellow): its own colors with a dark outline so it holds on paper. Never a silhouette,
    never the name swapped in. */
 html[data-page="light"][data-look] .film-title img.logo-in { filter: drop-shadow(1.5px 0 0 #1b1b1b) drop-shadow(-1.5px 0 0 #1b1b1b) drop-shadow(0 1.5px 0 #1b1b1b) drop-shadow(0 -1.5px 0 #1b1b1b) drop-shadow(0 1px 3px rgba(0, 0, 0, 0.45)); }

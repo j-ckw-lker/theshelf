@@ -16,14 +16,13 @@ import { useReviews } from "./data/reviews.js";
 import { copDone } from "./data/challenge.js";
 import { lastWatchOf, liveDeck } from "./data/deck.js";
 import { useLetterboxdFeed } from "./services/letterboxd.js";
-import { useEvent, useLongPress, lazyScreen } from "./hooks.js";
+import { useEvent, useLongPress, lazyScreen, reduceMotion } from "./hooks.js";
 import { whenIdle } from "./services/images.js";
 import { pinsFor } from "./data/pins.js";
 import { getPref, useStored, usePref } from "./data/prefs.js";
 import { useData } from "./data/useData.js";
 import { useSync } from "./data/sync.js";
 import { useLook } from "./theme/registry.js";
-import { reduceMotion, transition, posterFor, onScreen } from "./components/motion.js";
 import { Icon, I } from "./components/Icon.jsx";
 import { useBodyLock, lockedY, forgetScroll, setStillMount, setLockedY } from "./components/Sheet.jsx";
 import { BackToTop, PressMenu, Toast } from "./components/controls.jsx";
@@ -128,7 +127,6 @@ export default function App() {
   const sync = useSync(D);
   const [tab, setTab] = useState("home");
   const [stack, setStack] = useState([]);
-  const [extra, setExtra] = useState(null);
   const [adding, setAdding] = useState(null);
   const [picking, setPicking] = useState(null);
   const [showFilters, setShowFilters] = useState(false);
@@ -263,7 +261,7 @@ export default function App() {
     const m = tabMem.current[t];
     delete tabMem.current[t];
     const fresh = !!m && Date.now() - m.at < TAB_MEMORY_MS;
-    if (m && !fresh && t === "library") { setExtra(null); setLibReset((n) => n + 1); }
+    if (m && !fresh && t === "library") setLibReset((n) => n + 1);
     setStillMount(fresh && m.stack.length > 0);
     setStack(fresh ? m.stack : []);
     setTab(t);
@@ -288,7 +286,7 @@ export default function App() {
           setStack((s) => s.slice(-1)); setLeaving(true);
           setTimeout(() => { setStack([]); setLeaving(false); }, reduceMotion() ? 0 : 330);
         } else if (window.scrollY > 4) window.scrollTo({ top: 0, behavior: "smooth" });
-        else { forgetScroll(); setExtra(null); setLibReset((n) => n + 1); }
+        else { forgetScroll(); setLibReset((n) => n + 1); }
         return;
       }
       // Other tabs: pop straight back to the root, animated like iOS; tap again to scroll up.
@@ -304,29 +302,15 @@ export default function App() {
     // Switching tabs is instant, even with a film open: no slide back underneath.
     document.querySelectorAll(".under, .nav-dim").forEach((e) => { e.style.transition = "none"; });
     requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll(".under, .nav-dim").forEach((e) => { e.style.transition = ""; })));
-    transition("tab", () => enterTab(t));
+    enterTab(t);
   };
-  // From a Home shelf's "See all": the shelf's visible posters fly to their spots in the Library
-  // grid and the shelf title becomes the filter chip. Anything that can't be matched just fades.
-  const toLibrary = (filter, from) => {
+  // Home's search button: the Library from the top, ready to type.
+  const searchLibrary = () => {
     if (tab !== "library") leaveTab();
     forgetScroll();
-    const update = () => { delete tabMem.current.library; setExtra(filter); setStack([]); setTab("library"); setRestore({ n: ++restoreSeq.current, y: 0, pages: [] }); };
-    const shelf = from?.closest?.("section.shelf");
-    if (!shelf) return update();
-    const named = [];
-    const name = (el, n) => { el.style.viewTransitionName = n; named.push(el); };
-    const clear = () => named.splice(0).forEach((el) => { el.style.viewTransitionName = ""; });
-    const items = [...shelf.querySelectorAll("[data-key]")].filter(onScreen).slice(0, 8);
-    items.forEach((b, i) => name(b.querySelector(".poster"), "see-" + i));
-    const title = shelf.querySelector("h2");
-    if (title) name(title, "see-title");
-    const t = transition("seeall", () => { clear(); update(); }, () => {
-      items.forEach((b, i) => { const el = posterFor(b.dataset.key); if (el) name(el, "see-" + i); });
-      const chip = document.querySelector(".lib-filter .chip.on");
-      if (chip) name(chip, "see-title");
-    });
-    if (t) t.finished.finally(clear); else clear();
+    delete tabMem.current.library;
+    setStack([]); setTab("library"); setRestore({ n: ++restoreSeq.current, y: 0, pages: [] });
+    setSearchFocus((n) => n + 1);
   };
   const onPerson = (name) => pushList({ kind: "person", label: name, test: (f) => f.directors.includes(name) || f.dop.includes(name) || f.music.includes(name) || f.cast.includes(name) });
   const buildAround = (f) => { setNight(null); pushList({ kind: "doubles", label: "Double features", view: "build", anchor: f.key }); };
@@ -336,7 +320,7 @@ export default function App() {
   };
   const openFilmE = useEvent(openFilm);
   const onSeeAllE = useEvent((s) => pushList({ kind: "shelf", label: s.title, test: s.test, sort: s.listSort }));
-  const onSearchE = useEvent(() => { toLibrary(null); setSearchFocus((n) => n + 1); });
+  const onSearchE = useEvent(searchLibrary);
   const onFiltersE = useEvent((x) => (x === "reset" ? setFilters({}) : setShowFilters(true)));
   const onAddE = useEvent(() => setAdding({}));
   // Hold a chip to pin or unpin it (Library filters, Tonight's row): the same feedback everywhere.
@@ -367,7 +351,7 @@ export default function App() {
           deck={deck} deckDays={deckDays} onDeckPin={onDeckPinE} onDeckRemove={onDeckRemoveE} onDeckAll={onDeckAllE} />
       </main>
       {/* Tabs stay built in the background, so switching back is instant and keeps your place. */}
-      <main hidden={tab !== "library"}><LibraryTab films={films} customTags={D.customTags} pins={D.pins} onPin={onPinE} onPinOrder={onPinOrderE} feels={feels} seasons={seasons} extra={extra} setExtra={setExtra} onOpen={openFilmE} onAdd={onAddE} searchFocus={searchFocus} onFocused={onFocusedE} reset={libReset} /></main>
+      <main hidden={tab !== "library"}><LibraryTab films={films} customTags={D.customTags} pins={D.pins} onPin={onPinE} onPinOrder={onPinOrderE} feels={feels} seasons={seasons} onOpen={openFilmE} onAdd={onAddE} searchFocus={searchFocus} onFocused={onFocusedE} reset={libReset} /></main>
       <main hidden={tab !== "you"}><YouTab films={shelfFilms} watchLog={D.watchLog} programs={D.programs} sync={sync} onOpen={openFilmE} onPush={onPushE} drafts={draftCount} reviewCount={reviews.length} copDone={copDone(D.cop)}
         deck={deck} deckDays={deckDays} onDeckPin={onDeckPinE} onDeckRemove={onDeckRemoveE} onDeckAll={onDeckAllE} onDeckOrder={onDeckOrderE} /></main>
       </div>
@@ -407,7 +391,7 @@ export default function App() {
         if (!f) return null;
         return (
           <FilmPage key={depth + ":" + e} nav={nav} below={below} onPeek={setPeek}
-            deckItem={deck.find((x) => x.key === f.key)} deckDays={deckDays} onDeckToggle={(film) => toggleDeck(film)} film={f} films={films} ix={ix} onNight={setNight} onBuildAround={buildAround} allTags={allTags} onAddTag={D.addTag} onRemoveTag={D.removeTag} themeDefs={themeDefs} onAddFeel={D.addFeel} seasonDefs={seasons} onAddSeason={D.addSeason}
+            deckItem={deck.find((x) => x.key === f.key)} deckDays={deckDays} onDeckToggle={(film) => toggleDeck(film)} film={f} films={films} watchLog={D.watchLog} ix={ix} onNight={setNight} onBuildAround={buildAround} allTags={allTags} onAddTag={D.addTag} onRemoveTag={D.removeTag} themeDefs={themeDefs} onAddFeel={D.addFeel} seasonDefs={seasons} onAddSeason={D.addSeason}
             onEditCopy={(c) => setCopyEdit({ key: f.key, copy: c })} onEditDetails={() => setDetailsFor(f.key)} backLabel={label} onBack={back} onOpen={openFilm} onPerson={onPerson}
             onUpdate={D.updateFilm} onLog={logFilm} onUnlog={D.unlogWatch} onRemove={removeFilm} onPicker={(t) => setPicking({ key: f.key, tab: t })}
             reviews={reviewsByKey.get(f.key) || NO_REVIEWS} onReview={(r) => setReviewing(r ? { key: f.key, id: r.id } : { key: f.key, id: "d:" + newId(), fresh: true })} />

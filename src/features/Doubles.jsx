@@ -7,7 +7,7 @@ import { stackClass } from "../components/StackPage.jsx";
 import { runtimeShort, todayISO, hashStr, rng, shuffled, fmtDate, runtimeLabel, newId } from "../lib.js";
 import { tmdb } from "../services/tmdb.js";
 import { nightPlan, bestPairs, partnersFor, scorePair, reasonLine, FINISH } from "../data/pairs.js";
-import { streamLine, streamingPartners, peekStreaming } from "../services/streaming.js";
+import { streamLine, streamingPartners, peekStreaming, stillStreaming } from "../services/streaming.js";
 import { usePref, useServices } from "../data/prefs.js";
 import { Poster } from "../components/Poster.jsx";
 import { ServicesSheet } from "./Prefs.jsx";
@@ -65,14 +65,14 @@ function StreamingPicks({ films, ix, services, owned, seed, finish, onOpen, onSe
     const loved = pool.filter((f) => (f.rating ?? 0) >= 4);
     return shuffled(loved.length >= 8 ? loved : pool, rng(hashStr(todayISO() + "stream") + seed * 7919)).slice(0, 4);
   }, [films, seed]);
-  const [picks, setPicks] = useState(null); // null: not loaded yet
+  const [found, setFound] = useState(null); // one result per anchor (null where the lookup failed); null: not loaded yet
   const [busy, setBusy] = useState(null);
   const [failed, setFailed] = useState(false);
   const run = useRef(0);
   const sig = anchors.map((a) => a.tmdb).join() + "|" + services.join();
   // The best partner for one shelf film, with the shelf film standing in for its TMDB twin.
   const bestFor = (a, r) => {
-    const it = r?.items?.[0];
+    const it = stillStreaming(r?.items, owned)[0];
     if (!it) return null;
     const swap = (f) => (f.key === r.anchor.key ? a : f);
     return { ...it, a: swap(it.a), b: swap(it.b), key: a.key + "+" + it.outsider };
@@ -81,8 +81,10 @@ function StreamingPicks({ films, ix, services, owned, seed, finish, onOpen, onSe
     run.current++;
     setBusy(null); setFailed(false);
     const cached = anchors.map((a) => peekStreaming(a.tmdb, services));
-    setPicks(anchors.length && cached.every(Boolean) ? anchors.map((a, i) => bestFor(a, cached[i])).filter(Boolean) : null);
+    setFound(anchors.length && cached.every(Boolean) ? cached : null);
   }, [sig]);
+  // The render between a new set of anchors and the effect above still holds the old set's results: match them by film.
+  const picks = useMemo(() => found && anchors.map((a) => bestFor(a, found.find((r) => r?.anchor.key === "tmdb:" + a.tmdb))).filter(Boolean), [found, anchors, owned]);
   const go = async () => {
     const id = ++run.current;
     setBusy({ done: 0, of: anchors.length }); setFailed(false);
@@ -90,16 +92,14 @@ function StreamingPicks({ films, ix, services, owned, seed, finish, onOpen, onSe
     let bad = 0;
     for (let i = 0; i < anchors.length; i++) {
       try {
-        const r = await streamingPartners({ tmdb, ix, anchorId: anchors[i].tmdb, owned, services });
-        const pr = bestFor(anchors[i], r);
-        if (pr) out.push(pr);
+        out.push(await streamingPartners({ tmdb, ix, anchorId: anchors[i].tmdb, owned, services }));
       } catch { bad++; }
       if (id !== run.current) return;
       setBusy({ done: i + 1, of: anchors.length });
     }
     setBusy(null);
     if (bad === anchors.length) { setFailed(true); return; }
-    setPicks(out);
+    setFound(out);
   };
   if (!anchors.length) return null;
   return (
@@ -189,10 +189,10 @@ function Doubles({ films, ix, programs, view, setView, anchor, setAnchor, onNigh
     return anchorFilm.ext ? list.map((p) => ({ ...p, ext: true, outsider: anchorFull.key })) : list;
   }, [ix, anchorFull]);
   // Streaming pairs come back with the anchor as its TMDB twin; stand the real thing (your copy) in for it.
-  const streamPairs = useMemo(() => (stream.items || []).map((p) => {
+  const streamPairs = useMemo(() => stillStreaming(stream.items, owned).map((p) => {
     const swap = (f) => (f.key === stream.anchor.key ? anchorFull : f);
     return { ...p, a: swap(p.a), b: swap(p.b) };
-  }), [stream, anchorFull]);
+  }), [stream, anchorFull, owned]);
 
   return (
     <div className="page">

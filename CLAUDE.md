@@ -17,15 +17,15 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
   - `src/features/` one file per screen family: Home, Library (+ person/label lists), Film (+ log, artwork, copy, details sheets), Add, Doubles,
     Deck, Diary, Reviews, Challenge (Cult of Personality 2027), Stats, Wrapped (year in review), Collage, cards (share card designs: year, double features), Backup (sync + imports), Theme, Prefs, Tags, You.
   - `src/components/` shared UI: MovieSearch (TMDB search-as-you-type + result row: Add, fix match, challenge swap), sharecard (one canvas kit + useCardRender + shareImage for every share image; CardStudio = its pickers), Icon, Poster/Banner, Sheet (+ body scroll lock), StackPage, LogoTitle (logo measuring + cache live here, with the
-    title, on purpose), controls (Switch, rows, stars, bars, toast, press menu), motion (view transitions, Library reflow).
+    title, on purpose), controls (Switch, rows, stars, bars, toast, press menu).
   - `src/data/` stored data and derivation: `useData` (all stored data), `collection` (useCollection: films, removed, shelf films), `chores`
     (background upkeep: digital fold, Letterboxd backfill, TMDB lookup, offline posters), `sync` + `sync-data` + `merge` (cloud sync, three-way merge),
-    `backup-data`, `prefs` (usePref/useStored), `film` (deriveFilm), `copies` (formats, packaging, labels, edition notes), `history` (Letterboxd export,
+    `backup-data`, `prefs` (usePref/useStored), `saves` (every save of data or settings; a failed one stays in memory and UpdateBar says so), `film` (deriveFilm), `copies` (formats, packaging, labels, edition notes), `history` (Letterboxd export,
     normTitle, shelfKeyResolver), `watches` (allWatches, rewatch provenance, wrapStats), `reviews` (useReviews), `diary`, `pins`, `deck` (On deck: when a film leaves), `shelves` (Home recipes),
     `pairs` (double features), `seasons`. Bundled JSON (collection, history, reviews export, seasons, curated…) in `src/data/bundled/`.
   - `src/services/` client fetch + cache: tmdb (proxy fetch, img URLs, shapeTmdbMovie), images, scores (OMDb), film-info (synopsis, trailer, director),
     art, poster-colors, upc, scan, streaming, offline, letterboxd feed. `src/lib.js` small generic helpers only (storage, dates incl. dayDate, formatting, RNG).
-    `src/hooks.js` generic hooks (useEvent, useLongPress, useSwipeBack, lazyScreen).
+    `src/hooks.js` generic hooks (useEvent, useLongPress, useSwipeBack, lazyScreen, reduceMotion).
   - Rule: features import from components/data/services/theme and each other, never from App.jsx. No import cycles.
 - `src/theme/`: `looks.js` the look list + `DEFAULT_LOOK` (plain data, also read by vite.config.js for index.html's boot script), `registry.js` everything
   else about looks (useLook/useLookId, tones, accents, applyLook, card palettes), `styles.css` base styles (every look builds on them), `themes.css`
@@ -72,7 +72,7 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
 ## Title logos (lots of past bugs here — test all cases)
 - `LogoTitle` → `LogoTitleArt`. TMDB `.svg` logos are always requested as `.png` (Safari can't size SVGs; 0px titles).
 - Each logo's tone is measured on a canvas and cached in localStorage (`shelf-logo-art-v1`, see `src/components/LogoTitle.jsx`): `dark` → flipped light with
-  `invert(1) hue-rotate(180deg)` (never a silhouette), `vivid` (mostly strong color; Terminal/Noir used to lift it before tinting), `light`, `empty`.
+  `invert(1) hue-rotate(180deg)` (never a silhouette), `vivid` (mostly strong color), `light`, `empty`.
 - Light looks' film page: dark logos keep their colors; light/vivid logos are replaced by the name in the look's type (`.logo-alt`).
 - Always check: white, black, outlined, banner-backed, red, navy, tall logos × several looks. `test/visual/shots.cjs logos` does this.
 

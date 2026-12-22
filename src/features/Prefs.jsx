@@ -1,9 +1,10 @@
 // Preferences: streaming services, Home and Library settings, About (build, update, image problems).
-import { useState, useEffect } from "react";
+import { useState, useEffect, useSyncExternalStore } from "react";
 import { store } from "../lib.js";
 import { img, tmdb } from "../services/tmdb.js";
 import { loadProviders } from "../services/streaming.js";
 import { useServices, usePref } from "../data/prefs.js";
+import { hasUnsaved, onUnsaved, retrySaves } from "../data/saves.js";
 import { Icon, I } from "../components/Icon.jsx";
 import { Sheet } from "../components/Sheet.jsx";
 import { IMG_PROBLEMS_KEY, readImgProblems } from "../services/images.js";
@@ -70,7 +71,9 @@ function ImgProblemsRow() {
     </div>
   );
 }
+// The bar at the top of the screen. A save that failed outranks a new version: reloading would lose what's only in memory.
 export function UpdateBar() {
+  const unsaved = useSyncExternalStore(onUnsaved, hasUnsaved);
   const [stale, setStale] = useState(false);
   useEffect(() => {
     if (BUILD.id === "dev") return;
@@ -81,6 +84,7 @@ export function UpdateBar() {
     document.addEventListener("visibilitychange", onVis);
     return () => { alive = false; clearTimeout(t0); clearInterval(tick); document.removeEventListener("visibilitychange", onVis); };
   }, []);
+  if (unsaved) return <div className="update-bar" role="alert"><span>Not saved yet. Keep the app open.</span><button className="link" onClick={retrySaves}>Try again</button></div>;
   if (!stale) return null;
   return <div className="update-bar" role="status"><span>A new version is ready.</span><button className="link" onClick={() => location.reload()}>Reload</button></div>;
 }

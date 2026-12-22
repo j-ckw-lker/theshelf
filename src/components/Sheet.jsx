@@ -1,7 +1,7 @@
 // Bottom sheets and the body scroll lock they share with full-screen pages.
 import { useState, useEffect, useRef, useCallback, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
-import { reduceMotion } from "./motion.js";
+import { reduceMotion } from "../hooks.js";
 
 export function Sheet({ title, onClose, left, right, tall, children, foot, sub }) {
   const sheetRef = useRef(null);

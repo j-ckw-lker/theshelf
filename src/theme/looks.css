@@ -29,7 +29,7 @@ html[data-look="videoclub"] {
   --mark-fill: #E0DCC6; --mark-line: #8B8067; --mark-ink: #A53E32;
   --danger: #A52A28;
   --bar-bg: #F5EAD4; --float-bg: #FFF5E3; --menu-bg: #FFF5E3;
-  --raised: #FFF5E3; --raised-2: #EEE0C4; --switch-off: #D2C4A9;
+  --raised: #FFF5E3; --switch-off: #D2C4A9;
   --empty-a: #EEE0C4; --empty-b: #E0DCC6; --dim: #8B8067;
   --radius-poster: 6px;
   --primary: #253C30; --on-primary: #F5EAD4; --surface: #EEE0C4; --selected: #E0DCC6;
@@ -50,7 +50,7 @@ html[data-look="softfocus"] {
   --mark-fill: #292D3D; --mark-line: #777D96; --mark-ink: #C4B5FD;
   --danger: #FF9B92;
   --bar-bg: #161925; --float-bg: #292D3D; --menu-bg: #292D3D;
-  --raised: #292D3D; --raised-2: #1F2332; --switch-off: #777D96;
+  --raised: #292D3D; --switch-off: #777D96;
   --empty-a: #1F2332; --empty-b: #292D3D; --dim: #777D96;
   --radius-poster: 7px;
   --primary: #C4B5FD; --on-primary: #191328; --surface: #1F2332; --selected: #292D3D;
@@ -71,7 +71,7 @@ html[data-look="colorfield"] {
   --mark-fill: #DCEAE6; --mark-line: #738B83; --mark-ink: #B54A32;
   --danger: #A52A28;
   --bar-bg: #F8F6EF; --float-bg: #FFFFFF; --menu-bg: #FFFFFF;
-  --raised: #FFFFFF; --raised-2: #E4EFEB; --switch-off: #D4DFD9;
+  --raised: #FFFFFF; --switch-off: #D4DFD9;
   --empty-a: #E4EFEB; --empty-b: #DCEAE6; --dim: #738B83;
   --radius-poster: 7px;
   --primary: #176960; --on-primary: #FFFFFF; --surface: #E4EFEB; --selected: #DCEAE6;
@@ -92,7 +92,7 @@ html[data-look="videoclub"][data-tone="dark"] {
   --mark-fill: #1C2C24; --mark-line: #7E8A7C; --mark-ink: #E8806B;
   --danger: #FF8F86;
   --bar-bg: #000000; --float-bg: #1C1E1B; --menu-bg: #1C1E1B;
-  --raised: #1C1E1B; --raised-2: #141513; --switch-off: #7E8A7C;
+  --raised: #1C1E1B; --switch-off: #7E8A7C;
   --empty-a: #141513; --empty-b: #1C2C24; --dim: #7E8A7C;
   --radius-poster: 6px;
   --primary: #F2E7D0; --on-primary: #13201A; --surface: #141513; --selected: #1C2C24;
@@ -113,7 +113,7 @@ html[data-look="colorfield"][data-tone="dark"] {
   --mark-fill: #183331; --mark-line: #6F8E87; --mark-ink: #F28C70;
   --danger: #FF8F86;
   --bar-bg: #000000; --float-bg: #1A1F1E; --menu-bg: #1A1F1E;
-  --raised: #1A1F1E; --raised-2: #121615; --switch-off: #6F8E87;
+  --raised: #1A1F1E; --switch-off: #6F8E87;
   --empty-a: #121615; --empty-b: #183331; --dim: #6F8E87;
   --radius-poster: 7px;
   --primary: #3DB6A2; --on-primary: #06201C; --surface: #121615; --selected: #183331;

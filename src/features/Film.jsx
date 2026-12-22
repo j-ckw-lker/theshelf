@@ -19,8 +19,8 @@ import { deckUntil } from "./Deck.jsx";
 import { FilmReviews } from "./Reviews.jsx";
 import { StarPicker } from "../components/controls.jsx";
 import { useMovieSearch, MovieResult } from "../components/MovieSearch.jsx";
-import { streamLine, streamingLike, peekLike } from "../services/streaming.js";
-import { loadSeen, tasteModel } from "../data/history.js";
+import { streamLine, streamingLike, peekLike, rankLike } from "../services/streaming.js";
+import { loadSeen, seenIn, tasteModel } from "../data/history.js";
 import { useServices } from "../data/prefs.js";
 import { useScore, scoreBits } from "../services/scores.js";
 
@@ -115,7 +115,7 @@ function FilmTitle({ film }) {
     </h1>
   );
 }
-export function FilmPage({ nav = "in", below = false, onPeek, deckItem, deckDays = 7, onDeckToggle, film, films, ix, onNight, onBuildAround, allTags, backLabel, onBack, onOpen, onPerson, onUpdate, onLog, onUnlog, onRemove, onPicker, onAddTag, onRemoveTag, onEditCopy, onEditDetails, themeDefs = ALL_THEMES, onAddFeel, seasonDefs = [], onAddSeason, reviews = [], onReview }) {
+export function FilmPage({ nav = "in", below = false, onPeek, deckItem, deckDays = 7, onDeckToggle, film, films, watchLog, ix, onNight, onBuildAround, allTags, backLabel, onBack, onOpen, onPerson, onUpdate, onLog, onUnlog, onRemove, onPicker, onAddTag, onRemoveTag, onEditCopy, onEditDetails, themeDefs = ALL_THEMES, onAddFeel, seasonDefs = [], onAddSeason, reviews = [], onReview }) {
   const [note, setNote] = useState(film.note);
   const [newTag, setNewTag] = useState(null);
   const [editTags, setEditTags] = useState(false);
@@ -384,7 +384,7 @@ export function FilmPage({ nav = "in", below = false, onPeek, deckItem, deckDays
             </section>
           )}
 
-          {film.tmdb && <StreamingLike key={film.key} film={film} films={films} ix={ix} />}
+          {film.tmdb && <StreamingLike key={film.key} film={film} films={films} watchLog={watchLog} ix={ix} />}
 
           <div style={{ display: "flex", gap: 22, flexWrap: "wrap", alignItems: "center" }}>
             <button className="link" onClick={onEditDetails}>Edit details</button>
@@ -694,20 +694,17 @@ export function DetailsSheet({ film, onUpdate, onClose }) {
     </Sheet>
   );
 }
-function StreamingLike({ film, films, ix }) {
+function StreamingLike({ film, films, watchLog, ix }) {
   const [services] = useServices();
-  const [items, setItems] = useState(() => peekLike(film.tmdb, services));
-  const [state, setState] = useState(items ? "done" : "idle");
+  const [found, setFound] = useState(() => peekLike(film.tmdb, services));
+  const [state, setState] = useState(found ? "done" : "idle");
+  const owned = useMemo(() => new Set(films.map((f) => f.tmdb).filter(Boolean)), [films]);
+  const items = useMemo(() => found && rankLike(found, { owned, seen: seenIn(watchLog), taste: tasteModel(films) }), [found, owned, watchLog]);
   const run = async (fresh = false) => {
     setState("loading");
     try {
-      const seen = await loadSeen();
-      const owned = new Set(films.map((f) => f.tmdb).filter(Boolean));
-      const out = await streamingLike({
-        tmdb, ix, anchorId: film.tmdb, owned, services, fresh,
-        seen: (name, year) => seen.has(name.toLowerCase() + "|" + year), taste: tasteModel(films),
-      });
-      setItems(out); setState("done");
+      const seen = seenIn(watchLog, await loadSeen());
+      setFound(await streamingLike({ tmdb, ix, anchorId: film.tmdb, owned, seen, services, fresh })); setState("done");
     } catch { setState("error"); }
   };
   return (

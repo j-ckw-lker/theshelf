@@ -20,9 +20,6 @@ html[data-look] :is(.hero-top, .intro) .brand,
 html[data-look] .hero-title span,
 html[data-look] .film-title span { font-family: var(--font-display); }
 
-/* Dark title logos turned white (see LogoTitle), beating each look's own logo filter. */
-html[data-look] .hero-title img.logo-dark, html[data-look]:not([data-page="light"]) .film-title img.logo-dark { filter: invert(1) hue-rotate(180deg) drop-shadow(0 2px 12px rgba(0, 0, 0, 0.6)); }
-
 /* ════════════════════════════════════════════════════════════════
    NOW PLAYING — a streaming app's dark room. Near-black panels, one bright green, tight heavy geometric type,
    pill buttons.
@@ -41,7 +38,7 @@ html[data-look="nowplaying"] {
   --mark-fill: rgba(var(--np-rgb), 0.14); --mark-line: rgba(var(--np-rgb), 0.6); --mark-ink: var(--np-text);
   --danger: #f15e6c;
   --bar-bg: rgba(0, 0, 0, 0.94); --float-bg: rgba(40, 40, 40, 0.96); --menu-bg: #282828;
-  --raised: #282828; --raised-2: #1f1f1f; --switch-off: #3e3e3e; --empty-a: #282828; --empty-b: #181818; --dim: #535353;
+  --raised: #282828; --switch-off: #3e3e3e; --empty-a: #282828; --empty-b: #181818; --dim: #535353;
   --font: "Figtree", system-ui, sans-serif;
   --font-display: "Figtree", system-ui, sans-serif;
 }

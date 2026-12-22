@@ -1,8 +1,6 @@
 // Letterboxd export history (ratings, diary dates) and the seen list, loaded on demand, plus the taste model built from them.
-import { readJSON } from "../lib.js";
-
 // Films like this, streaming: on request from a film page (see streamingLike for the ranking).
-// "Seen" is your Letterboxd watched list (loaded only when asked) plus anything logged here; "taste" is how you rate
+// "Seen" is your Letterboxd watched list (loaded only when asked) plus anything in the watch log; "taste" is how you rate
 // the directors, cinematographers and composers a candidate shares with films on your shelf.
 let seenSet = null;
 // Your Letterboxd ratings and diary dates (from the Dec 2026 export), loaded only when a film is added, so a film
@@ -31,10 +29,13 @@ export const findHistory = (idx, name, year) => {
   return null;
 };
 export const loadSeen = () => (seenSet ? Promise.resolve(seenSet) : import("./bundled/seen.json").then((m) => {
-  seenSet = new Set(m.default);
-  Object.keys(readJSON("shelf-watchlog", {})).forEach((k) => seenSet.add(k.toLowerCase()));
-  return seenSet;
+  return (seenSet = new Set(m.default));
 }));
+// seen(name, year) over the watch log as it is now, plus the watched list once it's loaded.
+export function seenIn(watchLog, watched) {
+  const logged = new Set(Object.keys(watchLog).map((k) => k.toLowerCase()));
+  return (name, year) => { const k = name.toLowerCase() + "|" + year; return logged.has(k) || !!watched?.has(k); };
+}
 export function tasteModel(films) {
   const per = new Map();
   films.forEach((f) => {

@@ -73,7 +73,7 @@ def tokens(selector, t, k):
   --mark-fill: {t["selected"]}; --mark-line: {t["control"]}; --mark-ink: {t["accent"]};
   --danger: {t["danger"]};
   --bar-bg: {t["nav"]}; --float-bg: {t["raised"]}; --menu-bg: {t["raised"]};
-  --raised: {t["raised"]}; --raised-2: {t["surface"]}; --switch-off: {t["divider"] if t["light"] else t["control"]};
+  --raised: {t["raised"]}; --switch-off: {t["divider"] if t["light"] else t["control"]};
   --empty-a: {t["surface"]}; --empty-b: {t["selected"]}; --dim: {t["control"]};
   --radius-poster: {t["poster"]}px;
   --primary: {t["primary"]}; --on-primary: {t["onPrimary"]}; --surface: {t["surface"]}; --selected: {t["selected"]};

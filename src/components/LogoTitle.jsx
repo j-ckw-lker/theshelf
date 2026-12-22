@@ -15,7 +15,7 @@ import { useState, useEffect, useRef } from "react";
 // A logo file is drawn for a dark banner. Each one is measured once, on a canvas, and remembered ("tone:page") so every
 // page can pick a treatment. Styling lives in styles.css ("Title logos"); looks only decide what a page's background is.
 //   tone (dark pages, and the Home banner): "dark" = mostly invisible on a dark banner, so its lightness is flipped (never a silhouette);
-//        "vivid" = mostly a strong color (Terminal/Noir lift it before tinting); "light"; "empty" = nothing there.
+//        "vivid" = mostly a strong color (shown as is); "light"; "empty" = nothing there.
 //   page (the film page of a light look, where the title sits on paper): "ink" = dark enough to read as drawn;
 //        "mixed" = shown in its colors with a dark outline; "pale" = white/gold/yellow, shown as solid dark ink.
 const LOGO_ART_KEY = "shelf-logo-art-v1";

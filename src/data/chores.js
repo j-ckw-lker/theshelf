@@ -7,8 +7,8 @@ import { warmPosterCache } from "../services/offline.js";
 import { bestDigital } from "./film.js";
 import { loadHistory, findHistory } from "./history.js";
 
-// Device keys of features that are gone (the wishlist, binned and deleted Dec 2026, and its October imports).
-const RETIRED_KEYS = ["shelf-want", "shelf-want-art", "shelf-import-orbit-amazon-2026-10", "shelf-import-amazon-full-2026-10-12"];
+// Device keys nothing reads any more: the wishlist (binned and deleted Dec 2026), its October imports, the old streaming cache.
+const RETIRED_KEYS = ["shelf-stream-v1", "shelf-want", "shelf-want-art", "shelf-import-orbit-amazon-2026-10", "shelf-import-amazon-full-2026-10-12"];
 
 const GEMS_DONE = "shelf-gems-2026-12";
 const GEMS_2026_12 = new Set([2896, 23761, 16858, 11542, 15383, 34326, 52980, 14580, 20345, 16391, 36095, 31593, 36274, 12516, 11587, 20156,

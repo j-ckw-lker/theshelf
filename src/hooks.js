@@ -2,6 +2,8 @@
 import { lazy, useEffect, useRef, useCallback } from "react";
 import { flushSync } from "react-dom";
 
+export const reduceMotion = () => !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
 // A callback whose identity never changes but always runs the latest code, so memoized tabs
 // don't re-render just because the parent made a new function.
 export function useEvent(fn) {

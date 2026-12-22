@@ -8,7 +8,7 @@ import { lookPalette } from "../theme/registry.js";
 
 // Card sizes: a portrait post (4:5) and a story (9:16), both 1080 wide.
 export const CARD_SIZES = [["post", "Post", 1350], ["story", "Story", 1920]];
-export const cardHeight = (size) => (CARD_SIZES.find((s) => s[0] === size) || CARD_SIZES[0])[2];
+const cardHeight = (size) => (CARD_SIZES.find((s) => s[0] === size) || CARD_SIZES[0])[2];
 
 // A canvas in a look: palette, fonts loaded, background painted, plus the drawing helpers every card uses.
 // sc scales the whole card down (picker thumbnails draw at 0.3).

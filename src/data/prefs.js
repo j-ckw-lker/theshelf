@@ -1,11 +1,12 @@
 // Preferences (one string per key, live across components) and stored JSON values.
-import { store, readJSON } from "../lib.js";
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { readJSON } from "../lib.js";
+import { save, saved } from "./saves.js";
+import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from "react";
 
 // Preferences: one value per key in localStorage, shared live between every component that reads it.
 const PREF_EVENT = "shelf-pref";
-export const getPref = (key, def) => { const v = store.get(key); return v == null || v === "" ? def : typeof def === "number" ? (Number.isFinite(+v) ? +v : def) : typeof def === "boolean" ? v === "1" : v; };
-const setPrefValue = (key, v) => { store.set(key, typeof v === "boolean" ? (v ? "1" : "0") : String(v)); window.dispatchEvent(new CustomEvent(PREF_EVENT, { detail: key })); };
+export const getPref = (key, def) => { const v = saved(key); return v == null || v === "" ? def : typeof def === "number" ? (Number.isFinite(+v) ? +v : def) : typeof def === "boolean" ? v === "1" : v; };
+const setPrefValue = (key, v) => { save(key, typeof v === "boolean" ? (v ? "1" : "0") : String(v)); window.dispatchEvent(new CustomEvent(PREF_EVENT, { detail: key })); };
 export function usePref(key, def) {
   const [state, setState] = useState(() => ({ key, v: getPref(key, def) }));
   const v = state.key === key ? state.v : getPref(key, def);   // the key can change (per-look settings): read the new one at once
@@ -25,12 +26,11 @@ export function useServices() {
 }
 export function useStored(key, initial) {
   const [value, setValue] = useState(() => readJSON(key, typeof initial === "function" ? initial() : initial));
-  const save = useCallback((next) => {
-    setValue((prev) => {
-      const v = typeof next === "function" ? next(prev) : next;
-      store.set(key, JSON.stringify(v));
-      return v;
-    });
-  }, [key]);
-  return [value, save];
+  const last = useRef(value);
+  useLayoutEffect(() => {
+    if (value === last.current) return;
+    last.current = value;
+    save(key, JSON.stringify(value));
+  }, [key, value]);
+  return [value, setValue];
 }

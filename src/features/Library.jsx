@@ -9,7 +9,6 @@ import { pinsFor } from "../data/pins.js";
 import { byColor, usePosterColors } from "../services/poster-colors.js";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { preloadFilm } from "../services/images.js";
-import { reflow } from "../components/motion.js";
 import { Icon, I } from "../components/Icon.jsx";
 import { Poster } from "../components/Poster.jsx";
 import { useBodyLock, Sheet, stillMount } from "../components/Sheet.jsx";
@@ -132,7 +131,7 @@ const optionOf = (groups, key) => {
   const o = groups.find((x) => x[0] === g)?.[2].find((x) => x[0] === k);
   return o ? [g, k, o[1]] : null;
 };
-export function Library({ films: allFilms, customTags, pins: allPins, onPin, onPinOrder, feels, seasons, extra, setExtra, onOpen, onAdd, searchFocus, onFocused, reset }) {
+export function Library({ films: allFilms, customTags, pins: allPins, onPin, onPinOrder, feels, seasons, onOpen, onAdd, searchFocus, onFocused, reset }) {
   // Preferences: digital-only films and films tagged Sell can stay out of the Library unless you go looking.
   const [countDigital] = usePref("shelf-count-digital", false);
   const [hideSell] = usePref("shelf-hide-sell", false);
@@ -197,11 +196,11 @@ export function Library({ films: allFilms, customTags, pins: allPins, onPin, onP
   const list = useMemo(() => {
     const test = selTest(active);
     return films
-      .filter((f) => test(f) && (!extra || extra.test(f)))
+      .filter(test)
       .filter((f) => !query || f.name.toLowerCase().includes(query) || f.year === query
         || [...f.directors, ...f.cast, ...f.dop, ...f.music].some((n) => n.toLowerCase().includes(query)))
       .sort(SORTS[byRecent ? "recent" : sort][1]);
-  }, [films, active, extra, query, sort, byRecent, colorProgress]);
+  }, [films, active, query, sort, byRecent, colorProgress]);
   const grouped = sort === "az" && !byRecent;
   const letters = useMemo(() => {
     if (!grouped) return [{ letter: null, films: list }];
@@ -238,25 +237,18 @@ export function Library({ films: allFilms, customTags, pins: allPins, onPin, onP
         </label>
         <div className="fmt-pills" role="group" aria-label="Pinned filters" data-reorder ref={setPinRow}>
           {pinned.map(([g, k, l]) => (
-            <button key={pinKey(g, k)} data-pin={pinKey(g, k)} className={"chip" + (isOn(g, k) ? " on" : "")} aria-pressed={isOn(g, k)} onClick={() => reflow(() => toggle(g, k))}>{l}</button>
+            <button key={pinKey(g, k)} data-pin={pinKey(g, k)} className={"chip" + (isOn(g, k) ? " on" : "")} aria-pressed={isOn(g, k)} onClick={() => toggle(g, k)}>{l}</button>
           ))}
         </div>
-        {extra && (
-          <div className="lib-filter">
-            <button className="chip on chip-x" onClick={() => reflow(() => setExtra(null))} aria-label={"Remove filter " + extra.label}>
-              <span className="extra-label">{extra.label}</span><Icon d={I.close} size={12} sw={2.6} />
-            </button>
-          </div>
-        )}
         <div className="lib-bar">
           <button className={"chip chip-x filter-btn" + (nActive ? " active" : "")} onClick={() => setFiltering(true)} aria-label={nActive ? `Filter, ${nActive} on` : "Filter"}>
             <Icon d={I.sliders} size={15} sw={2} />Filter{nActive > 0 && <span className="count tnum">{nActive}</span>}
           </button>
           <span className="lib-count tnum">
             {colorProgress ? `Colors ${colorProgress.done}/${colorProgress.of}` : seen ? `${list.filter((f) => seen(f) == null).length} ${due}` : list.length === films.length ? `${list.length} films` : `${list.length} of ${films.length}`}
-            {(nActive > 0 || extra) && <button className="link" onClick={() => reflow(() => { setSel({}); setExtra(null); })}>Clear</button>}
+            {nActive > 0 && <button className="link" onClick={() => setSel({})}>Clear</button>}
           </span>
-          {view === "wall" && !(nActive > 0 || extra) && (
+          {view === "wall" && nActive === 0 && (
             <span className="density" role="group" aria-label="Poster size">
               {[["Large", 3], ["Medium", 4], ["Small", 5]].map(([l, n]) => (
                 <button key={n} className={cols === n ? "on" : ""} aria-pressed={cols === n} onClick={() => changeCols(n)} aria-label={l + " posters"}>
@@ -280,7 +272,7 @@ export function Library({ films: allFilms, customTags, pins: allPins, onPin, onP
           <div className="empty">
             No films match{query ? ` "${q.trim()}"` : ""}.
             <div style={{ marginTop: 12, display: "flex", gap: 18, justifyContent: "center" }}>
-              {(q || nActive > 0 || extra) && <button className="link" onClick={() => reflow(() => { setQ(""); setSel({}); setExtra(null); })}>Clear filters</button>}
+              {(q || nActive > 0) && <button className="link" onClick={() => { setQ(""); setSel({}); }}>Clear filters</button>}
               <button className="link" onClick={onAdd}>Add a film</button>
             </div>
           </div>
@@ -316,7 +308,7 @@ export function Library({ films: allFilms, customTags, pins: allPins, onPin, onP
       </div>
 
       {filtering && (
-        <LibraryFilter films={extra ? allFilms.filter(extra.test) : allFilms} groups={groups} sel={sel} active={active}
+        <LibraryFilter films={allFilms} groups={groups} sel={sel} active={active}
           onToggle={toggle} onReset={() => setSel({})} onClose={() => setFiltering(false)} pins={pins} />
       )}
 

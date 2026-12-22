@@ -5,7 +5,8 @@ export const thisYear = () => new Date().getFullYear();
 
 export const store = {
   get(key) { try { return localStorage.getItem(key); } catch { return null; } },
-  set(key, val) { try { localStorage.setItem(key, val); } catch {} },
+  // true once it's really on the device (it can be full, or blocked). Caches can ignore that; your data goes through data/saves.js.
+  set(key, val) { try { localStorage.setItem(key, val); return true; } catch { return false; } },
 };
 export const readJSON = (key, fallback) => {
   const v = store.get(key);
