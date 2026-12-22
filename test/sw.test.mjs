@@ -162,3 +162,36 @@ test("Reload on the new-version bar waits for the new version, once", async () =
   await fetchFrom(instance, "/", "navigate");
   assert.deepEqual(instance.timers.map((t) => t.ms), [15000, 1000]);
 });
+
+// Images: `saved` is what the worker has kept, `network` answers each request (or throws).
+function imageWorker(saved, network) {
+  const listeners = {}, asked = [];
+  const at = (size) => `https://image.tmdb.org/t/p/${size}/art.jpg`;
+  const store = new Map(saved.map((size) => [at(size), size]));
+  const match = async (key) => (store.has(key) ? new Response(store.get(key)) : undefined);
+  vm.runInNewContext(source, {
+    self: { addEventListener: (name, listener) => { listeners[name] = listener; }, skipWaiting: async () => {} },
+    caches: { open: async () => ({ match, put: async (key, res) => { store.set(key, await res.text()); }, keys: async () => [] }), match, keys: async () => [] },
+    fetch: async (input, options = {}) => { const how = typeof input === "string" ? options.cache : "page"; asked.push(how); return network(how); },
+    location: { origin: "https://theshelf.test" }, Request, Response, URL, Promise, Error, setTimeout,
+  });
+  return { asked, saved: () => [...store.values()], get: (size) => { let r; listeners.fetch({ request: new Request(at(size), { mode: "no-cors" }), respondWith: (p) => { r = p; } }); return r.then((x) => x.text()); } };
+}
+const offline = () => { throw new TypeError("Load failed"); };
+
+test("a banner whose browser-cached copy fails CORS is fetched fresh, not swapped for the saved thumbnail", async () => {
+  const w = imageWorker(["w92"], (how) => (how === "default" ? offline() : new Response("full banner")));
+  assert.equal(await w.get("w1280"), "full banner");
+  assert.deepEqual(w.asked, ["default", "reload"]);
+  assert.ok(w.saved().includes("full banner"));
+});
+
+test("offline, a banner never settles for a thumbnail, but takes a near size", async () => {
+  await assert.rejects(imageWorker(["w92", "w342"], offline).get("w1280"));
+  assert.equal(await imageWorker(["w92", "w780"], offline).get("w1280"), "w780");
+});
+
+test("offline, a poster takes the nearest saved size, larger first", async () => {
+  assert.equal(await imageWorker(["w92", "w185", "w500"], offline).get("w342"), "w500");
+  assert.equal(await imageWorker(["w92", "w185"], offline).get("w342"), "w185");
+});

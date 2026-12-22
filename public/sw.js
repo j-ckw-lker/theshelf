@@ -8,7 +8,7 @@
 //   TMDB images    cache first. The worker always fetches them itself in CORS mode (TMDB allows it), so what it keeps is a real,
 //                  readable response: its status is checked, it satisfies both a plain <img> and a crossorigin one, and there is no
 //                  opaque copy that could later break a crossorigin request or hide a cached error. Offline, a missing size falls
-//                  back to any size of the same poster we do have.
+//                  back to the nearest size of the same picture we do have.
 //                  The app also tucks a small copy of every owned poster away once (see warmPosters in App.jsx).
 const V = "v1";
 const SHELL = "shell-" + V, ASSETS = "assets-" + V, API = "api-" + V, IMAGES = "images-v2";   // v2: v1 held opaque copies (unknown status, unusable for crossorigin <img>)
@@ -107,26 +107,36 @@ async function asset(req) {
 }
 
 const SIZES = ["w92", "w154", "w185", "w300", "w342", "w500", "w780", "w1280", "original"];
+// The saved copy nearest in size, larger ones first. A banner never settles for less than w500: a thumbnail blown up across the
+// screen looks broken, and the page handles a missing banner itself.
+async function savedAtAnotherSize(url) {
+  const m = url.match(/\/t\/p\/([a-z0-9]+)\/.+$/), at = m ? SIZES.indexOf(m[1]) : -1;
+  if (at < 0) return;
+  const least = at >= SIZES.indexOf("w780") ? SIZES.indexOf("w500") : 0;
+  const c = await caches.open(IMAGES);
+  for (const s of [...SIZES.slice(at + 1), ...SIZES.slice(least, at).reverse()]) {
+    const alt = await c.match(url.replace("/t/p/" + m[1] + "/", "/t/p/" + s + "/"), { ignoreVary: true });
+    if (alt) return alt;
+  }
+}
 async function image(req) {
   const url = req.url;
   const hit = await caches.match(url, { cacheName: IMAGES, ignoreVary: true });
   if (hit) return hit;
-  try {
-    const res = await fetch(url, { mode: "cors" });
-    if (res.ok) await keep(IMAGES, url, res.clone(), MAX_IMAGES);   // only good answers are kept; a 404 or 5xx is passed on, never stored
-    return res;
-  } catch (err) {
-    // Offline, or the CDN refused CORS: any size of the same image beats a blank tile, else try the page's own request once.
-    const m = url.match(/\/t\/p\/([a-z0-9]+)(\/.+)$/);
-    if (m) {
-      const c = await caches.open(IMAGES);
-      for (const s of SIZES) {
-        if (s === m[1]) continue;
-        const alt = await c.match(url.replace("/t/p/" + m[1] + "/", "/t/p/" + s + "/"), { ignoreVary: true });
-        if (alt) return alt;
-      }
-    }
-    return fetch(req);
+  // TMDB sends its CORS header only when asked with an Origin, and doesn't say so (no Vary). So a copy the browser's own cache kept
+  // from a plain request fails CORS here, every time, for a year: on failure ask again past that cache, which also replaces it.
+  for (const cache of ["default", "reload"]) {
+    try {
+      const res = await fetch(url, { mode: "cors", cache });
+      if (res.ok) await keep(IMAGES, url, res.clone(), MAX_IMAGES);   // only good answers are kept; a 404 or 5xx is passed on, never stored
+      return res;
+    } catch { /* that copy, or no network */ }
+  }
+  // Offline: the browser's own copy if it has one, else another size of the same image, which beats a blank tile.
+  try { return await fetch(req); } catch (err) {
+    const alt = await savedAtAnotherSize(url);
+    if (alt) return alt;
+    throw err;
   }
 }
 
