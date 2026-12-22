@@ -1,6 +1,7 @@
 // Small shared helpers: storage, dates, formatting, seeded randomness. Copies live in data/copies.js, TMDB in services/tmdb.js.
 
-export const todayISO = () => new Date().toLocaleDateString("en-CA"); // local YYYY-MM-DD
+const two = (n) => String(n).padStart(2, "0");
+export const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; }; // local YYYY-MM-DD
 export const thisYear = () => new Date().getFullYear();
 
 export const store = {

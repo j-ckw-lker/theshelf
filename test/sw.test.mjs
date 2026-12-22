@@ -33,7 +33,8 @@ function worker({ status = 200, putFails = false } = {}) {
 function installingWorker({ assetFailure = false } = {}) {
   const listeners = {}, added = [], stored = [];
   const shell = new Map([["/", new Response("old shell")]]);
-  let skipped = false, offline = false, failAssets = assetFailure;
+  let skipped = false, offline = false, failAssets = assetFailure, answer = null;
+  const timers = [];
   const keyOf = (key) => typeof key === "string" ? key : new URL(key.url).pathname;
   const cache = {
     put: async (key, response) => { stored.push(key); shell.set(keyOf(key), response); },
@@ -42,19 +43,23 @@ function installingWorker({ assetFailure = false } = {}) {
       added.push(...paths);
       paths.forEach((path) => shell.set(path, new Response(path)));
     },
+    add: async (path) => cache.addAll([path]),
     match: async (key) => shell.get(keyOf(key))?.clone(), keys: async () => [], delete: async () => true,
   };
   const context = {
     self: { addEventListener: (name, listener) => { listeners[name] = listener; }, skipWaiting: async () => { skipped = true; } },
     caches: { open: async () => cache, match: async (key, options) => options.cacheName === "shell-v1" ? cache.match(key) : undefined, keys: async () => [] },
-    fetch: async () => {
+    fetch: async (url) => {
       if (offline) throw new Error("offline");
+      if (url === "/version.json") return Response.json({ id: "abc", files: ["/assets/app-456.js", "/assets/Stats-789.js"] });
+      if (answer) await answer;
       return new Response('<link rel="stylesheet" href="/assets/app-123.css"><script src="/assets/app-456.js"></script>', { status: 200 });
     },
-    location: { origin: "https://theshelf.test" }, Request, Response, URL, Promise, Error, Set, setTimeout: () => {},
+    location: { origin: "https://theshelf.test" }, Request, Response, URL, Promise, Error, Set, setTimeout: (fn, ms) => { timers.push({ fn, ms }); },
   };
   vm.runInNewContext(source, context);
-  return { listeners, state: () => ({ added, stored, skipped }), offline: () => { offline = true; }, cached: (path) => cache.match(path), failAssets: () => { failAssets = true; } };
+  return { listeners, state: () => ({ added, stored, skipped }), offline: () => { offline = true; }, cached: (path) => cache.match(path), failAssets: () => { failAssets = true; },
+    timers, stall: () => { let go; answer = new Promise((ok) => { go = ok; }); return go; } };
 }
 
 function fetchFrom(instance, path, mode = "cors") {
@@ -62,6 +67,7 @@ function fetchFrom(instance, path, mode = "cors") {
   instance.listeners.fetch({
     request: { url: "https://theshelf.test" + path, method: "GET", mode },
     respondWith: (promise) => { response = promise; },
+    waitUntil: () => {},
   });
   return response;
 }
@@ -100,7 +106,7 @@ test("install caches the new HTML and its hashed assets before activating", asyn
   instance.listeners.install({ waitUntil: (promise) => { install = promise; } });
   await install;
   assert.deepEqual(instance.state(), {
-    added: ["/manifest.json", "/icon-192.png", "/assets/app-123.css", "/assets/app-456.js"],
+    added: ["/manifest.json", "/icon-192.png", "/assets/app-123.css", "/assets/app-456.js", "/assets/Stats-789.js"],
     stored: ["/"], skipped: true,
   });
 });
@@ -123,6 +129,7 @@ test("installed entry assets and HTML can actually be served offline", async () 
   assert.match(await (await fetchFrom(instance, "/", "navigate")).text(), /app-456.js/);
   assert.equal(await (await fetchFrom(instance, "/assets/app-456.js")).text(), "/assets/app-456.js");
   assert.equal(await (await fetchFrom(instance, "/assets/app-123.css")).text(), "/assets/app-123.css");
+  assert.equal(await (await fetchFrom(instance, "/assets/Stats-789.js")).text(), "/assets/Stats-789.js");   // a screen never opened yet
 });
 
 test("a failed online navigation's asset download keeps the previous offline shell", async () => {
@@ -130,4 +137,28 @@ test("a failed online navigation's asset download keeps the previous offline she
   assert.match(await (await fetchFrom(instance, "/", "navigate")).text(), /app-456.js/);
   instance.offline();
   assert.equal(await (await fetchFrom(instance, "/", "navigate")).text(), "old shell");
+});
+
+const settle = () => new Promise((ok) => setTimeout(ok, 5));
+
+test("on bad signal the saved copy opens after a second, and the new one is kept for the next open", async () => {
+  const instance = installingWorker();
+  const answer = instance.stall();
+  const opening = fetchFrom(instance, "/", "navigate");
+  await settle();
+  assert.deepEqual(instance.timers.map((t) => t.ms), [1000]);
+  instance.timers[0].fn();
+  assert.equal(await (await opening).text(), "old shell");
+  answer();
+  await settle();
+  assert.match(await (await instance.cached("/")).text(), /app-456.js/);
+  assert.ok(await instance.cached("/assets/Stats-789.js"));
+});
+
+test("Reload on the new-version bar waits for the new version, once", async () => {
+  const instance = installingWorker();
+  instance.listeners.message({ data: "update" });
+  assert.match(await (await fetchFrom(instance, "/", "navigate")).text(), /app-456.js/);
+  await fetchFrom(instance, "/", "navigate");
+  assert.deepEqual(instance.timers.map((t) => t.ms), [15000, 1000]);
 });

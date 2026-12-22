@@ -71,6 +71,8 @@ function ImgProblemsRow() {
     </div>
   );
 }
+// Asked for, so the service worker waits for the new version instead of falling back to the saved one (public/sw.js).
+const reloadToNew = () => { navigator.serviceWorker?.controller?.postMessage("update"); location.reload(); };
 // The bar at the top of the screen. A save that failed outranks a new version: reloading would lose what's only in memory.
 export function UpdateBar() {
   const unsaved = useSyncExternalStore(onUnsaved, hasUnsaved);
@@ -86,7 +88,7 @@ export function UpdateBar() {
   }, []);
   if (unsaved) return <div className="update-bar" role="alert"><span>Not saved yet. Keep the app open.</span><button className="link" onClick={retrySaves}>Try again</button></div>;
   if (!stale) return null;
-  return <div className="update-bar" role="status"><span>A new version is ready.</span><button className="link" onClick={() => location.reload()}>Reload</button></div>;
+  return <div className="update-bar" role="status"><span>A new version is ready.</span><button className="link" onClick={reloadToNew}>Reload</button></div>;
 }
 export function Prefs({ finish, setFinish, removed = [], onRestore }) {
   const [showRemoved, setShowRemoved] = useState(false);
@@ -175,7 +177,7 @@ export function Prefs({ finish, setFinish, removed = [], onRestore }) {
         <div className="section-label caps pref-sec">About</div>
         <div className="you-group">
           <div className="pref-cell"><span className="grow">Version</span><span className="muted tnum">{BUILD.id}{BUILD.at ? " · " + new Date(BUILD.at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : ""}</span></div>
-          <div className="pref-cell"><span className="grow">{checked === null ? "Running the latest?" : checked === "same" ? "You're on the latest build" : checked === "new" ? "A newer build is live" : "Couldn't check (offline?)"}</span><button className="link" onClick={async () => { const id = await liveBuildId(); setChecked(!id ? "err" : id === BUILD.id ? "same" : "new"); if (id && id !== BUILD.id) location.reload(); }}>{checked === "new" ? "Reloading…" : "Check"}</button></div>
+          <div className="pref-cell"><span className="grow">{checked === null ? "Running the latest?" : checked === "same" ? "You're on the latest build" : checked === "new" ? "A newer build is live" : "Couldn't check (offline?)"}</span><button className="link" onClick={async () => { const id = await liveBuildId(); setChecked(!id ? "err" : id === BUILD.id ? "same" : "new"); if (id && id !== BUILD.id) reloadToNew(); }}>{checked === "new" ? "Reloading…" : "Check"}</button></div>
           <ImgProblemsRow />
         </div>
       </section>

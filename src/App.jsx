@@ -1,4 +1,4 @@
-import { useState, useEffect, useLayoutEffect, useMemo, useRef, memo, Suspense } from "react";
+import { useState, useEffect, useLayoutEffect, useMemo, useRef, memo, startTransition, Suspense } from "react";
 import { fkey, todayISO, newId, filmsWord, dayDate } from "./lib.js";
 import { KNOWN_LABELS, canonicalLabel } from "./data/copies.js";
 import { copiesUpdate } from "./data/film.js";
@@ -127,6 +127,13 @@ export default function App() {
   const D = useData();
   const sync = useSync(D);
   const [tab, setTab] = useState("home");
+  // Launch draws only the tab on screen. The others are built once the app is idle, in slices that don't hold up taps, and stay
+  // built from then on, so switching to them is instant and keeps your place.
+  const opened = useRef(new Set());
+  opened.current.add(tab);
+  const [allTabs, setAllTabs] = useState(false);
+  useEffect(() => whenIdle(() => startTransition(() => setAllTabs(true))), []);
+  const built = (t) => allTabs || opened.current.has(t);
   const [stack, setStack] = useState([]);
   const [adding, setAdding] = useState(null);
   const [picking, setPicking] = useState(null);
@@ -362,10 +369,9 @@ export default function App() {
           onOpen={openFilmE} onSeeAll={onSeeAllE} onSearch={onSearchE} onFilters={onFiltersE}
           deck={deck} deckDays={deckDays} onDeckPin={onDeckPinE} onDeckRemove={onDeckRemoveE} onDeckAll={onDeckAllE} />
       </main>
-      {/* Tabs stay built in the background, so switching back is instant and keeps your place. */}
-      <main hidden={tab !== "library"}><LibraryTab films={films} customTags={D.customTags} pins={D.pins} onPin={onPinE} onPinOrder={onPinOrderE} feels={feels} seasons={seasons} onOpen={openFilmE} onAdd={onAddE} searchFocus={searchFocus} onFocused={onFocusedE} reset={libReset} /></main>
-      <main hidden={tab !== "you"}><YouTab films={shelfFilms} watchLog={D.watchLog} programs={D.programs} sync={sync} onOpen={openFilmE} onPush={onPushE} drafts={draftCount} reviewCount={reviews.length} copDone={copDone(D.cop)}
-        deck={deck} deckDays={deckDays} onDeckPin={onDeckPinE} onDeckRemove={onDeckRemoveE} onDeckAll={onDeckAllE} onDeckOrder={onDeckOrderE} /></main>
+      <main hidden={tab !== "library"}>{built("library") && <LibraryTab films={films} customTags={D.customTags} pins={D.pins} onPin={onPinE} onPinOrder={onPinOrderE} feels={feels} seasons={seasons} onOpen={openFilmE} onAdd={onAddE} searchFocus={searchFocus} onFocused={onFocusedE} reset={libReset} />}</main>
+      <main hidden={tab !== "you"}>{built("you") && <YouTab films={shelfFilms} watchLog={D.watchLog} programs={D.programs} sync={sync} onOpen={openFilmE} onPush={onPushE} drafts={draftCount} reviewCount={reviews.length} copDone={copDone(D.cop)}
+        deck={deck} deckDays={deckDays} onDeckPin={onDeckPinE} onDeckRemove={onDeckRemoveE} onDeckAll={onDeckAllE} onDeckOrder={onDeckOrderE} />}</main>
       </div>
       <div className={"nav-dim" + (covered ? " on" : "")} aria-hidden="true" />
       {tab === "library" && !top && <BackToTop key={tab} />}

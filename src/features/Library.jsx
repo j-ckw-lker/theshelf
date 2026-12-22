@@ -177,16 +177,7 @@ export function Library({ films: allFilms, customTags, pins: allPins, onPin, onP
     else if (d / pinch.current < 0.8) { changeCols(cols + 1); pinch.current = d; }
   };
   const onTouchEnd = (e) => { if (e.touches.length < 2) pinch.current = null; };
-  // The letter rail only appears once the header has scrolled away, so it never sits on the controls.
   const listTop = useRef(null);
-  const [railOn, setRailOn] = useState(false);
-  useEffect(() => {
-    const el = listTop.current;
-    if (!el || !("IntersectionObserver" in window)) return;
-    const io = new IntersectionObserver(([e]) => setRailOn(!e.isIntersecting && e.boundingClientRect.top < 0));
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
   const inputRef = useRef(null);
   useEffect(() => { if (searchFocus) { inputRef.current?.focus(); onFocused(); } }, [searchFocus]);
   // Library tab tapped while open: back to the untouched Library.
@@ -211,8 +202,6 @@ export function Library({ films: allFilms, customTags, pins: allPins, onPin, onP
     });
     return out;
   }, [list, grouped]);
-
-  const jump = (letter) => document.getElementById("L-" + letter)?.scrollIntoView({ block: "start" });
 
   return (
     <>
@@ -313,11 +302,27 @@ export function Library({ films: allFilms, customTags, pins: allPins, onPin, onP
       )}
 
       {grouped && list.length > 40 && (
-        <nav className={"rail" + (railOn ? " on" : "")} aria-label="Jump to letter" aria-hidden={!railOn}>
-          {letters.map((g) => <button key={g.letter} onClick={() => jump(g.letter)} aria-label={"Jump to " + g.letter}>{g.letter}</button>)}
-        </nav>
+        <LetterRail letters={letters} listTop={listTop} />
       )}
     </>
+  );
+}
+// The letter rail only appears once the header has scrolled away, so it never sits on the controls. It keeps that to itself:
+// in the Library's own state, crossing the header redrew the whole wall mid-scroll.
+function LetterRail({ letters, listTop }) {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const el = listTop.current;
+    if (!el || !("IntersectionObserver" in window)) return;
+    const io = new IntersectionObserver(([e]) => setOn(!e.isIntersecting && e.boundingClientRect.top < 0));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  const jump = (letter) => document.getElementById("L-" + letter)?.scrollIntoView({ block: "start" });
+  return (
+    <nav className={"rail" + (on ? " on" : "")} aria-label="Jump to letter" aria-hidden={!on}>
+      {letters.map((g) => <button key={g.letter} onClick={() => jump(g.letter)} aria-label={"Jump to " + g.letter}>{g.letter}</button>)}
+    </nav>
   );
 }
 // Everything you can narrow the Library by, in one sheet. Counts are live: each one says

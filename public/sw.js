@@ -1,6 +1,7 @@
 // The Shelf's service worker: lets the installed app open and work with no signal (the record store problem).
 //
-//   App pages      network first (4s), else the last copy. A new deploy shows up on the next open with signal.
+//   App pages      the network gets 1 second to deliver the current version, scripts and all; after that the saved copy opens and
+//                  the new one finishes downloading behind it, for the next open or the app's "A new version is ready" bar.
 //   /assets/*      cache first: Vite names them by content hash, so a cached file is never stale.
 //   /api/tmdb, /api/omdb, /api/img   network first, else the last answer (film pages you've opened work offline).
 //   /api/sync, everything else under /api   never cached.
@@ -27,11 +28,22 @@ async function saveShell(response) {
   if (missing.length) await cache.addAll(missing);
   await cache.put("/", response);
 }
+const savedAsset = async (key) => await caches.match(key, { cacheName: SHELL }) || await caches.match(key, { cacheName: ASSETS });
+// The rest of that build: scripts for screens that load on first use. A deploy removes the old ones from the server, so a saved
+// copy of the app without them would crash on Stats or Reviews. Best effort, and retried on every open until they're all here.
+async function saveScreens() {
+  try {
+    const { files = [] } = await (await fetch("/version.json", { cache: "no-store" })).json();
+    const cache = await caches.open(ASSETS);
+    await Promise.all(files.map(async (path) => { if (!await savedAsset(path)) await cache.add(path); }));
+  } catch { /* next open */ }
+}
 async function installShell() {
   const response = await fetch("/", { cache: "no-store" });
   const cache = await caches.open(SHELL);
   await cache.addAll(["/manifest.json", "/icon-192.png"]);
   await saveShell(response);
+  await saveScreens();
 }
 self.addEventListener("install", (e) => {
   e.waitUntil(installShell().then(() => self.skipWaiting()));
@@ -66,23 +78,28 @@ async function networkFirst(req, name, ms, max) {
   }
 }
 
-async function page(req) {
-  try {
-    const res = await Promise.race([fetch(req), timeout(4000)]);
-    if (res.ok) {
-      try { await saveShell(res.clone()); } catch { /* keep the previous offline launchable shell */ }
-    } else {
-      const hit = await caches.match("/", { cacheName: SHELL });
-      if (hit) return hit;
-    }
+// A tap on the "new version" bar's Reload: that one page load waits for the new version instead of settling for the saved copy.
+let updating = false;
+self.addEventListener("message", (e) => { if (e.data === "update") updating = true; });
+async function page(e) {
+  const patience = updating ? 15000 : 1000;
+  updating = false;
+  const fresh = fetch(e.request).then(async (res) => {
+    if (res.ok) try { await saveShell(res.clone()); } catch { /* keep the previous offline launchable shell */ }
     return res;
+  });
+  e.waitUntil(fresh.then(saveScreens, () => {}));   // keeps downloading after the saved copy has opened
+  const saved = await caches.match("/", { cacheName: SHELL });
+  try {
+    const res = await (saved ? Promise.race([fresh, timeout(patience)]) : fresh);
+    return res.ok || !saved ? res : saved;
   } catch {
-    return (await caches.match("/", { cacheName: SHELL })) || Response.error();
+    return saved || Response.error();
   }
 }
 
 async function asset(req) {
-  const hit = await caches.match(req, { cacheName: SHELL }) || await caches.match(req, { cacheName: ASSETS });
+  const hit = await savedAsset(req);
   if (hit) return hit;
   const res = await fetch(req);
   if (res.ok) await keep(ASSETS, req, res.clone(), 400);
@@ -119,7 +136,7 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(req.url);
   if (url.hostname === "image.tmdb.org") return e.respondWith(image(req));
   if (url.origin !== location.origin) return;
-  if (req.mode === "navigate") return e.respondWith(page(req));
+  if (req.mode === "navigate") return e.respondWith(page(e));
   if (url.pathname.startsWith("/assets/")) return e.respondWith(asset(req));
   if (/^\/api\/(tmdb|omdb|img)$/.test(url.pathname)) return e.respondWith(networkFirst(req, API, 8000, MAX_API));
 });

@@ -1,10 +1,11 @@
 // Poster and banner images (TMDB paths through the image helpers), with a placeholder while loading or when missing.
-import { useState, useEffect } from "react";
+import { useState, useEffect, memo } from "react";
 import { img } from "../services/tmdb.js";
 import { logImgProblem } from "../services/images.js";
 
 // ─── SHARED BITS ────────────────────────────────────────────────────────
-export function Poster({ path, title, size = "w342", className = "", eager = false, low }) {
+// memo: a wall of these sits under the Library's search and sheets, which redraw on every keystroke and tap.
+export const Poster = memo(function Poster({ path, title, size = "w342", className = "", eager = false, low }) {
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
   useEffect(() => { setFailed(false); setReady(false); }, [path]);
@@ -14,11 +15,11 @@ export function Poster({ path, title, size = "w342", className = "", eager = fal
       {/* The smaller copy the grid already downloaded shows instantly; the sharp one fades in over it. */}
       {low && src && !failed && !ready && [].concat(low).map((sz) => <img key={sz} className="poster-low" src={img(path, sz)} alt="" decoding="sync" />)}
       {src && !failed
-        ? <img src={src} alt="" loading={eager ? "eager" : "lazy"} decoding="async" onLoad={() => setReady(true)} onError={() => { logImgProblem(src, "poster"); setFailed(true); }} className={low ? "poster-hi" + (ready ? " on" : "") : undefined} />
+        ? <img src={src} alt="" loading={eager ? "eager" : "lazy"} decoding="async" onLoad={low && (() => setReady(true))} onError={() => { logImgProblem(src, "poster"); setFailed(true); }} className={low ? "poster-hi" + (ready ? " on" : "") : undefined} />
         : <div className="poster-empty">{title}</div>}
     </div>
   );
-}
+});
 // A banner that fades in when it arrives instead of popping.
 export function Banner({ path, pos }) {
   const [ready, setReady] = useState(false);
