@@ -1,8 +1,10 @@
 // Cloud backup and two-device sync through /api/sync (three-way merge in merge.js).
 import { BACKUP_FIELDS, validateBackup } from "./backup-data.js";
 import { useState, useEffect, useMemo, useRef } from "react";
+import { flushSync } from "react-dom";
 import { store, readJSON, newId } from "../lib.js";
 import { mergeDocs } from "./merge.js";
+import { hasUnsaved, onUnsaved } from "./saves.js";
 import { hasPersonalData } from "./sync-data.js";
 
 // ─── SYNC ───────────────────────────────────────────────────────────────
@@ -18,8 +20,11 @@ export function useSync(D) {
   const [pass, setPass] = useState(() => store.get("shelf-sync-pass") || "");
   const [status, setStatus] = useState(() => ({ state: store.get("shelf-sync-pass") ? "idle" : "off", at: readJSON("shelf-sync-meta", {}).at || null }));
   const meta = useRef(readJSON("shelf-sync-meta", { version: null, at: null, synced: null }));
-  const saveMeta = (m) => { meta.current = { ...meta.current, ...m }; store.set("shelf-sync-meta", JSON.stringify(meta.current)); };
-  const adoptNext = useRef(false);   // the next local change came from the server: remember it as synced, don't send it back
+  // On the device, meta may lag behind the data but never run ahead of it: after a restart, older data beside a newer meta
+  // looks like an edit made here and would be sent over the cloud's newer copy. So it waits until the data is really saved.
+  const storeMeta = () => { if (!hasUnsaved()) store.set("shelf-sync-meta", JSON.stringify(meta.current)); };
+  const saveMeta = (m) => { meta.current = { ...meta.current, ...m }; storeMeta(); };
+  useEffect(() => onUnsaved(storeMeta), []);
   const choosing = useRef(null);     // first connect found data both here and in the cloud: wait for a decision
   const busy = useRef(false);
   const device = useMemo(() => { let d = store.get("shelf-device"); if (!d) { d = newId(); store.set("shelf-device", d); } return d; }, []);
@@ -40,7 +45,9 @@ export function useSync(D) {
     }
     return j;
   };
-  const adopt = (data, extra) => { D.importAll(data); adoptNext.current = true; saveMeta(extra); };
+  // Bring a copy in: the data first, rendered and saved at once, then what sync knows about it. `synced` is what the cloud
+  // has: this very copy, unless the caller says otherwise because it holds edits still to be sent.
+  const adopt = (data, m) => { flushSync(() => D.importAll(data)); saveMeta({ synced: jsonRef.current, ...m }); };
   // The last copy this device and the cloud agreed on: what a three-way merge compares against to spot deletions.
   const baseDoc = () => { try { return meta.current.synced ? JSON.parse(meta.current.synced) : null; } catch { return null; } };
 
@@ -63,8 +70,7 @@ export function useSync(D) {
         if (jsonRef.current === sentJson) adopt(merged, { version: r.version, at: r.updatedAt });
         else {
           // Edited during the round trip: keep those edits on top of the saved merge, and save again.
-          D.importAll(mergeDocs(merged, payloadRef.current, localAtMerge));
-          saveMeta({ version: r.version, at: r.updatedAt, synced: JSON.stringify(merged) });
+          adopt(mergeDocs(merged, payloadRef.current, localAtMerge), { version: r.version, at: r.updatedAt, synced: JSON.stringify(merged) });
         }
       } else saveMeta({ version: r.version, at: r.updatedAt, synced: sentJson });
       setStatus({ state: "ok", at: r.updatedAt, checked: Date.now() });
@@ -87,8 +93,7 @@ export function useSync(D) {
         if (!dirty) adopt(doc.data, { version: doc.version, at: doc.updatedAt });
         else {
           // The cloud's copy is now the common ancestor; save the merge even if it changed nothing here.
-          D.importAll(mergeDocs(doc.data, payloadRef.current, baseDoc()));
-          saveMeta({ version: doc.version, synced: JSON.stringify(doc.data) });
+          adopt(mergeDocs(doc.data, payloadRef.current, baseDoc()), { version: doc.version, synced: JSON.stringify(doc.data) });
           pushSoon(1500);
         }
       } else if (jsonRef.current !== meta.current.synced) pushSoon(); // an earlier save failed or was skipped: retry it
@@ -98,10 +103,8 @@ export function useSync(D) {
 
   // Save a moment after each change.
   useEffect(() => {
-    if (!pass) return;
-    if (adoptNext.current) { adoptNext.current = false; saveMeta({ synced: json }); return; }
-    if (json === meta.current.synced || choosing.current) return;
-    const t = setTimeout(push, 1500);
+    if (!pass || json === meta.current.synced || choosing.current) return;
+    const t = pushSoon(1500);
     return () => clearTimeout(t);
   }, [json, pass]);
 
@@ -129,8 +132,8 @@ export function useSync(D) {
     const doc = choosing.current; choosing.current = null;
     if (!doc) return;
     if (mode === "cloud") { adopt(doc.data, { version: doc.version, at: doc.updatedAt }); setStatus({ state: "ok", at: doc.updatedAt }); return; }
-    if (mode === "merge") D.importAll(mergeDocs(doc.data, payloadRef.current));
-    saveMeta({ version: doc.version, synced: null });
+    const m = { version: doc.version, synced: null };
+    if (mode === "merge") adopt(mergeDocs(doc.data, payloadRef.current), m); else saveMeta(m);
     setStatus({ state: "syncing" });
     setTimeout(push, 50);
   };
