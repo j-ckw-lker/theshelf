@@ -7,25 +7,13 @@ import { warmPosterCache } from "../services/offline.js";
 import { bestDigital } from "./film.js";
 import { loadHistory, findHistory } from "./history.js";
 
-// Device keys nothing reads any more: the wishlist (binned and deleted Dec 2026), its October imports, the old streaming cache.
-const RETIRED_KEYS = ["shelf-stream-v1", "shelf-want", "shelf-want-art", "shelf-import-orbit-amazon-2026-10", "shelf-import-amazon-full-2026-10-12"];
-
-const GEMS_DONE = "shelf-gems-2026-12";
-const GEMS_2026_12 = new Set([2896, 23761, 16858, 11542, 15383, 34326, 52980, 14580, 20345, 16391, 36095, 31593, 36274, 12516, 11587, 20156,
-  36282, 25623, 14776, 1019939, 10835, 466, 2487, 25188, 11657, 1847, 9942, 982, 22171, 32042, 19426, 3763, 11293, 17365, 10227, 26039, 27292,
-  19542, 13820, 14534, 38985, 11830, 11524, 9846, 5967, 2171, 64578]);
+// Device keys nothing reads any more: the wishlist (binned and deleted Dec 2026), its October imports, the old streaming cache,
+// the one-time Gem tagging (done and synced; on a new phone it ran before sync and made an empty phone look used).
+const RETIRED_KEYS = ["shelf-stream-v1", "shelf-want", "shelf-want-art", "shelf-import-orbit-amazon-2026-10", "shelf-import-amazon-full-2026-10-12",
+  "shelf-gems-2026-12"];
 
 export function useBackgroundChores(D, films) {
   useEffect(() => { try { RETIRED_KEYS.forEach((k) => localStorage.removeItem(k)); } catch {} }, []);
-
-  // One-time, at Jack's request (Dec 20 2026): tag as Gem every shelf film he rated 4★+ that has under 1,000 TMDB votes
-  // (47 films, by TMDB id). Adds the tag only where it's missing, once per device; the tags then sync like any edit.
-  useEffect(() => {
-    if (!films.length || localStorage.getItem(GEMS_DONE)) return;
-    films.filter((f) => GEMS_2026_12.has(Number(f.tmdb)) && !f.rawTags.includes("hidden"))
-      .forEach((f) => D.updateFilm(f.key, { tags: [...f.rawTags, "hidden"] }));
-    try { localStorage.setItem(GEMS_DONE, "1"); } catch {}
-  }, [films]);
 
   // Digital used to be stored as a copy; fold any such copies into the film's digital setting, once.
   useEffect(() => {
@@ -76,17 +64,19 @@ export function useBackgroundChores(D, films) {
     };
   }, [offlinePosterKey]);
 
-  // Films added by hand in the old app have no TMDB data yet: look them up once.
+  // Films with no TMDB data yet: added by hand, or added when TMDB didn't answer (an id and a poster, no credits). Tried once per launch.
   const tried = useRef(new Set());
   useEffect(() => {
-    D.added.filter((f) => !f.tmdb && !tried.current.has(fkey(f))).forEach(async (f) => {
+    const bare = (f) => !f.tmdb || !(f.genres || f.directors || f.cast || f.runtime);
+    D.added.filter((f) => bare(f) && !tried.current.has(fkey(f))).forEach(async (f) => {
       tried.current.add(fkey(f));
       try {
-        const res = await tmdb("/search/movie", { query: f.name, year: f.year });
-        const hit = (res.results || []).find((r) => (r.release_date || "").startsWith(f.year)) || res.results?.[0];
-        if (!hit) return;
-        const d = await tmdb(`/movie/${hit.id}`, { append_to_response: "credits,images,keywords", include_image_language: "en,null" });
-        D.patchAdded(fkey(f), shapeTmdbMovie(d));
+        let id = f.tmdb;
+        if (!id) {
+          const found = (await tmdb("/search/movie", { query: f.name, year: f.year })).results || [];
+          id = (found.find((r) => (r.release_date || "").startsWith(f.year)) || found[0])?.id;
+        }
+        if (id) D.patchAdded(fkey(f), shapeTmdbMovie(await tmdb(`/movie/${id}`, { append_to_response: "credits,images,keywords", include_image_language: "en,null" })));
       } catch {}
     });
   }, [D.added]);

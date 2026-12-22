@@ -6,12 +6,14 @@ import { store, readJSON, newId } from "../lib.js";
 import { mergeDocs } from "./merge.js";
 import { hasUnsaved, onUnsaved } from "./saves.js";
 import { hasPersonalData } from "./sync-data.js";
+import { feedWatches } from "../services/letterboxd.js";
 
 // ─── SYNC ───────────────────────────────────────────────────────────────
 // Keeps a copy of everything personal on the server (api/sync.js), locked with a passphrase:
 // saves a moment after each change, checks for newer copies when the app opens or comes back,
 // and merges when two devices both changed things. A new install just enters the passphrase.
 const SYNC_FIELDS = BACKUP_FIELDS;
+const PATIENCE = 20e3;   // a request that hangs (bad signal, the app frozen mid-request) must not block every later sync
 export function useSync(D) {
   const payload = useMemo(() => Object.fromEntries(SYNC_FIELDS.map((k) => [k, D[k]])), SYNC_FIELDS.map((k) => D[k]));
   const json = useMemo(() => JSON.stringify(payload), [payload]);
@@ -30,8 +32,13 @@ export function useSync(D) {
   const device = useMemo(() => { let d = store.get("shelf-device"); if (!d) { d = newId(); store.set("shelf-device", d); } return d; }, []);
 
   const api = async (method, body, p = pass, query = "") => {
-    const r = await fetch("/api/sync" + query, { method, headers: { "x-shelf-pass": p, "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
-    const j = await r.json().catch(() => null);
+    const stop = new AbortController(), t = setTimeout(() => stop.abort(), PATIENCE);
+    let r, j;
+    try {
+      r = await fetch("/api/sync" + query, { method, signal: stop.signal, headers: { "x-shelf-pass": p, "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+      j = await r.json().catch(() => null);
+    } catch (e) { throw stop.signal.aborted ? new Error("Sync took too long to answer.") : e; } finally { clearTimeout(t); }
+    if (stop.signal.aborted) throw new Error("Sync took too long to answer.");
     const checkedDoc = (doc) => {
       if (!doc || !Number.isInteger(doc.version) || !Number.isFinite(doc.updatedAt)) throw new Error("Sync returned an invalid cloud copy.");
       return { ...doc, data: validateBackup(doc.data) };
@@ -48,6 +55,8 @@ export function useSync(D) {
   // Bring a copy in: the data first, rendered and saved at once, then what sync knows about it. `synced` is what the cloud
   // has: this very copy, unless the caller says otherwise because it holds edits still to be sent.
   const adopt = (data, m) => { flushSync(() => D.importAll(data)); saveMeta({ synced: jsonRef.current, ...m }); };
+  // A cloud copy as it stands. If an older build saved it without some fields, what's here fills them in and still has to be sent.
+  const adoptDoc = (doc) => adopt(doc.data, { version: doc.version, at: doc.updatedAt, ...(SYNC_FIELDS.every((k) => k in doc.data) ? {} : { synced: JSON.stringify(doc.data) }) });
   // The last copy this device and the cloud agreed on: what a three-way merge compares against to spot deletions.
   const baseDoc = () => { try { return meta.current.synced ? JSON.parse(meta.current.synced) : null; } catch { return null; } };
 
@@ -90,7 +99,7 @@ export function useSync(D) {
       if (!doc) { if (hasPersonalData(payloadRef.current)) { saveMeta({ version: null, synced: null }); return push(); } return setStatus({ state: "ok", at: Date.now(), checked: Date.now() }); }
       if (doc.version !== meta.current.version) {
         const dirty = jsonRef.current !== meta.current.synced;
-        if (!dirty) adopt(doc.data, { version: doc.version, at: doc.updatedAt });
+        if (!dirty) { adoptDoc(doc); pushSoon(1500); }
         else {
           // The cloud's copy is now the common ancestor; save the merge even if it changed nothing here.
           adopt(mergeDocs(doc.data, payloadRef.current, baseDoc()), { version: doc.version, synced: JSON.stringify(doc.data) });
@@ -124,14 +133,20 @@ export function useSync(D) {
       store.set("shelf-sync-pass", p);
       if (!doc) { saveMeta({ version: null, synced: null }); setPass(p); return; }               // empty cloud: this phone uploads
       const local = payloadRef.current;
-      if (!hasPersonalData(local)) { adopt(doc.data, { version: doc.version, at: doc.updatedAt }); setPass(p); setStatus({ state: "ok", at: doc.updatedAt, restored: true }); return; }
+      if (!hasPersonalData(local, feedWatches())) {
+        // Nothing of yours here yet, at most what the Letterboxd feed just brought in: no question to ask, and those join the cloud's.
+        const fed = { ...doc.data, watchLog: local.watchLog, reviews: local.reviews };
+        adopt(mergeDocs(doc.data, fed), { version: doc.version, at: doc.updatedAt, synced: JSON.stringify(doc.data) }); setPass(p);
+        setStatus({ state: "ok", at: doc.updatedAt, restored: true });
+        return;
+      }
       choosing.current = doc; setPass(p); setStatus({ state: "choose", doc });                  // both have data: ask
     } catch (e) { setStatus({ state: "off", error: e.message }); }
   };
   const choose = (mode) => {
     const doc = choosing.current; choosing.current = null;
     if (!doc) return;
-    if (mode === "cloud") { adopt(doc.data, { version: doc.version, at: doc.updatedAt }); setStatus({ state: "ok", at: doc.updatedAt }); return; }
+    if (mode === "cloud") { adoptDoc(doc); setStatus({ state: "ok", at: doc.updatedAt }); return; }
     const m = { version: doc.version, synced: null };
     if (mode === "merge") adopt(mergeDocs(doc.data, payloadRef.current), m); else saveMeta(m);
     setStatus({ state: "syncing" });

@@ -1,5 +1,5 @@
 // On deck: films queued to watch next, tonight's pin, and reordering.
-import { dayDiff, runtimeLabel, filmsWord, peopleLabel, fmtDate, dayDate } from "../lib.js";
+import { dayDiff, runtimeLabel, filmsWord, peopleLabel, fmtDate, dayDate, textMatch } from "../lib.js";
 import { scorePair, nightPlan, reasonLine, FINISH } from "../data/pairs.js";
 import { getPref } from "../data/prefs.js";
 import { Icon, I } from "../components/Icon.jsx";
@@ -134,18 +134,18 @@ export function DeckPage({ deck, days, pair, finish, onOpen, onPin, onRemove, on
 // Add to the deck from inside the deck: search the shelf, or take one you haven't watched in ages.
 export function DeckAddSheet({ films, onDeck, onToggle, onClose }) {
   const [q, setQ] = useState("");
-  const query = q.trim().toLowerCase();
   const list = useMemo(() => {
-    if (query) return films.filter((f) => f.name.toLowerCase().includes(query) || f.directors.some((d) => d.toLowerCase().includes(query))).slice(0, 40);
+    const query = textMatch(q);
+    if (query) return films.filter((f) => query(f.name, ...f.directors)).slice(0, 40);
     return films.filter((f) => !f.tags.includes("sell")).slice().sort((a, b) => (a.lastWatched || "").localeCompare(b.lastWatched || "")).slice(0, 30);
-  }, [films, query]);
+  }, [films, q]);
   return (
     <Sheet title="Add to On deck" tall onClose={onClose} left={<span />} right={<button className="right" onClick={onClose}>Done</button>}>
       <label className="search" style={{ margin: 0 }}>
         <Icon d={I.search} size={16} sw={2.2} />
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Title or director" aria-label="Search your shelf" />
       </label>
-      {!query && <div className="section-label caps" style={{ marginTop: 4 }}>Longest since a watch</div>}
+      {!q.trim() && <div className="section-label caps" style={{ marginTop: 4 }}>Longest since a watch</div>}
       <div className="deck-add-list">
         {list.map((f) => {
           const on = onDeck.has(f.key);

@@ -1,6 +1,7 @@
 // Letterboxd RSS diary feed through /api/letterboxd.
 import { useEffect, useRef } from "react";
 import { store, readJSON } from "../lib.js";
+import { movieId } from "./tmdb.js";
 import { shelfKeyResolver } from "../data/history.js";
 
 // ─── LETTERBOXD FEED ────────────────────────────────────────────────────
@@ -8,6 +9,8 @@ import { shelfKeyResolver } from "../data/history.js";
 // when the app comes back, at most every 30 minutes. Each entry is brought in once, so a watch you unlog here stays
 // unlogged. The feed only holds about the last 50 entries; older history still comes from a diary.csv import.
 export const LB_SEEN = "shelf-lb-feed";
+// The watches this device got from the feed ("film@date"), so first connect can tell them from ones you logged.
+export const feedWatches = () => new Set(readJSON(LB_SEEN, {}).brought || []);
 export function useLetterboxdFeed(films, D) {
   const filmsRef = useRef(films); filmsRef.current = films;
   useEffect(() => {
@@ -21,7 +24,7 @@ export function useLetterboxdFeed(films, D) {
         const { entries = [] } = await r.json();
         const seen = new Set(st.ids);
         const fresh = entries.filter((e) => e.id && !seen.has(e.id));
-        const byTmdb = new Map(filmsRef.current.filter((f) => f.tmdb).map((f) => [Number(f.tmdb), f.key]));
+        const byTmdb = new Map(filmsRef.current.filter(movieId).map((f) => [Number(f.tmdb), f.key]));
         const byName = shelfKeyResolver(filmsRef.current);
         const keyOf = (e) => (e.tmdb && byTmdb.get(e.tmdb)) || byName(e.name + "|" + e.year);
         const keyed = (list) => {
@@ -32,6 +35,7 @@ export function useLetterboxdFeed(films, D) {
           return byKey;
         };
         if (fresh.length) D.importDiary(keyed(fresh));
+        const brought = [...new Set([...fresh.map((e) => keyOf(e) + "@" + e.date), ...(st.brought || [])])].slice(0, 400);
         if (entries.length) D.reconcileDiary(keyed(entries));
         const reviewed = entries.filter((e) => e.review);
         if (reviewed.length) D.importReviews(reviewed.map((e) => ({
@@ -39,7 +43,7 @@ export function useLetterboxdFeed(films, D) {
           ...(e.rating != null ? { rating: e.rating } : {}), ...(e.rewatch ? { rewatch: true } : {}), ...(e.spoiler ? { spoiler: true } : {}), ...(e.url ? { url: e.url } : {}),
         })));
         const ids = [...new Set([...entries.map((e) => e.id), ...st.ids])].slice(0, 400);
-        store.set(LB_SEEN, JSON.stringify({ v: 2, at: Date.now(), ids, last: fresh.length, lastAt: fresh.length ? Date.now() : st.lastAt || null }));
+        store.set(LB_SEEN, JSON.stringify({ v: 2, at: Date.now(), ids, brought, last: fresh.length, lastAt: fresh.length ? Date.now() : st.lastAt || null }));
       } catch { /* offline or Letterboxd down: try again next time */ }
     };
     const t = setTimeout(check, 2500);

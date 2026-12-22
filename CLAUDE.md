@@ -49,7 +49,9 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
   against each film's cast/crew). Synced field `cop` stores only per-slot overrides (date = done, rating, note, credit, swapped film, poster),
   so the seed is never written and can't overwrite progress. Helpers + merge rule in `src/data/challenge.js`, tests in test/challenge.test.mjs.
 
-- Sync: `shelf-sync-meta` on the device may lag behind the saved data, never run ahead of it (sync.js `storeMeta`), or a restart sends old data over
+- TMDB numbers films and shows separately: use `movieId(film)` (services/tmdb.js) for any `/movie/…` lookup or match; it's null for a `tmdbType: "tv"` title.
+- Text that saves itself uses `useDraft` (hooks.js), never a bare onBlur: leaving a page with the keyboard up fires no blur. Search boxes use `textMatch` (lib.js).
+- Sync: a field missing from a cloud copy means "saved by an older build", never "cleared" (merge.js). `shelf-sync-meta` on the device may lag behind the saved data, never run ahead of it (sync.js `storeMeta`), or a restart sends old data over
   the cloud's newer copy. Bring copies in through `adopt` only. test/sync-client.test.mjs runs the real hooks against a stand-in cloud.
 
 ## Themes
@@ -85,6 +87,7 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
   Baseline = build of `main` in a git worktree served on another port. Typical: `themes` for all looks on both builds, then `diff`.
   Runs are deterministic (fixed clock, fonts awaited, errors and error-boundary crashes exit 1): for refactors use `same` (byte-for-byte), not `diff`.
   A full `cover` run is slow (~15 min per look in the sandbox): start it early, in the background.
+- `node test/visual/flows.cjs 4173` (served build, mocked, ~1 min): taps through the navigation, note-saving, copy, search and removal bugs fixed Dec 22.
 - Preview servers started in the sandbox can die between commands; start with `setsid nohup npx vite preview --port 4173 &`.
 
 ## Cross-agent session handoff

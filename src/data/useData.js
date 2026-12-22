@@ -150,10 +150,12 @@ export function useData() {
       return next;
     }),
     removeFilm: (k) => setAdded((a) => a.filter((f) => fkey(f) !== k)),
-    logWatch: (k, date = todayISO(), rating) => setWatchLog((w) => ({
-      ...w,
-      [k]: [...entriesOf(w[k]).filter((e) => e.date !== date), { date, ...(rating != null ? { rating } : {}) }].sort((a, b) => a.date.localeCompare(b.date)),
-    })),
+    // Logging a day that's already there updates it: its rewatch mark stays, and so does its rating unless one is given (null clears it).
+    logWatch: (k, date = todayISO(), rating) => setWatchLog((w) => {
+      const all = entriesOf(w[k]), { rating: had, ...entry } = all.find((e) => e.date === date) || { date };
+      const next = rating === undefined ? had : rating;
+      return { ...w, [k]: [...all.filter((e) => e.date !== date), next == null ? entry : { ...entry, rating: next }].sort((a, b) => a.date.localeCompare(b.date)) };
+    }),
     unlogWatch: (k, date) => setWatchLog((w) => {
       const left = date ? entriesOf(w[k]).filter((e) => e.date !== date) : [];
       const { [k]: _, ...rest } = w;

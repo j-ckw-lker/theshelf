@@ -1,0 +1,42 @@
+// What a film page shows and stores (data/film.js, data/copies.js), the reviews list's de-duplication, and search text matching.
+import assert from "node:assert/strict";
+import { createServer } from "vite";
+
+const v = await createServer({ server: { middlewareMode: true }, appType: "custom", logLevel: "silent" });
+const { deriveFilm, copiesUpdate } = await v.ssrLoadModule("/src/data/film.js");
+const { textMatch } = await v.ssrLoadModule("/src/lib.js");
+const { movieId } = await v.ssrLoadModule("/src/services/tmdb.js");
+
+const raw = { name: "Tokyo Drifter", year: "1966", rating: null, lastWatched: "2024-03-01", edition: "" };
+const K = "Tokyo Drifter|1966";
+const film = (u = {}, log = [], r = {}) => deriveFilm({ ...raw, ...r }, { [K]: u }, { [K]: log });
+
+// Ratings: a newer one from the Letterboxd diary shows; one set here wins; an old watch doesn't override the export.
+assert.equal(film({}, [{ date: "2026-12-20", rating: 4 }]).rating, 4, "rated on Letterboxd after the export");
+assert.equal(film({}, [{ date: "2026-12-20", rating: 4 }], { rating: 3 }).rating, 4, "re-rated on a rewatch");
+assert.equal(film({}, [{ date: "2026-12-20", rating: 4 }, { date: "2026-12-21" }]).rating, 4, "a later unrated watch keeps it");
+assert.equal(film({}, [{ date: "2020-01-01", rating: 2 }], { rating: 3 }).rating, 3, "an older watch");
+assert.equal(film({ rating: 5 }, [{ date: "2026-12-20", rating: 4 }]).rating, 5, "set here");
+assert.equal(film({ rating: null }, [{ date: "2026-12-20", rating: 4 }]).rating, null, "set here to not rated");
+
+// Copies: a code you redeem turns Digital on, saving anything else leaves it as it reads, and only placeholder ids are replaced.
+const code = { id: "s9k2x1", format: "4K UHD", package: [], code: "4K" };
+const f = film({ copies: [code], digital: null });
+assert.deepEqual(copiesUpdate(f, [code]), { copies: [code] }, "nothing redeemed: digital untouched, a real id starting with s kept");
+assert.equal(copiesUpdate(f, [{ ...code, codeRedeemed: true }]).digital, "4K");
+assert.equal(copiesUpdate(film({ copies: [code], digital: "4K" }), [{ ...code, code: "HD", codeRedeemed: true }]).digital, "4K", "never lowers it");
+assert.equal(copiesUpdate(film({ copies: [{ ...code, codeRedeemed: true }], digital: null }), [{ ...code, codeRedeemed: true, note: "x" }]).digital, undefined, "Digital switched off by hand stays off");
+const guessed = copiesUpdate(f, [{ ...code, id: "s0" }, { ...code, id: "s1" }]).copies.map((c) => c.id);
+assert.ok(guessed.every((id) => !/^s\d$/.test(id)) && guessed[0] !== guessed[1]);
+
+// Search ignores case, accents and which apostrophe the keyboard types.
+const finds = (q, ...t) => !!textMatch(q)(...t);
+assert.ok(finds("inarritu", "Alejandro G. Iñárritu") && finds("Amélie", "Amelie") && finds("kieslowski", "Krzysztof Kieślowski"));
+assert.ok(finds("rosemary’s", "Rosemary's Baby") && finds("rosemarys", "Rosemary's Baby") && finds("wall-e", "WALL·E"));
+assert.ok(!finds("heat", "Alien", "Aliens"));
+assert.equal(textMatch("  "), null);
+
+assert.deepEqual([movieId({ tmdb: 5 }), movieId({ tmdb: 5, tmdbType: "tv" }), movieId({})], [5, null, null]);
+await v.close();
+console.log("film ok");
+process.exit(0);

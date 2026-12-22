@@ -1,6 +1,6 @@
 // Per-film TMDB extras that aren't in the bundled data: synopsis, trailer, director filmography.
 import { readJSON, store, todayISO } from "../lib.js";
-import { tmdb } from "./tmdb.js";
+import { tmdb, movieId } from "./tmdb.js";
 import { useState, useEffect } from "react";
 
 // ─── DIRECTOR ───────────────────────────────────────────────────────────
@@ -14,7 +14,7 @@ export function useDirector(film) {
   const [info, setInfo] = useState(() => peopleCache[name] || null);
   useEffect(() => {
     setInfo(peopleCache[name] || null);
-    if (peopleCache[name]?.v === PEOPLE_V || !film.tmdb || film.tmdbType === "tv") return;
+    if (peopleCache[name]?.v === PEOPLE_V || !movieId(film)) return;
     let dead = false;
     (async () => {
       try {
@@ -76,14 +76,16 @@ const overviewCache = readJSON("shelf-overviews", {});
 const OVERVIEW_RETRY = 30 * 864e5;
 // a blank overview gets another look after a month; real ones stay
 export const overviewState = { inflight: new Map(), subs: new Set(), saveT: null };
-export const overviewFresh = (id) => { const c = overviewCache[id]; return c && (c.t || Date.now() - c.at < OVERVIEW_RETRY) ? c : null; };
-export function fetchOverview(tmdbId) {
-  const id = String(tmdbId || "");
-  if (!/^\d+$/.test(id)) return Promise.resolve(null);
-  const hit = overviewFresh(id);
+const overviewId = (film) => (movieId(film) ? String(film.tmdb) : film.tmdb ? "tv/" + film.tmdb : "");
+export const overviewFresh = (film) => { const id = overviewId(film); const c = overviewCache[id]; return c && (c.t || Date.now() - c.at < OVERVIEW_RETRY) ? c : null; };
+export const overviewLoading = (film) => !overviewFresh(film) && overviewState.inflight.has(overviewId(film));
+export function fetchOverview(film) {
+  const id = overviewId(film);
+  if (!id) return Promise.resolve(null);
+  const hit = overviewFresh(film);
   if (hit) return Promise.resolve(hit);
   if (overviewState.inflight.has(id)) return overviewState.inflight.get(id);
-  const p = tmdb(`/movie/${id}`, { language: "en-US" }).then((d) => {
+  const p = tmdb(id.startsWith("tv/") ? "/" + id : "/movie/" + id, { language: "en-US" }).then((d) => {
     overviewCache[id] = { t: (d.overview || "").trim(), at: Date.now() };
     clearTimeout(overviewState.saveT);
     overviewState.saveT = setTimeout(() => store.set("shelf-overviews", JSON.stringify(overviewCache)), 400);

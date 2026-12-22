@@ -5,6 +5,11 @@ export const FORMATS = ["4K", "Blu-ray", "DVD", "Other", "Digital 4K", "Digital 
 // Digital copies carry their resolution in the format name, like discs do (4K UHD = 2160p, Blu-ray = 1080p).
 export const isDigital = (c) => /^Digital/.test(c.format || "");
 export const CODE_QUALITIES = ["4K", "HD"];
+// Copies read off a Letterboxd note have placeholder ids (s0, s1…, set in film.js) until you confirm or edit them; saving gives them real ones.
+export const guessId = (i) => "s" + i;
+export const withRealIds = (copies) => copies.map((c) => (/^s\d{1,2}$/.test(c.id) ? { ...c, id: newId() } : c));
+// The digital codes redeemed in `copies` that weren't in `before`.
+export const newlyRedeemed = (copies, before) => copies.filter((c) => c.code && c.codeRedeemed && !before.some((b) => b.id === c.id && b.code === c.code && b.codeRedeemed)).map((c) => c.code);
 export const PACKAGES = ["Standard", "Steelbook", "Collector's", "Box set"];
 // A copy's packaging is a list (a collector's steelbook is both). Older copies stored one string, with "Standard"
 // meaning none; read both. "Limited" was dropped as an option (always the same discs as Collector's), so copies

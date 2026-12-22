@@ -5,6 +5,7 @@ import { Poster } from "../components/Poster.jsx";
 import { toggleThemeOf, toggleSeasonOf } from "./Film.jsx";
 import { FEELS, TAGS } from "../data/shelves.js";
 import { SEASONS } from "../data/seasons.js";
+import { textMatch } from "../lib.js";
 import { KNOWN_LABELS } from "../data/copies.js";
 import { usePref } from "../data/prefs.js";
 
@@ -13,9 +14,9 @@ export function FeelPick({ id, name, films, D }) {
   const [q, setQ] = useState("");
   const [view, setView] = useState("in");
   const inFeel = films.filter((f) => f.themes.includes(id));
-  const query = q.trim().toLowerCase();
+  const query = textMatch(q);
   const shown = (query || view === "all" ? films : inFeel)
-    .filter((f) => !query || f.name.toLowerCase().includes(query) || f.year === query)
+    .filter((f) => !query || query(f.name) || f.year === q.trim())
     .slice().sort((a, b) => a.sortKey.localeCompare(b.sortKey));
   return (
     <div className="page prefs">
@@ -117,9 +118,9 @@ export function SeasonPick({ id, name, films, D }) {
   const [q, setQ] = useState("");
   const [view, setView] = useState("in");
   const inSeason = films.filter((f) => (f.seasons || []).includes(id));
-  const query = q.trim().toLowerCase();
+  const query = textMatch(q);
   const shown = (query || view === "all" ? films : inSeason)
-    .filter((f) => !query || f.name.toLowerCase().includes(query) || f.year === query)
+    .filter((f) => !query || query(f.name) || f.year === q.trim())
     .slice().sort((a, b) => a.sortKey.localeCompare(b.sortKey));
   return (
     <div className="page prefs">

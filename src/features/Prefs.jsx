@@ -1,6 +1,6 @@
 // Preferences: streaming services, Home and Library settings, About (build, update, image problems).
 import { useState, useEffect, useSyncExternalStore } from "react";
-import { store } from "../lib.js";
+import { store, textMatch } from "../lib.js";
 import { img, tmdb } from "../services/tmdb.js";
 import { loadProviders } from "../services/streaming.js";
 import { useServices, usePref } from "../data/prefs.js";
@@ -24,8 +24,8 @@ export function ServicesSheet({ onClose }) {
     return () => { dead = true; };
   }, []);
   const toggle = (id) => setPicked(picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id]);
-  const query = q.trim().toLowerCase();
-  const shown = (list || []).filter((p) => !query || p.name.toLowerCase().includes(query));
+  const query = textMatch(q);
+  const shown = (list || []).filter((p) => !query || query(p.name));
   return (
     <Sheet title="Streaming services" tall onClose={onClose}>
       <p className="muted" style={{ margin: 0, fontSize: 14, lineHeight: 1.4 }}>Double feature picks only suggest films playing on the services you choose. Choose none to see anything that streams. Streaming data from JustWatch.</p>

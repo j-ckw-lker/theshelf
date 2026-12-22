@@ -30,9 +30,10 @@ globalThis.localStorage = {
 };
 
 // ── The cloud: same version rule as api/sync.js ──
-let cloud, puts, beforePut;
+let cloud, puts, beforePut, hang = false;
 const clone = (x) => JSON.parse(JSON.stringify(x));
-globalThis.fetch = async (url, { method, body }) => {
+globalThis.fetch = async (url, { method, body, signal }) => {
+  if (hang) return new Promise((_, no) => signal?.addEventListener("abort", () => no(new Error("aborted"))));
   await wait(5);
   const reply = (status, j) => ({ status, ok: status < 400, json: async () => clone(j) });
   if (dead) throw new Error("app closed");
@@ -67,7 +68,7 @@ const bookmark = () => JSON.parse(disk.get("shelf-sync-meta")).version;
 // A phone and a cloud that agree: Alien has a note.
 async function start() {
   root?.unmount(); root = null;
-  disk.clear(); cloud = null; puts = 0; beforePut = null;
+  disk.clear(); cloud = null; puts = 0; beforePut = null; hang = false;
   disk.set("shelf-sync-pass", "test-passphrase");
   disk.set("shelf-userdata", JSON.stringify({ [A]: { note: "one" } }));
   await launch();
@@ -142,9 +143,41 @@ await test("once the phone can save again, sync's bookmark catches up", async ()
   assert.deepEqual([bookmark(), JSON.parse(disk.get("shelf-userdata"))[H].note], [cloud.version, "mine"]);
 });
 
+await test("another device on an older build saves without the newer fields: nothing here is lost, and they go back up", async () => {
+  D.updateCop("kubrick", { note: "mine" }); D.togglePin("library", "format:bluray"); await wait();
+  const pins = clone(D.pins);
+  otherDevice((d) => { d.userData[H] = { note: "theirs" }; delete d.cop; delete d.pins; });
+  await reopen();
+  assert.deepEqual([notes(D), D.cop.kubrick, D.pins], [["one", "theirs"], { note: "mine" }, pins]);
+  assert.deepEqual([cloud.data.cop?.kubrick, cloud.data.pins], [{ note: "mine" }, pins], "back in the cloud");
+  otherDevice((d) => { delete d.cop; });
+  D.updateFilm(A, { note: "two" }); await wait();
+  assert.deepEqual([D.cop.kubrick, cloud.data.cop?.kubrick], [{ note: "mine" }, { note: "mine" }], "same when both sides changed");
+});
+
+await test("a request that never answers doesn't block later syncs", async () => {
+  hang = true;
+  D.updateFilm(H, { note: "mine" }); await wait(1000);
+  assert.equal(sync.status.state, "error");
+  hang = false;
+  await reopen(); await wait();
+  assert.deepEqual(notes(cloud.data), ["one", "mine"]);
+});
+
+await test("logging a day twice updates it: rating and rewatch stay unless changed", async () => {
+  D.importDiary({ [A]: [{ date: "2026-12-20", rating: 4, rewatch: true }] }); await wait(20);
+  D.logWatch(A, "2026-12-20"); await wait(20);
+  assert.deepEqual(D.watchLog[A], [{ date: "2026-12-20", rewatch: true, rating: 4 }]);
+  D.logWatch(A, "2026-12-20", 5); await wait(20);
+  assert.deepEqual(D.watchLog[A], [{ date: "2026-12-20", rewatch: true, rating: 5 }]);
+  D.logWatch(A, "2026-12-20", null); await wait(20);
+  assert.deepEqual(D.watchLog[A], [{ date: "2026-12-20", rewatch: true }]);
+});
+
 // First connect, on a phone that isn't syncing yet.
-const connect = async (own) => {
+const connect = async (own, extra = {}) => {
   disk.clear();
+  Object.entries(extra).forEach(([k, x]) => disk.set(k, JSON.stringify(x)));
   if (own) disk.set("shelf-userdata", JSON.stringify(own));
   await launch();
   puts = 0;
@@ -153,6 +186,16 @@ const connect = async (own) => {
 await test("connecting an empty phone brings everything down and sends nothing", async () => {
   await connect(null);
   assert.deepEqual([notes(D), puts, bookmark()], [["one", undefined], 0, cloud.version]);
+});
+await test("a new phone where only the Letterboxd feed has run: restores without asking, and keeps the new watch", async () => {
+  otherDevice((d) => { d.watchLog = { [A]: [{ date: "2026-12-01" }] }; d.pins = { library: ["format:dvd"] }; });
+  await connect(null, { "shelf-watchlog": { [H]: [{ date: "2026-12-20", rating: 4 }] }, "shelf-lb-feed": { v: 2, at: Date.now(), ids: ["1"], brought: [H + "@2026-12-20"] } });
+  assert.equal(sync.status.state, "ok");
+  assert.deepEqual([notes(D), D.pins.library, Object.keys(D.watchLog).sort(), Object.keys(cloud.data.watchLog).sort()], [["one", undefined], ["format:dvd"], [A, H], [A, H]]);
+});
+await test("but a watch you logged yourself still gets the question", async () => {
+  await connect(null, { "shelf-watchlog": { [H]: [{ date: "2026-12-20" }, { date: "2026-12-21" }] }, "shelf-lb-feed": { v: 2, at: Date.now(), ids: ["1"], brought: [H + "@2026-12-20"] } });
+  assert.equal(sync.status.state, "choose");
 });
 await test("connecting with data on both: combine keeps both", async () => {
   await connect({ [H]: { note: "mine" } });

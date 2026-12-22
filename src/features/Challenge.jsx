@@ -4,6 +4,7 @@ import { useMemo, useState, useEffect } from "react";
 import { todayISO, fmtDate, stars } from "../lib.js";
 import { COP_TAG, COP_NAME, COP_LIST, COP_CREDITS, copSlots, groupByCredit } from "../data/challenge.js";
 import { usePref } from "../data/prefs.js";
+import { useDraft } from "../hooks.js";
 import { Icon, I } from "../components/Icon.jsx";
 import { Poster } from "../components/Poster.jsx";
 import { Sheet } from "../components/Sheet.jsx";
@@ -98,8 +99,8 @@ function CopyTag() {
 // One slot: its film (open it if you own it, change the poster, swap the film), watched date, rating, credit and a note.
 function SlotSheet({ slot, film, onUpdate, onOpen, onClose }) {
   const [mode, setMode] = useState(null); // null | "swap" | "poster"
-  const [note, setNote] = useState(slot.note);
-  const [credit, setCredit] = useState(slot.credit);
+  const note = useDraft(slot.note, (t) => onUpdate({ note: t.trim() }));
+  const credit = useDraft(slot.credit, (t) => t.trim() && onUpdate({ credit: t.trim() }));   // left empty: back to what it was
   const s = slot;
   if (mode === "swap") return <SwapSheet slot={s} onPick={(f) => { onUpdate({ film: f, poster: null }); setMode(null); }} onClose={() => setMode(null)} />;
   if (mode === "poster") {
@@ -140,14 +141,12 @@ function SlotSheet({ slot, film, onUpdate, onOpen, onClose }) {
       </div>
       <div>
         <label className="field-label" htmlFor="cop-credit">Credit</label>
-        <input id="cop-credit" className="field" list="cop-credits" value={credit} onChange={(e) => setCredit(e.target.value)}
-          onBlur={() => { const c = credit.trim(); if (!c) setCredit(s.credit); else if (c !== s.credit) onUpdate({ credit: c }); }} />
+        <input id="cop-credit" className="field" list="cop-credits" {...credit} />
         <datalist id="cop-credits">{COP_CREDITS.map((c) => <option key={c} value={c} />)}</datalist>
       </div>
       <div>
         <label className="field-label" htmlFor="cop-note">Note</label>
-        <textarea id="cop-note" className="field cop-note-input" rows={3} value={note} placeholder="Why this film, where to stream it…"
-          onChange={(e) => setNote(e.target.value)} onBlur={() => note.trim() !== s.note && onUpdate({ note: note.trim() })} />
+        <textarea id="cop-note" className="field cop-note-input" rows={3} {...note} placeholder="Why this film, where to stream it…" />
       </div>
     </Sheet>
   );

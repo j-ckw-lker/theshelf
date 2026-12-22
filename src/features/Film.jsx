@@ -2,17 +2,17 @@
 import { useState, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { stars, peopleLabel, todayISO, fmtDate, runtimeLabel, money, newId } from "../lib.js";
 import { copyLine, FORMATS, PACKAGES, pkgsOf, REGIONS, canonicalLabel, isDigital, CODE_QUALITIES } from "../data/copies.js";
-import { img, tmdb, shapeTmdbMovie } from "../services/tmdb.js";
+import { img, tmdb, shapeTmdbMovie, movieId } from "../services/tmdb.js";
 import { preloadFilm, logoPng } from "../services/images.js";
-import { useDirector, useTrailer, overviewState, overviewFresh, fetchOverview } from "../services/film-info.js";
+import { useDirector, useTrailer, overviewState, overviewFresh, overviewLoading, fetchOverview } from "../services/film-info.js";
 import { Icon, I } from "../components/Icon.jsx";
 import { Poster, Banner } from "../components/Poster.jsx";
 import { LogoTitle } from "../components/LogoTitle.jsx";
 import COLLECTIONS from "../data/bundled/collections.json";
 import { TAGS, THEMES, ALL_THEMES } from "../data/shelves.js";
 import { partnersFor, reasonLine } from "../data/pairs.js";
-import { DIGITAL_QUALITIES } from "../data/film.js";
-import { useSwipeBack } from "../hooks.js";
+import { DIGITAL_QUALITIES, copiesUpdate } from "../data/film.js";
+import { useSwipeBack, useDraft } from "../hooks.js";
 import { stillMount, Sheet } from "../components/Sheet.jsx";
 import { stackClass } from "../components/StackPage.jsx";
 import { deckUntil } from "./Deck.jsx";
@@ -116,7 +116,7 @@ function FilmTitle({ film }) {
   );
 }
 export function FilmPage({ nav = "in", below = false, onPeek, deckItem, deckDays = 7, onDeckToggle, film, films, watchLog, ix, onNight, onBuildAround, allTags, backLabel, onBack, onOpen, onPerson, onUpdate, onLog, onUnlog, onRemove, onPicker, onAddTag, onRemoveTag, onEditCopy, onEditDetails, themeDefs = ALL_THEMES, onAddFeel, seasonDefs = [], onAddSeason, reviews = [], onReview }) {
-  const [note, setNote] = useState(film.note);
+  const note = useDraft(film.note, (t) => onUpdate(film.key, { note: t }));
   const [newTag, setNewTag] = useState(null);
   const [editTags, setEditTags] = useState(false);
   const [editThemes, setEditThemes] = useState(false);
@@ -146,7 +146,7 @@ export function FilmPage({ nav = "in", below = false, onPeek, deckItem, deckDays
   const [armRemove, setArmRemove] = useState(false); // removing takes two taps
   useEffect(() => { if (!armRemove) return; const t = setTimeout(() => setArmRemove(false), 4000); return () => clearTimeout(t); }, [armRemove]);
   const ref = useRef(null);
-  useEffect(() => { setNote(film.note); setNewTag(null); setEditTags(false); setEditThemes(false); setNewFeel(null); setDoomed(null); ref.current?.scrollTo(0, 0); }, [film.key]);
+  useEffect(() => { setNewTag(null); setEditTags(false); setEditThemes(false); setNewFeel(null); setDoomed(null); ref.current?.scrollTo(0, 0); }, [film.key]);
   const createTag = () => {
     const t = (newTag || "").trim().replace(/\s+/g, " ");
     if (t) { onAddTag(t); if (!film.rawTags.includes(t)) onUpdate(film.key, { tags: [...film.rawTags, t] }); }
@@ -154,7 +154,7 @@ export function FilmPage({ nav = "in", below = false, onPeek, deckItem, deckDays
   };
   const [mountedBelow] = useState(below || stillMount); // a page that appears underneath (going back two levels) shouldn't slide in
   useSwipeBack(ref, onBack);
-  const confirmCopies = () => onUpdate(film.key, { copies: film.copies.map(({ id, ...c }) => ({ ...c, id: newId() })), digital: film.digital });
+  const confirmCopies = () => onUpdate(film.key, copiesUpdate(film, film.copies));
 
   const today = todayISO();
   const loggedToday = film.lastWatched === today;
@@ -197,8 +197,8 @@ export function FilmPage({ nav = "in", below = false, onPeek, deckItem, deckDays
               {film.runtime && <span>{runtimeLabel(film.runtime)}</span>}
               {film.rating != null && <span className="accent rating">{stars(film.rating)}</span>}
             </div>
-            <ScoreLine tmdbId={film.tmdb} />
-            <TrailerLink tmdbId={film.tmdb} />
+            <ScoreLine tmdbId={movieId(film)} />
+            <TrailerLink tmdbId={movieId(film)} />
           </div>
         </div>
 
@@ -359,7 +359,7 @@ export function FilmPage({ nav = "in", below = false, onPeek, deckItem, deckDays
 
           <div>
             <label className="section-label" htmlFor="notes">Notes</label>
-            <textarea id="notes" className="notes" value={note} onChange={(e) => setNote(e.target.value)} onBlur={() => note !== film.note && onUpdate(film.key, { note })}
+            <textarea id="notes" className="notes" {...note}
               placeholder="Edition details, upgrade plans, who borrowed it" />
           </div>
 
@@ -384,11 +384,11 @@ export function FilmPage({ nav = "in", below = false, onPeek, deckItem, deckDays
             </section>
           )}
 
-          {film.tmdb && <StreamingLike key={film.key} film={film} films={films} watchLog={watchLog} ix={ix} />}
+          {movieId(film) && <StreamingLike key={film.key} film={film} films={films} watchLog={watchLog} ix={ix} />}
 
           <div style={{ display: "flex", gap: 22, flexWrap: "wrap", alignItems: "center" }}>
             <button className="link" onClick={onEditDetails}>Edit details</button>
-            <button className="danger" onClick={() => (armRemove ? (onRemove(film), onBack()) : setArmRemove(true))}>
+            <button className="danger" onClick={() => (armRemove ? onRemove(film) : setArmRemove(true))}>
               {armRemove ? "Tap again to remove it" : "Remove from collection"}
             </button>
           </div>
@@ -537,7 +537,7 @@ export function CopySheet({ film, copy, labels, onNewLabel, onSave, onClose }) {
   const [c, setC] = useState(() => copy ? { ...copy, package: pkgsOf(copy), price: copy.price ?? "" } : { id: newId(), format: "", package: [], label: "", region: "", purchased: "", price: "", note: "" });
   const set = (k, v) => setC((x) => ({ ...x, [k]: v }));
   const clean = (x) => {
-    const out = { ...x, id: x.id.startsWith("s") ? newId() : x.id, label: canonicalLabel((x.label || "").trim()), note: (x.note || "").trim() };
+    const out = { ...x, label: canonicalLabel((x.label || "").trim()), note: (x.note || "").trim() };
     const n = parseFloat(String(x.price).replace(/[$,]/g, ""));
     if (isNaN(n)) delete out.price; else out.price = n;
     if (!out.purchased) delete out.purchased;
@@ -546,12 +546,8 @@ export function CopySheet({ film, copy, labels, onNewLabel, onSave, onClose }) {
     if (!out.code) { delete out.code; delete out.codeRedeemed; }
     return out;
   };
-  const others = film.copies.map((x) => (x.id.startsWith("s") ? { ...x, id: newId() } : x));
-  const save = () => {
-    const list = isNew ? [...others, clean(c)] : film.copies.map((x) => (x.id === copy.id ? clean(c) : x.id.startsWith("s") ? { ...x, id: newId() } : x));
-    onSave(list);
-  };
-  const remove = () => onSave(film.copies.filter((x) => x.id !== copy.id).map((x) => (x.id.startsWith("s") ? { ...x, id: newId() } : x)));
+  const save = () => onSave(isNew ? [...film.copies, clean(c)] : film.copies.map((x) => (x.id === copy.id ? clean(c) : x)));
+  const remove = () => onSave(film.copies.filter((x) => x.id !== copy.id));
   const Chips = ({ k, opts, allowNone }) => (
     <div className="tag-row">
       {opts.map((o) => (
@@ -636,7 +632,9 @@ export function CopySheet({ film, copy, labels, onNewLabel, onSave, onClose }) {
     </Sheet>
   );
 }
-const MATCH_FIELDS = ["tmdb", "runtime", "genres", "directors", "dop", "music", "cast", "countries", "lang", "keywords", "collection", "poster", "backdrop", "logo"];
+// Another film's data replaces all of these, and artwork picked from the wrong film goes with it.
+const MATCH_FIELDS = ["tmdb", "tmdbType", "runtime", "genres", "directors", "dop", "music", "cast", "countries", "lang", "keywords", "collection", "poster", "backdrop", "logo"];
+const NO_ARTWORK = { poster: undefined, backdrop: undefined, backdropPos: undefined, logo: undefined };
 export function DetailsSheet({ film, onUpdate, onClose }) {
   const [rating, setRating] = useState(film.ratingSet ? String(film.rating ?? "none") : "lb");
   const [q, setQ] = useState(film.name);
@@ -656,7 +654,7 @@ export function DetailsSheet({ film, onUpdate, onClose }) {
       const d = await tmdb(`/movie/${r.id}`, { append_to_response: "credits,images,keywords", include_image_language: "en,null" });
       const shaped = shapeTmdbMovie(d);
       const match = Object.fromEntries(MATCH_FIELDS.map((k) => [k, shaped[k] ?? null]));
-      onUpdate(film.key, { match, poster: undefined });
+      onUpdate(film.key, { match, ...NO_ARTWORK });
       onClose();
     } catch (e) { setError(e.message); setBusy(false); }
   };
@@ -679,7 +677,7 @@ export function DetailsSheet({ film, onUpdate, onClose }) {
         </div>
         <div style={{ display: "flex", gap: 18, marginTop: 10 }}>
           {!searching && <button className="link" onClick={() => setSearching(true)}>Wrong film? Fix the match</button>}
-          {film.matched && <button className="link" onClick={() => { onUpdate(film.key, { match: undefined, poster: undefined }); onClose(); }}>Undo my fix</button>}
+          {film.matched && <button className="link" onClick={() => { onUpdate(film.key, { match: undefined, ...NO_ARTWORK }); onClose(); }}>Undo my fix</button>}
         </div>
       </div>
       {searching && (
@@ -762,14 +760,14 @@ function Synopsis({ film, onUpdate }) {
     overviewState.subs.add(f);
     return () => overviewState.subs.delete(f);
   }, []);
-  useEffect(() => { if (film.tmdb) fetchOverview(film.tmdb); }, [film.tmdb]);
+  useEffect(() => { fetchOverview(film); }, [film.tmdb]);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   useEffect(() => { setOpen(false); setEditing(false); }, [film.key]);
 
-  const fromTmdb = film.tmdb ? overviewFresh(String(film.tmdb))?.t || "" : "";
-  const loading = !!film.tmdb && !overviewFresh(String(film.tmdb)) && overviewState.inflight.has(String(film.tmdb));
+  const fromTmdb = overviewFresh(film)?.t || "";
+  const loading = overviewLoading(film);
   const mine = (film.synopsis || "").trim();
   const text = mine || fromTmdb;
   const startEdit = () => { setDraft(text); setEditing(true); };

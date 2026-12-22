@@ -1,5 +1,5 @@
 // Small React hooks shared across the app.
-import { lazy, useEffect, useRef, useCallback } from "react";
+import { lazy, useEffect, useRef, useState, useCallback } from "react";
 import { flushSync } from "react-dom";
 
 export const reduceMotion = () => !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -10,6 +10,24 @@ export function useEvent(fn) {
   const ref = useRef(fn);
   ref.current = fn;
   return useCallback((...args) => ref.current(...args), []);
+}
+
+// A text field that saves itself: spread the result on an input or textarea. Until you type it shows the live value; what you
+// type is saved after a pause, on leaving the field, and when the page goes away with the keyboard still up (no blur then).
+export function useDraft(value, onSave) {
+  const [draft, setDraft] = useState(null);
+  const unsaved = useRef(null), timer = useRef(null);
+  const save = useEvent(() => {
+    clearTimeout(timer.current);
+    const t = unsaved.current; unsaved.current = null;
+    if (t != null && t !== value) onSave(t);
+  });
+  useEffect(() => save, []);
+  return {
+    value: draft ?? value,
+    onChange: (e) => { unsaved.current = e.target.value; setDraft(e.target.value); clearTimeout(timer.current); timer.current = setTimeout(save, 800); },
+    onBlur: () => { save(); setDraft(null); },
+  };
 }
 
 // Swipe-back for anything pushed on the navigation stack (film pages, people, labels, shelves).

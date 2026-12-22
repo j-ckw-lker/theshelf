@@ -3,6 +3,7 @@ import { useState, useMemo } from "react";
 import COLLECTIONS from "../data/bundled/collections.json";
 import META from "../data/bundled/meta.json";
 import { thisYear, fmtDate, money, stars } from "../lib.js";
+import { movieId } from "../services/tmdb.js";
 import { FORMATS } from "../data/copies.js";
 import { Icon, I } from "../components/Icon.jsx";
 import { Bars } from "../components/controls.jsx";
@@ -147,7 +148,7 @@ export function Stats({ films, onPerson, onLabel, onOpen, onPeek, onCollage }) {
           <span className="grow muted">Complete on your shelf</span><span className="tnum">{s.complete.length}</span><span style={{ display: "inline-flex", marginLeft: 8, transform: showComplete ? "rotate(180deg)" : "none" }}><Icon d={I.down} size={11} sw={2.6} /></span>
         </button>
         {showComplete && <div className="muted" style={{ fontSize: 13, lineHeight: 1.5, padding: "4px 0 10px" }}>{s.complete.map((c) => c.name).join(" · ")}</div>}
-        <span className="muted" style={{ fontSize: 13, margin: "10px 0 2px" }}>{s.almost.length} series still have films to get. Tap one to see it, or add it to the wishlist.</span>
+        <span className="muted" style={{ fontSize: 13, margin: "10px 0 2px" }}>{s.almost.length} series still have films to get. Tap one to see it, or add it to your shelf.</span>
         {(showAllSeries ? s.almost : s.almost.slice(0, 6)).map((c) => (
           <div className="list-row series-row" key={c.name} style={{ alignItems: "flex-start" }}>
             <span className="grow" style={{ whiteSpace: "normal" }}>
@@ -199,7 +200,7 @@ export function Stats({ films, onPerson, onLabel, onOpen, onPeek, onCollage }) {
 function CriticsSection({ films }) {
   const all = useScores();
   const [busy, setBusy] = useState(null);
-  const rated = useMemo(() => films.filter((f) => f.rating != null && f.tmdb), [films]);
+  const rated = useMemo(() => films.filter((f) => f.rating != null && movieId(f)), [films]);
   if (!all) return null;
   const pairs = rated.map((f) => ({ f, c: criticOf(all[String(f.tmdb)]) })).filter((x) => x.c)
     .map((x) => ({ ...x, you: Math.round(x.f.rating * 20), gap: Math.round(x.f.rating * 20) - x.c.v }));

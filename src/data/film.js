@@ -1,17 +1,23 @@
 // Film derivation: bundled data + your overrides (u) -> the film object every screen reads.
 import { fkey, sortKey, letterOf } from "../lib.js";
-import { parseEdition, copyBadges, pkgsOf, canonicalLabel, isDigital } from "./copies.js";
+import { parseEdition, copyBadges, pkgsOf, canonicalLabel, isDigital, guessId, withRealIds, newlyRedeemed } from "./copies.js";
 import { filmSeasons } from "./seasons.js";
 import { ALL_THEMES } from "./shelves.js";
 import { entriesOf } from "./merge.js";
 
 export const DIGITAL_QUALITIES = ["4K", "HD", "SD"];
 export const bestDigital = (qs) => DIGITAL_QUALITIES.find((q) => qs.includes(q)) || (qs.length ? "HD" : null);
+// What to store when a film's physical copies are saved. The digital setting is kept as it reads now (an old "+ digital" note goes
+// with the edition text), and a disc code just redeemed raises it.
+export function copiesUpdate(film, copies) {
+  const digital = bestDigital([film.digital, ...newlyRedeemed(copies, film.copies)].filter(Boolean));
+  return { copies: withRealIds(copies.filter((c) => !isDigital(c))), ...(digital ? { digital } : {}) };
+}
 export function deriveFilm(raw, userData, watchLog, hiddenTags = [], customFeels = []) {
   const key = fkey(raw);
   const u = userData[key] || {};
   const f = u.match ? { ...raw, ...u.match } : raw; // "Fix the match" swaps in another film's TMDB data
-  const allCopies = (u.copies || parseEdition(f.edition || "").map((c, i) => ({ ...c, id: "s" + i })))
+  const allCopies = (u.copies || parseEdition(f.edition || "").map((c, i) => ({ ...c, id: guessId(i) })))
     .map((c) => (c.label ? { ...c, label: canonicalLabel(c.label) } : c));
   // Digital isn't a copy on the shelf, it's something the film has: the best quality you own it in, from an old
   // "Digital 4K" copy or a redeemed disc code, unless you've set it on the film page (u.digital, null = none).
@@ -20,6 +26,9 @@ export function deriveFilm(raw, userData, watchLog, hiddenTags = [], customFeels
     : bestDigital([...allCopies.filter(isDigital).map((c) => c.format.replace(/^Digital\s*/, "")), ...copies.filter((c) => c.code && c.codeRedeemed).map((c) => c.code)]);
   const diary = entriesOf(watchLog[key]);
   const logged = diary.length ? diary[diary.length - 1].date : null;
+  // Your Letterboxd rating: the one bundled or added with the film, until a later watch in the diary brings a newer one.
+  const ratedBy = f.rating == null ? "" : [f.lastWatched, f.addedAt, ...(f.views || [])].filter(Boolean).sort().pop() || "";
+  const lbRating = diary.filter((e) => e.rating != null && e.date > ratedBy).pop()?.rating ?? f.rating;
   const views = f.views ? f.views.slice() : [];
   diary.forEach((e) => { if (!views.includes(e.date)) views.push(e.date); });
   views.sort();
@@ -44,8 +53,8 @@ export function deriveFilm(raw, userData, watchLog, hiddenTags = [], customFeels
     genres: f.genres || [], directors: f.directors || [], dop: f.dop || [], music: f.music || [],
     cast: f.cast || [], countries: f.countries || [], keywords: f.keywords || [],
     edition: f.edition || "",
-    rating: u.rating !== undefined ? u.rating : f.rating,
-    lbRating: f.rating,
+    rating: u.rating !== undefined ? u.rating : lbRating,
+    lbRating,
     ratingSet: u.rating !== undefined,
     matched: !!u.match,
     copies,

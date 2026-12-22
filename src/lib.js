@@ -27,6 +27,12 @@ export const yearsSince = (d) => (d ? (Date.now() - dayDate(d)) / (365.25 * 864e
 
 export const sortKey = (name) =>
   name.replace(/^(the|a|an) /i, "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/^[^A-Za-z0-9]+/, "");
+// Text for searching: case, accents and punctuation don't count, so "inarritu", "wall-e" and an iPhone's curly apostrophe all match.
+const folded = new Map();
+const fold = (s) => { let v = folded.get(s); if (v === undefined) folded.set(s, v = foldText(s)); return v; };   // kept: the Library folds every credit on every keystroke
+const foldText = (s) => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f'‘’]/g, "").replace(/ø/g, "o").replace(/ł/g, "l").replace(/æ/g, "ae").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+// A test for typed text against any of a film's names, or null when nothing is typed.
+export const textMatch = (typed) => { const q = fold(typed); return q ? (...texts) => texts.some((t) => fold(t).includes(q)) : null; };
 export const letterOf = (key) => {
   const c = (key[0] || "#").toUpperCase();
   return /[A-Z]/.test(c) ? c : "#";
@@ -63,6 +69,13 @@ export function shuffled(list, rand) {
     [a[i], a[j]] = [a[j], a[i]];
   }
   return a;
+}
+
+// Save a file from memory. The address stays good for a minute: Safari may still be reading it well after the click.
+export function downloadBlob(blob, name) {
+  const url = URL.createObjectURL(blob), a = document.createElement("a");
+  a.href = url; a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 60e3);
 }
 
 export const newId = () => Math.random().toString(36).slice(2, 9);

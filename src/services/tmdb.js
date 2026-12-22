@@ -1,6 +1,9 @@
 // TMDB through our proxy (/api/tmdb), image URLs, and the film shape added films are saved in.
 export const img = (path, size = "w342") => (path ? `https://image.tmdb.org/t/p/${size}${path}` : null);
 
+// TMDB numbers films and shows separately, so a miniseries on the shelf (tmdbType "tv") must never be looked up as a film: null for those.
+export const movieId = (film) => (film.tmdbType === "tv" ? null : film.tmdb || null);
+
 export async function tmdb(path, params = {}) {
   const r = await fetch("/api/tmdb?" + new URLSearchParams({ path, ...params }));
   const body = await r.json().catch(() => ({}));

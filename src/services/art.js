@@ -5,34 +5,35 @@ import { useState, useEffect } from "react";
 import { pool } from "./streaming.js";
 import { normTitle } from "../data/history.js";
 
+// One answer per "title|year", asked four at a time and remembered. Leaving early, or a change to the list, keeps what has
+// arrived and stops asking; a lookup that failed is asked again next time.
+function useLookup(storeKey, items, look) {
+  const [known, setKnown] = useState(() => readJSON(storeKey, {}));
+  useEffect(() => {
+    const have = readJSON(storeKey, {});
+    const todo = items.filter((x) => !x.film && have[x.title + "|" + x.year] === undefined);
+    if (!todo.length || !navigator.onLine) return;
+    let left = false, got = {};
+    const keep = () => {
+      if (!Object.keys(got).length) return;
+      const next = { ...readJSON(storeKey, {}), ...got };
+      got = {};
+      store.set(storeKey, JSON.stringify(next));
+      setKnown(next);
+    };
+    pool(todo, 4, async (x) => { if (!left) try { got[x.title + "|" + x.year] = await look(x.title, x.year); } catch {} }).then(keep);
+    return () => { left = true; keep(); };
+  }, [items]);
+  return known;
+}
+
 // Posters for watched films you don't own (they only exist in the diary as a title and year): looked up on TMDB
 // the first time they're shown, then remembered, including "none found".
 const WATCH_ART = "shelf-watch-art";
-export function useWatchArt(items) {
-  const [art, setArt] = useState(() => readJSON(WATCH_ART, {}));
-  useEffect(() => {
-    const todo = items.filter((x) => !x.film && art[x.title + "|" + x.year] === undefined);
-    if (!todo.length || !navigator.onLine) return;
-    let dead = false;
-    pool(todo, 4, async (x) => {
-      try {
-        const r = await tmdb("/search/movie", { query: x.title, ...(x.year ? { year: x.year } : {}) });
-        const m = (r.results || []).find((m) => (m.release_date || "").startsWith(x.year)) || (r.results || [])[0];
-        return [x.title + "|" + x.year, m?.poster_path || ""];
-      } catch { return null; }
-    }).then((got) => {
-      if (dead) return;
-      setArt((a) => {
-        const next = { ...a };
-        got.filter(Boolean).forEach(([k, v]) => { next[k] = v; });
-        store.set(WATCH_ART, JSON.stringify(next));
-        return next;
-      });
-    });
-    return () => { dead = true; };
-  }, [items]);
-  return art;
-}
+export const useWatchArt = (items) => useLookup(WATCH_ART, items, async (title, year) => {
+  const found = (await tmdb("/search/movie", { query: title, ...(year ? { year } : {}) })).results || [];
+  return (found.find((m) => (m.release_date || "").startsWith(year)) || found[0])?.poster_path || "";
+});
 
 // Runtimes for watched films you don't own, for the year's total hours: TMDB search, then the film's details.
 // The search tries the diary's year, then any year, and prefers a result whose title matches; miniseries and shorts
@@ -40,7 +41,6 @@ export function useWatchArt(items) {
 // Remembered per title and year. v2 retries everything v1 couldn't find (it searched one way only).
 // v3: fresh lookups. v1/v2 kept matches from looser rules (wrong films, miniseries matched to a random doc), so nothing is carried over.
 const WATCH_RUNTIME = "shelf-watch-runtime-v3";
-const readRuntimes = () => readJSON(WATCH_RUNTIME, {});
 // Minutes for a diary title that isn't on the shelf. Same title (±1 year) as a film first, then as a miniseries
 // (Letterboxd lists some, e.g. 11.22.63; counted as all its episodes), and only then any film from that year.
 async function findRuntime(title, year) {
@@ -60,24 +60,4 @@ async function findRuntime(title, year) {
   const loose = byYear.find(near);
   return loose ? (await tmdb("/movie/" + loose.id)).runtime || 0 : 0;
 }
-export function useWatchRuntimes(items) {
-  const [mins, setMins] = useState(readRuntimes);
-  useEffect(() => {
-    const todo = items.filter((x) => !x.film && mins[x.title + "|" + x.year] === undefined);
-    if (!todo.length || !navigator.onLine) return;
-    let dead = false;
-    pool(todo, 4, async (x) => {
-      try { return [x.title + "|" + x.year, await findRuntime(x.title, x.year)]; } catch { return null; }
-    }).then((got) => {
-      if (dead) return;
-      setMins((a) => {
-        const next = { ...a };
-        got.filter(Boolean).forEach(([k, v]) => { next[k] = v; });
-        store.set(WATCH_RUNTIME, JSON.stringify(next));
-        return next;
-      });
-    });
-    return () => { dead = true; };
-  }, [items]);
-  return mins;
-}
+export const useWatchRuntimes = (items) => useLookup(WATCH_RUNTIME, items, findRuntime);

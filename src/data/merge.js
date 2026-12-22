@@ -112,7 +112,7 @@ const pins3 = (s = {}, l = {}, b) => Object.fromEntries([...new Set([...Object.k
 export function mergeDocs(server = {}, local = {}, base = null) {
   const B = base || {};
   const has = !!base;
-  return {
+  const merged = {
     userData: mergeObj3(server.userData, local.userData, has ? B.userData || {} : null, fields3),
     watchLog: watchLog3(server.watchLog, local.watchLog, has ? B.watchLog || {} : null),
     added: merge3(server.added, local.added, has ? B.added || [] : null, fkey),
@@ -127,4 +127,8 @@ export function mergeDocs(server = {}, local = {}, base = null) {
     // Challenge slots: per slot, then per field (a tick on the phone and a note written elsewhere both stick).
     cop: mergeObj3(server.cop, local.cop, has ? B.cop || {} : null, fields3),
   };
+  // A field the cloud's copy doesn't have at all was dropped by a device on an older build that doesn't know it, not
+  // cleared by you (that leaves an empty list): keep what's here.
+  Object.keys(merged).forEach((k) => { if (server[k] === undefined && local[k] !== undefined) merged[k] = local[k]; });
+  return merged;
 }

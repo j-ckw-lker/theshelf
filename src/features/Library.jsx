@@ -1,5 +1,5 @@
 // The Library: the poster wall, search, sort, filters, fade-watched, and person/label lists.
-import { yearsSince, thisYear, dayDiff, stars, store } from "../lib.js";
+import { yearsSince, thisYear, dayDiff, stars, store, textMatch } from "../lib.js";
 import { FORMATS, PACKAGES, pkgsOf } from "../data/copies.js";
 import { img } from "../services/tmdb.js";
 import { seasonList, seasonOptions } from "../data/seasons.js";
@@ -7,7 +7,7 @@ import { THEMES, feelList, feelOptions } from "../data/shelves.js";
 import { usePref } from "../data/prefs.js";
 import { pinsFor } from "../data/pins.js";
 import { byColor, usePosterColors } from "../services/poster-colors.js";
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { preloadFilm } from "../services/images.js";
 import { Icon, I } from "../components/Icon.jsx";
 import { Poster } from "../components/Poster.jsx";
@@ -138,8 +138,10 @@ export function Library({ films: allFilms, customTags, pins: allPins, onPin, onP
   const [sel, setSel] = useState({});
   const wantsDigital = (sel.format || []).includes("digital");
   const wantsSell = (sel.shelf || []).includes("sell");
-  const films = useMemo(() => allFilms.filter((f) => (countDigital || wantsDigital || !f.digitalOnly) && (!hideSell || wantsSell || !f.tags.includes("sell"))),
-    [allFilms, countDigital, wantsDigital, hideSell, wantsSell]);
+  const onShow = useCallback((digital, sell) => allFilms.filter((f) => (countDigital || digital || !f.digitalOnly) && (!hideSell || sell || !f.tags.includes("sell"))), [allFilms, countDigital, hideSell]);
+  const films = useMemo(() => onShow(wantsDigital, wantsSell), [onShow, wantsDigital, wantsSell]);
+  // What the wall would hold with one more filter on: picking Digital or Sell is what brings those films out.
+  const withOption = useCallback((g, k) => (g === "format" && k === "digital" ? onShow(true, wantsSell) : g === "shelf" && k === "sell" ? onShow(wantsDigital, true) : films), [onShow, films, wantsDigital, wantsSell]);
   const [hiddenTagsPref] = usePref("shelf-hidden-tags", "");
   const groups = useMemo(() => libGroups(allFilms, customTags, hiddenTagsPref.split(",").filter(Boolean), feels, seasons), [allFilms, customTags, hiddenTagsPref, feels, seasons]);
   const active = useMemo(() => activeOpts(groups, sel), [groups, sel]);
@@ -192,15 +194,13 @@ export function Library({ films: allFilms, customTags, pins: allPins, onPin, onP
 
   const colorProgress = usePosterColors(films, isColorSort(sort) && !byRecent);
   const { seen, due, toggle: toggleFade } = useFade();
-  const query = q.trim().toLowerCase();
   const list = useMemo(() => {
-    const test = selTest(active);
+    const test = selTest(active), query = textMatch(q);
     return films
       .filter(test)
-      .filter((f) => !query || f.name.toLowerCase().includes(query) || f.year === query
-        || [...f.directors, ...f.cast, ...f.dop, ...f.music].some((n) => n.toLowerCase().includes(query)))
+      .filter((f) => !query || f.year === q.trim() || query(f.name, ...f.directors, ...f.cast, ...f.dop, ...f.music))
       .sort(SORTS[byRecent ? "recent" : sort][1]);
-  }, [films, active, query, sort, byRecent, colorProgress]);
+  }, [films, active, q, sort, byRecent, colorProgress]);
   const grouped = sort === "az" && !byRecent;
   const letters = useMemo(() => {
     if (!grouped) return [{ letter: null, films: list }];
@@ -270,7 +270,7 @@ export function Library({ films: allFilms, customTags, pins: allPins, onPin, onP
       <div>
         {list.length === 0 && (
           <div className="empty">
-            No films match{query ? ` "${q.trim()}"` : ""}.
+            No films match{q.trim() ? ` "${q.trim()}"` : ""}.
             <div style={{ marginTop: 12, display: "flex", gap: 18, justifyContent: "center" }}>
               {(q || nActive > 0) && <button className="link" onClick={() => { setQ(""); setSel({}); }}>Clear filters</button>}
               <button className="link" onClick={onAdd}>Add a film</button>
@@ -308,7 +308,7 @@ export function Library({ films: allFilms, customTags, pins: allPins, onPin, onP
       </div>
 
       {filtering && (
-        <LibraryFilter films={allFilms} groups={groups} sel={sel} active={active}
+        <LibraryFilter films={films} withOption={withOption} groups={groups} sel={sel} active={active}
           onToggle={toggle} onReset={() => setSel({})} onClose={() => setFiltering(false)} pins={pins} />
       )}
 
@@ -322,13 +322,14 @@ export function Library({ films: allFilms, customTags, pins: allPins, onPin, onP
 }
 // Everything you can narrow the Library by, in one sheet. Counts are live: each one says
 // how many films you'd see if you tapped it, given everything else that's on.
-function LibraryFilter({ films, groups, sel, active, onToggle, onReset, onClose, pins }) {
+function LibraryFilter({ films, withOption, groups, sel, active, onToggle, onReset, onClose, pins }) {
   const [more, setMore] = useState({});
   const shown = films.filter(selTest(active)).length;
   const counts = useMemo(() => Object.fromEntries(groups.map(([g, , opts]) => {
-    const base = films.filter(selTest(active, g === "feel" ? null : g)); // feel counts include the feels already picked, since each pick narrows
-    return [g, Object.fromEntries(opts.map(([k, , t]) => [k, base.filter(t).length]))];
-  })), [films, groups, active]);
+    const others = selTest(active, g === "feel" ? null : g); // feel counts include the feels already picked, since each pick narrows
+    const base = films.filter(others);
+    return [g, Object.fromEntries(opts.map(([k, , t]) => { const list = withOption(g, k); return [k, (list === films ? base : list.filter(others)).filter(t).length]; }))];
+  })), [films, withOption, groups, active]);
   const on = (g, k) => (sel[g] || []).includes(k);
   const jumpNav = (
     <nav className="fjump" aria-label="Jump to a section">

@@ -1,6 +1,6 @@
 // Backup & sync: cloud sync panel, backup files, restores, Letterboxd and CSV imports.
 import { useState, useEffect, useRef } from "react";
-import { readJSON, todayISO, fmtDate } from "../lib.js";
+import { readJSON, todayISO, fmtDate, downloadBlob } from "../lib.js";
 import { entriesOf } from "../data/merge.js";
 import { backupSummary, validateBackup } from "../data/backup-data.js";
 import { LB_SEEN } from "../services/letterboxd.js";
@@ -134,13 +134,7 @@ export function Backup({ D, sync, films, bare }) {
     r.readAsText(file);
   };
 
-  const downloadBackup = (data, name) => {
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url; a.download = name; a.click();
-    URL.revokeObjectURL(url);
-  };
+  const downloadBackup = (data, name) => downloadBlob(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }), name);
   const doExport = () => {
     downloadBackup(D.exportPayload(), "the-shelf-backup-" + todayISO() + ".json");
     setMsg("Backup exported. Keep the file somewhere outside Safari, like Files or iCloud Drive.");

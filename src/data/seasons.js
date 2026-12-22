@@ -39,7 +39,7 @@ export const SEASON_WINDOWS = {
   halloween: [[9, 20], [11, 1]],
   christmas: [[11, 20], [12, 31]],
   fall: [[9, 1], [11, 30]],
-  winter: [[12, 1], [2, 28]],
+  winter: [[12, 1], [2, 29]],
   summer: [[5, 25], [8, 31]],
 };
 export const seasonActive = (id, date = new Date()) => {

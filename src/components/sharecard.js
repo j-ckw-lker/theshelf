@@ -1,6 +1,7 @@
 // Shareable images: one canvas kit for every card the app makes (year in review, collages, double features), the hook
 // that renders a card from its options, and sharing or saving the result.
 import { useState, useEffect, useRef } from "react";
+import { downloadBlob } from "../lib.js";
 import { img } from "../services/tmdb.js";
 import { loadImg, imgCors } from "../services/images.js";
 import { pool } from "../services/streaming.js";
@@ -147,9 +148,7 @@ export async function shareImage(blob, name, title) {
   try {
     const file = new File([blob], name, { type: "image/png" });
     if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title }); return ""; }
-    const u = URL.createObjectURL(blob), a = document.createElement("a");
-    a.href = u; a.download = name; a.click();
-    setTimeout(() => URL.revokeObjectURL(u), 2000);
+    downloadBlob(blob, name);
     return "Saved the image.";
   } catch (e) {
     if (e?.name === "AbortError") return "";

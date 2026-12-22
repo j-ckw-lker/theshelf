@@ -1,6 +1,7 @@
 import { useState, useEffect, useLayoutEffect, useMemo, useRef, memo, Suspense } from "react";
 import { fkey, todayISO, newId, filmsWord, dayDate } from "./lib.js";
-import { KNOWN_LABELS, canonicalLabel, isDigital } from "./data/copies.js";
+import { KNOWN_LABELS, canonicalLabel } from "./data/copies.js";
+import { copiesUpdate } from "./data/film.js";
 import { tmdb, shapeTmdbMovie } from "./services/tmdb.js";
 import { seasonList } from "./data/seasons.js";
 import { TAGS, THEMES, feelList, makeFilters, buildRecipes } from "./data/shelves.js";
@@ -206,7 +207,7 @@ export default function App() {
     D.logWatch(key, date, rating);
     if (rating !== undefined) D.updateFilm(key, { rating });
     if (words?.trim()) {
-      const rewatch = !!byKey.get(key)?.diary.some((e) => e.date < date);
+      const rewatch = !!byKey.get(key)?.views.some((d) => d < date);
       const id = "d:" + newId();
       D.saveReview({ id, key, date, text: words.trim(), status: "draft", ...(rating != null ? { rating } : {}), ...(rewatch ? { rewatch } : {}) });
       showToast({ text: "Review draft saved", action: "Open", run: () => setReviewing({ key, id }) });
@@ -232,21 +233,33 @@ export default function App() {
   const [leaving, setLeaving] = useState(false);
   // The tabs sit "under" the stack: pushed a third of the way left and dimmed while any film is open.
   const covered = stack.length > 1 || (stack.length === 1 && !leaving);
+  // A page on its way out: `next` is the stack without it, put in place when the slide ends, or at once if you go somewhere else first.
+  const sliding = useRef(null);
+  const settle = () => sliding.current?.done();
+  const slideOut = (next) => {
+    if (reduceMotion()) return setStack(next);
+    const done = () => { clearTimeout(sliding.current.t); sliding.current = null; setStack(next); setLeaving(false); };
+    setLeaving(true);
+    sliding.current = { next, done, t: setTimeout(done, 330) };
+  };
   const openFilm = (f) => {
-    setLeaving(false);
+    settle();
     setStack((s) => (s[s.length - 1] === f.key ? s : [...s, f.key]));
   };
   const pushList = (entry) => {
-    setLeaving(false);
+    settle();
     setStack((s) => [...s, { ...entry, id: "list:" + ++listSeq.current }]);
   };
   const back = (opts) => {
     if (!stack.length || leaving) return;
-    const pop = () => { setStack((s) => s.slice(0, -1)); setLeaving(false); };
-    if (opts?.swiped || reduceMotion()) return pop();
-    setLeaving(true);
-    setTimeout(pop, 330);
+    const less = (s) => s.slice(0, -1);
+    if (opts?.swiped) setStack(less); else slideOut(less);
   };
+  // A film removed while its page is open, here or on another device, takes its page with it.
+  const here = (e) => typeof e !== "string" || byKey.has(e);
+  useLayoutEffect(() => {
+    if (!stack.every(here)) { settle(); setStack((s) => s.filter(here)); }
+  }, [byKey, stack]);
   // Each tab remembers where you were for TAB_MEMORY_MS: its open pages (You → Preferences), how far down you
   // were (the page and each open page), and the Library's search and filters (that tab stays mounted).
   // After that it resets to the tab's root.
@@ -254,7 +267,8 @@ export default function App() {
   const restoreSeq = useRef(0);
   const leaveTab = () => {
     const pages = [...document.querySelectorAll(".film-page:not(.leaving)")].map((el) => el.scrollTop);
-    tabMem.current[tab] = { stack: leaving ? [] : stack, y: stack.length ? lockedY : window.scrollY, pages, at: Date.now() };
+    tabMem.current[tab] = { stack: sliding.current ? sliding.current.next(stack) : stack, y: stack.length ? lockedY : window.scrollY, pages, at: Date.now() };
+    settle();
   };
   // Land in tab t: what it remembered if that's recent, otherwise its root (and a clean Library).
   const enterTab = (t) => {
@@ -263,7 +277,7 @@ export default function App() {
     const fresh = !!m && Date.now() - m.at < TAB_MEMORY_MS;
     if (m && !fresh && t === "library") setLibReset((n) => n + 1);
     setStillMount(fresh && m.stack.length > 0);
-    setStack(fresh ? m.stack : []);
+    setStack(fresh ? m.stack.filter(here) : []);
     setTab(t);
     setRestore({ n: ++restoreSeq.current, y: fresh ? m.y : 0, pages: fresh && m.stack.length ? m.pages : [] });
   };
@@ -283,8 +297,7 @@ export default function App() {
       if (t === "library") {
         if (stack.length) {
           if (leaving) return;
-          setStack((s) => s.slice(-1)); setLeaving(true);
-          setTimeout(() => { setStack([]); setLeaving(false); }, reduceMotion() ? 0 : 330);
+          setStack((s) => s.slice(-1)); slideOut(() => []);
         } else if (window.scrollY > 4) window.scrollTo({ top: 0, behavior: "smooth" });
         else { forgetScroll(); setLibReset((n) => n + 1); }
         return;
@@ -292,8 +305,7 @@ export default function App() {
       // Other tabs: pop straight back to the root, animated like iOS; tap again to scroll up.
       if (stack.length) {
         if (leaving) return;
-        setStack((s) => s.slice(-1)); setLeaving(true);
-        setTimeout(() => { setStack([]); setLeaving(false); }, reduceMotion() ? 0 : 330);
+        setStack((s) => s.slice(-1)); slideOut(() => []);
       } else window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
@@ -306,7 +318,7 @@ export default function App() {
   };
   // Home's search button: the Library from the top, ready to type.
   const searchLibrary = () => {
-    if (tab !== "library") leaveTab();
+    if (tab !== "library") leaveTab(); else settle();
     forgetScroll();
     delete tabMem.current.library;
     setStack([]); setTab("library"); setRestore({ n: ++restoreSeq.current, y: 0, pages: [] });
@@ -415,10 +427,10 @@ export default function App() {
       )}
       {copyEdit && byKey.get(copyEdit.key) && (
         <CopySheet film={byKey.get(copyEdit.key)} copy={copyEdit.copy} labels={labels} onNewLabel={D.addLabel} onClose={() => setCopyEdit(null)}
-          onSave={(copies) => { const f0 = byKey.get(copyEdit.key); D.updateFilm(copyEdit.key, { copies: copies.filter((c) => !isDigital(c)), ...(f0 ? { digital: f0.digital } : {}) }); setCopyEdit(null); }} />
+          onSave={(copies) => { const f0 = byKey.get(copyEdit.key); D.updateFilm(copyEdit.key, copiesUpdate(f0, copies)); setCopyEdit(null); }} />
       )}
       {detailsFor && byKey.get(detailsFor) && <DetailsSheet film={byKey.get(detailsFor)} onUpdate={D.updateFilm} onClose={() => setDetailsFor(null)} />}
-      {showFilters && <FilterSheet films={films} defs={defs} filters={filters} setFilters={setFilters} pins={D.pins} onClose={() => setShowFilters(false)} />}
+      {showFilters && <FilterSheet films={shelfFilms} defs={defs} filters={filters} setFilters={setFilters} pins={D.pins} onClose={() => setShowFilters(false)} />}
       {picking && byKey.get(picking.key) && (
         <PosterPicker key={picking.key} film={byKey.get(picking.key)} startTab={picking.tab} onClose={() => setPicking(null)}
           onPick={(kind, v) => {

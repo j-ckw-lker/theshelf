@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { whenIdle } from "../services/images.js";
+import { movieId } from "../services/tmdb.js";
 import { shelfKeyResolver } from "./history.js";
 
 // Your reviews, from two places:
@@ -34,7 +35,7 @@ const ENT = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'", apos: "'", nbsp
 export const unent = (t) => t.replace(/&(#\d+|#x[0-9a-f]+|\w+);/gi, (m, e) => ENT[e.toLowerCase()]
   ?? (e[0] === "#" ? String.fromCodePoint(e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : +e.slice(1)) : m));
 
-export const lbFilmUrl = (film) => (film.tmdb ? `https://letterboxd.com/tmdb/${film.tmdb}/` : `https://letterboxd.com/search/${encodeURIComponent(film.name)}/`);
+export const lbFilmUrl = (film) => (movieId(film) ? `https://letterboxd.com/tmdb/${film.tmdb}/` : `https://letterboxd.com/search/${encodeURIComponent(film.name)}/`);
 export const lbReviewUrl = (r) => (r.id.startsWith("lb:") ? "https://boxd.it/" + r.id.slice(3) : r.url || null);
 
 // Every review keyed to a shelf film. The Letterboxd export arrives once the app is idle; drafts and feed reviews are in D.reviews.
@@ -45,7 +46,8 @@ export function useReviews(D, films, byKey) {
   useEffect(() => whenIdle(() => { loadBundledReviews().then(setLbReviews, () => {}); }, 8000), []);
   const reviews = useMemo(() => {
     const shelfKey = shelfKeyResolver(films);
-    return combineReviews(lbReviews || [], D.reviews).map((r) => { const k = shelfKey(r.key); return k === r.key ? r : { ...r, key: k }; });
+    const keyed = (list) => list.map((r) => { const k = shelfKey(r.key); return k === r.key ? r : { ...r, key: k }; });
+    return combineReviews(keyed(lbReviews || []), keyed(D.reviews));   // keyed first: two spellings of a film are still one review
   }, [lbReviews, D.reviews, films]);
   const reviewsByKey = useMemo(() => {
     const m = new Map();

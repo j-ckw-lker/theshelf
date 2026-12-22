@@ -4,8 +4,8 @@ import { useSwipeBack } from "../hooks.js";
 import { Icon, I } from "../components/Icon.jsx";
 import { stillMount, Sheet } from "../components/Sheet.jsx";
 import { stackClass } from "../components/StackPage.jsx";
-import { runtimeShort, todayISO, hashStr, rng, shuffled, fmtDate, runtimeLabel, newId } from "../lib.js";
-import { tmdb } from "../services/tmdb.js";
+import { runtimeShort, todayISO, hashStr, rng, shuffled, fmtDate, runtimeLabel, newId, textMatch } from "../lib.js";
+import { tmdb, movieId } from "../services/tmdb.js";
 import { nightPlan, bestPairs, partnersFor, scorePair, reasonLine, FINISH } from "../data/pairs.js";
 import { streamLine, streamingPartners, peekStreaming, stillStreaming } from "../services/streaming.js";
 import { usePref, useServices } from "../data/prefs.js";
@@ -61,7 +61,7 @@ function PairCard({ p, finish, onOpen }) {
 // TMDB lookups per film), then kept on the device for twelve hours, so coming back to it is instant.
 function StreamingPicks({ films, ix, services, owned, seed, finish, onOpen, onServices }) {
   const anchors = useMemo(() => {
-    const pool = films.filter((f) => f.tmdb && !f.tags.includes("sell"));
+    const pool = films.filter((f) => movieId(f) && !f.tags.includes("sell"));
     const loved = pool.filter((f) => (f.rating ?? 0) >= 4);
     return shuffled(loved.length >= 8 ? loved : pool, rng(hashStr(todayISO() + "stream") + seed * 7919)).slice(0, 4);
   }, [films, seed]);
@@ -135,8 +135,8 @@ function Doubles({ films, ix, programs, view, setView, anchor, setAnchor, onNigh
   const owned = useMemo(() => new Set(films.map((f) => f.tmdb).filter(Boolean)), [films]);
   // The anchor is a film on the shelf (a key) or one found on TMDB that you don't own (an object).
   const anchorFilm = anchor ? (typeof anchor === "string" ? films.find((f) => f.key === anchor) : anchor) : null;
-  const query = q.trim().toLowerCase();
-  const matches = query ? films.filter((f) => f.name.toLowerCase().includes(query) || f.directors.some((d) => d.toLowerCase().includes(query))).slice(0, 30) : [];
+  const query = q.trim().toLowerCase(), hit = textMatch(q);
+  const matches = hit ? films.filter((f) => hit(f.name, ...f.directors)).slice(0, 30) : [];
   const recent = useMemo(() => films.filter((f) => f.lastWatched).sort((a, b) => b.lastWatched.localeCompare(a.lastWatched)).slice(0, 8), [films]);
   const byKey = useMemo(() => new Map(films.map((f) => [f.key, f])), [films]);
   const saved = programs.map((pr) => ({ pr, a: byKey.get(pr.a), b: byKey.get(pr.b) })).filter((x) => x.a && x.b);
@@ -172,7 +172,7 @@ function Doubles({ films, ix, programs, view, setView, anchor, setAnchor, onNigh
   const [streamTry, setStreamTry] = useState(0);
   const servicesSig = services.join();
   useEffect(() => {
-    if (view !== "build" || !anchorFilm?.tmdb) { setStream({ state: "idle" }); return; }
+    if (view !== "build" || !(anchorFilm && movieId(anchorFilm))) { setStream({ state: "idle" }); return; }
     let dead = false;
     // A film from outside the shelf keeps its credits while the picks reload, so its shelf partners don't blink away.
     setStream((s) => ({ state: "loading", anchor: s.anchor?.tmdb === anchorFilm.tmdb ? s.anchor : undefined }));
@@ -298,8 +298,8 @@ function Doubles({ films, ix, programs, view, setView, anchor, setAnchor, onNigh
                 <span className="section-label" style={{ margin: 0 }}>Streaming now</span>
                 <button className="link" style={{ fontSize: 14 }} onClick={() => setServicesOpen(true)}>{services.length ? services.length + (services.length === 1 ? " service" : " services") : "Any service"}</button>
               </div>
-              {!anchorFilm.tmdb && <div className="muted" style={{ fontSize: 14, padding: "6px 0" }}>This film has no TMDB match, so there's nothing to look up.</div>}
-              {anchorFilm.tmdb && stream.state === "loading" && <div className="muted" style={{ fontSize: 14, padding: "6px 0" }}>Looking for what's streaming…</div>}
+              {!movieId(anchorFilm) && <div className="muted" style={{ fontSize: 14, padding: "6px 0" }}>TMDB doesn't list this one as a film, so there's nothing to look up.</div>}
+              {movieId(anchorFilm) && stream.state === "loading" && <div className="muted" style={{ fontSize: 14, padding: "6px 0" }}>Looking for what's streaming…</div>}
               {stream.state === "error" && (
                 <div className="muted" style={{ fontSize: 14, padding: "6px 0" }}>Couldn't load streaming picks. <button className="link" style={{ fontSize: 14 }} onClick={() => setStreamTry((n) => n + 1)}>Try again</button></div>
               )}
