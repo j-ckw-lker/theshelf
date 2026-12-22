@@ -67,7 +67,7 @@ export function cardPoster(path, w) {
     if (imgCors.tmdb !== false) {
       try { const im = await loadImg(img(path, size)); imgCors.tmdb = true; return im; } catch { if (imgCors.tmdb === null) imgCors.tmdb = false; }
     }
-    try { return await loadImg("/api/img?p=" + encodeURIComponent(path) + "&size=" + (size === "w500" ? "w342" : size)); } catch { return null; }
+    try { return await loadImg("/api/img?p=" + encodeURIComponent(path) + "&size=" + (size === "w500" ? "w342" : size)); } catch { cache.delete(key); return null; }   // a miss is asked for again next time
   })());
   return cache.get(key);
 }

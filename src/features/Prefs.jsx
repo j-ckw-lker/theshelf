@@ -153,7 +153,7 @@ export function Prefs({ finish, setFinish, removed = [], onRestore }) {
           <Switch label="Count digital-only films" on={countDigital} onChange={setCountDigital} />
           {!sellRemoved && <Switch label="Hide films tagged Sell" on={hideSell} onChange={setHideSell} />}
         </div>
-        <p className="foot pref-foot">Off: films you only own digitally stay out of your shelf count, Home and Stats. Filter the Library by Digital only to see them.</p>
+        <p className="foot pref-foot">Off: films you only own digitally stay out of your shelf count, Home and Stats. Filter the Library by Digital to see them.</p>
       </section>
       {removed.length > 0 && (
         <section>

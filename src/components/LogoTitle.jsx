@@ -56,7 +56,8 @@ async function measureLogo(path) {
 // Preferences > Theme > Film titles: "logo" (the studio title art, default) or "text" (the name, set in the theme's type).
 export function LogoTitle({ film }) {
   const [style] = usePref("shelf-title-style", "logo");
-  return <LogoTitleArt key={style} film={style === "text" ? { ...film, logo: null } : film} />;
+  const logo = style === "text" ? null : film.logo;
+  return <LogoTitleArt key={logo || "text"} film={{ ...film, logo }} />;   // a different logo starts over: what we know of the last one doesn't apply
 }
 function LogoTitleArt({ film: f0 }) {
   const film = f0.logo && /\.svg$/i.test(f0.logo) ? { ...f0, logo: logoPng(f0.logo) } : f0;

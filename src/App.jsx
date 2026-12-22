@@ -206,8 +206,12 @@ export default function App() {
   };
   const pinDeck = (x) => D.pinTonight(x.tonight ? null : x.key);
   const removeFilm = (f) => {
+    const at = D.deck.findIndex((x) => x.key === f.key), spot = D.deck[at];
     D.updateFilm(f.key, { removed: todayISO() });
-    showToast({ text: f.name + " removed from your collection", action: "Undo", run: () => D.updateFilm(f.key, { removed: undefined }) });
+    showToast({ text: f.name + " removed from your collection", action: "Undo", run: () => {
+      restoreFilm(f.key);
+      if (spot) D.setDeck((d) => [...d.slice(0, at), spot, ...d.slice(at)]);   // removing it took it off deck too
+    } });
   };
   const restoreFilm = (key) => D.updateFilm(key, { removed: undefined });
   // A few words typed while logging start a review draft for that watch.
@@ -221,7 +225,7 @@ export default function App() {
       showToast({ text: "Review draft saved", action: "Open", run: () => setReviewing({ key, id }) });
     }
   };
-  const { reviews, reviewsByKey, draftCount } = useReviews(D, films, byKey);
+  const { reviews, reviewsByKey, draftCount } = useReviews(D, films);
   const [reviewing, setReviewing] = useState(null); // { key, id }, plus fresh: true for one not saved yet
   const reviewOpen = reviewing && (() => {
     const list = reviewsByKey.get(reviewing.key) || [];
@@ -238,16 +242,16 @@ export default function App() {
 
   // Film pages use a plain iOS-style push: the page slides in the instant you tap (no screen snapshot
   // to wait for, unlike a view transition) and slides back out to the right.
-  const [leaving, setLeaving] = useState(false);
+  const [leaving, setLeaving] = useState(null);   // "page": the top page goes; "all": every page goes, and only the top one is seen leaving
   // The tabs sit "under" the stack: pushed a third of the way left and dimmed while any film is open.
-  const covered = stack.length > 1 || (stack.length === 1 && !leaving);
+  const covered = leaving === "all" ? false : stack.length > (leaving ? 1 : 0);
   // A page on its way out: `next` is the stack without it, put in place when the slide ends, or at once if you go somewhere else first.
   const sliding = useRef(null);
   const settle = () => sliding.current?.done();
-  const slideOut = (next) => {
+  const slideOut = (next, what = "page") => {
     if (reduceMotion()) return setStack(next);
-    const done = () => { clearTimeout(sliding.current.t); sliding.current = null; setStack(next); setLeaving(false); };
-    setLeaving(true);
+    const done = () => { clearTimeout(sliding.current.t); sliding.current = null; setStack(next); setLeaving(null); };
+    setLeaving(what);
     sliding.current = { next, done, t: setTimeout(done, 330) };
   };
   const openFilm = (f) => {
@@ -299,22 +303,12 @@ export default function App() {
   }, [restore]);
   const goTab = (t) => {
     if (t === tab) {
-      // Library tab, while in the Library: from a film page, the first tap closes the pages and leaves you exactly
-      // where you were (same spot, search and filters). On the Library itself, a tap scrolls to the top; a tap when
-      // you're already at the top is the full reset (no search, no filters).
-      if (t === "library") {
-        if (stack.length) {
-          if (leaving) return;
-          setStack((s) => s.slice(-1)); slideOut(() => []);
-        } else if (window.scrollY > 4) window.scrollTo({ top: 0, behavior: "smooth" });
-        else { forgetScroll(); setLibReset((n) => n + 1); }
-        return;
-      }
-      // Other tabs: pop straight back to the root, animated like iOS; tap again to scroll up.
-      if (stack.length) {
-        if (leaving) return;
-        setStack((s) => s.slice(-1)); slideOut(() => []);
-      } else window.scrollTo({ top: 0, behavior: "smooth" });
+      // The tab you're on: the first tap closes every open page, animated like iOS, and leaves you exactly where you were
+      // (in the Library, same spot, search and filters). Then a tap scrolls to the top, and in the Library one more at
+      // the top is the full reset (no search, no filters).
+      if (stack.length) { if (!leaving) slideOut(() => [], "all"); }
+      else if (t !== "library" || window.scrollY > 4) window.scrollTo({ top: 0, behavior: "smooth" });
+      else { forgetScroll(); setLibReset((n) => n + 1); }
       return;
     }
     leaveTab();
@@ -377,7 +371,7 @@ export default function App() {
       <div className={"nav-dim" + (covered ? " on" : "")} aria-hidden="true" />
       {tab === "library" && !top && <BackToTop key={tab} />}
 
-      {stack.slice(-2).map((e, i, arr) => {
+      {stack.slice(leaving === "all" ? -1 : -2).map((e, i, arr) => {
         const isTop = i === arr.length - 1;
         const depth = stack.length - arr.length + i; // position in the whole stack
         const label = depth > 0 ? entryName(stack[depth - 1]) : TAB_NAMES[tab];

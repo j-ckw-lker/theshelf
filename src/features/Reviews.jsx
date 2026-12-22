@@ -81,7 +81,8 @@ export function ReviewSheet({ film, review, onSave, onDelete, onClose }) {
     const t = setTimeout(() => r.text.trim() && onSave(r), 500);
     return () => clearTimeout(t);
   }, [r]);
-  const dates = [...new Set([todayISO(), ...film.diary.map((e) => e.date).reverse(), review.date])].filter(Boolean).slice(0, 6);
+  const recent = [...new Set([todayISO(), ...film.diary.map((e) => e.date).reverse()])].slice(0, 6);
+  const dates = [...new Set([...recent, review.date])].filter(Boolean);   // its own date always shows, however old
   const copy = async () => {
     try { await navigator.clipboard.writeText(r.text); setCopied(true); } catch { setCopied(false); }
     onSave(r);
@@ -121,7 +122,6 @@ export function ReviewSheet({ film, review, onSave, onDelete, onClose }) {
     </Sheet>
   );
 }
-// You → Reviews: drafts waiting to be finished, and everything posted.
 // A review's film: the one on your shelf, or just its name and year for films you've reviewed but don't own.
 export const reviewFilm = (key, byKey) => {
   const f = byKey.get(key);

@@ -13,12 +13,14 @@
 const V = "v1";
 const SHELL = "shell-" + V, ASSETS = "assets-" + V, API = "api-" + V, IMAGES = "images-v2";   // v2: v1 held opaque copies (unknown status, unusable for crossorigin <img>)
 const KEEP = [SHELL, ASSETS, API, IMAGES];
+const BUILDS = "/saved-builds";   // in SHELL: [{ id, files }], newest first
 const MAX_IMAGES = 2500, MAX_API = 1500;
 
+const entryFiles = (html) => [...new Set([...html.matchAll(/(?:src|href)=["']([^"']+)["']/g)].map((m) => m[1]).filter((path) => path.startsWith("/assets/")))];
 async function saveShell(response) {
   if (!response.ok) throw new Error("Couldn't download the app shell.");
   const html = await response.clone().text();
-  const assets = [...new Set([...html.matchAll(/(?:src|href)=["']([^"']+)["']/g)].map((m) => m[1]).filter((path) => path.startsWith("/assets/")))];
+  const assets = entryFiles(html);
   if (!assets.some((path) => path.endsWith(".js"))) throw new Error("The app shell has no build entry.");
   const cache = await caches.open(SHELL);
   // Do not swap HTML until its entry scripts and styles are available. Keep the old hashes for
@@ -33,10 +35,26 @@ const savedAsset = async (key) => await caches.match(key, { cacheName: SHELL }) 
 // copy of the app without them would crash on Stats or Reviews. Best effort, and retried on every open until they're all here.
 async function saveScreens() {
   try {
-    const { files = [] } = await (await fetch("/version.json", { cache: "no-store" })).json();
+    const { id, files = [] } = await (await fetch("/version.json", { cache: "no-store" })).json();
     const cache = await caches.open(ASSETS);
     await Promise.all(files.map(async (path) => { if (!await savedAsset(path)) await cache.add(path); }));
+    await dropOldBuilds(id, files);
   } catch { /* next open */ }
+}
+// Once a build is all here, the scripts and styles of builds older than the one before it go, or every deploy would stay on the
+// phone for good. The one before stays: a page may still be open on it. Fonts and pictures aren't tied to a build.
+async function dropOldBuilds(id, files) {
+  const shell = await caches.open(SHELL), noted = await shell.match(BUILDS);
+  const before = noted ? (await noted.json()) : [];
+  if (before[0]?.id === id) return;
+  const builds = [{ id, files: [...files, ...entryFiles(await (await shell.match("/")).text())] }, ...before.slice(0, 1)];
+  await shell.put(BUILDS, new Response(JSON.stringify(builds)));
+  if (!before.length) return;   // nothing noted yet, so no telling which build is the one before
+  const wanted = new Set(builds.flatMap((b) => b.files));
+  for (const c of [shell, await caches.open(ASSETS)]) for (const req of await c.keys()) {
+    const { pathname } = new URL(req.url);
+    if (/^\/assets\/.+\.(js|css)$/.test(pathname) && !wanted.has(pathname)) await c.delete(req);
+  }
 }
 async function installShell() {
   const response = await fetch("/", { cache: "no-store" });

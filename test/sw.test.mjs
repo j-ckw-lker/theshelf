@@ -107,7 +107,7 @@ test("install caches the new HTML and its hashed assets before activating", asyn
   await install;
   assert.deepEqual(instance.state(), {
     added: ["/manifest.json", "/icon-192.png", "/assets/app-123.css", "/assets/app-456.js", "/assets/Stats-789.js"],
-    stored: ["/"], skipped: true,
+    stored: ["/", "/saved-builds"], skipped: true,
   });
 });
 
@@ -161,6 +161,26 @@ test("Reload on the new-version bar waits for the new version, once", async () =
   assert.match(await (await fetchFrom(instance, "/", "navigate")).text(), /app-456.js/);
   await fetchFrom(instance, "/", "navigate");
   assert.deepEqual(instance.timers.map((t) => t.ms), [15000, 1000]);
+});
+
+test("old builds go once a new one is saved: the last two stay, and so do fonts", async () => {
+  const listeners = {}, stores = {};
+  const open = async (name) => { const m = (stores[name] ||= new Map()); const at = (k) => (typeof k === "string" ? k : new URL(k.url).pathname);
+    return { match: async (k) => m.get(at(k))?.clone(), put: async (k, res) => { m.set(at(k), res); }, delete: async (k) => m.delete(at(k)), keys: async () => [...m.keys()].map((p) => ({ url: "https://theshelf.test" + p })),
+      add: async (p) => { m.set(p, new Response(p)); }, addAll: async (ps) => ps.forEach((p) => m.set(p, new Response(p))) }; };
+  let build = 1;
+  vm.runInNewContext(source, {
+    self: { addEventListener: (name, listener) => { listeners[name] = listener; }, skipWaiting: async () => {} },
+    caches: { open, match: async (k, { cacheName }) => (await open(cacheName)).match(k), keys: async () => [] },
+    fetch: async (url) => (url === "/version.json" ? Response.json({ id: "b" + build, files: [`/assets/app-${build}.js`, `/assets/Stats-${build}.js`, "/assets/react.js"] })
+      : new Response(`<link href="/assets/app-${build}.css"><script src="/assets/app-${build}.js"></script>`)),
+    location: { origin: "https://theshelf.test" }, Request, Response, URL, Promise, Error, Set, setTimeout,
+  });
+  const visit = async () => { const waits = []; listeners.fetch({ request: { url: "https://theshelf.test/", method: "GET", mode: "navigate" }, respondWith: (p) => waits.push(p), waitUntil: (p) => waits.push(p) }); await Promise.all(waits); };
+  const saved = () => Object.values(stores).flatMap((m) => [...m.keys()]).filter((p) => p.startsWith("/assets/")).sort();
+  (await open("assets-v1")).put("/assets/inter.woff2", new Response("font"));
+  for (build of [1, 2, 3, 3]) await visit();
+  assert.deepEqual(saved(), ["/assets/Stats-2.js", "/assets/Stats-3.js", "/assets/app-2.css", "/assets/app-2.js", "/assets/app-3.css", "/assets/app-3.js", "/assets/inter.woff2", "/assets/react.js"]);
 });
 
 // Images: `saved` is what the worker has kept, `network` answers each request (or throws).

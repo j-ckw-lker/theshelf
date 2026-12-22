@@ -41,7 +41,7 @@ export const lbReviewUrl = (r) => (r.id.startsWith("lb:") ? "https://boxd.it/" +
 // Every review keyed to a shelf film. The Letterboxd export arrives once the app is idle; drafts and feed reviews are in D.reviews.
 // Reviews are keyed by Letterboxd's title and year; a film added in the app can carry TMDB's spelling or a year off,
 // so anything that doesn't hit a shelf key exactly is matched the way watch history is.
-export function useReviews(D, films, byKey) {
+export function useReviews(D, films) {
   const [lbReviews, setLbReviews] = useState(null);
   useEffect(() => whenIdle(() => { loadBundledReviews().then(setLbReviews, () => {}); }, 8000), []);
   const reviews = useMemo(() => {
@@ -55,6 +55,6 @@ export function useReviews(D, films, byKey) {
     m.forEach((list) => list.sort(reviewOrder));
     return m;
   }, [reviews]);
-  const draftCount = useMemo(() => D.reviews.filter((r) => r.status === "draft" && byKey.has(r.key)).length, [D.reviews, byKey]);
+  const draftCount = useMemo(() => D.reviews.filter((r) => r.status === "draft").length, [D.reviews]);   // owned or not, like the Reviews page
   return { reviews, reviewsByKey, draftCount };
 }
