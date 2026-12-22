@@ -9,6 +9,7 @@ import { normTitle } from "./history.js";
 import { useStored } from "./prefs.js";
 import { togglePin, movePins } from "./pins.js";
 import { patchCop } from "./challenge.js";
+import { deckItem } from "./deck.js";
 
 // Watch log: per film, a list of { date, rating? }. Older saves stored a single date string.
 
@@ -21,7 +22,7 @@ export function useData() {
   const [seasonPrefs, setSeasonPrefs] = useStored("shelf-seasons", NO_SEASON_CFG); // same shape as feelPrefs
   const [feelPrefs, setFeelPrefs] = useStored("shelf-feels", NO_FEEL_CFG); // { custom: [{id, name}], names: {id: name}, hidden: [id] }
   const [labels, setLabels] = useStored("shelf-labels", []); // labels you've typed, offered as chips from then on
-  // On deck: a short running pool of films you might watch this week. { key, added, tonight? }
+  // On deck (shape, and when a film leaves, in deck.js).
   const [deck, setDeck] = useStored("shelf-deck", []);
   // Reviews written here, plus ones the Letterboxd feed brought in (shape in reviews.js).
   const [reviews, setReviews] = useStored("shelf-reviews", []);
@@ -97,7 +98,7 @@ export function useData() {
       setSeasonPrefs((p) => ({ ...NO_SEASON_CFG, ...p, custom: (p.custom || []).filter((c) => c.id !== id) }));
       setUserData((d) => Object.fromEntries(Object.entries(d).map(([k, u]) => [k, Array.isArray(u.seasons) ? { ...u, seasons: u.seasons.filter((x) => x !== id) } : u])));
     },
-    toggleDeck: (k) => setDeck((d) => (d.some((x) => x.key === k) ? d.filter((x) => x.key !== k) : [...d, { key: k, added: todayISO() }])),
+    toggleDeck: (k, lastWatch) => setDeck((d) => (d.some((x) => x.key === k) ? d.filter((x) => x.key !== k) : [...d, deckItem(k, lastWatch)])),
     removeDeck: (k) => setDeck((d) => d.filter((x) => x.key !== k)),
     // Hand-arranged order: `keys` is the visible deck, front to back; anything not in it keeps its place at the end.
     orderDeck: (keys) => setDeck((d) => {
@@ -149,14 +150,10 @@ export function useData() {
       return next;
     }),
     removeFilm: (k) => setAdded((a) => a.filter((f) => fkey(f) !== k)),
-    logWatch: (k, date = todayISO(), rating) => {
-      setWatchLog((w) => ({
-        ...w,
-        [k]: [...entriesOf(w[k]).filter((e) => e.date !== date), { date, ...(rating != null ? { rating } : {}) }].sort((a, b) => a.date.localeCompare(b.date)),
-      }));
-      // Watched it: it comes off deck (unless the watch you logged predates putting it there).
-      setDeck((d) => (d.some((x) => x.key === k && date >= x.added) ? d.filter((x) => !(x.key === k && date >= x.added)) : d));
-    },
+    logWatch: (k, date = todayISO(), rating) => setWatchLog((w) => ({
+      ...w,
+      [k]: [...entriesOf(w[k]).filter((e) => e.date !== date), { date, ...(rating != null ? { rating } : {}) }].sort((a, b) => a.date.localeCompare(b.date)),
+    })),
     unlogWatch: (k, date) => setWatchLog((w) => {
       const left = date ? entriesOf(w[k]).filter((e) => e.date !== date) : [];
       const { [k]: _, ...rest } = w;

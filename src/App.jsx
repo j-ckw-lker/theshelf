@@ -1,5 +1,5 @@
 import { useState, useEffect, useLayoutEffect, useMemo, useRef, memo, Suspense } from "react";
-import { fkey, todayISO, newId, dayDiff, filmsWord, dayDate } from "./lib.js";
+import { fkey, todayISO, newId, filmsWord, dayDate } from "./lib.js";
 import { KNOWN_LABELS, canonicalLabel, isDigital } from "./data/copies.js";
 import { tmdb, shapeTmdbMovie } from "./services/tmdb.js";
 import { seasonList } from "./data/seasons.js";
@@ -14,6 +14,7 @@ import { useCollection, isSeedFilm } from "./data/collection.js";
 import { useBackgroundChores } from "./data/chores.js";
 import { useReviews } from "./data/reviews.js";
 import { copDone } from "./data/challenge.js";
+import { lastWatchOf, liveDeck } from "./data/deck.js";
 import { useLetterboxdFeed } from "./services/letterboxd.js";
 import { useEvent, useLongPress, lazyScreen } from "./hooks.js";
 import { whenIdle } from "./services/images.js";
@@ -165,13 +166,14 @@ export default function App() {
   const [copyEdit, setCopyEdit] = useState(null);
   const [detailsFor, setDetailsFor] = useState(null);
 
-  // On deck: what's still in the running this week. Films drop off after the chosen number of days.
+  // On deck: what's still in the running this week. Films drop off once watched, or after the chosen number of days.
   const [deckDays] = usePref("shelf-deck-days", 7);
+  const lastWatch = useMemo(() => lastWatchOf(D.cop), [D.cop]);
   const deck = useMemo(() => {
     const today = todayISO();
-    return D.deck.filter((x) => byKey.has(x.key) && dayDiff(x.added) < deckDays)
+    return liveDeck(D.deck, byKey, deckDays, lastWatch)
       .map((x) => ({ ...x, tonight: x.tonight === today, f: byKey.get(x.key) }));
-  }, [D.deck, byKey, deckDays, home.date]);
+  }, [D.deck, byKey, deckDays, lastWatch, home.date]);
   useEffect(() => {
     const live = new Set(deck.map((x) => x.key));
     if (D.deck.some((x) => !live.has(x.key))) D.setDeck((d) => d.filter((x) => live.has(x.key)));
@@ -190,7 +192,7 @@ export default function App() {
   const [deckAdd, setDeckAdd] = useState(false);
   const toggleDeck = (f, quiet) => {
     const on = deckKeys.has(f.key);
-    D.toggleDeck(f.key);
+    D.toggleDeck(f.key, lastWatch(f));
     if (quiet) return;
     if (on) showToast({ text: f.name + " is off deck" });
     else showToast({ text: `${f.name} is on deck · ${filmsWord(deck.length + 1)} this week`, action: "View", go: "deck" });

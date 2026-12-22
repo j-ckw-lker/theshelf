@@ -20,6 +20,8 @@ export const copSlots = (cop = {}, seed = SEED) => seed.map((s, i) => {
   };
 });
 export const copDone = (cop = {}) => Object.values(cop).filter((u) => u && u.date).length;
+// TMDB id -> watched date, for the slots you've ticked.
+export const copWatches = (cop) => new Map(copSlots(cop).filter((s) => s.done).map((s) => [Number(s.film.tmdb), s.date]));
 export const COP_TOTAL = SEED.length;
 
 // Apply an edit to one slot. Empty values (null, undefined, "") remove the field, and a slot with nothing left is
