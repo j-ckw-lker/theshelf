@@ -61,21 +61,21 @@ html[data-look="softfocus"] {
 }
 html[data-look="colorfield"] {
   color-scheme: light;
-  --bg: #F8F6EF; --bg-2: #E4EFEB; --sheet: #FFFFFF;
-  --label: #163B3A; --hi-rgb: 22, 59, 58; --ink-rgb: 22, 59, 58; --bg-rgb: 248, 246, 239;
-  --label-2: #526765; --label-3: #768985;
-  --rule: #D4DFD9; --rule-soft: rgba(22, 59, 58, 0.07);
-  --fill: #E4EFEB; --fill-strong: #FFFFFF;
-  --accent: #176960; --accent-text: #B54A32; --accent-rgb: 181, 74, 50; --accent-soft: rgba(181, 74, 50, 0.14);
-  --star: #B54A32; --people: #163B3A;
-  --mark-fill: #DCEAE6; --mark-line: #738B83; --mark-ink: #B54A32;
+  --bg: #EAE4D9; --bg-2: #D9E2DB; --sheet: #F5F1E8;
+  --label: #163B3A; --hi-rgb: 22, 59, 58; --ink-rgb: 22, 59, 58; --bg-rgb: 234, 228, 217;
+  --label-2: #4A5F5D; --label-3: #6A7D79;
+  --rule: #CCCEC3; --rule-soft: rgba(22, 59, 58, 0.07);
+  --fill: #D9E2DB; --fill-strong: #F5F1E8;
+  --accent: #176960; --accent-text: #A8432C; --accent-rgb: 168, 67, 44; --accent-soft: rgba(168, 67, 44, 0.14);
+  --star: #A8432C; --people: #163B3A;
+  --mark-fill: #CDDCD5; --mark-line: #677F77; --mark-ink: #A8432C;
   --danger: #A52A28;
-  --bar-bg: #F8F6EF; --float-bg: #FFFFFF; --menu-bg: #FFFFFF;
-  --raised: #FFFFFF; --switch-off: #D4DFD9;
-  --empty-a: #E4EFEB; --empty-b: #DCEAE6; --dim: #738B83;
+  --bar-bg: #EAE4D9; --float-bg: #F5F1E8; --menu-bg: #F5F1E8;
+  --raised: #F5F1E8; --switch-off: #CCCEC3;
+  --empty-a: #D9E2DB; --empty-b: #CDDCD5; --dim: #677F77;
   --radius-poster: 7px;
-  --primary: #176960; --on-primary: #FFFFFF; --surface: #E4EFEB; --selected: #DCEAE6;
-  --control: #738B83; --band: #163B3A; --glyph: #D2593F;
+  --primary: #176960; --on-primary: #FFFFFF; --surface: #D9E2DB; --selected: #CDDCD5;
+  --control: #677F77; --band: #163B3A; --glyph: #D2593F;
   --r-btn: 22px; --r-chip: 19px; --r-card: 15px;
   --font: "DM Sans", -apple-system, system-ui, sans-serif;
   --font-display: "Jost", system-ui, sans-serif;
@@ -220,7 +220,7 @@ html[data-look="softfocus"] .deal-head { border-top: 0; margin-top: 12px; paddin
 html[data-look="softfocus"] .tab.on { color: var(--primary); }
 html[data-look="softfocus"] .tab.on svg { background: rgba(196, 181, 253, 0.16); border-radius: 14px; padding: 4px 14px; margin: -4px 0 -1px; box-sizing: content-box; }
 
-/* ---------- Colorfield: Jost / DM Sans, warm white, teal, brick-coral ---------- */
+/* ---------- Colorfield: Jost / DM Sans, oat (Jack, Dec 22: warm white glared), teal, brick-coral ---------- */
 html[data-look="colorfield"] :is(.hero-top, .intro) .brand { font-family: "Jost", system-ui, sans-serif; font-weight: 600; font-size: 29px; letter-spacing: -0.3px; }
 html[data-look="colorfield"] .hero::after { height: 150px; background: linear-gradient(to bottom, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.7)); }
 html[data-look="colorfield"] .hero-title span { font-size: 42px; font-weight: 600; letter-spacing: -0.6px; line-height: 1; }

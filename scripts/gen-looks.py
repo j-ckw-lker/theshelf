@@ -22,9 +22,9 @@ LOOKS = {
     text3="#7F839A", primary="#C4B5FD", onPrimary="#191328", accent="#C4B5FD", divider="#303442", control="#777D96", nav="#161925",
     danger="#FF9B92", star="#C4B5FD", band="#10131E", glyph="#C4B5FD",
     body='"Manrope"', display='"Manrope", system-ui, sans-serif', poster=7, btn=26, chip=20, card=14),
-  "colorfield": dict(light=True, bg="#F8F6EF", surface="#E4EFEB", raised="#FFFFFF", selected="#DCEAE6", text="#163B3A", text2="#526765",
-    text3="#768985", primary="#176960", onPrimary="#FFFFFF", accent="#B54A32", divider="#D4DFD9", control="#738B83", nav="#F8F6EF",
-    danger="#A52A28", star="#B54A32", band="#163B3A", glyph="#D2593F",
+  "colorfield": dict(light=True, bg="#EAE4D9", surface="#D9E2DB", raised="#F5F1E8", selected="#CDDCD5", text="#163B3A", text2="#4A5F5D",
+    text3="#6A7D79", primary="#176960", onPrimary="#FFFFFF", accent="#A8432C", divider="#CCCEC3", control="#677F77", nav="#EAE4D9",
+    danger="#A52A28", star="#A8432C", band="#163B3A", glyph="#D2593F",
     body='"DM Sans"', display='"Jost", system-ui, sans-serif', poster=7, btn=22, chip=19, card=15),
 }
 # Dark tones for the light looks Jack wanted at night. Extrapolated from each identity (the handoff boards are light only):
@@ -188,7 +188,7 @@ html[data-look="softfocus"] .deal-head { border-top: 0; margin-top: 12px; paddin
 html[data-look="softfocus"] .tab.on { color: var(--primary); }
 html[data-look="softfocus"] .tab.on svg { background: rgba(196, 181, 253, 0.16); border-radius: 14px; padding: 4px 14px; margin: -4px 0 -1px; box-sizing: content-box; }
 
-/* ---------- Colorfield: Jost / DM Sans, warm white, teal, brick-coral ---------- */
+/* ---------- Colorfield: Jost / DM Sans, oat (Jack, Dec 22: warm white glared), teal, brick-coral ---------- */
 html[data-look="colorfield"] :is(.hero-top, .intro) .brand { font-family: "Jost", system-ui, sans-serif; font-weight: 600; font-size: 29px; letter-spacing: -0.3px; }
 html[data-look="colorfield"] .hero::after { height: 150px; background: linear-gradient(to bottom, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.7)); }
 html[data-look="colorfield"] .hero-title span { font-size: 42px; font-weight: 600; letter-spacing: -0.6px; line-height: 1; }

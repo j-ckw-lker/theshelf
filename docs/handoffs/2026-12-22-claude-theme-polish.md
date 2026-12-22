@@ -13,3 +13,9 @@ Branch `claude/project-thread-p7i2kk`, base 2734b48. Jack picked from mockups ("
 - Checked: 12 screens x 6 look configs before/after: only Home, film pages, Soft Focus's Theme page and Video Club's sheet over Home differ;
   Library, You, On deck, Stats byte-identical. `logos` for Soft Focus, Now Playing, Video Club; all flows; `npm test`; real TMDB art, Glow Strong on the ledge.
 - Open: Chromium only. The Soft Focus wash is a large CSS blur with a mask, so it wants a look on Jack's iPhone.
+
+## Follow-up: Colorfield light is oat
+
+Jack: light Colorfield is too white. He picked oat (#EAE4D9) over cream and sand. Cards are #F5F1E8 instead of white; the teal tints, grey text, chip
+outlines and coral links went a step darker to keep their contrast (links 4.7:1, grey text 5.4:1 on the page). One token row in gen-looks.py. Share cards
+in Colorfield follow it, since they read the look's CSS. Checked: `themes` for the other five configs byte-identical, full `cover` for Colorfield looked over.
