@@ -6,7 +6,6 @@ import { store, readJSON, newId } from "../lib.js";
 import { mergeDocs } from "./merge.js";
 import { hasUnsaved, onUnsaved } from "./saves.js";
 import { hasPersonalData } from "./sync-data.js";
-import { feedWatches } from "../services/letterboxd.js";
 
 // ─── SYNC ───────────────────────────────────────────────────────────────
 // Keeps a copy of everything personal on the server (api/sync.js), locked with a passphrase:
@@ -133,9 +132,9 @@ export function useSync(D) {
       store.set("shelf-sync-pass", p);
       if (!doc) { saveMeta({ version: null, synced: null }); setPass(p); return; }               // empty cloud: this phone uploads
       const local = payloadRef.current;
-      if (!hasPersonalData(local, feedWatches())) {
+      if (!hasPersonalData(local)) {
         // Nothing of yours here yet, at most what the Letterboxd feed just brought in: no question to ask, and those join the cloud's.
-        const fed = { ...doc.data, watchLog: local.watchLog, reviews: local.reviews };
+        const fed = { ...doc.data, watchLog: local.watchLog, reviews: local.reviews, lbSeen: local.lbSeen };
         adopt(mergeDocs(doc.data, fed), { version: doc.version, at: doc.updatedAt, synced: JSON.stringify(doc.data) }); setPass(p);
         setStatus({ state: "ok", at: doc.updatedAt, restored: true });
         return;

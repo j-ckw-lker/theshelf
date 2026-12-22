@@ -12,6 +12,7 @@ const target = () => { const on = new Set(); return { addEventListener: (t, f) =
 globalThis.window = Object.assign(globalThis, target());
 globalThis.document = { ...target(), visibilityState: "visible", nodeType: 9 };
 globalThis.HTMLIFrameElement = class {};
+Object.defineProperty(globalThis, "navigator", { value: { onLine: true, userAgent: "" }, configurable: true });
 const container = () => ({ ...target(), nodeType: 1, nodeName: "DIV", tagName: "DIV", namespaceURI: "http://www.w3.org/1999/xhtml", ownerDocument: document, textContent: "" });
 const { createRoot } = await import("react-dom/client");
 
@@ -30,13 +31,14 @@ globalThis.localStorage = {
 };
 
 // ── The cloud: same version rule as api/sync.js ──
-let cloud, puts, beforePut, hang = false;
+let cloud, puts, beforePut, hang = false, feed = [];
 const clone = (x) => JSON.parse(JSON.stringify(x));
-globalThis.fetch = async (url, { method, body, signal }) => {
+globalThis.fetch = async (url, { method, body, signal } = {}) => {
   if (hang) return new Promise((_, no) => signal?.addEventListener("abort", () => no(new Error("aborted"))));
   await wait(5);
-  const reply = (status, j) => ({ status, ok: status < 400, json: async () => clone(j) });
+  const reply = (status, j) => ({ headers: { get: () => "application/json" }, status, ok: status < 400, json: async () => clone(j) });
   if (dead) throw new Error("app closed");
+  if (url.startsWith("/api/letterboxd")) return reply(200, { entries: feed });
   if (method === "GET") return reply(200, { doc: cloud });
   beforePut?.(); beforePut = null;
   const b = JSON.parse(body);
@@ -56,7 +58,8 @@ async function launch() {
   v.moduleGraph.invalidateAll();                     // a fresh start: nothing kept in memory
   const { useData } = await v.ssrLoadModule("/src/data/useData.js");
   const { useSync } = await v.ssrLoadModule("/src/data/sync.js");
-  const App = () => { D = useData(); sync = useSync(D); return null; };
+  const { useLetterboxdFeed } = await v.ssrLoadModule("/src/services/letterboxd.js");
+  const App = () => { D = useData(); sync = useSync(D); useLetterboxdFeed([], D); return null; };
   root = createRoot(container());
   root.render(createElement(App));
   await wait();
@@ -68,7 +71,7 @@ const bookmark = () => JSON.parse(disk.get("shelf-sync-meta")).version;
 // A phone and a cloud that agree: Alien has a note.
 async function start() {
   root?.unmount(); root = null;
-  disk.clear(); cloud = null; puts = 0; beforePut = null; hang = false;
+  disk.clear(); cloud = null; puts = 0; beforePut = null; hang = false; feed = [];
   disk.set("shelf-sync-pass", "test-passphrase");
   disk.set("shelf-userdata", JSON.stringify({ [A]: { note: "one" } }));
   await launch();
@@ -174,6 +177,44 @@ await test("logging a day twice updates it: rating and rewatch stay unless chang
   assert.deepEqual(D.watchLog[A], [{ date: "2026-12-20", rewatch: true }]);
 });
 
+// A watch the Letterboxd feed brings in, unlogged on one device, stays gone on all of them.
+const entry = { id: "letterboxd-review-1", name: "Heat", year: "1995", date: "2026-12-20", rating: 4 };
+const W = H + "@" + entry.date;
+const checkFeed = async () => { disk.delete("shelf-lb-feed"); await reopen(); await wait(); };
+await test("unlogged on another device before this one reads the feed: it isn't brought in", async () => {
+  otherDevice((d) => { d.lbSeen = { [entry.id]: W }; });
+  await reopen();
+  feed = [entry]; await checkFeed();
+  assert.deepEqual([D.watchLog, cloud.data.watchLog], [{}, {}]);
+});
+await test("unlogged there, but this one read the feed before it heard: the watch goes", async () => {
+  feed = [entry];
+  const before = clone(cloud);
+  D.importDiary({ [H]: [{ date: entry.date, rating: 4 }] }); D.setLbSeen({ [entry.id]: W });
+  cloud = { ...before, data: { ...before.data, lbSeen: { [entry.id]: W } }, version: before.version + 1 };
+  await reopen(); await wait();
+  assert.deepEqual([D.watchLog, cloud.data.watchLog], [{}, {}]);
+});
+await test("unlogged here, while another device had just brought it in: the watch goes", async () => {
+  D.setLbSeen({ [entry.id]: W });
+  otherDevice((d) => { d.watchLog = { [H]: [{ date: entry.date, rating: 4 }] }; d.lbSeen = { [entry.id]: W }; });
+  await wait(600);
+  assert.deepEqual([D.watchLog, cloud.data.watchLog], [{}, {}]);
+});
+await test("a watch both brought in, or logged again by hand, stays", async () => {
+  feed = [entry]; await checkFeed();
+  assert.equal(D.watchLog[H].length, 1);
+  D.unlogWatch(H, entry.date); await wait(400);
+  D.logWatch(H, entry.date, 5); await wait(400);
+  await checkFeed(); otherDevice(); await reopen();
+  assert.deepEqual([D.watchLog[H], cloud.data.watchLog[H]], [[{ date: entry.date, rating: 4 }], [{ date: entry.date, rating: 4 }]]);
+});
+await test("unlogged on a build before the list synced: still gone, and the other devices hear about it", async () => {
+  disk.set("shelf-lb-feed", JSON.stringify({ v: 2, at: 0, ids: [entry.id] }));
+  feed = [entry]; await reopen(); await wait(400);
+  assert.deepEqual([D.watchLog, cloud.data.lbSeen], [{}, { [entry.id]: W }]);
+});
+
 // First connect, on a phone that isn't syncing yet.
 const connect = async (own, extra = {}) => {
   disk.clear();
@@ -189,12 +230,12 @@ await test("connecting an empty phone brings everything down and sends nothing",
 });
 await test("a new phone where only the Letterboxd feed has run: restores without asking, and keeps the new watch", async () => {
   otherDevice((d) => { d.watchLog = { [A]: [{ date: "2026-12-01" }] }; d.pins = { library: ["format:dvd"] }; });
-  await connect(null, { "shelf-watchlog": { [H]: [{ date: "2026-12-20", rating: 4 }] }, "shelf-lb-feed": { v: 2, at: Date.now(), ids: ["1"], brought: [H + "@2026-12-20"] } });
+  await connect(null, { "shelf-watchlog": { [H]: [{ date: "2026-12-20", rating: 4 }] }, "shelf-lb-seen": { r1: H + "@2026-12-20" } });
   assert.equal(sync.status.state, "ok");
   assert.deepEqual([notes(D), D.pins.library, Object.keys(D.watchLog).sort(), Object.keys(cloud.data.watchLog).sort()], [["one", undefined], ["format:dvd"], [A, H], [A, H]]);
 });
 await test("but a watch you logged yourself still gets the question", async () => {
-  await connect(null, { "shelf-watchlog": { [H]: [{ date: "2026-12-20" }, { date: "2026-12-21" }] }, "shelf-lb-feed": { v: 2, at: Date.now(), ids: ["1"], brought: [H + "@2026-12-20"] } });
+  await connect(null, { "shelf-watchlog": { [H]: [{ date: "2026-12-20" }, { date: "2026-12-21" }] }, "shelf-lb-seen": { r1: H + "@2026-12-20" } });
   assert.equal(sync.status.state, "choose");
 });
 await test("connecting with data on both: combine keeps both", async () => {

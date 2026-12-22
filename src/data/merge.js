@@ -88,10 +88,13 @@ const copyIds = (copies) => Array.isArray(copies) && copies.every((copy) => copy
   && new Set(copies.map((copy) => copy.id)).size === copies.length;
 // Watches merge one viewing at a time (film + date), so unlogging one doesn't swallow a new one logged elsewhere.
 const flatWatches = (log) => Object.entries(log || {}).flatMap(([film, v]) => entriesOf(v).map((e) => ({ film, e })));
-function watchLog3(server, local, base) {
+// `handled`: watches both sides got from Letterboxd on their own. If only one still has it, the other unlogged it.
+function watchLog3(server, local, base, handled) {
   const out = {};
   const wk = (x) => x.film + "@" + x.e.date;
-  merge3(flatWatches(server), flatWatches(local), base ? flatWatches(base) : null, wk,
+  const S = flatWatches(server), L = flatWatches(local), inS = new Set(S.map(wk)), inL = new Set(L.map(wk));
+  const unlogged = (x) => handled.has(wk(x)) && !(inS.has(wk(x)) && inL.has(wk(x)));
+  merge3(S.filter((x) => !unlogged(x)), L.filter((x) => !unlogged(x)), base ? flatWatches(base) : null, wk,
     (s, l, b, hasBase) => ({ film: l.film, e: pick(s.e, l.e, b && b.e, hasBase) }))
     .forEach(({ film, e }) => { (out[film] = out[film] || []).push(e); });
   Object.values(out).forEach((list) => list.sort((x, y) => x.date.localeCompare(y.date)));
@@ -109,12 +112,15 @@ const prefs3 = (s = {}, l = {}, b) => ({
 const pins3 = (s = {}, l = {}, b) => Object.fromEntries([...new Set([...Object.keys(s), ...Object.keys(l)])]
   .map((k) => [k, merge3(s[k], l[k], b ? b[k] || [] : null, id)]));
 
+// Letterboxd entries both sides handled since base: neither knew the other had, so base can't tell an unlogged one from a new one.
+const handledApart = (s = {}, l = {}, b = {}) => new Set(Object.keys(l).filter((k) => s[k] === l[k] && !(k in b)).map((k) => l[k]));
+
 export function mergeDocs(server = {}, local = {}, base = null) {
   const B = base || {};
   const has = !!base;
   const merged = {
     userData: mergeObj3(server.userData, local.userData, has ? B.userData || {} : null, fields3),
-    watchLog: watchLog3(server.watchLog, local.watchLog, has ? B.watchLog || {} : null),
+    watchLog: watchLog3(server.watchLog, local.watchLog, has ? B.watchLog || {} : null, handledApart(server.lbSeen, local.lbSeen, B.lbSeen)),
     added: merge3(server.added, local.added, has ? B.added || [] : null, fkey),
     customTags: merge3(server.customTags, local.customTags, has ? B.customTags || [] : null, id),
     programs: merge3(server.programs, local.programs, has ? B.programs || [] : null, (p) => p.id),
@@ -126,6 +132,7 @@ export function mergeDocs(server = {}, local = {}, base = null) {
     pins: pins3(server.pins, local.pins, has ? B.pins || {} : null),
     // Challenge slots: per slot, then per field (a tick on the phone and a note written elsewhere both stick).
     cop: mergeObj3(server.cop, local.cop, has ? B.cop || {} : null, fields3),
+    lbSeen: mergeObj3(server.lbSeen, local.lbSeen, has ? B.lbSeen || {} : null, pick),
   };
   // A field the cloud's copy doesn't have at all was dropped by a device on an older build that doesn't know it, not
   // cleared by you (that leaves an empty list): keep what's here.

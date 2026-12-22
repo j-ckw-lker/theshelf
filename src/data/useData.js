@@ -30,9 +30,11 @@ export function useData() {
   const [pins, setPins] = useStored("shelf-pins", {});
   // Cult of Personality 2027: your changes to the bundled slots (shape in challenge.js).
   const [cop, setCop] = useStored("shelf-cop", {});
+  // Letterboxd feed entries already handled, on any device: { entry id: "film@date" }. One you unlogged stays in here, so no device brings it back.
+  const [lbSeen, setLbSeen] = useStored("shelf-lb-seen", {});
   const retag = (fn) => setUserData((d) => Object.fromEntries(Object.entries(d).map(([k, u]) => [k, u.tags ? { ...u, tags: fn(u.tags) } : u])));
   return {
-    userData, added, watchLog, customTags, programs, labels, deck, feelPrefs, seasonPrefs, reviews, pins, cop,
+    userData, added, watchLog, customTags, programs, labels, deck, feelPrefs, seasonPrefs, reviews, pins, cop, lbSeen,
     setDeck,
     updateCop: (id, patch) => setCop((c) => patchCop(c, id, patch)),
     togglePin: (surface, key) => setPins((p) => togglePin(p, surface, key)),
@@ -115,6 +117,7 @@ export function useData() {
     removeLabel: (name) => setLabels((l) => l.filter((x) => x !== name)),
     // Letterboxd can correct rating/rewatch metadata for an exact dated watch. Adjacent dates are kept: without a
     // source ID they may be genuine consecutive-day watches, and silently deleting one is worse than a visible duplicate.
+    setLbSeen,
     reconcileDiary: (byKey) => setWatchLog((w) => reconcileDiaryLog(w, byKey)),
     importDiary: (byKey) => setWatchLog((w) => {
       const next = { ...w };
@@ -175,8 +178,9 @@ export function useData() {
       if (p.reviews) setReviews(p.reviews);
       if (p.pins) setPins(p.pins);
       if (p.cop) setCop(p.cop);
+      if (p.lbSeen) setLbSeen(p.lbSeen);
     },
-    exportPayload: () => ({ userData, added, watchLog, customTags, programs, labels, deck, feelPrefs, seasonPrefs, reviews, pins, cop }),
+    exportPayload: () => ({ userData, added, watchLog, customTags, programs, labels, deck, feelPrefs, seasonPrefs, reviews, pins, cop, lbSeen }),
   };
 }
 // Merging lives in merge.js (three-way, so deletions stick).
