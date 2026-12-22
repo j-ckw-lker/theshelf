@@ -1,4 +1,5 @@
-// Each poster's dominant colour, read once on a canvas and kept, for the Library's colour sort.
+// A picture's dominant color, read once on a canvas and kept: posters for the Library's color sort, and the film's own color
+// where a look wears it (features/FilmColor.jsx).
 import { store, readJSON } from "../lib.js";
 import { img } from "./tmdb.js";
 import { loadImg, imgCors } from "./images.js";
@@ -10,6 +11,7 @@ import { useState, useEffect } from "react";
 // Most posters are black with a splash of color, so the hue comes only from genuinely colored pixels, and
 // mostly from how much of the poster a color covers: a red cape on a big blue poster is still a blue poster.
 // Posters with too little color count as black-and-white. (v2: area-weighted; v1 let small vivid accents win.)
+const NEUTRAL = 5;   // less colorfulness than this counts as black-and-white
 const COLOR_KEY = "shelf-colors-v2";
 store.set("shelf-colors", "");
 // the v1 readings, no longer used
@@ -59,6 +61,24 @@ async function readPosterColor(path) {
   }
   try { return await attempt(proxied); } catch { return null; }
 }
+// One picture's color for a look to wear: "h s%", or null when it's too grey to have one, undefined until it's read.
+// A picture that couldn't be read (offline) isn't remembered here, so it gets another try.
+export function useFilmColor(path) {
+  const [, bump] = useState(0);
+  useEffect(() => {
+    if (!path || posterColors[path]) return;
+    let dead = false;
+    warmFilmColor(path).then(() => { if (!dead) bump((x) => x + 1); });
+    return () => { dead = true; };
+  }, [path]);
+  const c = path && posterColors[path];
+  return c ? (c[1] < NEUTRAL ? null : `${c[0]} ${Math.min(60, 32 + c[1])}%`) : undefined;
+}
+export const warmFilmColor = async (path) => {
+  if (!path || posterColors[path]) return;
+  const c = await posterColor(path);
+  if (c) { posterColors[path] = c; saveColors(); }
+};
 // Reads any posters that haven't been read yet while `on`, six at a time, and re-sorts as results arrive.
 export function usePosterColors(films, on) {
   const [, bump] = useState(0);
@@ -89,7 +109,7 @@ export function usePosterColors(films, on) {
 // alternating dark→light and light→dark, so each band hands off to the next at a similar brightness
 // instead of strobing. The last band ends light, right where the black-and-white posters begin
 // (light to dark). Anything without a readable poster goes last.
-const HUE_START = 345, NEUTRAL = 5, BAND = 24;
+const HUE_START = 345, BAND = 24;
 const colorRank = (f) => {
   const c = posterColors[f.posterPath];
   if (!c) return 20000;

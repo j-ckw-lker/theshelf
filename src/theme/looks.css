@@ -139,7 +139,6 @@ html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield
 html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"]) .hero-title span { text-shadow: 0 2px 18px rgba(0, 0, 0, 0.6); }
 html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"]) .pick-meta { font-size: 14.5px; }
 html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"]) .pick-meta span + span::before { content: "·"; margin-right: 12px; opacity: 0.7; }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"]) .btn-ico { display: inline-grid; }
 html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"]) .btn { height: 48px; border-radius: var(--r-btn); font-size: 15px; font-weight: 600; transition: transform 0.15s, filter 0.15s; }
 html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"]) .btn:active { transform: scale(0.98); }
 html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"]) .btn-primary { background: var(--primary); color: var(--on-primary); }
@@ -172,7 +171,7 @@ html:is([data-look="videoclub"], [data-look="colorfield"]):not([data-tone="dark"
 html:is([data-look="videoclub"], [data-look="colorfield"]):not([data-tone="dark"]) .icon-btn.glass,
 html:is([data-look="videoclub"], [data-look="colorfield"]):not([data-tone="dark"]) .back { color: #fff; }
 html:is([data-look="videoclub"], [data-look="colorfield"]):not([data-tone="dark"]) .hero .caps-badge.solid { background: #fff; color: #111; }
-html:is([data-look="videoclub"], [data-look="colorfield"]):not([data-tone="dark"]) .pick-meta { margin-top: 6px; }
+html:is([data-look="videoclub"]):not([data-tone="dark"]) .pick-info { margin-top: 6px; }
 html:is([data-look="videoclub"], [data-look="colorfield"]):not([data-tone="dark"]) .film-hero::after { height: 210px; }
 html:is([data-look="videoclub"], [data-look="colorfield"]):not([data-tone="dark"]) .film-title span { text-shadow: none; }
 html:is([data-look="videoclub"], [data-look="colorfield"]):not([data-tone="dark"]) .film-page { box-shadow: -10px 0 30px rgba(40, 35, 25, 0.18); }
@@ -183,26 +182,30 @@ html:is([data-look="videoclub"], [data-look="colorfield"]):not([data-tone="dark"
 /* ---------- dark looks ---------- */
 html:is([data-look="softfocus"], [data-look="videoclub"][data-tone="dark"], [data-look="colorfield"][data-tone="dark"]) .hero::after { height: 190px; background: linear-gradient(to bottom, rgba(var(--bg-rgb), 0), rgba(var(--bg-rgb), 0.92)); }
 html:is([data-look="softfocus"], [data-look="colorfield"], [data-look="videoclub"]) .btn-row:has(> .btn-another) .btn-another { order: -1; flex: 1.7; background: var(--primary); color: var(--on-primary); border: 0; }
-html:is([data-look="softfocus"], [data-look="colorfield"], [data-look="videoclub"]) .btn-row:has(> .btn-another) .btn-primary { background: var(--surface); color: var(--label); }
-html:is([data-look="videoclub"]) .btn-row:has(> .btn-another) .btn-primary { border: 1px solid var(--control); }
+html:is([data-look="softfocus"], [data-look="colorfield"], [data-look="videoclub"]) .btn-row:has(> .btn-another) .btn-primary { background: var(--surface); color: var(--label); border: 1px solid var(--control); }
 html:is([data-look="videoclub"], [data-look="colorfield"]) .link:has(+ button[style*="--danger"]) { color: var(--primary); }
 html:is([data-look="videoclub"], [data-look="colorfield"]) button[style*="--danger"],
 html:is([data-look="videoclub"], [data-look="colorfield"]) .danger { font-weight: 600; }
 
 /* ---------- Video Club: Fraunces / DM Sans, parchment, bottle green, brick red ---------- */
-html[data-look="videoclub"] .hero { border-radius: 0 0 14px 14px; }
+/* A tape-box stripe closes the banner; Home's posters stand on a store shelf, with the years on its lip */
+html[data-look="videoclub"] { --ledge: #253C30; --ledge-ink: #F5EAD4; --tile-shadow: 0 0 0 1px rgba(37, 60, 48, 0.35), 0 4px 10px rgba(70, 50, 20, 0.16); }
+html[data-look="videoclub"][data-tone="dark"] { --ledge: #1C2C24; --ledge-ink: #F2E7D0; --tile-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 6px 14px rgba(0, 0, 0, 0.4); }
+html[data-look="videoclub"] .hero { border-bottom: 9px solid; border-image: linear-gradient(to top, #2F5A45 3px, #D9983A 3px 6px, #A53E32 6px) 0 0 9 / 0 0 9px; }
+html[data-look="videoclub"] .shelf > .shelf-row { background: linear-gradient(var(--ledge), var(--ledge)) -20px 100% / calc(100% + 40px) 28px no-repeat content-box border-box; }
+html[data-look="videoclub"] .shelf > .shelf-row .shelf-item { gap: 0; }
+html[data-look="videoclub"] .shelf > .shelf-row .shelf-item > span { box-sizing: border-box; height: 28px; padding: 5px 0 7px; line-height: 16px; font-weight: 600; color: var(--ledge-ink); }
+html[data-look="videoclub"] .shelf > .shelf-row .poster { border-radius: 4px 4px 1px 1px; --tile-shadow: 0 0 0 1px rgba(37, 60, 48, 0.3), 3px 0 6px rgba(0, 0, 0, 0.2); }
 html[data-look="videoclub"] :is(.hero-top, .intro) .brand { font-family: "Fraunces", Georgia, serif; font-weight: 700; font-size: 29px; letter-spacing: -0.4px; text-transform: lowercase; }
 html[data-look="videoclub"] .hero-title span { font-weight: 700; font-size: 46px; letter-spacing: -0.8px; line-height: 1; }
 html[data-look="videoclub"] .film-title span { font-weight: 700; letter-spacing: -0.4px; }
 html[data-look="videoclub"] .page-head h1 { font-weight: 700; letter-spacing: -0.4px; }
 html[data-look="videoclub"] .shelf-head h2 { font-family: "Fraunces", Georgia, serif; font-weight: 700; font-size: 22px; color: var(--primary); }
 html[data-look="videoclub"] .sheet-bar h2 { font-family: "Fraunces", Georgia, serif; font-weight: 600; font-size: 19px; }
-html[data-look="videoclub"] .shelf-item .poster { box-shadow: 0 0 0 1px rgba(37, 60, 48, 0.35), 0 4px 10px rgba(70, 50, 20, 0.16); }
 html[data-look="videoclub"] .tab.on { color: var(--accent-text); }
 html[data-look="videoclub"] .tab.on svg { background: rgba(165, 62, 50, 0.12); border-radius: 14px; padding: 4px 14px; margin: -4px 0 -1px; box-sizing: content-box; }
 html[data-look="videoclub"][data-tone="dark"] .shelf-head h2 { color: var(--label); }
 html[data-look="videoclub"][data-tone="dark"] .tab.on svg { background: rgba(232, 128, 107, 0.16); }
-html[data-look="videoclub"][data-tone="dark"] .shelf-item .poster { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 6px 14px rgba(0, 0, 0, 0.4); }
 
 /* ---------- Soft Focus: Manrope, deep indigo, lavender ---------- */
 html[data-look="softfocus"] .hero { border-radius: 0 0 16px 16px; }
@@ -212,7 +215,7 @@ html[data-look="softfocus"] .film-title span { font-weight: 700; letter-spacing:
 html[data-look="softfocus"] .page-head h1 { font-weight: 700; letter-spacing: -0.8px; }
 html[data-look="softfocus"] .shelf-head h2 { font-size: 21px; font-weight: 600; letter-spacing: -0.4px; }
 html[data-look="softfocus"] .btn { height: 52px; }
-html[data-look="softfocus"] .btn-row:has(> .btn-another) .btn-primary { background: transparent; border: 1px solid var(--control); } /* outlined like the pills (Jack, Dec 20) */
+html[data-look="softfocus"] .btn-row:has(> .btn-another) .btn-primary { background: transparent; } /* outlined like the pills (Jack, Dec 20) */
 html[data-look="softfocus"] .deal-head { border-top: 0; margin-top: 12px; padding-top: 4px; }
 html[data-look="softfocus"] .tab.on { color: var(--primary); }
 html[data-look="softfocus"] .tab.on svg { background: rgba(196, 181, 253, 0.16); border-radius: 14px; padding: 4px 14px; margin: -4px 0 -1px; box-sizing: content-box; }
@@ -223,10 +226,14 @@ html[data-look="colorfield"] .hero::after { height: 150px; background: linear-gr
 html[data-look="colorfield"] .hero-title span { font-size: 42px; font-weight: 600; letter-spacing: -0.6px; line-height: 1; }
 html[data-look="colorfield"] .film-title span { font-weight: 600; letter-spacing: -0.4px; }
 html[data-look="colorfield"] .page-head h1 { font-weight: 600; letter-spacing: -0.4px; }
-html[data-look="colorfield"] .pick-meta { background: var(--selected); color: var(--label-2); margin: -6px -20px 4px; padding: 14px 20px 16px; border-radius: 0 0 16px 16px; }
+html[data-look="colorfield"] .pick-info { background: var(--selected); margin: -6px -20px 4px; padding: 14px 20px 16px; border-radius: 0 0 16px 16px; transition: background-color 0.3s; }
+html[data-look="colorfield"] .pick-why { color: var(--label); font-weight: 500; }
+html[data-look="colorfield"] .pick-info.colored { background: hsl(var(--film-color) 25%); }
+html[data-look="colorfield"] .colored .pick-meta { color: rgba(255, 255, 255, 0.82); }
+html[data-look="colorfield"] .colored .pick-why { color: #fff; }
 html[data-look="colorfield"] .shelf-head h2 { font-size: 23px; font-weight: 600; }
 html[data-look="colorfield"] .btn { height: 50px; }
-html[data-look="colorfield"] .deal-head { border-top: 0; margin-top: 12px; padding-top: 4px; }
+html[data-look="colorfield"] .deal-head { border-top: 0; margin-top: 20px; padding-top: 4px; }
 html[data-look="colorfield"] .tab.on { color: var(--primary); }
 html[data-look="colorfield"] .tab.on svg { background: var(--selected); border-radius: 14px; padding: 4px 14px; margin: -4px 0 -1px; box-sizing: content-box; }
 

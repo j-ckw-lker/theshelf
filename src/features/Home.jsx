@@ -8,10 +8,12 @@ import { pinsFor } from "../data/pins.js";
 import { useLongPress, useDragReorder } from "../hooks.js";
 import { seasonActive } from "../data/seasons.js";
 import { logImgProblem, preloadFilm, HERO_SIZES, heroSrcSet, warmHero, whenIdle, logoPng } from "../services/images.js";
+import { warmFilmColor } from "../services/poster-colors.js";
 import { lookOf, useLookId } from "../theme/registry.js";
 import { Icon, I } from "../components/Icon.jsx";
 import { Poster } from "../components/Poster.jsx";
 import { LogoTitle } from "../components/LogoTitle.jsx";
+import { PickInfo } from "./FilmColor.jsx";
 import { Sheet } from "../components/Sheet.jsx";
 
 export function useHomeState() {
@@ -181,7 +183,7 @@ export function Home({ films, defs, recipes, filters, setFilters, pins: allPins,
     const step = () => {
       if (stop || n > 5) return;
       const f = pickFrom(eligible, home.date, home.pick + n++, recent);
-      if (f && f.key !== daily.key) warmHero(f);
+      if (f && f.key !== daily.key) { warmHero(f); if (look.filmColor === "band") warmFilmColor(f.backdrop); }
       setTimeout(step, 700);
     };
     const cancel = whenIdle(step);
@@ -246,14 +248,14 @@ export function Home({ films, defs, recipes, filters, setFilters, pins: allPins,
 
         <div style={{ padding: "6px 20px 0", display: "flex", flexDirection: "column", gap: 14 }}>
           {pick && (
-            <>
+            <PickInfo film={pick}>
               <div className="pick-meta tnum">
                 <span>{pick.year}</span>
                 {pick.runtime && <span>{runtimeLabel(pick.runtime)}</span>}
                 {pick.directors.length > 0 && <span className="dir">{peopleLabel(pick.directors)}</span>}
               </div>
               {!tonight && (() => { const r = reasonFor(pick, defs); return r && <div className="pick-why">{r}</div>; })()}
-            </>
+            </PickInfo>
           )}
           <div className="fmt-pills tonight-presets" role="group" aria-label="Tonight" data-reorder ref={setPinRow}>
             <button className={"chip chip-filters" + (moreFilters ? " on" : "")} onClick={onFilters} aria-label={`Filters, ${eligible.length} films fit`}>
@@ -282,8 +284,8 @@ export function Home({ films, defs, recipes, filters, setFilters, pins: allPins,
           <span>Today's shelves</span>
           <button className="filter-btn" style={{ fontSize: 14 }} onClick={refresh}><Icon d={I.shuffle} size={15} sw={2.2} />Shuffle shelves</button>
         </div>
-        {shelves.map((s) => (
-          <section className={"shelf" + (s.pinned ? " pinned" : "")} key={s.id} aria-label={s.title}>
+        {shelves.map((s, i) => (
+          <section className={"shelf" + (s.pinned ? " pinned" : "") + (look.leadShelf && !i ? " lead" : "")} key={s.id} aria-label={s.title}>
             <div className="shelf-head">
               <div>
                 <h2>{s.title}</h2>
@@ -298,7 +300,7 @@ export function Home({ films, defs, recipes, filters, setFilters, pins: allPins,
               <div className="shelf-row">
                 {s.deal.map((f) => (
                   <button key={f.key} data-key={f.key} className="shelf-item" onPointerDown={() => preloadFilm(f)} onClick={(e) => onOpen(f, e)}>
-                    <Poster path={f.posterPath} title={f.name} size="w185" />
+                    <Poster path={f.posterPath} title={f.name} size={look.leadShelf && !i ? "w342" : "w185"} />
                     <span>{s.sub(f)}</span>
                   </button>
                 ))}

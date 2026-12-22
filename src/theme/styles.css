@@ -140,7 +140,8 @@ img { display: block; }
 .pick-meta { display: flex; gap: 12px; font-size: 14px; color: var(--label-2); white-space: nowrap; }
 .pick-meta > span { flex: none; }
 .pick-meta > .dir { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.pick-why { margin-top: -8px; font-size: 13px; color: var(--accent-text); }
+.pick-info { display: flex; flex-direction: column; gap: 6px; }
+.pick-why { font-size: 13px; color: var(--accent-text); }
 .tonight-presets { margin-top: 2px; }
 .chip-filters { display: inline-flex; align-items: center; gap: 4px; }
 
@@ -154,7 +155,7 @@ img { display: block; }
 .shelf-row { display: flex; gap: 10px; overflow-x: auto; padding: 0 20px; scrollbar-width: none; scroll-snap-type: x mandatory; scroll-padding-inline: 20px; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
 .shelf-row::-webkit-scrollbar { display: none; }
 .shelf-item { width: 98px; flex-shrink: 0; display: flex; flex-direction: column; gap: 6px; text-align: left; scroll-snap-align: start; }
-.shelf-item .poster { width: 98px; transition: transform 0.15s; }
+.shelf-item .poster { width: 98px; box-shadow: var(--tile-shadow, none); transition: transform 0.15s; }
 .shelf-item:active .poster { transform: scale(0.97); }
 .shelf-item span { font-size: 12px; color: var(--label-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
@@ -234,6 +235,17 @@ img { display: block; }
 .back span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .film-head { position: relative; z-index: 1; margin-top: -84px; padding: 0 20px; display: flex; gap: 16px; align-items: flex-end; }
 .film-head .poster { width: 108px; border-radius: 5px; box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55); }
+.film-h2 { margin: 0; font-family: var(--font-display); font-size: 20px; font-weight: 600; }
+/* The film's own color behind its page (features/FilmColor.jsx). The banner fades out into it instead of into the page color. */
+.film-wash { position: absolute; z-index: -1; inset: 0 0 auto; height: 900px; overflow: hidden; pointer-events: none; -webkit-mask-image: linear-gradient(#000 40%, transparent); mask-image: linear-gradient(#000 40%, transparent); }
+.film-wash ~ .film-hero { background: none; -webkit-mask-image: linear-gradient(#000 45%, transparent 98%); mask-image: linear-gradient(#000 45%, transparent 98%); }
+.film-wash ~ .film-hero::after { display: none; }
+.film-wash img { position: absolute; inset: -60px; width: calc(100% + 120px); height: calc(100% + 120px); object-fit: cover; filter: blur(60px) saturate(1.3) brightness(0.62); }
+.film-wash.light { opacity: 0.34; }
+.film-wash.strong { opacity: 0.6; }
+.film-wash.flat { transition: background-color 0.35s; }
+.film-wash.flat.colored { background-color: hsl(var(--film-color) 18%); }
+.film-wash.flat.grey { background-color: #2b2b2b; }
 .film-title { margin: 0 0 8px; }
 .film-title img { display: block; height: 76px; width: auto; max-width: 100%; object-fit: contain; object-position: left bottom; filter: drop-shadow(0 2px 12px rgba(0, 0, 0, 0.5)); }
 .film-title span { display: block; font-family: var(--font-display); font-size: 26px; line-height: 1.08; font-weight: 800; letter-spacing: 0.2px; text-shadow: 0 2px 16px rgba(0, 0, 0, 0.6); overflow-wrap: anywhere; }
@@ -785,7 +797,7 @@ img.logo-in { animation: logo-in 0.35s ease-out; }
 @media (prefers-reduced-motion: reduce) { img.logo-in { animation: none; } }
 
 /* Hooks used by some looks only (themes.css turns them on) */
-.btn-ico { display: none; }
+.btn-ico { display: inline-grid; }
 
 /* Title tab in the artwork sheet: logos sit on a dark tile so white ones show */
 .logo-thumb { display: grid; place-items: center; aspect-ratio: 16 / 7; padding: 10px 14px; border-radius: 8px; background: radial-gradient(circle at 50% 40%, #3a3a3c, #161617); }
