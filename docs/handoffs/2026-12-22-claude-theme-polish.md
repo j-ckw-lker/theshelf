@@ -29,3 +29,8 @@ in Colorfield follow it, since they read the look's CSS. Checked: `themes` for t
 - Fix (`public/sw.js`): retry with `cache: "reload"`, which works and replaces the bad copy; then the page's own request; saved sizes last, nearest first,
   and a banner never takes less than w500. Three new cases in test/sw.test.mjs, all failing on the old worker.
 - Also: empty stars in the rating picker were the same color as the sheet in the light looks, and barely there in the dark ones. Now ink at 18%.
+
+## Follow-up: Video Club's ledge names the film
+
+Jack: title instead of year. `tileTitles` in looks.js; a shelf that says something better than the year (length, last watched, director) keeps it. Two lines,
+because on one line about 4 in 10 titles were cut. Checked: `themes` x6, only Video Club's Home shelves differ; Glow Strong; real art. Waits for "push".

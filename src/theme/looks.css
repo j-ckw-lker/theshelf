@@ -188,13 +188,13 @@ html:is([data-look="videoclub"], [data-look="colorfield"]) button[style*="--dang
 html:is([data-look="videoclub"], [data-look="colorfield"]) .danger { font-weight: 600; }
 
 /* ---------- Video Club: Fraunces / DM Sans, parchment, bottle green, brick red ---------- */
-/* A tape-box stripe closes the banner; Home's posters stand on a store shelf, with the years on its lip */
+/* A tape-box stripe closes the banner; Home's posters stand on a store shelf, with their names on its lip */
 html[data-look="videoclub"] { --ledge: #253C30; --ledge-ink: #F5EAD4; --tile-shadow: 0 0 0 1px rgba(37, 60, 48, 0.35), 0 4px 10px rgba(70, 50, 20, 0.16); }
 html[data-look="videoclub"][data-tone="dark"] { --ledge: #1C2C24; --ledge-ink: #F2E7D0; --tile-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 6px 14px rgba(0, 0, 0, 0.4); }
 html[data-look="videoclub"] .hero { border-bottom: 9px solid; border-image: linear-gradient(to top, #2F5A45 3px, #D9983A 3px 6px, #A53E32 6px) 0 0 9 / 0 0 9px; }
-html[data-look="videoclub"] .shelf > .shelf-row { background: linear-gradient(var(--ledge), var(--ledge)) -20px 100% / calc(100% + 40px) 28px no-repeat content-box border-box; }
+html[data-look="videoclub"] .shelf > .shelf-row { background: linear-gradient(var(--ledge), var(--ledge)) -20px 100% / calc(100% + 40px) 44px no-repeat content-box border-box; }
 html[data-look="videoclub"] .shelf > .shelf-row .shelf-item { gap: 0; }
-html[data-look="videoclub"] .shelf > .shelf-row .shelf-item > span { box-sizing: border-box; height: 28px; padding: 5px 0 7px; line-height: 16px; font-weight: 600; color: var(--ledge-ink); }
+html[data-look="videoclub"] .shelf > .shelf-row .shelf-item > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; height: 30px; margin: 7px 0; line-height: 15px; white-space: normal; text-wrap: pretty; font-weight: 600; color: var(--ledge-ink); }
 html[data-look="videoclub"] .shelf > .shelf-row .poster { border-radius: 4px 4px 1px 1px; --tile-shadow: 0 0 0 1px rgba(37, 60, 48, 0.3), 3px 0 6px rgba(0, 0, 0, 0.2); }
 html[data-look="videoclub"] :is(.hero-top, .intro) .brand { font-family: "Fraunces", Georgia, serif; font-weight: 700; font-size: 29px; letter-spacing: -0.4px; text-transform: lowercase; }
 html[data-look="videoclub"] .hero-title span { font-weight: 700; font-size: 46px; letter-spacing: -0.8px; line-height: 1; }
