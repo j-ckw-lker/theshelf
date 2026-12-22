@@ -51,6 +51,8 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
 
 - TMDB numbers films and shows separately: use `movieId(film)` (services/tmdb.js) for any `/movie/…` lookup or match; it's null for a `tmdbType: "tv"` title.
 - Text that saves itself uses `useDraft` (hooks.js), never a bare onBlur: leaving a page with the keyboard up fires no blur. Search boxes use `textMatch` (lib.js).
+- Letterboxd feed: synced `lbSeen` ({ entry id: "film@date" }) lists entries any device has handled; an unlogged watch stays in it so none brings it back. merge.js drops a
+  watch two devices handled apart when only one still has it. `shelf-lb-feed` is just this device's last-checked stamp.
 - Sync: a field missing from a cloud copy means "saved by an older build", never "cleared" (merge.js). `shelf-sync-meta` on the device may lag behind the saved data, never run ahead of it (sync.js `storeMeta`), or a restart sends old data over
   the cloud's newer copy. Bring copies in through `adopt` only. test/sync-client.test.mjs runs the real hooks against a stand-in cloud.
 
