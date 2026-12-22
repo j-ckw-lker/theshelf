@@ -1,0 +1,15 @@
+# 2026-12-22 · Claude · Polish on all four looks
+
+Branch `claude/project-thread-p7i2kk`, base 2734b48. Jack picked from mockups ("love em all", with a switcher for Soft Focus). Not merged; waits for "push".
+
+- Colorfield: the Home info band joins the banner (light had a 12px gap: a shared `.pick-meta` margin outranked the look's own), holds the reason
+  line, and takes the banner picture's color; grey pictures keep teal. Details is outlined like the other looks.
+- Soft Focus: film pages are washed in the blurred poster. Theme > Poster tint: Off / Light / Strong (default Strong, device pref `shelf-film-tint`).
+- Now Playing: film pages take the poster's main color; Home's first shelf is bigger (`leadShelf`, w342 posters); Shuffle has its icon.
+- Video Club: tape stripe under the banner (border-image), Home shelves stand on a green ledge with the years on it. Only Home's shelves.
+- Bug: the ring on "this film" in a filmography was lost in Now Playing and Video Club, because each look's tile shadow outranked it.
+  Shadows are now one variable (`--tile-shadow`) read by one rule.
+- Film page section headings use the look's display font (`.film-h2`, replacing four inline styles).
+- Checked: 12 screens x 6 look configs before/after: only Home, film pages, Soft Focus's Theme page and Video Club's sheet over Home differ;
+  Library, You, On deck, Stats byte-identical. `logos` for Soft Focus, Now Playing, Video Club; all flows; `npm test`; real TMDB art, Glow Strong on the ledge.
+- Open: Chromium only. The Soft Focus wash is a large CSS blur with a mask, so it wants a look on Jack's iPhone.

@@ -16,6 +16,7 @@ import { useSwipeBack, useDraft } from "../hooks.js";
 import { stillMount, Sheet } from "../components/Sheet.jsx";
 import { stackClass } from "../components/StackPage.jsx";
 import { deckUntil } from "./Deck.jsx";
+import { FilmWash } from "./FilmColor.jsx";
 import { FilmReviews } from "./Reviews.jsx";
 import { DateField, StarPicker } from "../components/controls.jsx";
 import { useMovieSearch, MovieResult } from "../components/MovieSearch.jsx";
@@ -174,6 +175,7 @@ export function FilmPage({ nav = "in", below = false, onPeek, deckItem, deckDays
   return (
     <div className={stackClass(nav, below, mountedBelow)} ref={ref} role="dialog" aria-label={film.name} aria-hidden={below || undefined}>
       <div className="film-inner">
+        <FilmWash film={film} />
         <div className="film-hero">
           {film.posterPath && <img className="banner-blur" src={img(film.posterPath, "w92")} alt="" aria-hidden="true" />}
           {film.backdrop && <Banner key={film.backdrop} path={film.backdrop} pos={film.backdropPos} />}
@@ -217,7 +219,7 @@ export function FilmPage({ nav = "in", below = false, onPeek, deckItem, deckDays
 
           <section>
             <div className="stat-head" style={{ marginBottom: 8 }}>
-              <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>On your shelf</h2>
+              <h2 className="film-h2">On your shelf</h2>
               <button className="link" onClick={() => onEditCopy(null)}>Add a copy</button>
             </div>
             {film.copiesSuggested && (
@@ -366,7 +368,7 @@ export function FilmPage({ nav = "in", below = false, onPeek, deckItem, deckDays
           {pairsWith.length > 0 && (
             <section>
               <div className="stat-head" style={{ marginBottom: 4 }}>
-                <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>Double it up</h2>
+                <h2 className="film-h2">Double it up</h2>
                 <button className="link" style={{ fontSize: 14 }} onClick={() => onBuildAround(film)}>All partners</button>
               </div>
               {pairsWith.map((p) => {
@@ -708,7 +710,7 @@ function StreamingLike({ film, films, watchLog, ix }) {
   return (
     <section className="like-stream">
       <div className="stat-head" style={{ marginBottom: 4 }}>
-        <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>Streaming, like this</h2>
+        <h2 className="film-h2">Streaming, like this</h2>
         {state === "done" && <button className="link" style={{ fontSize: 14 }} onClick={() => run(true)}>Refresh</button>}
       </div>
       {state === "idle" && (

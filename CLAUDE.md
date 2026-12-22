@@ -72,6 +72,9 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
   on a dark page (`data-page="dark"`). `src/theme/glow.css` (loaded last): accent-colored rims + halo on film tiles (`.shelf-item`/`.wall` posters),
   chips, and the cold-start intro; scrolling rows get padding-block + negative margin so it isn't clipped. Never on banners (Jack).
   index.html's boot script moves old Halation wearers to Soft Focus + Glow Strong + their accent. `shots.cjs glow` tests that; `GLOW=strong` shoots with it.
+- The film's own color (`filmColor` in looks.js, drawn by `features/FilmColor.jsx`, read by `useFilmColor` in services/poster-colors.js): Colorfield's band under
+  the Home banner, Now Playing's film page (flat), Soft Focus's film page (blurred poster; Theme → Poster tint Off / Light / Strong, device pref `shelf-film-tint`).
+  Grey pictures keep the look's own color. Film tile shadows are the `--tile-shadow` variable, so the "this film" and "tonight" rings always win.
 - Home: your rating sits on the banner beside the title in every look (one rule in styles.css).
 - Cold-start intro (Dec 20): index.html paints the Home header's brand mark (`.intro .brand`, styled by the same per-look `.brand` rules) and its boot
   scripts play it once per launch (sessionStorage `shelf-intro`; never with Reduce Motion) and dismiss it once it has played AND #root has drawn

@@ -39,6 +39,7 @@ html[data-look="nowplaying"] {
   --danger: #f15e6c;
   --bar-bg: rgba(0, 0, 0, 0.94); --float-bg: rgba(40, 40, 40, 0.96); --menu-bg: #282828;
   --raised: #282828; --switch-off: #3e3e3e; --empty-a: #282828; --empty-b: #181818; --dim: #535353;
+  --tile-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
   --font: "Figtree", system-ui, sans-serif;
   --font-display: "Figtree", system-ui, sans-serif;
 }
@@ -62,7 +63,8 @@ html[data-look="nowplaying"] .chip { border: 0; border-radius: 500px; background
 html[data-look="nowplaying"] .chip.on { background: var(--np-fill); color: var(--np-on); font-weight: 700; }
 html[data-look="nowplaying"] .caps-badge.solid { background: var(--np-fill); color: var(--np-on); border-radius: 500px; }
 html[data-look="nowplaying"] .poster { border-radius: 6px; }
-html[data-look="nowplaying"] .shelf-item .poster { box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55); }
+html[data-look="nowplaying"] .shelf.lead h2 { font-size: 25px; }
+html[data-look="nowplaying"] .shelf.lead :is(.shelf-item, .poster) { width: 138px; }
 html[data-look="nowplaying"] .shelf-item span { font-size: 12.5px; font-weight: 500; }
 html[data-look="nowplaying"] .deal-head { border-top: 0; font-size: 13px; font-weight: 700; letter-spacing: 0.2px; color: var(--label-2); }
 html[data-look="nowplaying"] .you-group { border-radius: 10px; background: #181818; }

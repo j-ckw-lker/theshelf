@@ -1,7 +1,7 @@
 // Theme page (You → Theme): look tiles, appearance, accents.
 import { useMemo } from "react";
 import { usePref } from "../data/prefs.js";
-import { LOOKS, accentOf, withAccent, TONES, GLOWS, TONED, THEME_BLURBS, ACCENTS, lookPalette, useLookId } from "../theme/registry.js";
+import { LOOKS, accentOf, withAccent, TONES, GLOWS, FILM_TINTS, TONED, THEME_BLURBS, ACCENTS, lookPalette, useLookId } from "../theme/registry.js";
 import { Icon, I } from "../components/Icon.jsx";
 import { SegRow } from "../components/controls.jsx";
 
@@ -21,6 +21,7 @@ export function ThemePage() {
   const [accents, setAccents] = usePref("shelf-accents", "");
   const [titles, setTitles] = usePref("shelf-title-style", "logo");
   const [glow, setGlow] = usePref("shelf-glow", "off");
+  const [tint, setTint] = usePref("shelf-film-tint", FILM_TINTS.default);
   const darkable = !TONED.has(current) || tone !== "light";   // the glow only shows on dark pages
   // Each look's colors and type, read from its own CSS so the swatches can't drift from the real thing.
   const palettes = useMemo(() => {
@@ -74,10 +75,11 @@ export function ThemePage() {
               </span>
             </div>
           )}
+          {LOOKS[current].filmColor === "blur" && <SegRow label="Poster tint" value={tint} options={FILM_TINTS.options} onChange={setTint} />}
           {darkable && <SegRow label="Glow" value={GLOWS.some((g) => g[0] === glow) ? glow : "off"} options={GLOWS} onChange={setGlow} />}
           <SegRow label="Film titles" value={titles === "text" ? "text" : "logo"} options={[["logo", "Logo"], ["text", "Type"]]} onChange={setTitles} />
         </div>
-        <p className="foot pref-foot">{TONED.has(current) ? "Match phone follows your phone's dark mode. " : ""}{darkable ? "Glow lights the edges of posters and chips in the accent color, on dark pages only. " : ""}Type sets every film's name in the theme's own font instead of the studio logo. You can also pick a single film's title from its artwork sheet.</p>
+        <p className="foot pref-foot">{TONED.has(current) ? "Match phone follows your phone's dark mode. " : ""}{darkable ? "Glow lights the edges of posters and chips in the accent color, on dark pages only. " : ""}{LOOKS[current].filmColor === "blur" ? "Poster tint washes a film's page in its poster's colors. " : ""}Type sets every film's name in the theme's own font instead of the studio logo. You can also pick a single film's title from its artwork sheet.</p>
       </section>
     </div>
   );

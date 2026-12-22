@@ -53,7 +53,7 @@ export function FilmReviews({ film, reviews, onOpen }) {
   return (
     <section className="film-reviews">
       <div className="stat-head" style={{ marginBottom: 8 }}>
-        <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>Your reviews</h2>
+        <h2 className="film-h2">Your reviews</h2>
         <button className="link" onClick={() => onOpen(null)}>Write a review</button>
       </div>
       {reviews.length === 0 && <p className="muted" style={{ margin: 0, fontSize: 15 }}>Nothing written about {film.name} yet.</p>}

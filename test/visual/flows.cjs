@@ -49,6 +49,10 @@ const svgR = (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', heade
     const u = Object.values(await ud(p)).find((x) => x.copies); return { ok: u.digital === '4K', got: [before.digital, u.digital] }; });
   await t('copy date: says so when empty, then shows the date', async () => { const p = await open(); await openFirst(p, 'heat'); await p.locator('.film-page button', { hasText: 'Add a copy' }).click(); await p.waitForTimeout(300);
     const box = p.locator('.date-field'), before = await box.textContent(); await p.locator('#copy-date').fill('2026-12-05'); return { ok: before === 'Pick a date' && /Dec 5, 2026/.test(await box.textContent()), got: [before, await box.textContent()] }; });
+  await t('corrected film keeps its copies, watches and On deck spot', async () => { const [a, b] = ['Dawn of the Dead|1978', 'Dawn of the Dead|2004'];
+    const p = await open({ 'shelf-userdata': { [a]: { copies: [{ id: 'k1', format: '4K UHD', package: [] }], tags: ['comfort'] } }, 'shelf-watchlog': { [a]: [{ date: '2026-12-20' }] }, 'shelf-deck': [{ key: a, added: '2026-12-21' }] });
+    const got = await p.evaluate(() => ['userdata', 'watchlog', 'deck'].map((k) => localStorage.getItem('shelf-' + k)).join()); await openFirst(p, 'dawn of the dead');
+    const page = await p.locator('.film-page').last().innerText(); return { ok: !got.includes(a) && got.split(b).length === 4 && got.includes('k1') && /Zack Snyder/.test(page) && /2004/.test(page) && !p.errs.length, got: [got, p.errs] }; });
   await t('film removed on another device while its page is open', async () => { let doc = { version: 1, updatedAt: 1, data: { userData: { 'Heat|1995': { note: 'x' } } } };
     const p = await open({ 'shelf-sync-pass': 'test-passphrase' }, (x) => x.startsWith('/api/sync') ? { doc, version: doc.version, updatedAt: doc.updatedAt } : null);
     await openFirst(p, 'alien'); const k = 'Alien|1979'; doc = { version: 9, updatedAt: 2, data: { ...doc.data, userData: { [k]: { removed: '2026-12-22' } } } };
