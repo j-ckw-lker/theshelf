@@ -38,6 +38,8 @@ function pickFrom(list, date, n, recent) {
   return pool[Math.floor(rng(hashStr(date + ":pick") + n * 7919)() * pool.length)];
 }
 const RECENT_PICKS_MAX = 2000;
+// The line under a poster: what the shelf has to say (length, last watched, director), which is the year when it has nothing better.
+const tileLine = (shelf, f, look) => { const line = shelf.sub(f); return look.tileTitles && line === f.year ? f.name : line; };
 
 // ─── Tonight 2.0 ────────────────────────────────────────────────────────
 // Quick picks: shortcuts into Tonight's filters (Length, Mood, Last watched), so the sheet and the pills always agree.
@@ -301,7 +303,7 @@ export function Home({ films, defs, recipes, filters, setFilters, pins: allPins,
                 {s.deal.map((f) => (
                   <button key={f.key} data-key={f.key} className="shelf-item" onPointerDown={() => preloadFilm(f)} onClick={(e) => onOpen(f, e)}>
                     <Poster path={f.posterPath} title={f.name} size={look.leadShelf && !i ? "w342" : "w185"} />
-                    <span>{s.sub(f)}</span>
+                    <span>{tileLine(s, f, look)}</span>
                   </button>
                 ))}
               </div>

@@ -22,9 +22,9 @@ LOOKS = {
     text3="#7F839A", primary="#C4B5FD", onPrimary="#191328", accent="#C4B5FD", divider="#303442", control="#777D96", nav="#161925",
     danger="#FF9B92", star="#C4B5FD", band="#10131E", glyph="#C4B5FD",
     body='"Manrope"', display='"Manrope", system-ui, sans-serif', poster=7, btn=26, chip=20, card=14),
-  "colorfield": dict(light=True, bg="#F8F6EF", surface="#E4EFEB", raised="#FFFFFF", selected="#DCEAE6", text="#163B3A", text2="#526765",
-    text3="#768985", primary="#176960", onPrimary="#FFFFFF", accent="#B54A32", divider="#D4DFD9", control="#738B83", nav="#F8F6EF",
-    danger="#A52A28", star="#B54A32", band="#163B3A", glyph="#D2593F",
+  "colorfield": dict(light=True, bg="#EAE4D9", surface="#D9E2DB", raised="#F5F1E8", selected="#CDDCD5", text="#163B3A", text2="#4A5F5D",
+    text3="#6A7D79", primary="#176960", onPrimary="#FFFFFF", accent="#A8432C", divider="#CCCEC3", control="#677F77", nav="#EAE4D9",
+    danger="#A52A28", star="#A8432C", band="#163B3A", glyph="#D2593F",
     body='"DM Sans"', display='"Jost", system-ui, sans-serif', poster=7, btn=22, chip=19, card=15),
 }
 # Dark tones for the light looks Jack wanted at night. Extrapolated from each identity (the handoff boards are light only):
@@ -156,13 +156,13 @@ out.append(sel(REDLINK, 'button[style*="--danger"], .danger') + " { font-weight:
 
 out.append(r'''
 /* ---------- Video Club: Fraunces / DM Sans, parchment, bottle green, brick red ---------- */
-/* A tape-box stripe closes the banner; Home's posters stand on a store shelf, with the years on its lip */
+/* A tape-box stripe closes the banner; Home's posters stand on a store shelf, with their names on its lip */
 html[data-look="videoclub"] { --ledge: #253C30; --ledge-ink: #F5EAD4; --tile-shadow: 0 0 0 1px rgba(37, 60, 48, 0.35), 0 4px 10px rgba(70, 50, 20, 0.16); }
 html[data-look="videoclub"][data-tone="dark"] { --ledge: #1C2C24; --ledge-ink: #F2E7D0; --tile-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 6px 14px rgba(0, 0, 0, 0.4); }
 html[data-look="videoclub"] .hero { border-bottom: 9px solid; border-image: linear-gradient(to top, #2F5A45 3px, #D9983A 3px 6px, #A53E32 6px) 0 0 9 / 0 0 9px; }
-html[data-look="videoclub"] .shelf > .shelf-row { background: linear-gradient(var(--ledge), var(--ledge)) -20px 100% / calc(100% + 40px) 28px no-repeat content-box border-box; }
+html[data-look="videoclub"] .shelf > .shelf-row { background: linear-gradient(var(--ledge), var(--ledge)) -20px 100% / calc(100% + 40px) 44px no-repeat content-box border-box; }
 html[data-look="videoclub"] .shelf > .shelf-row .shelf-item { gap: 0; }
-html[data-look="videoclub"] .shelf > .shelf-row .shelf-item > span { box-sizing: border-box; height: 28px; padding: 5px 0 7px; line-height: 16px; font-weight: 600; color: var(--ledge-ink); }
+html[data-look="videoclub"] .shelf > .shelf-row .shelf-item > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; height: 30px; margin: 7px 0; line-height: 15px; white-space: normal; text-wrap: pretty; font-weight: 600; color: var(--ledge-ink); }
 html[data-look="videoclub"] .shelf > .shelf-row .poster { border-radius: 4px 4px 1px 1px; --tile-shadow: 0 0 0 1px rgba(37, 60, 48, 0.3), 3px 0 6px rgba(0, 0, 0, 0.2); }
 html[data-look="videoclub"] :is(.hero-top, .intro) .brand { font-family: "Fraunces", Georgia, serif; font-weight: 700; font-size: 29px; letter-spacing: -0.4px; text-transform: lowercase; }
 html[data-look="videoclub"] .hero-title span { font-weight: 700; font-size: 46px; letter-spacing: -0.8px; line-height: 1; }
@@ -188,7 +188,7 @@ html[data-look="softfocus"] .deal-head { border-top: 0; margin-top: 12px; paddin
 html[data-look="softfocus"] .tab.on { color: var(--primary); }
 html[data-look="softfocus"] .tab.on svg { background: rgba(196, 181, 253, 0.16); border-radius: 14px; padding: 4px 14px; margin: -4px 0 -1px; box-sizing: content-box; }
 
-/* ---------- Colorfield: Jost / DM Sans, warm white, teal, brick-coral ---------- */
+/* ---------- Colorfield: Jost / DM Sans, oat (Jack, Dec 22: warm white glared), teal, brick-coral ---------- */
 html[data-look="colorfield"] :is(.hero-top, .intro) .brand { font-family: "Jost", system-ui, sans-serif; font-weight: 600; font-size: 29px; letter-spacing: -0.3px; }
 html[data-look="colorfield"] .hero::after { height: 150px; background: linear-gradient(to bottom, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.7)); }
 html[data-look="colorfield"] .hero-title span { font-size: 42px; font-weight: 600; letter-spacing: -0.6px; line-height: 1; }
