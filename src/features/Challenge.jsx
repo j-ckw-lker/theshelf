@@ -8,7 +8,7 @@ import { useDraft } from "../hooks.js";
 import { Icon, I } from "../components/Icon.jsx";
 import { Poster } from "../components/Poster.jsx";
 import { Sheet } from "../components/Sheet.jsx";
-import { StarPicker } from "../components/controls.jsx";
+import { DateField, StarPicker } from "../components/controls.jsx";
 import { useMovieSearch, MovieResult, yearOf } from "../components/MovieSearch.jsx";
 import { PosterPicker } from "./Film.jsx";
 
@@ -132,8 +132,7 @@ function SlotSheet({ slot, film, onUpdate, onOpen, onClose }) {
           {s.done && <Icon d={I.check} size={17} sw={3} />}
         </button>
         <span className="cop-field-label">{s.done ? "Watched" : "Not watched yet"}</span>
-        <input type="date" className="field cop-date" aria-label="Watched date" value={s.date || ""} max="2099-12-31"
-          onChange={(e) => onUpdate({ date: e.target.value || null })} />
+        <DateField className="cop-date" aria-label="Watched date" value={s.date} max="2099-12-31" onChange={(v) => onUpdate({ date: v || null })} />
       </div>
       <div>
         <div className="field-label">Your rating</div>

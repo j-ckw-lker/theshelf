@@ -17,7 +17,7 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
   - `src/features/` one file per screen family: Home, Library (+ person/label lists), Film (+ log, artwork, copy, details sheets), Add, Doubles,
     Deck, Diary, Reviews, Challenge (Cult of Personality 2027), Stats, Wrapped (year in review), Collage, cards (share card designs: year, double features), Backup (sync + imports), Theme, Prefs, Tags, You.
   - `src/components/` shared UI: MovieSearch (TMDB search-as-you-type + result row: Add, fix match, challenge swap), sharecard (one canvas kit + useCardRender + shareImage for every share image; CardStudio = its pickers), Icon, Poster/Banner, Sheet (+ body scroll lock), StackPage, LogoTitle (logo measuring + cache live here, with the
-    title, on purpose), controls (Switch, rows, stars, bars, toast, press menu).
+    title, on purpose), controls (Switch, rows, stars, DateField, bars, toast, press menu).
   - `src/data/` stored data and derivation: `useData` (all stored data), `collection` (useCollection: films, removed, shelf films), `chores`
     (background upkeep: digital fold, Letterboxd backfill, TMDB lookup, offline posters), `sync` + `sync-data` + `merge` (cloud sync, three-way merge),
     `backup-data`, `prefs` (usePref/useStored), `saves` (every save of data or settings; a failed one stays in memory and UpdateBar says so), `film` (deriveFilm), `copies` (formats, packaging, labels, edition notes), `history` (Letterboxd export,
@@ -92,6 +92,7 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
   Baseline = build of `main` in a git worktree served on another port. Typical: `themes` for all looks on both builds, then `diff`.
   Runs are deterministic (fixed clock, fonts awaited, errors and error-boundary crashes exit 1): for refactors use `same` (byte-for-byte), not `diff`.
   A full `cover` run is slow (~15 min per look in the sandbox): start it early, in the background.
+- Safari's engine: `test/visual/get-webkit.sh` once per sandbox, then `ENGINE=webkit` before `shots.cjs` or `flows.cjs` (limits in `engine.cjs`). Not iOS itself.
 - `node test/visual/flows.cjs 4173` (served build, mocked, ~1 min): taps through the navigation, note-saving, copy, search and removal bugs fixed Dec 22.
 - Preview servers started in the sandbox can die between commands; start with `setsid nohup npx vite preview --port 4173 &`.
 

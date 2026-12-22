@@ -212,20 +212,23 @@ export function useDragReorder(row, { item, skip, keys, onReorder, onHold, verti
         t.style.transform = t === el ? `${move}(${dx}px)` : from < i && i <= to ? `${move}(${-shift}px)` : to <= i && i < from ? `${move}(${shift}px)` : "";
       });
     };
-    const edge = () => {   // auto-scroll while the finger rests near an end it has moved toward (not just picked up there)
+    const edge = (now) => {   // auto-scroll while the finger rests near an end it has moved toward (not just picked up there)
       if (!drag) return;
+      // The speed is per 60th of a second, however often the screen redraws (Low Power Mode halves it on iPhone). Whole pixels only: Safari drops the rest,
+      // so `scroll` carries it over.
+      const ticks = Math.min(4, (now - (drag.frame ?? now)) / (1000 / 60)); drag.frame = now;
       const r = span(scroller), zone = 44, { x, x0, el, atEnd } = drag;
       if (vertical) r.start = scroller.querySelector(".list-bar").getBoundingClientRect().bottom;   // the back bar covers the page's top
       const v = x < x0 && x < r.start + zone ? -(r.start + zone - x) / 4 : x > x0 && x > r.end - zone ? (x - r.end + zone) / 4 : 0;
       // A page goes on past its list: once the item is in the first or last slot and in view, there's nothing left to scroll to.
       const there = vertical && v && Math.sign(v) === atEnd && (v > 0 ? span(el).end <= r.end : span(el).start >= r.start);
-      if (v && !there) { scroller[scrollKey] += v; place(); }
+      if (v && !there) { drag.scroll += v * ticks; scroller[scrollKey] += Math.trunc(drag.scroll); drag.scroll %= 1; place(); }
       raf = requestAnimationFrame(edge);
     };
     const lift = (el) => {
       const ts = [...row.querySelectorAll(item)];
       const box = ts.map((t) => (vertical ? { start: t.offsetTop, end: t.offsetTop + t.offsetHeight } : { start: t.offsetLeft, end: t.offsetLeft + t.offsetWidth }));
-      drag = { el, ts, box, from: ts.indexOf(el), to: ts.indexOf(el), x: at(start), x0: at(start), scroll0: scroller[scrollKey], moved: false, atEnd: 0 };
+      drag = { el, ts, box, from: ts.indexOf(el), to: ts.indexOf(el), x: at(start), x0: at(start), scroll0: scroller[scrollKey], moved: false, atEnd: 0, scroll: 0 };
       row.classList.add("reordering"); el.classList.add("lifted");
       navigator.vibrate?.(8);
       raf = requestAnimationFrame(edge);

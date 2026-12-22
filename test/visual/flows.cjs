@@ -1,10 +1,10 @@
 // Bugs from the Dec 22 2026 hunt that only show in a real browser, each done the way a person would hit it.
-// Everything is mocked, like shots.cjs. Serve a build, then: node test/visual/flows.cjs 4173   (exit 1 if any fails; ONLY="On deck" runs the matching ones)
-const { chromium } = require('playwright');
+// Everything is mocked, like shots.cjs. Serve a build, then: node test/visual/flows.cjs 4173   (exit 1 if any fails; ONLY="On deck" runs the matching ones; ENGINE=webkit: engine.cjs)
+const { launch, finger, webkit } = require('./engine.cjs');
 const port = process.argv[2] || 4173;
 const svgR = (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', headers: { 'Access-Control-Allow-Origin': '*' }, body: '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="450"><rect width="300" height="450" fill="#456"/></svg>' });
 (async () => {
-  const b = await chromium.launch();
+  const b = await launch();
   const asked = [];   // every /api path the app requested
   const open = async (ls = {}, api = () => null) => {
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
@@ -47,6 +47,8 @@ const svgR = (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', heade
     const before = Object.values(await ud(p)).find((x) => x.copies);
     await p.locator('.copy-row').last().click(); await p.waitForTimeout(300); await s.getByRole('button', { name: 'Not redeemed' }).click(); await s.getByRole('button', { name: 'Save' }).click(); await p.waitForTimeout(300);
     const u = Object.values(await ud(p)).find((x) => x.copies); return { ok: u.digital === '4K', got: [before.digital, u.digital] }; });
+  await t('copy date: says so when empty, then shows the date', async () => { const p = await open(); await openFirst(p, 'heat'); await p.locator('.film-page button', { hasText: 'Add a copy' }).click(); await p.waitForTimeout(300);
+    const box = p.locator('.date-field'), before = await box.textContent(); await p.locator('#copy-date').fill('2026-12-05'); return { ok: before === 'Pick a date' && /Dec 5, 2026/.test(await box.textContent()), got: [before, await box.textContent()] }; });
   await t('film removed on another device while its page is open', async () => { let doc = { version: 1, updatedAt: 1, data: { userData: { 'Heat|1995': { note: 'x' } } } };
     const p = await open({ 'shelf-sync-pass': 'test-passphrase' }, (x) => x.startsWith('/api/sync') ? { doc, version: doc.version, updatedAt: doc.updatedAt } : null);
     await openFirst(p, 'alien'); const k = 'Alien|1979'; doc = { version: 9, updatedAt: 2, data: { ...doc.data, userData: { [k]: { removed: '2026-12-22' } } } };
@@ -61,7 +63,8 @@ const svgR = (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', heade
   const deckPage = async (n, old = []) => { const p = await open(); await tab(p, 1); const keys = await p.evaluate(() => [...new Set([...document.querySelectorAll('main:not([hidden]) .wall [data-key]')].map((e) => e.dataset.key))]);
     await p.evaluate((d) => localStorage.setItem('shelf-deck', d), JSON.stringify(keys.slice(0, n).map((key, i) => ({ key, added: iso(old.includes(i) ? 6 : 0), seen: '9999-12-31' }))));
     await p.reload(); await p.waitForSelector('.tab'); await tab(p, 2); await p.locator('.deck-shelf .shelf-links .link').click(); await p.waitForTimeout(600);
-    p.cdp = await p.context().newCDPSession(p); p.touch = (type, x, y) => p.cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    await p.locator('.film-page').evaluate((e) => Promise.all(e.getAnimations().map((a) => a.finished)));   // still sliding in on a slow machine: a touch would miss the rows
+    p.touch = await finger(p);
     p.rows = () => p.locator('.deck-row-main').evaluateAll((r) => r.map((e) => e.dataset.key)); p.keys = keys.slice(0, n);
     p.saved = () => p.evaluate(() => JSON.parse(localStorage.getItem('shelf-deck')).map((x) => x.key));
     p.at = async (i) => { const r = await p.locator('.deck-row-main').nth(i).boundingBox(); return { x: r.x + 120, y: r.y + r.height / 2 }; };
@@ -73,7 +76,7 @@ const svgR = (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', heade
     for (const [from, to] of [[0, 3], [3, 0], [1, 2], [0, 1]]) { await p.drag(from, h * (to - from)); want = moved(want, from, to); got.push(same(await p.rows(), want) && same(await p.saved(), want)); }
     return { ok: got.every(Boolean) && !(await p.locator('.press-scrim').count()) && !p.errs.length, got: [got, p.errs] }; });
   await t('On deck page: sideways drift while dragging doesn\'t swipe back', async () => { const p = await deckPage(3); const h = (await p.at(1)).y - (await p.at(0)).y; await p.drag(0, h, { dx: 200 }); return { ok: same(await p.rows(), moved(p.keys, 0, 1)) && (await p.locator('.film-page').count()) === 1, got: await p.rows() }; });
-  await t('On deck page: swipe back and scrolling still work from a row', async () => { const p = await deckPage(14); await p.drag(3, -200, { hold: 0 }); const top = await p.locator('.film-page').evaluate((e) => e.scrollTop); const order = same(await p.rows(), p.keys); await p.drag(5, 0, { hold: 0, dx: 230 }); await p.waitForTimeout(400); const pages = await p.locator('.film-page').count(); return { ok: top > 50 && order && !pages, got: { top, order, pages } }; });
+  await t('On deck page: swipe back and scrolling still work from a row', async () => { const p = await deckPage(14); await p.drag(3, -200, { hold: 0 }); const top = await p.locator('.film-page').evaluate((e) => e.scrollTop); const order = same(await p.rows(), p.keys); await p.drag(5, 0, { hold: 0, dx: 230 }); await p.waitForTimeout(400); const pages = await p.locator('.film-page').count(); return { ok: (top > 50 || webkit) && order && !pages, got: { top, order, pages } }; });
   await t('On deck page: hold and let go opens the menu, a tap opens the film', async () => { const p = await deckPage(3); const { x, y } = await p.at(1); await p.touch('touchStart', x, y); await p.waitForTimeout(700); await p.touch('touchEnd'); await p.waitForTimeout(400); const menu = await p.locator('.press-scrim').count(), pages = await p.locator('.film-page').count();
     const q = await deckPage(3); const a = await q.at(1); await q.touchscreen.tap(a.x, a.y); await q.waitForTimeout(600); return { ok: menu === 1 && pages === 1 && (await q.locator('.film-page').count()) === 2, got: { menu, pages } }; });
   await t('On deck page: right-click opens the menu', async () => { const p = await deckPage(2); await p.locator('.deck-row-main').nth(1).click({ button: 'right' }); await p.waitForTimeout(300); return { ok: (await p.locator('.press-scrim').count()) === 1, got: await p.locator('.press-scrim').count() }; });

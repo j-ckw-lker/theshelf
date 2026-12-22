@@ -17,7 +17,7 @@ import { stillMount, Sheet } from "../components/Sheet.jsx";
 import { stackClass } from "../components/StackPage.jsx";
 import { deckUntil } from "./Deck.jsx";
 import { FilmReviews } from "./Reviews.jsx";
-import { StarPicker } from "../components/controls.jsx";
+import { DateField, StarPicker } from "../components/controls.jsx";
 import { useMovieSearch, MovieResult } from "../components/MovieSearch.jsx";
 import { streamLine, streamingLike, peekLike, rankLike } from "../services/streaming.js";
 import { loadSeen, seenIn, tasteModel } from "../data/history.js";
@@ -618,7 +618,7 @@ export function CopySheet({ film, copy, labels, onNewLabel, onSave, onClose }) {
       <div style={{ display: "flex", gap: 10 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <label className="field-label" htmlFor="copy-date">Bought on</label>
-          <input id="copy-date" className="field" type="date" value={c.purchased || ""} onChange={(e) => set("purchased", e.target.value)} />
+          <DateField id="copy-date" value={c.purchased} onChange={(v) => set("purchased", v)} />
         </div>
         <div style={{ width: 120, flexShrink: 0 }}>
           <label className="field-label" htmlFor="copy-price">Price paid</label>

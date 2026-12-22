@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import { Icon, I } from "./Icon.jsx";
 import { createPortal } from "react-dom";
 import { Poster } from "./Poster.jsx";
+import { fmtDate } from "../lib.js";
 
 // Floating "back to top" once you're a couple of screens down.
 export function BackToTop() {
@@ -41,6 +42,13 @@ export const SegRow = ({ label, value, options, onChange }) => (
     <div className="seg pref-seg" role="group" aria-label={label}>
       {options.map(([v, l]) => <button key={v} className={value === v ? "on" : ""} aria-pressed={value === v} onClick={() => onChange(v)}>{l}</button>)}
     </div>
+  </div>
+);
+// A date box; empty, it says "Pick a date". The picker's Clear sends "".
+export const DateField = ({ value, onChange, className = "", ...input }) => (
+  <div className={"field date-field " + (value ? "" : "empty ") + className}>
+    {value ? fmtDate(value) : "Pick a date"}
+    <input type="date" value={value || ""} onChange={(e) => onChange(e.target.value)} {...input} />
   </div>
 );
 // Half-star rating: each star is two tap targets (left half, right half).

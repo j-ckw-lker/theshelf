@@ -8,6 +8,7 @@
 //   node test/visual/shots.cjs intro  4173 out/intro softfocus nowplaying ...           the cold-start intro (every other mode skips it)
 //   GLOW=strong node test/visual/shots.cjs ...   turns on Theme > Glow (subtle|strong); it shows on dark pages only
 //   node test/visual/shots.cjs glow   4173 out/glow                                     old Halation wearers move to Soft Focus + glow; the Glow row persists
+//   ENGINE=webkit node test/visual/shots.cjs ...   Safari's engine instead of Chromium (engine.cjs). Compare its shots only with its own
 //   TOP=59 node test/visual/shots.cjs ...    fakes the iPhone status-bar inset (--top), which is 0 in Playwright
 //   REAL=1 node test/visual/shots.cjs ...   lets real TMDB art through (needs image.tmdb.org reachable) to judge a look with real posters
 //   node test/visual/shots.cjs diff   out/base out/new                                   pixel diff of same-named PNGs (exit 1 if any differ)
@@ -18,7 +19,7 @@
 //
 // "look:dark" sets Appearance to Dark for looks that have it. Workflow for any visual change: shoot `themes` for ALL looks on the
 // live build (git worktree of main) and on the branch, then `diff`; only the looks you meant to change may differ.
-const { chromium } = require('playwright');
+const { launch, wheel } = require('./engine.cjs');
 const fs = require('fs'), path = require('path');
 const [, , mode, a1, a2, ...rest] = process.argv;
 const LOOKS_ALL = ['colorfield', 'colorfield:dark', 'softfocus', 'nowplaying', 'videoclub', 'videoclub:dark'];
@@ -57,13 +58,13 @@ async function open(b, port, look, { logo = null, scheme = 'light', intro = fals
   await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(900);
   p.ctx = ctx; return p;
 }
-const tab = async (p, i) => { (await p.$$('.tab'))[i].click(); await p.waitForTimeout(500); };
+const tab = async (p, i) => { await (await p.$$('.tab'))[i].click(); await p.waitForTimeout(500); };
 const B = (p, n) => p.getByRole('button', { name: n }).first();
 const you = (n) => async (p) => { await tab(p, 2); await B(p, n).click(); };
 const copTicked = async (p) => { await you(/^Cult of Personality/)(p); await p.waitForTimeout(600); const c = await p.$$('.cop-row .cop-check'); await c[0].click(); await c[2].click();
   await p.click('.cop-body'); await p.waitForTimeout(500); await B(p, '4.5 stars').click(); await B(p, 'Done').click(); await p.waitForTimeout(500); };
 const SCREENS = {
-  home: async () => {}, 'home-shelves': async (p) => p.mouse.wheel(0, 650), 'tonight-filters': async (p) => p.click('.chip-filters'),
+  home: async () => {}, 'home-shelves': async (p) => wheel(p, 650), 'tonight-filters': async (p) => p.click('.chip-filters'),
   'home-quick': async (p) => B(p, '100 min').click(),
   'home-pinned': async (p) => { await p.click('.chip-filters'); await p.waitForTimeout(500); await p.click('[data-pin="tonight/genre:horror"]', { button: 'right' });
     await p.waitForTimeout(300); await p.getByRole('button', { name: /^Pick from/ }).click(); await p.waitForTimeout(700); await p.click('[data-pin="tonight/seen:never"]', { button: 'right' }); await p.waitForTimeout(3500); },
@@ -76,7 +77,7 @@ const SCREENS = {
   'copy-sheet': async (p) => { await p.click('.hero-title'); await p.waitForTimeout(800); await p.getByText('Add a copy', { exact: true }).first().click(); },
   'artwork-sheet': async (p) => { await p.click('.hero-title'); await p.waitForTimeout(800); await p.click('button[aria-label="Change banner"]'); },
   deck: async (p) => { await tab(p, 2); await p.click('.deck-shelf .shelf-links .link'); },
-  you: async (p) => tab(p, 2), 'you-lower': async (p) => { await tab(p, 2); await p.mouse.wheel(0, 900); },
+  you: async (p) => tab(p, 2), 'you-lower': async (p) => { await tab(p, 2); await wheel(p, 900); },
   theme: you(/^Theme/), preferences: you(/^Preferences/), diary: you(/this year/), stats: you(/^Stats/),
   'year-review': you(/in review/), feels: you(/^Feels/), tags: you(/^Tags & labels/),
   reviews: you(/^Reviews/), 'review-read': async (p) => { await you(/^Reviews/)(p); await p.waitForTimeout(500); await p.click('.review-body'); },
@@ -102,7 +103,7 @@ const SCREENS = {
     console.log(`${n} compared, ${bad} not byte-identical/missing/extra`); process.exit(bad ? 1 : 0);
   }
   if (mode === 'diff') {
-    const b = await chromium.launch(); const p = await b.newPage(); let bad = extras(), n = 0;
+    const b = await launch(); const p = await b.newPage(); let bad = extras(), n = 0;
     for (const f of pngs(a1)) {
       if (!fs.existsSync(path.join(a2, f))) { console.log('missing in new:', f); bad++; continue; }
       n++;
@@ -120,7 +121,7 @@ const SCREENS = {
     console.log(`${n} compared, ${bad} differ`); await b.close(); process.exit(bad ? 1 : 0);
   }
   const port = a1, out = a2, looks = rest.length ? rest : LOOKS_ALL; fs.mkdirSync(out, { recursive: true });
-  const b = await chromium.launch(); let failed = 0;
+  const b = await launch(); let failed = 0;
   const shot = async (p, name) => { await p.waitForTimeout(1000); await p.screenshot({ path: path.join(out, name + '.png') }); };
   if (mode === 'glow') {
     const assert = require('node:assert/strict');

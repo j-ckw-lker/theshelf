@@ -422,9 +422,6 @@ img { display: block; }
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45); opacity: 0; transform: translate(-50%, 10px) scale(0.92); pointer-events: none; transition: opacity 0.2s, transform 0.2s; }
 .to-top.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
 
-/* iOS date inputs carry an intrinsic width and spill out of their box */
-input[type="date"].field { min-width: 0; max-width: 100%; display: block; -webkit-appearance: none; appearance: none; line-height: 44px; }
-input[type="date"].field::-webkit-date-and-time-value { text-align: left; }
 .lib-bar { gap: 8px; }
 .fmt-pills { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -20px; padding: 0 20px; }
 .fmt-pills::-webkit-scrollbar { display: none; }
@@ -476,12 +473,16 @@ input[type="date"].field::-webkit-date-and-time-value { text-align: left; }
 .stars-pick { display: flex; gap: 6px; }
 .star-cell { position: relative; width: 44px; height: 44px; }
 .star-cell svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.star-bg { fill: var(--fill-strong); }
+.star-bg { fill: rgba(var(--hi-rgb), 0.18); }   /* ink, not a surface color: surfaces vanish on a sheet of the same color */
 .star-fg { fill: var(--star); }
 .star-hit { position: absolute; top: 0; bottom: 0; width: 50%; }
 .star-hit.l { left: 0; } .star-hit.r { right: 0; }
-.date-chip { position: relative; overflow: hidden; }
-.date-chip input { position: absolute; inset: 0; opacity: 0; width: 100%; font-size: 16px; }
+/* A date is our own text with the real input invisible on top: iOS draws an empty one as a blank box, and gives it a width that spills out of ours. */
+.date-chip, .date-field { position: relative; overflow: hidden; }
+.date-chip input, .date-field input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; font-size: 16px; }
+.date-chip input::-webkit-calendar-picker-indicator, .date-field input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; }   /* Chrome opens its calendar only from this icon */
+.date-field { display: flex; align-items: center; }
+.date-field.empty { color: var(--label-3); }
 
 /* Sync */
 .sync h2 { margin: 0; font-size: 18px; font-weight: 600; }
