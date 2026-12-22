@@ -12,9 +12,9 @@ try {
   let n = 0;
   const t = (name, fn) => { fn(); n++; console.log("ok  " + name); };
 
-  t("seed matches owned films by name + year (all but Dawn of the Dead 2004)", () => {
+  t("seed matches owned films by name + year", () => {
     const missing = seed.filter((f) => !owned.has(f.name + "|" + f.year)).map((f) => f.name + " " + f.year);
-    assert.deepEqual(missing, ["Dawn of the Dead 2004"]);
+    assert.deepEqual(missing, []);
   });
   t("seed maps names to ids, multi-select kept", () => {
     assert.deepEqual(S.SEASON_SEED["Singin' in the Rain|1952"], ["fall"]);

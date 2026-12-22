@@ -10,6 +10,7 @@ import { useStored } from "./prefs.js";
 import { togglePin, movePins } from "./pins.js";
 import { patchCop } from "./challenge.js";
 import { deckItem } from "./deck.js";
+import { MOVE } from "./renames.js";
 
 // Watch log: per film, a list of { date, rating? }. Older saves stored a single date string.
 
@@ -135,6 +136,13 @@ export function useData() {
     },
     removeTag: (name) => { setCustomTags((t) => t.filter((x) => x !== name)); retag((tags) => tags.filter((x) => x !== name)); },
     updateFilm: (k, u) => setUserData((d) => ({ ...d, [k]: { ...(d[k] || {}), ...u } })),
+    renameFilm: (from, to) => {
+      setUserData((d) => MOVE.userData(d, from, to));
+      setWatchLog((w) => MOVE.watchLog(w, from, to));
+      setDeck((d) => MOVE.deck(d, from, to));
+      setPrograms((p) => MOVE.programs(p, from, to));
+      setReviews((r) => MOVE.reviews(r, from, to));
+    },
     addFilm: (f) => setAdded((a) => [...a, { addedAt: todayISO(), ...f, userAdded: true }]),
     patchAdded: (k, patch) => setAdded((a) => a.map((f) => (fkey(f) === k ? { ...f, ...patch } : f))),
     // Watches logged before you owned a film can sit under a slightly different title or year (Letterboxd's

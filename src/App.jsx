@@ -182,7 +182,8 @@ export default function App() {
   }, [D.deck, byKey, deckDays, lastWatch, home.date]);
   useEffect(() => {
     const live = new Set(deck.map((x) => x.key));
-    if (D.deck.some((x) => !live.has(x.key))) D.setDeck((d) => d.filter((x) => live.has(x.key)));
+    const gone = new Set(D.deck.map((x) => x.key).filter((k) => !live.has(k))); // only these: a film that just changed key is new to the list
+    if (gone.size) D.setDeck((d) => d.filter((x) => !gone.has(x.key)));
   }, [deck]);
   const deckKeys = useMemo(() => new Set(deck.map((x) => x.key)), [deck]);
   const deckPair = useMemo(() => (deck.length > 1 && deck.length <= 30 ? deckPairOf(ix, deck) : null), [deck, ix]);
