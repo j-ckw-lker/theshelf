@@ -21,6 +21,7 @@ Branch `claude/project-thread-txhfdd`, base 2755fbc, with main 3c99cc2 merged in
 ## Results (medians, before -> after)
 - First paint to app drawn: about 1.3 s -> 0.8-0.9 s. The intro's own 1.3 s comes on top and was not touched.
 - Stalled signal, tap to Home: about 6.6-7.0 s -> 3.2-3.4 s.
+- First open after a deploy on a slow connection, tap to Home: about 4.1 s -> 3.1 s.
 - Scrolling: differences are within run-to-run noise. Don't claim a scroll win.
 
 ## Checked
