@@ -99,6 +99,7 @@ export function useSwipeBack(ref, onBack) {
       follow(e.target);
     };
     const move = (e) => {
+      if (mode == null && tgt.closest(".reordering")) mode = "off";   // the finger is carrying a film up or down a list
       if (mode === "off" || mode === "v") return;
       const x = e.touches[0].clientX - sx, y = e.touches[0].clientY - sy;
       if (mode == null) {
@@ -179,41 +180,52 @@ export function useLongPress(onPress, attr = "key") { // fires with the held ele
   }, []);
 }
 
-// Press and hold an item in a row to lift it, slide it along, let go to drop it there (On deck tiles, pinned chips).
-// Items can differ in width; a neighbour gives way once the lifted item's leading edge passes its middle. The row
-// scrolls itself when the finger nears an edge. Let go without moving and `onHold(key)` runs instead (pinned chips:
-// unpin). Touch only (it's a phone app); the row needs data-reorder so the global long-press menu leaves it alone.
-export function useDragReorder(row, { item, skip, keys, onReorder, onHold }) {
+// Press and hold an item to lift it, slide it along, let go to drop it there. Works along a row that scrolls itself (On deck
+// tiles, pinned chips) or, with `vertical`, down a list on a page that scrolls (the On deck page). Items can differ in size; a
+// neighbour gives way once the lifted item's leading edge passes its middle. It scrolls when the finger nears an edge. Let go
+// without moving and `onHold(key)` runs instead (chips: unpin; On deck page: the film's menu), as does a right-click on a
+// computer. Dragging is touch only (it's a phone app); the row needs data-reorder so the global long-press menu leaves it alone.
+export function useDragReorder(row, { item, skip, keys, onReorder, onHold, vertical = false }) {
   const live = useRef(); live.current = { keys, onReorder, onHold };
   useEffect(() => {
     if (!row) return;
     let timer = null, start = null, drag = null, raf = 0;
+    // Everything below is along one axis: `start` and `end` are left/right, or top/bottom when vertical.
+    const scroller = vertical ? row.closest(".film-page") : row;
+    const scrollKey = vertical ? "scrollTop" : "scrollLeft", move = vertical ? "translateY" : "translateX";
+    const at = (p) => (vertical ? p.y : p.x);
+    const span = (el) => { const r = el.getBoundingClientRect(); return vertical ? { start: r.top, end: r.bottom } : { start: r.left, end: r.right }; };
     const place = () => {
       const { el, ts, from, box, x, x0, scroll0 } = drag;
       // Stay between the first and last item: a lifted item past the end widens the row, and auto-scroll would chase it forever.
-      const dx = Math.min(box.at(-1).right - box[from].right, Math.max(box[0].left - box[from].left, x - x0 + row.scrollLeft - scroll0));
-      const gap = ts.length > 1 ? box[1].left - box[0].right : 0, shift = box[from].width + gap;
-      const mid = (i) => box[i].left + box[i].width / 2;
+      const min = box[0].start - box[from].start, max = box.at(-1).end - box[from].end;
+      const dx = Math.min(max, Math.max(min, x - x0 + scroller[scrollKey] - scroll0));
+      const gap = ts.length > 1 ? box[1].start - box[0].end : 0, shift = box[from].end - box[from].start + gap;
+      const mid = (i) => (box[i].start + box[i].end) / 2;
       let to = from;
-      for (let i = from + 1; i < ts.length && box[from].right + dx > mid(i); i++) to = i;
-      for (let i = from - 1; i >= 0 && box[from].left + dx < mid(i); i--) to = i;
+      for (let i = from + 1; i < ts.length && box[from].end + dx > mid(i); i++) to = i;
+      for (let i = from - 1; i >= 0 && box[from].start + dx < mid(i); i--) to = i;
       drag.to = to;
+      drag.atEnd = dx === max ? 1 : dx === min ? -1 : 0;
       if (Math.abs(x - x0) > 9) drag.moved = true;
       ts.forEach((t, i) => {
-        t.style.transform = t === el ? `translateX(${dx}px)` : from < i && i <= to ? `translateX(${-shift}px)` : to <= i && i < from ? `translateX(${shift}px)` : "";
+        t.style.transform = t === el ? `${move}(${dx}px)` : from < i && i <= to ? `${move}(${-shift}px)` : to <= i && i < from ? `${move}(${shift}px)` : "";
       });
     };
-    const edge = () => {   // auto-scroll while the finger rests near an end of the row it has moved toward (not just picked up there)
+    const edge = () => {   // auto-scroll while the finger rests near an end it has moved toward (not just picked up there)
       if (!drag) return;
-      const r = row.getBoundingClientRect(), zone = 44, { x, x0 } = drag;
-      const v = x < x0 && x < r.left + zone ? -(r.left + zone - x) / 4 : x > x0 && x > r.right - zone ? (x - r.right + zone) / 4 : 0;
-      if (v) { row.scrollLeft += v; place(); }
+      const r = span(scroller), zone = 44, { x, x0, el, atEnd } = drag;
+      if (vertical) r.start = scroller.querySelector(".list-bar").getBoundingClientRect().bottom;   // the back bar covers the page's top
+      const v = x < x0 && x < r.start + zone ? -(r.start + zone - x) / 4 : x > x0 && x > r.end - zone ? (x - r.end + zone) / 4 : 0;
+      // A page goes on past its list: once the item is in the first or last slot and in view, there's nothing left to scroll to.
+      const there = vertical && v && Math.sign(v) === atEnd && (v > 0 ? span(el).end <= r.end : span(el).start >= r.start);
+      if (v && !there) { scroller[scrollKey] += v; place(); }
       raf = requestAnimationFrame(edge);
     };
     const lift = (el) => {
       const ts = [...row.querySelectorAll(item)];
-      const box = ts.map((t) => ({ left: t.offsetLeft, width: t.offsetWidth, right: t.offsetLeft + t.offsetWidth }));
-      drag = { el, ts, box, from: ts.indexOf(el), to: ts.indexOf(el), x: start.x, x0: start.x, scroll0: row.scrollLeft, moved: false };
+      const box = ts.map((t) => (vertical ? { start: t.offsetTop, end: t.offsetTop + t.offsetHeight } : { start: t.offsetLeft, end: t.offsetLeft + t.offsetWidth }));
+      drag = { el, ts, box, from: ts.indexOf(el), to: ts.indexOf(el), x: at(start), x0: at(start), scroll0: scroller[scrollKey], moved: false, atEnd: 0 };
       row.classList.add("reordering"); el.classList.add("lifted");
       navigator.vibrate?.(8);
       raf = requestAnimationFrame(edge);
@@ -241,22 +253,26 @@ export function useDragReorder(row, { item, skip, keys, onReorder, onHold }) {
     };
     const onMove = (e) => {
       const p = e.touches[0];
-      if (drag) { e.preventDefault(); drag.x = p.clientX; place(); return; }
+      if (drag) { e.preventDefault(); drag.x = at({ x: p.clientX, y: p.clientY }); place(); return; }
       if (timer && Math.hypot(p.clientX - start.x, p.clientY - start.y) > 9) { clearTimeout(timer); timer = null; }
     };
     const onEnd = (e) => {
-      clearTimeout(timer); timer = null;
+      clearTimeout(timer); timer = start = null;
       if (!drag) return;
       if (e.cancelable) e.preventDefault();   // no tap (film page, chip toggle) from the drop
       drop();
     };
-    const onCancel = () => { clearTimeout(timer); timer = null; if (drag) { drag.moved = true; drop(); } };   // never a hold
+    const onCancel = () => { clearTimeout(timer); timer = start = null; if (drag) { drag.moved = true; drop(); } };   // never a hold
     const opts = { passive: false };
     row.addEventListener("touchstart", onStart, { passive: true });
     row.addEventListener("touchmove", onMove, opts);
     row.addEventListener("touchend", onEnd, opts);
     row.addEventListener("touchcancel", onCancel);
-    const onCtx = (e) => e.preventDefault();   // no iOS callout under the held finger
+    const onCtx = (e) => {
+      e.preventDefault();   // no iOS callout under the held finger
+      const el = !start && e.target.closest(item);   // a right-click, not a touch
+      if (el && !(skip && e.target.closest(skip))) live.current.onHold?.(live.current.keys[[...row.querySelectorAll(item)].indexOf(el)]);
+    };
     row.addEventListener("contextmenu", onCtx);
     return () => {
       clearTimeout(timer); cancelAnimationFrame(raf);
@@ -266,7 +282,7 @@ export function useDragReorder(row, { item, skip, keys, onReorder, onHold }) {
       row.removeEventListener("touchcancel", onCancel);
       row.removeEventListener("contextmenu", onCtx);
     };
-  }, [row, item, skip]);
+  }, [row, item, skip, vertical]);
 }
 
 // A screen loaded on first use: React.lazy for a named export, plus preload() to fetch it ahead of time.

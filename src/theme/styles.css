@@ -618,10 +618,10 @@ input[type="date"].field::-webkit-date-and-time-value { text-align: left; }
 .deck-tile .shelf-item .poster { transition: box-shadow 0.2s, transform 0.15s; }
 .deck-tile.tonight .shelf-item .poster { box-shadow: 0 0 0 2px var(--accent); }
 .deck-tile.tonight .shelf-item span { color: var(--accent-text); font-weight: 600; }
-/* Press-and-hold reorder (You → On deck): the held tile rides the finger, the rest slide out of its way. */
+/* Press-and-hold reorder (On deck on You, and its page): the held film rides the finger, the rest slide out of its way. */
 .deck-shelf .shelf-row.reordering { scroll-snap-type: none; }
-.reordering .deck-tile { transition: transform 0.18s ease; }
-.deck-tile.lifted { z-index: 2; transition: none; }
+.reordering :is(.deck-tile, .deck-row) { transition: transform 0.18s ease; }
+.reordering :is(.deck-tile, .deck-row).lifted { z-index: 2; transition: none; }
 .deck-tile.lifted .shelf-item .poster { transform: scale(1.07); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35); }
 .reordering .deck-x { opacity: 0; pointer-events: none; }
 /* Pinned chip rows reorder the same way (hold and drag); the row borrows room so the lifted chip's shadow isn't clipped. */
@@ -630,7 +630,8 @@ input[type="date"].field::-webkit-date-and-time-value { text-align: left; }
 .reordering > [data-pin].lifted { z-index: 2; transition: none; scale: 1.08; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.28); }
 /* Outline chips are see-through, so the lifted one takes the page color to hide the chip it passes (Now Playing's are already solid). */
 html:not([data-look="nowplaying"]) .reordering > [data-pin].lifted:not(.on) { background: var(--bg); }
-.deck-shelf .shelf-row { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.deck-row.lifted { background: var(--raised); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3); }
+.deck-shelf .shelf-row, .deck-row { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .deck-x { position: absolute; top: 5px; right: 5px; width: 26px; height: 26px; border-radius: 13px; background: rgba(0, 0, 0, 0.65); color: #fff; display: grid; place-items: center; }
 .deck-x::after { content: ""; position: absolute; inset: -9px; } /* a bigger target than it looks */
 .deck-empty { margin: 0; padding: 4px 20px 0; font-size: 14px; color: var(--label-2); }
@@ -644,7 +645,7 @@ html:not([data-look="nowplaying"]) .reordering > [data-pin].lifted:not(.on) { ba
 .deck-sec { margin: 6px 0 2px; }
 .deck-tonight { padding: 10px 14px; border-radius: 12px; background: var(--accent-soft); border: 0.5px solid rgba(var(--accent-rgb), 0.45); display: flex; align-items: center; gap: 10px; }
 .deck-tonight .grow { flex: 1; min-width: 0; font-size: 16px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.deck-row { display: flex; align-items: center; margin: 0 -8px 0 -20px; }
+.deck-row { position: relative; display: flex; align-items: center; margin: 0 -20px; padding-right: 12px; }
 .deck-row.fading .deck-row-main { opacity: 0.6; }
 .deck-row-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 0 0 0 20px; text-align: left; }
 .deck-row-main .body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 11px 0; border-bottom: 0.5px solid var(--rule-soft); }

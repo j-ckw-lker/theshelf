@@ -84,28 +84,43 @@ export function DeckShelf({ deck, days, onOpen, onRemove, onSeeAll, onReorder })
     </section>
   );
 }
-export function DeckPage({ deck, days, pair, finish, onOpen, onPin, onRemove, onKeep, onAdd, onPair }) {
+// One section of the On deck page. Hold a film and drag to reorder it within its section; hold and let go for its menu.
+function DeckRows({ title, list, days, leaving, onOpen, onPin, onRemove, onKeep, onReorder, onMenu }) {
+  const [rows, setRows] = useState(null);
+  useDragReorder(rows, { item: ".deck-row", skip: ".deck-ib, .deck-keep", keys: list.map((x) => x.key), onReorder, onHold: onMenu, vertical: true });
+  return (
+    <div data-reorder ref={setRows}>
+      <div className="section-label caps deck-sec">{title}</div>
+      {list.map((x) => (
+        <div key={x.key} className={"deck-row" + (leaving ? " fading" : "")}>
+          <button className="deck-row-main" data-key={x.key} onClick={() => onOpen(x.f)} onPointerDown={() => preloadFilm(x.f)}>
+            <span className={"deck-thumb" + (x.tonight ? " on" : "")}><Poster path={x.f.posterPath} title={x.f.name} size="w92" className="thumb" /></span>
+            <span className="body">
+              <span className="title">{x.f.name} <span className="muted tnum">{x.f.year}</span></span>
+              <span className="meta">{[peopleLabel(x.f.directors), runtimeLabel(x.f.runtime)].filter(Boolean).join(" · ")}</span>
+              <span className={"meta small" + (leaving ? " accent" : "")}>{deckAge(x, days, true)}</span>
+            </span>
+          </button>
+          {leaving
+            ? <button className="deck-keep" onClick={() => onKeep(x)}>Keep</button>
+            : <button className={"deck-ib" + (x.tonight ? " on" : "")} onClick={() => onPin(x)} aria-pressed={!!x.tonight} aria-label={(x.tonight ? "Unpin " : "Watch tonight: ") + x.f.name}>
+                <Icon d={I.moon} size={20} sw={2} fill={x.tonight ? "currentColor" : "none"} />
+              </button>}
+          <button className="deck-ib" onClick={() => onRemove(x)} aria-label={"Remove " + x.f.name}><Icon d={I.close} size={16} sw={2.6} /></button>
+        </div>
+      ))}
+    </div>
+  );
+}
+export function DeckPage({ deck, days, pair, finish, onOpen, onPin, onRemove, onKeep, onReorder, onMenu, onAdd, onPair }) {
   const tonight = deck.find((x) => x.tonight);
   const fresh = deck.filter((x) => !(dayDiff(x.added) >= days - 1 && days > 2));
   const fading = deck.filter((x) => !fresh.includes(x));
   const total = totalRuntime(deck);
-  const row = (x, leaving) => (
-    <div key={x.key} className={"deck-row" + (leaving ? " fading" : "")}>
-      <button className="deck-row-main" data-key={x.key} onClick={() => onOpen(x.f)} onPointerDown={() => preloadFilm(x.f)}>
-        <span className={"deck-thumb" + (x.tonight ? " on" : "")}><Poster path={x.f.posterPath} title={x.f.name} size="w92" className="thumb" /></span>
-        <span className="body">
-          <span className="title">{x.f.name} <span className="muted tnum">{x.f.year}</span></span>
-          <span className="meta">{[peopleLabel(x.f.directors), runtimeLabel(x.f.runtime)].filter(Boolean).join(" · ")}</span>
-          <span className={"meta small" + (leaving ? " accent" : "")}>{deckAge(x, days, true)}</span>
-        </span>
-      </button>
-      {leaving
-        ? <button className="deck-keep" onClick={() => onKeep(x)}>Keep</button>
-        : <button className={"deck-ib" + (x.tonight ? " on" : "")} onClick={() => onPin(x)} aria-pressed={!!x.tonight} aria-label={(x.tonight ? "Unpin " : "Watch tonight: ") + x.f.name}>
-            <Icon d={I.moon} size={20} sw={2} fill={x.tonight ? "currentColor" : "none"} />
-          </button>}
-      <button className="deck-ib" onClick={() => onRemove(x)} aria-label={"Remove " + x.f.name}><Icon d={I.close} size={16} sw={2.6} /></button>
-    </div>
+  // A section's new order goes back into the places its films hold in the whole deck; the other section's films stay put.
+  const section = (title, list, leaving) => list.length > 0 && (
+    <DeckRows {...{ title, list, days, leaving, onOpen, onPin, onRemove, onKeep, onMenu }}
+      onReorder={(keys) => { const next = [...keys]; onReorder(deck.map((x) => (list.includes(x) ? next.shift() : x.key))); }} />
   );
   return (
     <div className="page deck-page">
@@ -124,10 +139,10 @@ export function DeckPage({ deck, days, pair, finish, onOpen, onPin, onRemove, on
         </div>
       )}
       {deck.length === 0 && <div className="empty">Toss films in from any film page, or long-press a poster anywhere. They leave on their own after {days} days, or the moment you log a watch.</div>}
-      {fresh.length > 0 && <div><div className="section-label caps deck-sec">This week</div>{fresh.map((x) => row(x, false))}</div>}
-      {fading.length > 0 && <div><div className="section-label caps deck-sec">Leaving soon</div>{fading.map((x) => row(x, true))}</div>}
+      {section("This week", fresh, false)}
+      {section("Leaving soon", fading, true)}
       {pair && <div><div className="section-label caps deck-sec">Makes a night</div><DeckPairCard pair={pair} finish={finish} onPair={onPair} /></div>}
-      {deck.length > 0 && <p className="foot">Films leave on their own after {days} days, or the moment you log a watch. Change that in Preferences.</p>}
+      {deck.length > 0 && <p className="foot">{deck.length > 1 ? "Hold a film and drag to reorder. " : ""}Films leave on their own after {days} days, or the moment you log a watch. Change that in Preferences.</p>}
     </div>
   );
 }

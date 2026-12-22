@@ -1,5 +1,5 @@
 // Bugs from the Dec 22 2026 hunt that only show in a real browser, each done the way a person would hit it.
-// Everything is mocked, like shots.cjs. Serve a build, then: node test/visual/flows.cjs 4173   (exit 1 if any fails)
+// Everything is mocked, like shots.cjs. Serve a build, then: node test/visual/flows.cjs 4173   (exit 1 if any fails; ONLY="On deck" runs the matching ones)
 const { chromium } = require('playwright');
 const port = process.argv[2] || 4173;
 const svgR = (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', headers: { 'Access-Control-Allow-Origin': '*' }, body: '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="450"><rect width="300" height="450" fill="#456"/></svg>' });
@@ -22,7 +22,7 @@ const svgR = (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', heade
   const title = (p) => p.locator('.film-page').last().getAttribute('aria-label', { timeout: 800 }).catch(() => null);
   const ud = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('shelf-userdata') || '{}'));
   let bad = 0;
-  const t = async (name, fn) => { try { const r = await fn(); if (!r.ok) bad++; console.log((r.ok ? 'PASS ' : 'FAIL ') + name + '  ' + JSON.stringify(r.got)); } catch (e) { bad++; console.log('ERR  ' + name + ' ' + e.message.split('\n').slice(0, 3).join(' | ')); } };
+  const t = async (name, fn) => { if (process.env.ONLY && !name.includes(process.env.ONLY)) return; try { const r = await fn(); if (!r.ok) bad++; console.log((r.ok ? 'PASS ' : 'FAIL ') + name + '  ' + JSON.stringify(r.got)); } catch (e) { bad++; console.log('ERR  ' + name + ' ' + e.message.split('\n').slice(0, 3).join(' | ')); } };
 
   await t('search: accents and curly apostrophe', async () => { const p = await open(); const n = []; for (const q of ['inarritu', 'rosemary’s', 'kieslowski', 'cuaron']) { await search(p, q); n.push(await p.locator('main:not([hidden]) [data-key]').count()); } return { ok: n.filter(Boolean).length >= 2, got: n }; });
   await t('back then tap another film mid-slide', async () => { const p = await open(); await openFirst(p, 'alien'); const before = await title(p);
@@ -56,6 +56,31 @@ const svgR = (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', heade
     await openFirst(p, 'alien'); await p.getByText('Edit details').click(); await p.getByText('Wrong film?').click(); await p.waitForTimeout(900); await p.locator('.scrim').getByText('Other').first().click(); await p.waitForTimeout(500); const u = (await ud(p))['Alien|1979']; return { ok: u.match?.tmdb === 5 && !u.backdrop && !u.logo && !u.backdropPos && u.note === 'n', got: { b: u.backdrop, l: u.logo, pos: u.backdropPos, m: u.match?.tmdb } }; });
   await t('Library filter counts match the wall', async () => { const p = await open({ 'shelf-hide-sell': '1', 'shelf-userdata': { 'Alien|1979': { tags: ['sell'], copies: [{ id: 'a1', format: '4K UHD', package: [] }, { id: 'a2', format: '4K', package: [] }] } } }); await tab(p, 1); await p.getByRole('button', { name: /^Filter/ }).first().click(); await p.waitForTimeout(400);
     const chip = p.locator('.fchip', { hasText: /^4K/ }).first(); const n = +(await chip.locator('.n').textContent()); await chip.click(); await p.waitForTimeout(200); await p.locator('.scrim .btn-primary').click(); await p.waitForTimeout(500); const wall = await p.locator('main:not([hidden]) .lib-count').first().textContent(); return { ok: parseInt(wall) === n, got: { n, wall } }; });
+  // On deck page: hold and drag with a real touch. `days` ago per film; the last day of the week puts one in Leaving soon.
+  const iso = (ago) => { const d = new Date(Date.now() - ago * 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const deckPage = async (n, old = []) => { const p = await open(); await tab(p, 1); const keys = await p.evaluate(() => [...new Set([...document.querySelectorAll('main:not([hidden]) .wall [data-key]')].map((e) => e.dataset.key))]);
+    await p.evaluate((d) => localStorage.setItem('shelf-deck', d), JSON.stringify(keys.slice(0, n).map((key, i) => ({ key, added: iso(old.includes(i) ? 6 : 0), seen: '9999-12-31' }))));
+    await p.reload(); await p.waitForSelector('.tab'); await tab(p, 2); await p.locator('.deck-shelf .shelf-links .link').click(); await p.waitForTimeout(600);
+    p.cdp = await p.context().newCDPSession(p); p.touch = (type, x, y) => p.cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    p.rows = () => p.locator('.deck-row-main').evaluateAll((r) => r.map((e) => e.dataset.key)); p.keys = keys.slice(0, n);
+    p.saved = () => p.evaluate(() => JSON.parse(localStorage.getItem('shelf-deck')).map((x) => x.key));
+    p.at = async (i) => { const r = await p.locator('.deck-row-main').nth(i).boundingBox(); return { x: r.x + 120, y: r.y + r.height / 2 }; };
+    p.drag = async (from, dy, { hold = 520, rest = 0, dx = 0 } = {}) => { const { x, y } = await p.at(from); await p.touch('touchStart', x, y); await p.waitForTimeout(hold); for (let i = 1; i <= 8; i++) { await p.touch('touchMove', x + dx * i / 8, y + dy * i / 8); await p.waitForTimeout(16); } await p.waitForTimeout(rest); await p.touch('touchEnd'); await p.waitForTimeout(450); };
+    return p; };
+  const moved = (keys, from, to) => { const k = [...keys]; k.splice(to, 0, k.splice(from, 1)[0]); return k; };
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  await t('On deck page: drag to reorder, first, middle and last', async () => { const p = await deckPage(4); const h = (await p.at(1)).y - (await p.at(0)).y; let want = p.keys; const got = [];
+    for (const [from, to] of [[0, 3], [3, 0], [1, 2], [0, 1]]) { await p.drag(from, h * (to - from)); want = moved(want, from, to); got.push(same(await p.rows(), want) && same(await p.saved(), want)); }
+    return { ok: got.every(Boolean) && !(await p.locator('.press-scrim').count()) && !p.errs.length, got: [got, p.errs] }; });
+  await t('On deck page: sideways drift while dragging doesn\'t swipe back', async () => { const p = await deckPage(3); const h = (await p.at(1)).y - (await p.at(0)).y; await p.drag(0, h, { dx: 200 }); return { ok: same(await p.rows(), moved(p.keys, 0, 1)) && (await p.locator('.film-page').count()) === 1, got: await p.rows() }; });
+  await t('On deck page: swipe back and scrolling still work from a row', async () => { const p = await deckPage(14); await p.drag(3, -200, { hold: 0 }); const top = await p.locator('.film-page').evaluate((e) => e.scrollTop); const order = same(await p.rows(), p.keys); await p.drag(5, 0, { hold: 0, dx: 230 }); await p.waitForTimeout(400); const pages = await p.locator('.film-page').count(); return { ok: top > 50 && order && !pages, got: { top, order, pages } }; });
+  await t('On deck page: hold and let go opens the menu, a tap opens the film', async () => { const p = await deckPage(3); const { x, y } = await p.at(1); await p.touch('touchStart', x, y); await p.waitForTimeout(700); await p.touch('touchEnd'); await p.waitForTimeout(400); const menu = await p.locator('.press-scrim').count(), pages = await p.locator('.film-page').count();
+    const q = await deckPage(3); const a = await q.at(1); await q.touchscreen.tap(a.x, a.y); await q.waitForTimeout(600); return { ok: menu === 1 && pages === 1 && (await q.locator('.film-page').count()) === 2, got: { menu, pages } }; });
+  await t('On deck page: right-click opens the menu', async () => { const p = await deckPage(2); await p.locator('.deck-row-main').nth(1).click({ button: 'right' }); await p.waitForTimeout(300); return { ok: (await p.locator('.press-scrim').count()) === 1, got: await p.locator('.press-scrim').count() }; });
+  await t('On deck page: Leaving soon reorders on its own, the rest stay put', async () => { const p = await deckPage(5, [1, 3]); const h = (await p.at(1)).y - (await p.at(0)).y; await p.drag(0, h * 4); const [a, b, c, d, e] = p.keys; const one = await p.saved(); await p.drag(4, -h * 4); const two = await p.saved();
+    return { ok: same(one, [c, b, e, d, a]) && same(two, [c, d, e, b, a]), got: { keys: p.keys, one, two } }; });
+  await t('On deck page: long list scrolls under the finger and stops at the end', async () => { const p = await deckPage(14); const y = (await p.at(0)).y; const bottom = await p.locator('.film-page').evaluate((e) => e.getBoundingClientRect().bottom); await p.drag(0, bottom - 12 - y, { rest: 2500 }); const down = same(await p.rows(), moved(p.keys, 0, 13)); const seen = (await p.at(13)).y; const bar = await p.locator('.list-bar').evaluate((e) => e.getBoundingClientRect().bottom); await p.drag(13, bar + 10 - seen, { rest: 2500 });
+    return { ok: down && seen < bottom && same(await p.rows(), p.keys), got: { down, seen, bottom } }; });
   await b.close();
   process.exit(bad ? 1 : 0);
 })();
