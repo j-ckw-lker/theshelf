@@ -24,9 +24,24 @@ Every entry includes:
 
 **Public repository:** no secrets, passphrases, credentials, exported user data, private diagnostics, or personal details in handoff entries. Keep entries factual and brief. User data and app settings must never be changed to make an audit easier.
 
+## Where things stand (Dec 23, 2026)
+
+- Everything built so far is on `main` and live. No agent branch is waiting for approval.
+- Four looks: Colorfield (default), Soft Focus, Now Playing, Video Club. Retired ones are in `archive/looks/`.
+- Cut or binned by Jack, don't bring back: Wishlist, Store mode, "Limited" packaging, a landscape mode, the Log a watch button on film pages, drafts on the Reviews page.
+- Speed and bugs were last checked on Dec 23, over everything shipped up to then.
+- Not confirmed on Jack's iPhone yet: Dec 22's film page and banner changes, On deck page reorder, and Dec 23's Library scrolling fix.
+- Open question: 36 films' bundled data lacks fall 2026 watches (see the Dec 23 entry). A data change, so ask first.
+
+Update this section when a session changes any of it.
+
 ## Entries
 
-All entries live in `docs/handoffs/`, named by date, agent and topic; read the newest ones first. The first one:
+All entries live in `docs/handoffs/`, named by date, agent and topic; read the newest ones first. One line per day:
 
-
-- [2026-12-18 — Codex: repository and product audit](docs/handoffs/2026-12-18-codex-audit.md)
+- **2026-12-23:** [speed and bug hunt 3](docs/handoffs/2026-12-23-claude-speed-and-bug-hunt-3.md)
+- **2026-12-22:** [bug hunt](docs/handoffs/2026-12-22-claude-bug-hunt.md), [deck page reorder](docs/handoffs/2026-12-22-claude-deck-page-reorder.md), [deck watched](docs/handoffs/2026-12-22-claude-deck-watched.md), [faster taps](docs/handoffs/2026-12-22-claude-faster-taps.md), [film data](docs/handoffs/2026-12-22-claude-film-data.md), [person pages](docs/handoffs/2026-12-22-claude-person-pages.md), [polish cleanup](docs/handoffs/2026-12-22-claude-polish-cleanup.md), [small fixes](docs/handoffs/2026-12-22-claude-small-fixes.md), [smooth loading](docs/handoffs/2026-12-22-claude-smooth-loading.md), [speed and bug hunt 2](docs/handoffs/2026-12-22-claude-speed-and-bug-hunt-2.md), [speed](docs/handoffs/2026-12-22-claude-speed.md), [sync lost edits](docs/handoffs/2026-12-22-claude-sync-lost-edits.md), [theme polish](docs/handoffs/2026-12-22-claude-theme-polish.md), [unlogged watches](docs/handoffs/2026-12-22-claude-unlogged-watches.md), [webkit](docs/handoffs/2026-12-22-claude-webkit.md)
+- **2026-12-21:** [cult of personality](docs/handoffs/2026-12-21-claude-cult-of-personality.md), [deck drag ends](docs/handoffs/2026-12-21-claude-deck-drag-ends.md)
+- **2026-12-20:** [cleanup trim](docs/handoffs/2026-12-20-claude-cleanup-trim.md), [code review](docs/handoffs/2026-12-20-claude-code-review.md), [cold start intro](docs/handoffs/2026-12-20-claude-cold-start-intro.md), [cut store mode](docs/handoffs/2026-12-20-claude-cut-store-mode.md), [drop limited](docs/handoffs/2026-12-20-claude-drop-limited.md), [evening small changes](docs/handoffs/2026-12-20-claude-evening-small-changes.md), [format pills](docs/handoffs/2026-12-20-claude-format-pills.md), [glow setting](docs/handoffs/2026-12-20-claude-glow-setting.md), [halation pass](docs/handoffs/2026-12-20-claude-halation-pass.md), [pin reorder](docs/handoffs/2026-12-20-claude-pin-reorder.md), [pinned filters](docs/handoffs/2026-12-20-claude-pinned-filters.md), [poster framing](docs/handoffs/2026-12-20-claude-poster-framing.md), [share studio](docs/handoffs/2026-12-20-claude-share-studio.md), [tonight 2](docs/handoffs/2026-12-20-claude-tonight-2.md), [tonight meta line](docs/handoffs/2026-12-20-claude-tonight-meta-line.md)
+- **2026-12-19:** [app split](docs/handoffs/2026-12-19-claude-app-split.md), [sync hardening](docs/handoffs/2026-12-19-claude-sync-hardening.md), [api reliability](docs/handoffs/2026-12-19-codex-api-reliability.md), [stability sprint](docs/handoffs/2026-12-19-codex-stability-sprint.md), [sync first connect](docs/handoffs/2026-12-19-codex-sync-first-connect.md), [tmdb discovery](docs/handoffs/2026-12-19-codex-tmdb-discovery.md)
+- **2026-12-18:** [audit](docs/handoffs/2026-12-18-codex-audit.md)

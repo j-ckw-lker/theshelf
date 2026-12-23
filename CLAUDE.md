@@ -77,8 +77,8 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
   the Home banner, Now Playing's film page (flat), Soft Focus's film page (blurred poster), and Home in both (blurred banner). Theme → Poster tint Off / Light / Strong
   (device pref `shelf-film-tint`) sets the strength of all of them.
   Grey pictures keep the look's own color. Film tile shadows are the `--tile-shadow` variable, so the "this film" and "tonight" rings always win.
-- Library wall tiles use `content-visibility: auto` (styles.css): without it Safari's engine redraws all 579 before a film page can slide. Glow turns it off (its halo would be clipped).
-  While a page is open (`.under.parked`) the wall also drops its shadows, the slowest part of that redraw.
+- While a page is open (`.under.parked`) the Library wall drops its shadows: Safari's engine redraws the wall as a film page slides, and shadows are most of that.
+  Don't add `content-visibility` to its tiles: tried Dec 22, no faster taps on top of this and about 6x slower scrolling. Time taps AND scrolling after touching the wall.
 - Big blurs are drawn at a tenth of the size and scaled up (`.film-wash`, `.banner-blur`, `.banner-fill`, `.hero-fill`).
 - Film pages have no Log a watch button (Jack logs on Letterboxd): "Last watched" opens the log sheet, also the only place to remove a watch; holding a poster still offers it.
 - A picture already on the phone appears at once, others fade in (`useArrived` in Poster.jsx). Upright only: manifest `orientation`, plus a cover in styles.css because iPhones ignore it.

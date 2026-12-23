@@ -23,7 +23,7 @@ const KINDS = {
 const clean = (s) => (s || "").trim().replace(/\s+/g, " ");
 const Count = ({ n }) => <span className="muted tnum">· {n}</span>;
 const RemoveButton = ({ onClick, label }) => <button style={{ fontSize: 15, color: "var(--danger)", marginLeft: 2 }} onClick={onClick} aria-label={"Remove " + label}>Remove</button>;
-// Rename and Remove stay out of sight until Edit. Done also saves a name still being typed.
+// Rename and Remove stay out of sight until Edit. Done, or Rename on another row, also saves a name still being typed.
 function useEditing(onRename) {
   const [editing, setEditing] = useState(false);
   const [renaming, setRenaming] = useState(null);   // { id, to }
@@ -43,7 +43,7 @@ function EditRow({ id, label, n, edit, canRename = true, onRemove }) {
   return (
     <div className="pref-cell">
       <span className="grow">{label} <Count n={n} /></span>
-      {canRename && <button className="link" onClick={() => setRenaming({ id, to: label })} aria-label={"Rename " + label}>Rename</button>}
+      {canRename && <button className="link" onClick={() => { save(); setRenaming({ id, to: label }); }} aria-label={"Rename " + label}>Rename</button>}
       <RemoveButton onClick={onRemove} label={label} />
     </div>
   );

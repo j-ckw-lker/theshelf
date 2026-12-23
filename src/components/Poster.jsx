@@ -21,8 +21,8 @@ export const Poster = memo(function Poster({ path, title, size = "w342", classNa
   const src = img(path, size);
   return (
     <div className={"poster " + className}>
-      {/* The smaller copy the grid already downloaded shows instantly; the sharp one fades in over it. */}
-      {low && src && !failed && !shown && [].concat(low).map((sz) => <img key={sz} className="poster-low" src={img(path, sz)} alt="" decoding="sync" />)}
+      {/* The smaller copy the grid already downloaded shows instantly; the sharp one fades in over it, so it has to stay put underneath. */}
+      {low && src && !failed && [].concat(low).map((sz) => <img key={sz} className="poster-low" src={img(path, sz)} alt="" decoding="sync" />)}
       {src && !failed
         ? <img src={src} alt="" loading={eager ? "eager" : "lazy"} decoding={low ? "sync" : "async"} onLoad={low && onLoad} onError={() => { logImgProblem(src, "poster"); setFailed(true); }} className={low ? "poster-hi" + shown : undefined} />
         : <div className="poster-empty">{title}</div>}

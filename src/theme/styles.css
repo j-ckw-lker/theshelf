@@ -197,11 +197,8 @@ img { display: block; }
 .wall { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 6px; padding: 0 12px; touch-action: pan-y; }
 .wall > button { display: block; min-width: 0; }
 .wall > button[id] { scroll-margin-top: 8px; }
-/* Only the posters near the screen are drawn. Safari redrew all 579, shadows and all, before a film page could start to move.
-   Skipping cuts a tile off at its edges, so each one reaches past its poster to keep the shadow; Glow's halo reaches further, so it does without, and the Diary pins its day badges to the tile. */
-html:not([data-glow]) .wall:not(.diary-wall) > button { content-visibility: auto; box-sizing: content-box; aspect-ratio: 2 / 3; justify-self: stretch; padding: 2px 6px 16px; margin: -2px -6px -16px; }
-html:not([data-glow]) .wall:not(.diary-wall) > button[id] { scroll-margin-top: 6px; }
-/* While a page is open the wall under it goes without shadows: Safari's engine redraws it as the page starts to slide in or out, and the shadows are most of that. */
+/* While a page is open the wall under it goes without shadows: Safari's engine redraws it as the page starts to slide in or out, and the shadows are most of that.
+   Not content-visibility on the tiles: with the shadows gone it saved nothing more there, and it made Safari's engine about six times slower to scroll the wall. */
 html:not([data-glow]) :is(.under.parked, .film-page.below) .wall .poster, html:not([data-glow]) :is(.under.parked, .film-page.below) .wall .poster::after { box-shadow: none; }
 .wall .poster { border-radius: var(--radius-poster); box-shadow: 0 1px 1.5px rgba(0, 0, 0, 0.12), 0 5px 12px -4px rgba(0, 0, 0, 0.22); }
 .wall .poster::after { box-shadow: inset 0 0 0 0.5px rgba(var(--hi-rgb), 0.14); }

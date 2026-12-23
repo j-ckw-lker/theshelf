@@ -141,6 +141,11 @@ const svgR = (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', heade
   await t('year card: each Shuffle shows films the last ones did not', async () => { const p = await open(); const seen = []; p.on('request', (r) => { const m = r.url().match(/\/t\/p\/w\d+(\/[^?]+)/); if (m) seen.push(m[1]); });
     await tab(p, 2); await p.locator('main:not([hidden]) .you-row', { hasText: 'in review' }).click(); await p.waitForTimeout(2500); const chip = p.getByRole('button', { name: 'Shuffle', exact: true }); const n = [];
     for (let i = 0; i < 5; i++) { seen.length = 0; await chip.click(); await p.waitForTimeout(1300); n.push(new Set(seen).size); } return { ok: n.slice(1).every((x) => x >= 5) && !p.errs.length, got: n }; });
+  await t('film page: the small poster stays until the sharp one has faded in', async () => { const p = await open(); await p.route('**/w342/**', async (r) => { await new Promise((go) => setTimeout(go, 900)); return svgR(r); });
+    await p.locator('.hero-title').click(); await p.waitForSelector('.film-page .poster-hi.on'); const got = await p.locator('.film-page .poster').first().locator('.poster-low').count(); return { ok: got > 0 && !p.errs.length, got }; });
+  await t('Feels: Rename on another row keeps the name being typed', async () => { const p = await open(); await tab(p, 2); await p.getByText('Feels', { exact: true }).first().click(); await p.waitForTimeout(500); const pg = p.locator('.film-page').last();
+    await pg.getByRole('button', { name: 'Edit', exact: true }).click(); const rename = pg.getByRole('button', { name: /^Rename / }); await rename.nth(0).click(); await pg.getByRole('textbox').fill('Changed'); await rename.nth(0).click(); await p.waitForTimeout(200);
+    const got = await p.evaluate(() => Object.values(JSON.parse(localStorage.getItem('shelf-feels') || '{}').names || {})); return { ok: got.includes('Changed') && await pg.getByRole('textbox').inputValue() !== 'Changed', got }; });
   await b.close();
   process.exit(bad ? 1 : 0);
 })();
