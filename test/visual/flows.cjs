@@ -111,6 +111,12 @@ const svgR = (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', heade
       await pg.getByRole('button', { name: 'Edit', exact: true }).click(); await pg.getByRole('button', { name: 'Remove ' + id, exact: true }).click(); const hid = (await cfg()).hidden.length; await pg.getByRole('button', { name: 'Restore' }).click(); const back = (await cfg()).hidden.length;
       await pg.getByRole('button', { name: 'Done', exact: true }).click(); await pg.getByRole('button', { name: 'Pick films for ' + id, exact: true }).click(); await p.waitForTimeout(500); got.push([calm, renamed, hid, back, await p.locator('.film-page h1').last().textContent() === id, p.errs.length]); }
     return { ok: got.every((g) => same(g, [0, true, 1, 0, true, 0])), got }; });
+  await t('You banner and the lead review: a film you don\'t own gets TMDB\'s picture, or its poster', async () => { const got = [], key = 'Nothing I Own|1990';
+    for (const backdrop_path of ['/wide.jpg', null]) { const p = await open({ 'shelf-watchlog': { [key]: [{ date: iso(0) }] }, 'shelf-reviews': [{ id: 'lb:zz', key, date: iso(0), text: 'One line.', status: 'posted' }] }, (x) => x === '/search/movie' ? { results: [{ id: 1, title: 'Nothing I Own', release_date: '1990-01-01', poster_path: '/tall.jpg', backdrop_path }] } : null);
+      await tab(p, 2, 1200); const you = await p.locator('.you-hero .banner-img').getAttribute('src'), name = await p.locator('.you-last b').textContent(); await p.locator('.you-last').click(); await p.waitForTimeout(500); const page = await title(p);
+      await p.locator('.film-page .back').last().click(); await p.waitForTimeout(600); await p.locator('main:not([hidden]) .you-row', { hasText: 'Reviews' }).click(); await p.waitForTimeout(1200); const lead = await p.locator('.lead-img').getAttribute('src');
+      const twice = await p.locator('.review-list .title', { hasText: 'Nothing I Own' }).count(); await p.locator('.lead-quote').click(); await p.waitForTimeout(400); got.push([you.split('/').pop(), lead.split('/').pop(), name, page, twice, await p.locator('.scrim').count(), p.errs.length]); }
+    return { ok: same(got, ['wide.jpg', 'tall.jpg'].map((f) => [f, f, 'Nothing I Own', 'Diary', 0, 1, 0])), got }; });
   await b.close();
   process.exit(bad ? 1 : 0);
 })();

@@ -4,7 +4,9 @@ import { fmtDate, stars, todayISO } from "../lib.js";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { Sheet } from "../components/Sheet.jsx";
 import { Switch } from "../components/controls.jsx";
-import { useWatchArt } from "../services/art.js";
+import { useWatchArt, useWatchBanner } from "../services/art.js";
+import { useFilmColor } from "../services/poster-colors.js";
+import { img } from "../services/tmdb.js";
 import { Poster } from "../components/Poster.jsx";
 
 export const NO_REVIEWS = [];
@@ -131,6 +133,30 @@ export const reviewFilm = (key, byKey) => {
   const i = key.lastIndexOf("|");
   return { key, name: key.slice(0, i), year: key.slice(i + 1), diary: [], notOwned: true };
 };
+// A review's poster: opens the film, or the review itself when the film isn't on the shelf.
+const ReviewThumb = ({ row: { r, f, film }, poster, onOpenFilm, onOpenReview }) => (
+  <button className="review-thumb" onClick={() => (film ? onOpenFilm(film) : onOpenReview(r))} data-key={film ? f.key : undefined} aria-label={film ? "Open " + f.name : f.name + ", not on your shelf"}>
+    <Poster path={poster} title={f.name} size="w92" className="thumb" />
+  </button>
+);
+// The newest review, big, over its film's picture and in that picture's color.
+function LeadReview({ row, poster, onOpenFilm, onOpenReview }) {
+  const { r, f, film } = row;
+  const picture = useWatchBanner(row, poster), color = useFilmColor(picture);
+  return (
+    <div className="review-lead" style={color ? { "--film-color": color } : undefined}>
+      {picture && <img key={picture} className="lead-img" src={img(picture, "w780")} alt="" style={{ objectPosition: "center " + (film?.backdropPos || "center") }} />}
+      <button className="lead-quote" onClick={() => onOpenReview(r)}><ReviewText text={snug(r.text)} className="lead-text" /></button>
+      <div className="lead-foot">
+        <ReviewThumb row={row} poster={poster} onOpenFilm={onOpenFilm} onOpenReview={onOpenReview} />
+        <button className="lead-film" onClick={() => onOpenReview(r)}>
+          <span className="title">{f.name} <span className="muted tnum">{f.year}</span></span>
+          <ReviewMeta r={{ ...r, status: "posted" }} />
+        </button>
+      </div>
+    </div>
+  );
+}
 // You → Reviews: drafts waiting to be finished, and everything posted, owned or not.
 export function ReviewsPage({ reviews, byKey, onOpenReview, onOpenFilm }) {
   const count = (k) => reviews.filter((r) => r.status === k).length;
@@ -142,6 +168,8 @@ export function ReviewsPage({ reviews, byKey, onOpenReview, onOpenFilm }) {
     return { r, f, film: f.notOwned ? null : f, title: f.name, year: f.year };
   }), [list, n, byKey]);
   const art = useWatchArt(rows);   // posters for films that aren't on the shelf
+  const posterOf = ({ f, film }) => (film ? f.posterPath : art[f.name + "|" + f.year]);
+  const lead = seg === "posted" && rows[0]?.r.text ? rows[0] : null;
   return (
     <div className="page reviews-page">
       <div className="page-head"><h1>Reviews</h1></div>
@@ -153,19 +181,18 @@ export function ReviewsPage({ reviews, byKey, onOpenReview, onOpenFilm }) {
         ))}
       </div>
       {list.length === 0 && <div className="empty">{seg === "draft" ? "No drafts. Add a few words when you log a watch, or tap Write a review on any film." : "Nothing posted yet."}</div>}
+      {lead && <LeadReview key={lead.r.id} row={lead} poster={posterOf(lead)} onOpenFilm={onOpenFilm} onOpenReview={onOpenReview} />}
       <div className="review-list">
-        {rows.map(({ r, f, film }) => (
+        {(lead ? rows.slice(1) : rows).map((row) => { const { r, f } = row; return (
           <div key={r.id} className="review-row">
-            <button className="review-thumb" onClick={() => (film ? onOpenFilm(film) : onOpenReview(r))} data-key={film ? f.key : undefined} aria-label={film ? "Open " + f.name : f.name + ", not on your shelf"}>
-              <Poster path={film ? f.posterPath : art[f.name + "|" + f.year]} title={f.name} size="w92" className="thumb" />
-            </button>
+            <ReviewThumb row={row} poster={posterOf(row)} onOpenFilm={onOpenFilm} onOpenReview={onOpenReview} />
             <button className="review-body" onClick={() => onOpenReview(r)}>
               <span className="title">{f.name} <span className="muted tnum">{f.year}</span></span>
               <ReviewMeta r={{ ...r, status: "posted" }} />
               <ReviewBody r={r} />
             </button>
           </div>
-        ))}
+        ); })}
       </div>
       {list.length > n && <button className="btn btn-outline" onClick={() => setN(n + 60)}>Show more</button>}
     </div>

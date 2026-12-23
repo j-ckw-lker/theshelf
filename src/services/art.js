@@ -1,7 +1,7 @@
 // Artwork looked up for films you don't own: diary watches and reviews.
 import { readJSON, store } from "../lib.js";
 import { tmdb } from "./tmdb.js";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { pool } from "./streaming.js";
 import { normTitle } from "../data/history.js";
 
@@ -30,10 +30,18 @@ function useLookup(storeKey, items, look) {
 // Posters for watched films you don't own (they only exist in the diary as a title and year): looked up on TMDB
 // the first time they're shown, then remembered, including "none found".
 const WATCH_ART = "shelf-watch-art";
-export const useWatchArt = (items) => useLookup(WATCH_ART, items, async (title, year) => {
+const findArt = async (title, year) => {
   const found = (await tmdb("/search/movie", { query: title, ...(year ? { year } : {}) })).results || [];
-  return (found.find((m) => (m.release_date || "").startsWith(year)) || found[0])?.poster_path || "";
-});
+  return found.find((m) => (m.release_date || "").startsWith(year)) || found[0] || {};
+};
+export const useWatchArt = (items) => useLookup(WATCH_ART, items, async (title, year) => (await findArt(title, year)).poster_path || "");
+// The wide picture for one watch or review ({ title, year, film }): the shelf's banner, else TMDB's, else the poster.
+export function useWatchBanner(w, poster) {
+  const own = w?.film?.backdrop, title = w?.title, year = w?.year;
+  const items = useMemo(() => (title && !own ? [{ title, year }] : []), [title, year, own]);
+  const known = useLookup("shelf-watch-banner", items, async (title, year) => (await findArt(title, year)).backdrop_path || "");
+  return own || known[title + "|" + year] || poster || null;
+}
 
 // Runtimes for watched films you don't own, for the year's total hours: TMDB search, then the film's details.
 // The search tries the diary's year, then any year, and prefers a result whose title matches; miniseries and shorts

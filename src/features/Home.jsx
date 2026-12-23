@@ -250,7 +250,7 @@ export function Home({ films, defs, recipes, filters, setFilters, pins: allPins,
 
         <div style={{ padding: "6px 20px 0", display: "flex", flexDirection: "column", gap: 14 }}>
           {pick && (
-            <PickInfo film={pick}>
+            <PickInfo backdrop={pick.backdrop}>
               <div className="pick-meta tnum">
                 <span>{pick.year}</span>
                 {pick.runtime && <span>{runtimeLabel(pick.runtime)}</span>}

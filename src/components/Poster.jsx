@@ -1,7 +1,7 @@
 // Poster and banner images (TMDB paths through the image helpers), with a placeholder while loading or when missing.
 import { useState, useEffect, memo } from "react";
 import { img } from "../services/tmdb.js";
-import { logImgProblem } from "../services/images.js";
+import { logImgProblem, heroSrcSet, HERO_SIZES } from "../services/images.js";
 
 // ─── SHARED BITS ────────────────────────────────────────────────────────
 // memo: a wall of these sits under the Library's search and sheets, which redraw on every keystroke and tap.
@@ -21,7 +21,7 @@ export const Poster = memo(function Poster({ path, title, size = "w342", classNa
   );
 });
 // A banner that fades in when it arrives instead of popping.
-export function Banner({ path, pos }) {
+export function Banner({ path, pos = "center", sharp = false }) {
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(false), [path]);
   // The picture starts below the status bar so none of it hides behind the clock; a soft blur of the same picture fills the bar zone.
@@ -29,7 +29,7 @@ export function Banner({ path, pos }) {
   return (
     <>
       <div className={"banner-fill" + (ready ? " on" : "")} aria-hidden="true"><img src={src} alt="" /></div>
-      <img src={src} alt="" className={"banner-img" + (ready ? " on" : "")} onLoad={() => setReady(true)} style={{ objectPosition: "center " + pos }} />
+      <img src={src} {...(sharp && { srcSet: heroSrcSet(path), sizes: HERO_SIZES })} alt="" className={"banner-img" + (ready ? " on" : "")} onLoad={() => setReady(true)} style={{ objectPosition: "center " + pos }} />
     </>
   );
 }

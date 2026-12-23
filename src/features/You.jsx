@@ -3,11 +3,12 @@ import { Icon, I } from "../components/Icon.jsx";
 import { useMemo } from "react";
 import { thisYear, fmtDate, stars } from "../lib.js";
 import { preloadFilm } from "../services/images.js";
-import { useWatchArt } from "../services/art.js";
+import { useWatchArt, useWatchBanner } from "../services/art.js";
 import { getPref } from "../data/prefs.js";
 import { lookOf } from "../theme/registry.js";
-import { Poster } from "../components/Poster.jsx";
+import { Poster, Banner } from "../components/Poster.jsx";
 import { allWatches } from "../data/watches.js";
+import { PickInfo } from "./FilmColor.jsx";
 import { DeckShelf } from "./Deck.jsx";
 import { COP_NAME, COP_TOTAL } from "../data/challenge.js";
 
@@ -30,23 +31,34 @@ export function You({ films, watchLog = {}, programs, sync, onOpen, onPush, draf
   const avg = rated.length ? rated.reduce((n, f) => n + f.rating, 0) / rated.length : null;
   const recent = useMemo(() => watches.slice(0, 4), [watches]);
   const art = useWatchArt(recent);   // posters for films that aren't on the shelf
+  const posterOf = (w) => (w.film ? w.film.posterPath : art[w.title + "|" + w.year]);
+  const openWatch = (w) => (w.film ? onOpen(w.film) : onPush({ kind: "diary", label: "Diary" }));
+  const last = recent[0];   // its picture opens the page
+  const banner = useWatchBanner(last, last && posterOf(last));
   const st = sync.status;
   const syncVal = !sync.on ? "Off" : st.state === "error" ? "Not synced" : st.state === "syncing" ? "Syncing" : "Synced";
   const syncDot = !sync.on ? "off" : st.state === "error" ? "bad" : st.state === "syncing" ? "busy" : "ok";
   return (
     <div className="page you">
-      <div className="page-head"><h1>You</h1></div>
-      <div className="you-id">
-        <span>
-          <strong>Jack</strong>
-          <a className="muted" href="https://letterboxd.com/j_ck/" target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none" }}>@j_ck on Letterboxd</a>
-        </span>
-      </div>
-      <div className="strip you-strip">
-        <div><b>{films.length}</b><span>On the shelf</span></div>
-        <div><b>{watchedThisYear}</b><span>Watched in {yr}</span></div>
-        <div><b>{avg != null ? avg.toFixed(1) + "★" : "—"}</b><span>Your average</span></div>
-      </div>
+      <header className="you-top">
+        <div className="hero you-hero">
+          <div className="hero-bg">{banner && <Banner key={banner} path={banner} pos={last.film?.backdropPos} sharp />}</div>
+          <div className="hero-bottom">
+            <div className="you-who">
+              <h1>Jack</h1>
+              <a href="https://letterboxd.com/j_ck/" target="_blank" rel="noopener noreferrer">@j_ck on Letterboxd</a>
+            </div>
+            {last && <button className="you-last" onPointerDown={() => last.film && preloadFilm(last.film)} onClick={() => openWatch(last)}>Last watched<b>{last.title}</b></button>}
+          </div>
+        </div>
+        <PickInfo backdrop={banner}>
+          <div className="strip you-strip">
+            <div><b>{films.length}</b><span>On the shelf</span></div>
+            <div><b>{watchedThisYear}</b><span>Watched in {yr}</span></div>
+            <div><b>{avg != null ? avg.toFixed(1) + "★" : "—"}</b><span>Your average</span></div>
+          </div>
+        </PickInfo>
+      </header>
       <DeckShelf deck={deck} days={deckDays} onOpen={onOpen} onRemove={onDeckRemove} onSeeAll={onDeckAll} onReorder={onDeckOrder} />
       {recent.length > 0 && (
         <section className="you-recent">
@@ -57,9 +69,9 @@ export function You({ films, watchLog = {}, programs, sync, onOpen, onPush, draf
           <div className="you-recent-row">
             {recent.map((w) => (
               <button key={w.id} className="you-recent-item" onPointerDown={() => w.film && preloadFilm(w.film)}
-                onClick={() => (w.film ? onOpen(w.film) : onPush({ kind: "diary", label: "Diary" }))}
+                onClick={() => openWatch(w)}
                 aria-label={`${w.title}, watched ${fmtDate(w.date)}${w.film ? "" : ", not on your shelf"}`}>
-                <Poster path={w.film ? w.film.posterPath : art[w.title + "|" + w.year]} title={w.title} size="w185" />
+                <Poster path={posterOf(w)} title={w.title} size="w185" />
                 <span className="tnum">{fmtDate(w.date).replace(/, \d{4}$/, "")}</span>
                 {w.rating != null && <span className="accent stars-sm rating">{stars(w.rating)}</span>}
               </button>
