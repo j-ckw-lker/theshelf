@@ -30,7 +30,7 @@ Every entry includes:
 - Four looks: Colorfield (default), Soft Focus, Now Playing, Video Club. Retired ones are in `archive/looks/`.
 - Cut or binned by Jack, don't bring back: Wishlist, Store mode, "Limited" packaging, a landscape mode, the Log a watch button on film pages, drafts on the Reviews page.
 - Speed and bugs were last checked on Dec 23, over everything shipped up to then.
-- Not confirmed on Jack's iPhone yet: Dec 22's film page and banner changes, On deck page reorder, and Dec 23's Library scrolling fix.
+- Not confirmed on Jack's iPhone yet: Dec 22's film page changes, the You, Reviews and person banners, and Dec 23's Library scrolling fix.
 - Open question: 36 films' bundled data lacks fall 2026 watches (see the Dec 23 entry). A data change, so ask first.
 
 Update this section when a session changes any of it.
