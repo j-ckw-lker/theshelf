@@ -50,10 +50,11 @@ const ReviewMeta = ({ r, date = true }) => (
 // Previews drop the blank lines between paragraphs: a cut-off landing on one left a line with only "…".
 const snug = (t) => t.replace(/\s*(?:(?:<br\s*\/?>|<\/?p>|\n)\s*)+/gi, "\n").trim();
 const ReviewBody = ({ r }) => (r.text ? <ReviewText text={snug(r.text)} className="review-text clamp" /> : <span className="muted">Empty draft</span>);
-// On a film page: your reviews of it, drafts first.
+// On a film page: your newest posted review as a big quote on the film's color, then the rest, drafts first.
 export function FilmReviews({ film, reviews, onOpen }) {
   const [all, setAll] = useState(false);
-  const shown = all ? reviews : reviews.slice(0, 2);
+  const lead = reviews.find((r) => r.status !== "draft" && r.text), color = useFilmColor(lead ? film.posterPath : null);
+  const rest = reviews.filter((r) => r !== lead), shown = all ? rest : rest.slice(0, lead ? 1 : 2);
   return (
     <section className="film-reviews">
       <div className="stat-head" style={{ marginBottom: 8 }}>
@@ -61,6 +62,12 @@ export function FilmReviews({ film, reviews, onOpen }) {
         <button className="link" onClick={() => onOpen(null)}>Write a review</button>
       </div>
       {reviews.length === 0 && <p className="muted" style={{ margin: 0, fontSize: 15 }}>Nothing written about {film.name} yet.</p>}
+      {lead && (
+        <button className="review-card quote" style={color ? { "--film-color": color } : undefined} onClick={() => onOpen(lead)}>
+          <ReviewText text={snug(lead.text)} className="lead-text" />
+          <ReviewMeta r={lead} />
+        </button>
+      )}
       {shown.map((r) => (
         <button key={r.id} className="review-card" onClick={() => onOpen(r)}>
           <ReviewMeta r={r} />

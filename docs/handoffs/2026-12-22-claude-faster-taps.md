@@ -13,3 +13,9 @@ Jack asked for each of these and said to push when complete. No stored data chan
 
 ## Not checked
 - Jack's iPhone.
+
+## Follow-up: the big quote on film pages
+A film's reviews open with the newest posted one as a big quote on the film's color (Jack picked B; the picture version repeated the
+page's own banner). `FilmReviews` in features/Reviews.jsx, `.review-card.quote` beside `.review-lead` in styles.css. Drafts sit below it.
+Suspect, not fixed: 36 films in collection.json lack Oct-Nov 2026 watches that history.json has (Halloween III reads "Never logged").
+Jack's synced diary may cover them; waiting on what his phone shows.

@@ -877,8 +877,13 @@ img.logo-in { animation: logo-in 0.35s ease-out; }
 .review-input { min-height: 180px; font-size: 16px; }
 .review-input.short { min-height: 72px; }
 
-/* The newest review: white on its film's picture and color in every look; a grey picture gets charcoal */
-.review-lead { position: relative; overflow: hidden; margin: 4px -20px 6px; background: hsl(var(--film-color, 0 0%) 20%); color: #fff; transition: background-color 0.3s; }
+/* The newest review: white on its film's color in every look (a grey picture gets charcoal), over the film's picture on
+   You → Reviews and as a card on a film page, where the picture is already up top */
+.review-lead, .review-card.quote { background: hsl(var(--film-color, 0 0%) 20%); color: #fff; transition: background-color 0.3s; }
+.review-lead { position: relative; overflow: hidden; margin: 4px -20px 6px; }
+.review-card.quote { gap: 12px; padding: 20px 18px 16px; border-radius: 14px; margin-bottom: 2px; }
+.review-card.quote:active { opacity: 0.85; }
+.review-card.quote .lead-text { font-size: 23px; }
 .lead-img { position: absolute; inset: 0 0 auto; width: 100%; height: 230px; object-fit: cover; -webkit-mask-image: linear-gradient(#000 30%, transparent 92%); mask-image: linear-gradient(#000 30%, transparent 92%); }
 .lead-quote { position: relative; display: block; width: 100%; padding: 175px 20px 18px; text-align: left; }
 .lead-text { font-family: var(--font-display); font-size: 25px; line-height: 1.24; font-weight: 600; letter-spacing: -0.2px; white-space: pre-line; overflow-wrap: anywhere; text-wrap: pretty; text-shadow: 0 1px 10px rgba(0, 0, 0, 0.45); display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
@@ -886,7 +891,7 @@ img.logo-in { animation: logo-in 0.35s ease-out; }
 .lead-foot { position: relative; display: flex; align-items: center; gap: 12px; padding: 0 20px 18px; }
 .lead-film { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; text-align: left; }
 .lead-film .title { font-size: 16px; font-weight: 600; }
-.review-lead :is(.muted, .review-meta, .accent) { color: rgba(255, 255, 255, 0.82); }
+.review-lead :is(.muted, .review-meta, .accent), .quote :is(.review-meta, .accent) { color: rgba(255, 255, 255, 0.82); }
 .review-list { display: flex; flex-direction: column; }
 .review-row { display: flex; gap: 12px; padding: 10px 0; align-items: flex-start; }
 .review-thumb { flex: none; }
