@@ -10,7 +10,7 @@ import { byColor, usePosterColors } from "../services/poster-colors.js";
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { preloadFilm } from "../services/images.js";
 import { Icon, I } from "../components/Icon.jsx";
-import { Poster } from "../components/Poster.jsx";
+import { Poster, Banner } from "../components/Poster.jsx";
 import { useBodyLock, Sheet, stillMount } from "../components/Sheet.jsx";
 import { peopleCache } from "../services/film-info.js";
 import { useSwipeBack, useLongPress, useDragReorder } from "../hooks.js";
@@ -383,8 +383,11 @@ function LibraryFilter({ films, withOption, groups, sel, active, onToggle, onRes
 }
 // A list pushed onto the stack: everything on the shelf by a person, on a label, or on a Home shelf.
 // It slides in and swipes back exactly like a film page, so drilling Film → Director → Film → … always
-// has a way back.
+// has a way back. A person's page opens on the banner of your favorite film of theirs.
 const ROLES = [["directors", "Directed"], ["dop", "Shot"], ["music", "Scored"], ["cast", "Acted in"]];
+// Your top-rated film with a banner; the one watched last breaks a tie.
+const favoriteOf = (list) => list.filter((f) => f.backdrop)
+  .sort((a, b) => (b.rating || 0) - (a.rating || 0) || (b.lastWatched || "").localeCompare(a.lastWatched || ""))[0];
 export function ListPage({ nav = "in", below = false, entry, films, backLabel, onBack, onOpen }) {
   const ref = useRef(null);
   const [mountedBelow] = useState(below || stillMount);
@@ -397,15 +400,22 @@ export function ListPage({ nav = "in", below = false, entry, films, backLabel, o
   const roles = person ? ROLES.map(([k, l]) => [l, list.filter((f) => f[k].includes(person)).length]).filter(([, n]) => n) : [];
   const rated = list.filter((f) => f.rating != null);
   const avg = rated.length > 1 ? rated.reduce((n, f) => n + f.rating, 0) / rated.length : null;
+  const favorite = useMemo(() => (person ? favoriteOf(list) : null), [person, list]);
   const photo = person ? peopleCache[person]?.photo : null;
   const [photoFailed, setPhotoFailed] = useState(false);
   const [cols] = useState(() => Math.max(3, Math.min(5, +store.get("shelf-wallcols") || 4)));
   return (
-    <div className={stackClass(nav, below, mountedBelow, " list-page")} ref={ref} role="dialog" aria-label={entry.label} aria-hidden={below || undefined}>
+    <div className={stackClass(nav, below, mountedBelow, " list-page" + (favorite ? " pictured" : ""))} ref={ref} role="dialog" aria-label={entry.label} aria-hidden={below || undefined}>
       <div className="film-inner">
         <div className="list-bar">
           <button className="back" onClick={() => onBack()}><Icon d={I.back} size={20} sw={2.4} /><span>{backLabel}</span></button>
         </div>
+        {favorite && (
+          <div className="film-hero">
+            <Banner key={favorite.backdrop} path={favorite.backdrop} pos={favorite.backdropPos} sharp />
+            <span className="hero-from">{favorite.name}</span>
+          </div>
+        )}
         <div className="list-head">
           {person && (
             <span className="director-photo">
