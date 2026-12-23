@@ -4,10 +4,13 @@
    Loaded after the look sheets so it wins over their tile shadows at the same specificity. */
 html[data-page="dark"][data-glow="subtle"] { --glow-k: 0.55; }
 html[data-page="dark"][data-glow="strong"] { --glow-k: 1; }
+/* Video Club's --accent is its cream button color; the accent you pick for it is --accent-text. (Colorfield's teal glow stays: Jack.) */
+html[data-page="dark"][data-glow] { --glow: var(--accent); }
+html[data-page="dark"][data-glow][data-look="videoclub"] { --glow: var(--accent-text); }
 html[data-page="dark"][data-glow] {
-  --glow-rim: color-mix(in srgb, var(--accent) calc(var(--glow-k) * 32%), transparent);
-  --glow-halo: color-mix(in srgb, var(--accent) calc(var(--glow-k) * 44%), transparent);
-  --glow-soft: color-mix(in srgb, var(--accent) calc(var(--glow-k) * 18%), transparent);
+  --glow-rim: color-mix(in srgb, var(--glow) calc(var(--glow-k) * 32%), transparent);
+  --glow-halo: color-mix(in srgb, var(--glow) calc(var(--glow-k) * 44%), transparent);
+  --glow-soft: color-mix(in srgb, var(--glow) calc(var(--glow-k) * 18%), transparent);
 }
 html[data-page="dark"][data-glow] :is(.shelf-item, .wall) .poster {
   box-shadow: 0 0 0 1px var(--glow-rim), 0 4px 14px rgba(0, 0, 0, 0.4), 0 0 18px var(--glow-halo);

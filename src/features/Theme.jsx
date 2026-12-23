@@ -75,7 +75,7 @@ export function ThemePage() {
               </span>
             </div>
           )}
-          {LOOKS[current].filmColor === "blur" && <SegRow label="Poster tint" value={tint} options={FILM_TINTS.options} onChange={setTint} />}
+          {["blur", "flat"].includes(LOOKS[current].filmColor) && <SegRow label="Poster tint" value={tint} options={FILM_TINTS.options} onChange={setTint} />}
           {darkable && <SegRow label="Glow" value={GLOWS.some((g) => g[0] === glow) ? glow : "off"} options={GLOWS} onChange={setGlow} />}
           <SegRow label="Film titles" value={titles === "text" ? "text" : "logo"} options={[["logo", "Logo"], ["text", "Type"]]} onChange={setTitles} />
         </div>

@@ -10,13 +10,13 @@ export function PickInfo({ backdrop, children }) {
   const color = useFilmColor(lookOf(useLookId()[0]).filmColor === "band" ? backdrop : null);
   return <div className={"pick-info" + (color ? " colored" : "")} style={color ? { "--film-color": color } : undefined}>{children}</div>;
 }
-// Home's version, in a "blur" look: the banner out of focus and carrying on down the page. The banner, not the poster, because that's
-// the picture Home shows; the same file, so it's never a second download. Poster tint "off" switches it off too.
+// Home's version, in those same looks: the banner out of focus and carrying on down the page. The banner, not the poster, because that's
+// the picture Home shows; the same file, so it's never a second download.
 export function HomeWash({ film }) {
   const kind = lookOf(useLookId()[0]).filmColor;
   const [tint] = usePref("shelf-film-tint", FILM_TINTS.default);
-  if (!film?.backdrop || kind !== "blur" || tint === "off") return null;
-  return <div className="film-wash home" aria-hidden="true"><img key={film.backdrop} src={img(film.backdrop, "w780")} alt="" /></div>;
+  if (!film?.backdrop || !(kind === "blur" || kind === "flat") || tint === "off") return null;
+  return <div className={"film-wash home " + tint} aria-hidden="true"><img key={film.backdrop} src={img(film.backdrop, "w780")} alt="" /></div>;
 }
 // The film page's background, behind everything and scrolling with it. "blur" is the poster out of focus (Theme > Poster tint),
 // "flat" its main color. The banner fades into it (.film-wash ~ in styles.css).
@@ -24,9 +24,9 @@ export function FilmWash({ film }) {
   const kind = lookOf(useLookId()[0]).filmColor;
   const [tint] = usePref("shelf-film-tint", FILM_TINTS.default);
   const color = useFilmColor(kind === "flat" ? film.posterPath : null);
-  if (!film.posterPath || !(kind === "flat" || (kind === "blur" && tint !== "off"))) return null;
+  if (!film.posterPath || !(kind === "flat" || kind === "blur") || tint === "off") return null;
   return (
-    <div className={"film-wash " + (kind === "flat" ? "flat" + (color === undefined ? "" : color ? " colored" : " grey") : tint)}
+    <div className={"film-wash " + (kind === "flat" ? "flat " + tint + (color === undefined ? "" : color ? " colored" : " grey") : tint)}
       style={color ? { "--film-color": color } : undefined} aria-hidden="true">
       {kind === "blur" && <img src={img(film.posterPath, "w92")} alt="" />}
     </div>

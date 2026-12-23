@@ -121,7 +121,7 @@ img { display: block; }
 .hero-bg { position: absolute; inset: 0; background: var(--bg-2); }
 .hero-bg img { width: 100%; height: 100%; object-fit: cover; }
 .hero-bg .hero-img { position: absolute; left: 0; top: var(--top); height: calc(100% - var(--top)); }
-.hero-fill { position: absolute; inset: -20px; filter: blur(22px) saturate(1.2); }
+.hero-fill, .banner-fill { position: absolute; left: -20px; top: -20px; width: calc((100% + 40px) / 10); height: calc((100% + 40px) / 10); filter: blur(2.2px) saturate(1.2); transform: scale(10); transform-origin: 0 0; }   /* a 22px blur at a tenth of the size, like .film-wash; a wrapper, so a look's own image filter still applies inside it */
 .hero::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 210px; background: linear-gradient(to bottom, rgba(var(--bg-rgb), 0), var(--bg)); pointer-events: none; }
 .hero::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: calc(var(--top) + 90px); background: linear-gradient(to bottom, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0)); z-index: 1; pointer-events: none; }
 .hero-top { position: absolute; z-index: 2; left: 20px; right: 20px; top: calc(var(--top) + 12px); display: flex; align-items: center; justify-content: space-between; }
@@ -156,7 +156,8 @@ img { display: block; }
 .shelf-row::-webkit-scrollbar { display: none; }
 .shelf-item { width: 98px; flex-shrink: 0; display: flex; flex-direction: column; gap: 6px; text-align: left; scroll-snap-align: start; }
 .shelf-item .poster { width: 98px; box-shadow: var(--tile-shadow, none); transition: transform 0.15s; }
-.shelf.lead :is(.shelf-item, .poster) { width: 138px; }   /* Home's big first shelf (leadShelf in looks.js) */
+.shelf.lead :is(.shelf-item, .poster) { width: 138px; }   /* Home's big first shelf */
+.shelf.lead .shelf-head h2 { font-size: 25px; }
 .shelf-item:active .poster { transform: scale(0.97); }
 .shelf-item span { font-size: 12px; color: var(--label-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
@@ -200,6 +201,8 @@ img { display: block; }
    Skipping cuts a tile off at its edges, so each one reaches past its poster to keep the shadow; Glow's halo reaches further, so it does without, and the Diary pins its day badges to the tile. */
 html:not([data-glow]) .wall:not(.diary-wall) > button { content-visibility: auto; box-sizing: content-box; aspect-ratio: 2 / 3; justify-self: stretch; padding: 2px 6px 16px; margin: -2px -6px -16px; }
 html:not([data-glow]) .wall:not(.diary-wall) > button[id] { scroll-margin-top: 6px; }
+/* While a page is open the wall under it goes without shadows: Safari's engine redraws it as the page starts to slide in or out, and the shadows are most of that. */
+html:not([data-glow]) :is(.under.parked, .film-page.below) .wall .poster, html:not([data-glow]) :is(.under.parked, .film-page.below) .wall .poster::after { box-shadow: none; }
 .wall .poster { border-radius: var(--radius-poster); box-shadow: 0 1px 1.5px rgba(0, 0, 0, 0.12), 0 5px 12px -4px rgba(0, 0, 0, 0.22); }
 .wall .poster::after { box-shadow: inset 0 0 0 0.5px rgba(var(--hi-rgb), 0.14); }
 .wall > button:active .poster { opacity: 0.75; }
@@ -255,13 +258,17 @@ html:not([data-glow]) .wall:not(.diary-wall) > button[id] { scroll-margin-top: 6
 .film-wash img { position: absolute; left: -60px; top: -60px; width: calc((100% + 120px) / 10); height: 102px; transform: scale(10); transform-origin: 0 0; object-fit: cover; filter: blur(6px) saturate(1.3) brightness(0.62); }
 .film-wash.light { opacity: 0.34; }
 .film-wash.strong { opacity: 0.6; }
-.film-wash.home { height: 1000px; opacity: 0.5; }
+.film-wash.home { height: 1000px; }
+.film-wash.home.light { opacity: 0.5; }
+.film-wash.home.strong { opacity: 0.8; }
 .film-wash.home ~ .hero .hero-bg { background: none; -webkit-mask-image: linear-gradient(#000 40%, transparent 97%); mask-image: linear-gradient(#000 40%, transparent 97%); }
 html[data-look] .film-wash.home ~ .hero.hero { border-radius: 0; }
 html[data-look] .film-wash.home ~ .hero.hero::after { height: 170px; background: linear-gradient(to bottom, transparent, rgba(var(--bg-rgb), 0.5) 60%, transparent); }
 .film-wash.flat { transition: background-color 0.35s; }
 .film-wash.flat.colored { background-color: hsl(var(--film-color) 18%); }
 .film-wash.flat.grey { background-color: #2b2b2b; }
+.film-wash.flat.light { opacity: 0.55; }
+.film-wash.flat.strong { opacity: 1; }
 .film-title { margin: 0 0 8px; }
 .film-title img { display: block; height: 76px; width: auto; max-width: 100%; object-fit: contain; object-position: left bottom; filter: drop-shadow(0 2px 12px rgba(0, 0, 0, 0.5)); }
 .film-title span { display: block; font-family: var(--font-display); font-size: 26px; line-height: 1.08; font-weight: 800; letter-spacing: 0.2px; text-shadow: 0 2px 16px rgba(0, 0, 0, 0.6); overflow-wrap: anywhere; }
@@ -532,11 +539,10 @@ html[data-look] .film-wash.home ~ .hero.hero::after { height: 170px; background:
 .banner-img { opacity: 0; transition: opacity 0.35s ease; }
 .banner-img.on { opacity: 1; }
 /* Until the banner arrives, the top of a film page glows with a blurred copy of the poster. */
-.film-hero .banner-blur { position: absolute; inset: -40px; width: calc(100% + 80px); height: calc(100% + 80px); object-fit: cover; filter: blur(28px) saturate(1.2); opacity: 0.55; transform: scale(1.1); }
+.film-hero .banner-blur.banner-blur { position: absolute; left: -60px; top: -60px; width: calc((100% + 120px) / 10); height: calc((100% + 120px) / 10); object-fit: cover; filter: blur(2.8px) saturate(1.2); opacity: 0.55; transform: scale(10); transform-origin: 0 0; }   /* a 28px blur at a tenth of the size, like .film-wash */
 .film-hero .banner-img, .you-hero .banner-img { position: absolute; left: 0; top: var(--top); height: calc(100% - var(--top)); }
-.film-hero .banner-fill, .you-hero .banner-fill { position: absolute; inset: -20px; filter: blur(22px) saturate(1.2); opacity: 0; transition: opacity 0.35s ease; }   /* a wrapper, so a look's own image filter (Terminal, Noir...) still applies inside it */
-.film-hero .banner-fill img { width: 100%; height: 100%; object-fit: cover; }
-.film-hero .banner-fill.on, .you-hero .banner-fill.on { opacity: 1; }
+.banner-fill { opacity: 0; transition: opacity 0.35s ease; }
+.banner-fill.on { opacity: 1; }
 
 .seg-n { font-weight: 400; color: var(--label-2); font-size: 12px; }
 .accent-badge { border-color: rgba(var(--accent-rgb), 0.6); color: var(--accent-text); }
@@ -694,7 +700,6 @@ html:not([data-look="nowplaying"]) .reordering > [data-pin].lifted:not(.on) { ba
 .deck-ib.on { color: var(--accent); }
 .deck-keep { height: 32px; padding: 0 12px; border-radius: 16px; border: 0.5px solid rgba(var(--accent-rgb), 0.6); color: var(--accent-text); font-size: 14px; font-weight: 500; flex-shrink: 0; }
 .deck-hint { margin-top: -6px; font-size: 13px; color: var(--label-2); }
-.btn.deck-on { border: 0.5px solid rgba(var(--accent-rgb), 0.6); }
 .deck-add-list { margin: 0 -20px; }
 .deck-add-list .film-row { padding-right: 16px; }
 .deck-check { width: 30px; height: 30px; border-radius: 15px; display: grid; place-items: center; border: 0.5px solid var(--rule); color: var(--label-2); flex-shrink: 0; }
@@ -739,7 +744,9 @@ html:not([data-look="nowplaying"]) .reordering > [data-pin].lifted:not(.on) { ba
 .you .deck-shelf { margin: 0 -20px; }
 
 /* ─── Trailer link (film page, under the critic scores) ─── */
-.trailer-link { margin-top: 7px; align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 600; color: var(--accent-text); text-decoration: none; }
+.film-links { margin-top: 8px; display: flex; align-items: center; gap: 14px; }
+.deck-pill { display: inline-flex; align-items: center; gap: 4px; padding: 4px 11px 4px 8px; font-size: 13px; font-weight: 600; }
+.trailer-link { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 600; color: var(--accent-text); text-decoration: none; }
 .like-go { width: 100%; margin-top: 6px; }
 
 /* ─── Crash screen (main.jsx) ─── */

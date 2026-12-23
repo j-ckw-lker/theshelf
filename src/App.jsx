@@ -358,7 +358,7 @@ export default function App() {
     <div className="app">
       {/* Everything under the film pages. It slides a third of the way left and dims while a film page
           is on top, like an iOS navigation stack, and glides back when you go back. */}
-      <div className={"under" + (covered ? " covered" : "")}>
+      <div className={"under" + (stack.length ? " parked" : "") + (covered ? " covered" : "")}>
       <main hidden={tab !== "home"}>
         <HomeTab films={shelfFilms} defs={defs} recipes={recipes} filters={filters} setFilters={setFilters} pins={D.pins} onPin={onPinE} onPinOrder={onPinOrderE} home={home} setHome={setHome} active={tab === "home"}
           onOpen={openFilmE} onSeeAll={onSeeAllE} onSearch={onSearchE} onFilters={onFiltersE}

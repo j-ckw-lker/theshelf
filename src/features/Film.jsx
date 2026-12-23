@@ -157,8 +157,6 @@ export function FilmPage({ nav = "in", below = false, onPeek, deckItem, deckDays
   useSwipeBack(ref, onBack);
   const confirmCopies = () => onUpdate(film.key, copiesUpdate(film, film.copies));
 
-  const today = todayISO();
-  const loggedToday = film.lastWatched === today;
   // Scoring partners touches the whole shelf; do it once the page has finished sliding in.
   const [pairsWith, setPairsWith] = useState([]);
   useEffect(() => {
@@ -200,19 +198,16 @@ export function FilmPage({ nav = "in", below = false, onPeek, deckItem, deckDays
               {film.rating != null && <span className="accent rating">{stars(film.rating)}</span>}
             </div>
             <ScoreLine tmdbId={movieId(film)} />
-            <TrailerLink tmdbId={movieId(film)} />
+            <div className="film-links">
+              <button className={"chip deck-pill" + (deckItem ? " on" : "")} aria-pressed={!!deckItem} onClick={() => onDeckToggle(film)}>
+                <Icon d={deckItem ? I.check : I.plus} size={13} sw={2.6} />On deck
+              </button>
+              <TrailerLink tmdbId={movieId(film)} />
+            </div>
           </div>
         </div>
 
         <div className="film-body">
-          <div className="btn-row">
-            <button className={"btn " + (loggedToday ? "btn-done" : "btn-primary")} onClick={() => setLogging(true)}>
-              {loggedToday ? <><Icon d={I.check} size={16} sw={2.6} />Watched today</> : "Log a watch"}
-            </button>
-            <button className={"btn " + (deckItem ? "btn-done deck-on" : "btn-outline")} aria-pressed={!!deckItem} onClick={() => onDeckToggle(film)}>
-              <Icon d={deckItem ? I.check : I.plus} size={16} sw={2.6} />On deck
-            </button>
-          </div>
           {deckItem && <div className="deck-hint">{deckItem.tonight ? "Pinned for tonight. " : `On deck until ${deckUntil(deckItem, deckDays)}. `}Tap again to take it off.</div>}
 
           <Synopsis film={film} onUpdate={onUpdate} />
@@ -260,7 +255,7 @@ export function FilmPage({ nav = "in", below = false, onPeek, deckItem, deckDays
           {film.directors.length > 0 && <DirectorCard film={film} films={films} onOpen={onOpen} onPerson={onPerson} onPeek={onPeek} />}
 
           <dl className="dl">
-            <div><dt>Last watched</dt><dd className="tnum">{film.lastWatched ? fmtDate(film.lastWatched) : "Never logged"}</dd></div>
+            <div><dt>Last watched</dt><dd className="tnum"><button onClick={() => setLogging(true)} aria-label="Log or remove a watch">{film.lastWatched ? fmtDate(film.lastWatched) : "Never logged"}</button></dd></div>
             {film.views.length > 1 && <div><dt>Watched</dt><dd className="tnum">{film.views.length} times</dd></div>}
             {film.dop[0] && <div><dt>Cinematography</dt><dd><button onClick={() => onPerson(film.dop[0])}>{film.dop[0]}</button></dd></div>}
             {film.music.length > 0 && <div><dt>Music</dt><dd><button onClick={() => onPerson(film.music[0])}>{peopleLabel(film.music)}</button></dd></div>}

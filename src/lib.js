@@ -20,8 +20,9 @@ export const fkey = (f) => f.name + "|" + f.year;
 export const dayDate = (iso) => new Date(iso + "T12:00:00");
 
 // ─── Formatting ─────────────────────────────────────────────────────────
+let dates;   // starting the date formatter is slow: once, and not at launch
 export const fmtDate = (d) =>
-  dayDate(d).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+  (dates ||= new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" })).format(dayDate(d));
 export const runtimeLabel = (m) => (!m ? null : m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`);
 export const stars = (r) => (r == null ? "" : "★".repeat(Math.floor(r)) + (r % 1 ? "½" : ""));
 export const yearsSince = (d) => (d ? (Date.now() - dayDate(d)) / (365.25 * 864e5) : Infinity);

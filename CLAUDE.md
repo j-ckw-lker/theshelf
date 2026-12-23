@@ -74,9 +74,13 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
   chips, and the cold-start intro; scrolling rows get padding-block + negative margin so it isn't clipped. Never on banners (Jack).
   index.html's boot script moves old Halation wearers to Soft Focus + Glow Strong + their accent. `shots.cjs glow` tests that; `GLOW=strong` shoots with it.
 - The film's own color (`filmColor` in looks.js, drawn by `features/FilmColor.jsx`, read by `useFilmColor` in services/poster-colors.js): Colorfield's band under
-  the Home banner, Now Playing's film page (flat), Soft Focus's film page (blurred poster; Theme → Poster tint Off / Light / Strong, device pref `shelf-film-tint`) and its Home (blurred banner, one strength; Off switches it off too).
+  the Home banner, Now Playing's film page (flat), Soft Focus's film page (blurred poster), and Home in both (blurred banner). Theme → Poster tint Off / Light / Strong
+  (device pref `shelf-film-tint`) sets the strength of all of them.
   Grey pictures keep the look's own color. Film tile shadows are the `--tile-shadow` variable, so the "this film" and "tonight" rings always win.
 - Library wall tiles use `content-visibility: auto` (styles.css): without it Safari's engine redraws all 579 before a film page can slide. Glow turns it off (its halo would be clipped).
+  While a page is open (`.under.parked`) the wall also drops its shadows, the slowest part of that redraw.
+- Big blurs are drawn at a tenth of the size and scaled up (`.film-wash`, `.banner-blur`, `.banner-fill`, `.hero-fill`).
+- Film pages have no Log a watch button (Jack logs on Letterboxd): "Last watched" opens the log sheet, also the only place to remove a watch; holding a poster still offers it.
 - A picture already on the phone appears at once, others fade in (`useArrived` in Poster.jsx). Upright only: manifest `orientation`, plus a cover in styles.css because iPhones ignore it.
 - Home: your rating sits on the banner beside the title in every look (one rule in styles.css).
 - Cold-start intro (Dec 20): index.html paints the Home header's brand mark (`.intro .brand`, styled by the same per-look `.brand` rules) and its boot

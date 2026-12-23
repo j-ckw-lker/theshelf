@@ -288,7 +288,7 @@ export function Home({ films, defs, recipes, filters, setFilters, pins: allPins,
           <button className="filter-btn" style={{ fontSize: 14 }} onClick={refresh}><Icon d={I.shuffle} size={15} sw={2.2} />Shuffle shelves</button>
         </div>
         {shelves.map((s, i) => (
-          <section className={"shelf" + (s.pinned ? " pinned" : "") + (look.leadShelf && !i ? " lead" : "")} key={s.id} aria-label={s.title}>
+          <section className={"shelf" + (s.pinned ? " pinned" : "") + (!i ? " lead" : "")} key={s.id} aria-label={s.title}>
             <div className="shelf-head">
               <div>
                 <h2>{s.title}</h2>
@@ -303,7 +303,7 @@ export function Home({ films, defs, recipes, filters, setFilters, pins: allPins,
               <div className="shelf-row">
                 {s.deal.map((f) => (
                   <button key={f.key} data-key={f.key} className="shelf-item" onPointerDown={() => preloadFilm(f)} onClick={(e) => onOpen(f, e)}>
-                    <Poster path={f.posterPath} title={f.name} size={look.leadShelf && !i ? "w342" : "w185"} />
+                    <Poster path={f.posterPath} title={f.name} size={!i ? "w342" : "w185"} />
                     <span>{tileLine(s, f, look)}</span>
                   </button>
                 ))}
