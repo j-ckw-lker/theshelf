@@ -19,6 +19,7 @@ import { lastWatchOf, liveDeck } from "./data/deck.js";
 import { useLetterboxdFeed } from "./services/letterboxd.js";
 import { useEvent, useLongPress, lazyScreen, reduceMotion } from "./hooks.js";
 import { whenIdle } from "./services/images.js";
+import { loadOverviews } from "./services/film-info.js";
 import { pinsFor } from "./data/pins.js";
 import { getPref, useStored, usePref } from "./data/prefs.js";
 import { useData } from "./data/useData.js";
@@ -155,7 +156,7 @@ export default function App() {
   const recipes = useMemo(() => buildRecipes(shelfFilms, D.customTags, D.feelPrefs, D.seasonPrefs, dayDate(home.date)), [shelfFilms, D.customTags, D.feelPrefs, D.seasonPrefs, home.date]);
   const [peek, setPeek] = useState(null); // a greyed-out filmography film
   useLetterboxdFeed(films, D);
-  useEffect(() => whenIdle(() => RARE_SCREENS.forEach((c) => c.preload()), 6000), []);
+  useEffect(() => whenIdle(() => { loadOverviews(); RARE_SCREENS.forEach((c) => c.preload()); }, 6000), []);
   useBackgroundChores(D, films);
   const [night, setNight] = useState(null);
   const [finish, setFinish] = useStored("shelf-finishby", 23);

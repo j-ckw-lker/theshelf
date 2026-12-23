@@ -69,7 +69,8 @@ export function useTrailer(tmdbId) {
   return key || "";
 }
 // ─── SYNOPSES ───────────────────────────────────────────────────────────
-// TMDB's overview for a film, fetched when its page opens and kept on this device. A synopsis you write
+// TMDB's overview for a film. The bundled collection's come with the app (bundled/overviews.json, loaded once the app is idle), so a page
+// has its synopsis from the start; any other film's is fetched when its page opens and kept on this device. A synopsis you write
 // yourself (film.synopsis, stored with the film's other edits) wins over TMDB's; clear it to go back.
 // TMDB's blurbs are sometimes blank or marketing sludge, which is what the edit button is for.
 const overviewCache = readJSON("shelf-overviews", {});
@@ -78,18 +79,20 @@ const OVERVIEW_RETRY = 30 * 864e5;
 const overviewState = { inflight: new Map(), saveT: null };
 const overviewId = (film) => (movieId(film) ? String(film.tmdb) : film.tmdb ? "tv/" + film.tmdb : "");
 const overviewFresh = (film) => { const id = overviewId(film); const c = overviewCache[id]; return c && (c.t || Date.now() - c.at < OVERVIEW_RETRY) ? c : null; };
-function fetchOverview(film) {
+let bundled = null, bundledLoad = null;
+export const loadOverviews = () => (bundledLoad ||= import("../data/bundled/overviews.json").then((m) => { bundled = m.default; }, () => { bundledLoad = null; }));
+const overviewOf = (film) => overviewFresh(film)?.t || bundled?.[overviewId(film)];
+async function fetchOverview(film) {
   const id = overviewId(film);
-  if (!id) return Promise.resolve(null);
-  const hit = overviewFresh(film);
-  if (hit) return Promise.resolve(hit);
+  if (!id || overviewFresh(film)) return;
+  await loadOverviews();
+  if (bundled?.[id]) return;
   if (overviewState.inflight.has(id)) return overviewState.inflight.get(id);
   const p = tmdb(id.startsWith("tv/") ? "/" + id : "/movie/" + id, { language: "en-US" }).then((d) => {
     overviewCache[id] = { t: (d.overview || "").trim(), at: Date.now() };
     clearTimeout(overviewState.saveT);
     overviewState.saveT = setTimeout(() => store.set("shelf-overviews", JSON.stringify(overviewCache)), 400);
-    return overviewCache[id];
-  }).catch(() => null).finally(() => overviewState.inflight.delete(id));
+  }).catch(() => {}).finally(() => overviewState.inflight.delete(id));
   overviewState.inflight.set(id, p);
   return p;
 }
@@ -102,5 +105,5 @@ export function useOverview(film) {
     fetchOverview(film).then(() => { if (live) setAsked(id); });   // it answers on failure too
     return () => { live = false; };
   }, [id]);
-  return overviewFresh(film)?.t ?? (id && asked !== id ? null : "");
+  return overviewOf(film) ?? (id && asked !== id && !overviewFresh(film) ? null : "");
 }
