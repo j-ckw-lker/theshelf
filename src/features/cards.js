@@ -22,6 +22,8 @@ function billing(K, lines, cx, y, { size = 30, lh = 40, squeeze = 0.74, max = 90
 // ── The year in review ──────────────────────────────────────────────────────
 // "onesheet": a bleed of the year's posters (most watched first) fading into the look's background, the year huge and
 // a billing block of the numbers. "wall": the same type over a dimmed wall of every poster (or only the 4★+ / 5★ ones).
+const SHEET_COLS = 5, SHEET_ROWS = 3;
+export const SHEET_POSTERS = SHEET_COLS * SHEET_ROWS;   // how many films the one sheet shows
 export const YEAR_LAYOUTS = [["onesheet", "One sheet"], ["wall", "Poster wall"]];
 export async function drawYear(st, yr, { look, size = "post", layout = "onesheet", posters = [], min = 0, sc = 1 }) {
   const W = 1080, H = size === "story" ? 1920 : 1350;
@@ -37,9 +39,9 @@ export async function drawYear(st, yr, { look, size = "post", layout = "onesheet
     g.fillStyle = veil; g.fillRect(0, 0, W, H);
   } else {
   // The mosaic: rows of posters running off both edges.
-  const cols = 5, gap = 8, pw = (W + 120 - (cols - 1) * gap) / cols, ph = pw * 1.5, rows = Math.ceil((band + 60) / (ph + gap));
-  const n = Math.min(posters.length, cols * rows), ims = await K.posters(posters.slice(0, n).map((p) => p.path), pw);
-  for (let i = 0; i < cols * rows && n; i++) {
+  const cols = SHEET_COLS, gap = 8, pw = (W + 120 - (cols - 1) * gap) / cols, ph = pw * 1.5;
+  const n = Math.min(posters.length, SHEET_POSTERS), ims = await K.posters(posters.slice(0, n).map((p) => p.path), pw);
+  for (let i = 0; i < SHEET_POSTERS && n; i++) {
     const r = Math.floor(i / cols), c = i % cols, x = -60 + c * (pw + gap), y = -40 + r * (ph + gap);
     K.poster(ims[i % n], x, y, pw, ph);
   }

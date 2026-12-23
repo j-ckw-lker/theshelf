@@ -20,17 +20,19 @@ const fetchImg = (src, { srcset, sizes, cors } = {}) => {
   if (srcset) { i.srcset = srcset; i.sizes = sizes; }
   i.src = src;
 };
-// A film page's poster and banner, the moment a finger lands on it, before the tap even finishes.
+// A film page's poster, banner and title logo, the moment a finger lands on it, before the tap even finishes.
 export const preloadFilm = (f) => f && warmOnce("film:" + f.key, () => {
   if (f.posterPath) fetchImg(img(f.posterPath, "w342"));
   if (f.backdrop) fetchImg(img(f.backdrop, "w780"));
+  warmLogo(f);
 });
+const warmLogo = (f) => f.logo && fetchImg(img(logoPng(f.logo), "w500"), { cors: imgCors.tmdb !== false });
 // Home hero art, requested exactly the way the hero asks for it (same srcset, same CORS mode) so the browser reuses the download.
 export const HERO_SIZES = "(max-width: 560px) 100vw, 560px";
 export const heroSrcSet = (path) => `${img(path, "w780")} 780w, ${img(path, "w1280")} 1280w`;
 export const warmHero = (f) => f && warmOnce("hero:" + f.key, () => {
   if (f.backdrop) fetchImg(img(f.backdrop, "w780"), { srcset: heroSrcSet(f.backdrop), sizes: HERO_SIZES });
-  if (f.logo) fetchImg(img(logoPng(f.logo), "w500"), { cors: imgCors.tmdb !== false });
+  warmLogo(f);
 });
 // Run fn when the phone is idle (or soon after, where there's no idle callback). Returns a cancel function.
 export const whenIdle = (fn, timeout = 4000) => {

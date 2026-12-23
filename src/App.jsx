@@ -225,7 +225,7 @@ export default function App() {
       showToast({ text: "Review draft saved", action: "Open", run: () => setReviewing({ key, id }) });
     }
   };
-  const { reviews, reviewsByKey, draftCount } = useReviews(D, films);
+  const { reviews, reviewsByKey, postedCount } = useReviews(D, films);
   const [reviewing, setReviewing] = useState(null); // { key, id }, plus fresh: true for one not saved yet
   const reviewOpen = reviewing && (() => {
     const list = reviewsByKey.get(reviewing.key) || [];
@@ -365,7 +365,7 @@ export default function App() {
           deck={deck} deckDays={deckDays} onDeckPin={onDeckPinE} onDeckRemove={onDeckRemoveE} onDeckAll={onDeckAllE} />
       </main>
       <main hidden={tab !== "library"}>{built("library") && <LibraryTab films={films} customTags={D.customTags} pins={D.pins} onPin={onPinE} onPinOrder={onPinOrderE} feels={feels} seasons={seasons} onOpen={openFilmE} onAdd={onAddE} searchFocus={searchFocus} onFocused={onFocusedE} reset={libReset} />}</main>
-      <main hidden={tab !== "you"}>{built("you") && <YouTab films={shelfFilms} watchLog={D.watchLog} programs={D.programs} sync={sync} onOpen={openFilmE} onPush={onPushE} drafts={draftCount} reviewCount={reviews.length} copDone={copDone(D.cop)}
+      <main hidden={tab !== "you"}>{built("you") && <YouTab films={shelfFilms} watchLog={D.watchLog} programs={D.programs} sync={sync} onOpen={openFilmE} onPush={onPushE} reviewCount={postedCount} copDone={copDone(D.cop)}
         deck={deck} deckDays={deckDays} onDeckPin={onDeckPinE} onDeckRemove={onDeckRemoveE} onDeckAll={onDeckAllE} onDeckOrder={onDeckOrderE} />}</main>
       </div>
       <div className={"nav-dim" + (covered ? " on" : "")} aria-hidden="true" />

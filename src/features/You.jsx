@@ -22,7 +22,7 @@ const YouRow = ({ icon, label, value, dot, onClick, plain }) => (
     </span>
   </button>
 );
-export function You({ films, watchLog = {}, programs, sync, onOpen, onPush, drafts = 0, reviewCount = 0, copDone = 0, deck = [], deckDays = 7, onDeckPin, onDeckRemove, onDeckAll, onDeckOrder }) {
+export function You({ films, watchLog = {}, programs, sync, onOpen, onPush, reviewCount = 0, copDone = 0, deck = [], deckDays = 7, onDeckPin, onDeckRemove, onDeckAll, onDeckOrder }) {
   const yr = String(thisYear());
   // Same source as the Diary: your shelf's history plus every logged or Letterboxd-synced watch, owned or not.
   const watches = useMemo(() => allWatches(films, watchLog), [films, watchLog]);
@@ -81,7 +81,7 @@ export function You({ films, watchLog = {}, programs, sync, onOpen, onPush, draf
       )}
       <div className="you-group">
         <YouRow icon={I.calendar} label="Diary" value={`${watchedThisYear} this year`} onClick={() => onPush({ kind: "diary", label: "Diary" })} />
-        <YouRow icon={I.pen} label="Reviews" value={drafts ? `${drafts} draft${drafts === 1 ? "" : "s"}` : reviewCount ? `${reviewCount} posted` : "None yet"} onClick={() => onPush({ kind: "reviews", label: "Reviews" })} />
+        <YouRow icon={I.pen} label="Reviews" value={reviewCount ? `${reviewCount} posted` : "None yet"} onClick={() => onPush({ kind: "reviews", label: "Reviews" })} />
         <YouRow icon={I.doubles} label="Double features" value={programs.length ? `${programs.length} saved` : "None saved"} onClick={() => onPush({ kind: "doubles", label: "Double features", view: programs.length ? "saved" : "feed" })} />
         <YouRow icon={I.list} label={COP_NAME} value={`${copDone} of ${COP_TOTAL}`} onClick={() => onPush({ kind: "cop", label: COP_NAME })} />
         <YouRow icon={I.stats} label="Stats" onClick={() => onPush({ kind: "stats", label: "Stats" })} />

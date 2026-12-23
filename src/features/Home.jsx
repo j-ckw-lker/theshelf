@@ -13,7 +13,7 @@ import { lookOf, useLookId } from "../theme/registry.js";
 import { Icon, I } from "../components/Icon.jsx";
 import { Poster } from "../components/Poster.jsx";
 import { LogoTitle } from "../components/LogoTitle.jsx";
-import { PickInfo } from "./FilmColor.jsx";
+import { PickInfo, HomeWash } from "./FilmColor.jsx";
 import { Sheet } from "../components/Sheet.jsx";
 
 export function useHomeState() {
@@ -216,6 +216,7 @@ export function Home({ films, defs, recipes, filters, setFilters, pins: allPins,
       </div>
 
       <div style={{ transform: `translateY(${pull}px)`, transition: dragging ? "none" : "transform 0.3s cubic-bezier(.2,.9,.3,1)" }}>
+        <HomeWash film={pick} />
         <div className="hero">
           <div className="hero-bg">
             {/* Like the film page: the picture starts below the status bar so the tops of banners don't hide behind the clock,

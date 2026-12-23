@@ -159,12 +159,12 @@ export function FilmPage({ nav = "in", below = false, onPeek, deckItem, deckDays
 
   const today = todayISO();
   const loggedToday = film.lastWatched === today;
-  // Scoring partners touches the whole shelf; do it right after the page appears, not before.
+  // Scoring partners touches the whole shelf; do it once the page has finished sliding in.
   const [pairsWith, setPairsWith] = useState([]);
   useEffect(() => {
     setPairsWith([]);
     if (!ix) return;
-    const id = setTimeout(() => setPairsWith(partnersFor(ix, film, 3)), 60);
+    const id = setTimeout(() => setPairsWith(partnersFor(ix, film, 3)), mountedBelow ? 60 : 420);
     return () => clearTimeout(id);
   }, [ix, film.key]);
   const owned = useMemo(() => new Set(films.map((f) => f.tmdb)), [films]);

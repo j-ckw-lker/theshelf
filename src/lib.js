@@ -71,6 +71,11 @@ export function shuffled(list, rand) {
   }
   return a;
 }
+// Turn after turn through one shuffled deck: each turn leads with the next `n`, so nothing comes round again until all of it has.
+export function dealt(list, seed, turn, n) {
+  const deck = shuffled(list, rng(seed)), at = (turn * n) % (deck.length || 1);
+  return [...deck.slice(at), ...deck.slice(0, at)];
+}
 
 // Save a file from memory. The address stays good for a minute: Safari may still be reading it well after the click.
 export function downloadBlob(blob, name) {

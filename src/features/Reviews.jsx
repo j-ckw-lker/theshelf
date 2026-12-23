@@ -1,4 +1,4 @@
-// Letterboxd reviews: on film pages, You → Reviews, and drafts written here.
+// Letterboxd reviews: on film pages (with the drafts written here) and You → Reviews.
 import { unent, lbFilmUrl, lbReviewUrl, reviewOrder } from "../data/reviews.js";
 import { fmtDate, stars, todayISO } from "../lib.js";
 import { useState, useEffect, useRef, useMemo } from "react";
@@ -151,36 +151,27 @@ function LeadReview({ row, poster, onOpenFilm, onOpenReview }) {
         <ReviewThumb row={row} poster={poster} onOpenFilm={onOpenFilm} onOpenReview={onOpenReview} />
         <button className="lead-film" onClick={() => onOpenReview(r)}>
           <span className="title">{f.name} <span className="muted tnum">{f.year}</span></span>
-          <ReviewMeta r={{ ...r, status: "posted" }} />
+          <ReviewMeta r={r} />
         </button>
       </div>
     </div>
   );
 }
-// You → Reviews: drafts waiting to be finished, and everything posted, owned or not.
+// You → Reviews: everything posted, owned or not. Drafts wait on their film's page.
 export function ReviewsPage({ reviews, byKey, onOpenReview, onOpenFilm }) {
-  const count = (k) => reviews.filter((r) => r.status === k).length;
-  const [seg, setSeg] = useState(() => (count("draft") ? "draft" : "posted"));
   const [n, setN] = useState(40);
-  const list = useMemo(() => reviews.filter((r) => r.status === seg).sort(reviewOrder), [reviews, seg]);
+  const list = useMemo(() => reviews.filter((r) => r.status === "posted").sort(reviewOrder), [reviews]);
   const rows = useMemo(() => list.slice(0, n).map((r) => {
     const f = reviewFilm(r.key, byKey);
     return { r, f, film: f.notOwned ? null : f, title: f.name, year: f.year };
   }), [list, n, byKey]);
   const art = useWatchArt(rows);   // posters for films that aren't on the shelf
   const posterOf = ({ f, film }) => (film ? f.posterPath : art[f.name + "|" + f.year]);
-  const lead = seg === "posted" && rows[0]?.r.text ? rows[0] : null;
+  const lead = rows[0]?.r.text ? rows[0] : null;
   return (
     <div className="page reviews-page">
-      <div className="page-head"><h1>Reviews</h1></div>
-      <div className="seg" role="tablist" aria-label="Show">
-        {[["draft", "Drafts"], ["posted", "Posted"]].map(([k, l]) => (
-          <button key={k} role="tab" aria-selected={seg === k} className={seg === k ? "on" : ""} onClick={() => { setSeg(k); setN(40); }}>
-            {l} <span className="tnum seg-n">{count(k)}</span>
-          </button>
-        ))}
-      </div>
-      {list.length === 0 && <div className="empty">{seg === "draft" ? "No drafts. Add a few words when you log a watch, or tap Write a review on any film." : "Nothing posted yet."}</div>}
+      <div className="page-head"><h1>Reviews</h1>{list.length > 0 && <span className="muted tnum">{list.length} posted</span>}</div>
+      {list.length === 0 && <div className="empty">Nothing posted yet.</div>}
       {lead && <LeadReview key={lead.r.id} row={lead} poster={posterOf(lead)} onOpenFilm={onOpenFilm} onOpenReview={onOpenReview} />}
       <div className="review-list">
         {(lead ? rows.slice(1) : rows).map((row) => { const { r, f } = row; return (
@@ -188,7 +179,7 @@ export function ReviewsPage({ reviews, byKey, onOpenReview, onOpenFilm }) {
             <ReviewThumb row={row} poster={posterOf(row)} onOpenFilm={onOpenFilm} onOpenReview={onOpenReview} />
             <button className="review-body" onClick={() => onOpenReview(r)}>
               <span className="title">{f.name} <span className="muted tnum">{f.year}</span></span>
-              <ReviewMeta r={{ ...r, status: "posted" }} />
+              <ReviewMeta r={r} />
               <ReviewBody r={r} />
             </button>
           </div>

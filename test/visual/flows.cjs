@@ -101,8 +101,13 @@ const svgR = (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', heade
     await p.evaluate((d) => localStorage.setItem('shelf-deck', d), JSON.stringify(d)); await p.reload(); await p.waitForSelector('.tab'); await openFirst(p, 'alien'); const x = p.locator('.film-page button.danger'); await x.click(); await x.click(); await p.waitForTimeout(300);
     const deck = () => p.evaluate(() => JSON.parse(localStorage.getItem('shelf-deck')).map((x) => x.key)); const gone = await deck(); await p.locator('.toast button').click(); await p.waitForTimeout(300); const back = await deck();
     return { ok: !gone.includes('Alien|1979') && back.indexOf('Alien|1979') === gone.indexOf('Heat|1995') + 1, got: [gone, back] }; });
-  await t('drafts: You counts what the Reviews page lists, owned or not', async () => { const p = await open({ 'shelf-reviews': [{ id: 'd:1', key: 'Nothing I Own|1990', date: '2026-12-01', text: 'x', status: 'draft' }] }); await tab(p, 2); const row = await p.locator('main:not([hidden])').getByText('Reviews', { exact: false }).first().locator('xpath=ancestor-or-self::button').innerText();
-    await p.locator('main:not([hidden])').getByText('Reviews', { exact: false }).first().click(); await p.waitForTimeout(700); const n = await p.locator('.film-page .seg-n').first().textContent(); return { ok: /\b1 draft/.test(row) && n === '1', got: [row, n] }; });
+  await t('drafts: not on the Reviews page or counted on You, still on the film', async () => { const p = await open({ 'shelf-reviews': [{ id: 'd:1', key: 'Alien|1979', date: '2026-12-01', text: 'half a thought', status: 'draft' }] }); await tab(p, 2); await p.waitForTimeout(1500);
+    const row = p.locator('main:not([hidden]) button', { hasText: 'Reviews' }).first(), says = await row.innerText(); await row.click(); await p.waitForTimeout(700); const page = await p.locator('.film-page').innerText();
+    await p.locator('.film-page .back').click(); await p.waitForTimeout(500); await openFirst(p, 'alien'); const film = await p.locator('.film-page').last().innerText();
+    return { ok: /posted/.test(says) && !/draft/i.test(says + page) && film.includes('half a thought') && !p.errs.length, got: [says, page.slice(0, 40)] }; });
+  await t('phone on its side: covered, and back to where you were upright', async () => { const p = await open(); await openFirst(p, 'alien'); const cover = () => p.evaluate(() => getComputedStyle(document.documentElement, '::after').content); const before = await cover();
+    await p.setViewportSize({ width: 844, height: 390 }); await p.waitForTimeout(200); const side = await cover(); await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(200);
+    return { ok: before === 'none' && /upright/.test(side) && await cover() === 'none' && !!(await title(p)), got: [before, side] }; });
   await t('Feels and Seasons: Edit renames, removes and restores; a row opens its films', async () => { const got = [];
     for (const [page, one, id, key] of [['Feels', 'Dread', 'Creeping dread', 'shelf-feels'], ['Seasons', null, 'Mine', 'shelf-seasons']]) { const p = await open(); await tab(p, 2); await p.getByText(page, { exact: true }).first().click(); await p.waitForTimeout(500);
       const pg = p.locator('.film-page').last(), cfg = () => p.evaluate((k) => JSON.parse(localStorage.getItem(k) || '{}'), key); const name = one || await pg.locator('button.pref-cell .grow').first().textContent();
@@ -117,6 +122,9 @@ const svgR = (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', heade
       await p.locator('.film-page .back').last().click(); await p.waitForTimeout(600); await p.locator('main:not([hidden]) .you-row', { hasText: 'Reviews' }).click(); await p.waitForTimeout(1200); const lead = await p.locator('.lead-img').getAttribute('src');
       const twice = await p.locator('.review-list .title', { hasText: 'Nothing I Own' }).count(); await p.locator('.lead-quote').click(); await p.waitForTimeout(400); got.push([you.split('/').pop(), lead.split('/').pop(), name, page, twice, await p.locator('.scrim').count(), p.errs.length]); }
     return { ok: same(got, ['wide.jpg', 'tall.jpg'].map((f) => [f, f, 'Nothing I Own', 'Diary', 0, 1, 0])), got }; });
+  await t('year card: each Shuffle shows films the last ones did not', async () => { const p = await open(); const seen = []; p.on('request', (r) => { const m = r.url().match(/\/t\/p\/w\d+(\/[^?]+)/); if (m) seen.push(m[1]); });
+    await tab(p, 2); await p.locator('main:not([hidden]) .you-row', { hasText: 'in review' }).click(); await p.waitForTimeout(2500); const chip = p.getByRole('button', { name: 'Shuffle', exact: true }); const n = [];
+    for (let i = 0; i < 5; i++) { seen.length = 0; await chip.click(); await p.waitForTimeout(1300); n.push(new Set(seen).size); } return { ok: n.slice(1).every((x) => x >= 5) && !p.errs.length, got: n }; });
   await b.close();
   process.exit(bad ? 1 : 0);
 })();

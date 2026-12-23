@@ -156,6 +156,7 @@ img { display: block; }
 .shelf-row::-webkit-scrollbar { display: none; }
 .shelf-item { width: 98px; flex-shrink: 0; display: flex; flex-direction: column; gap: 6px; text-align: left; scroll-snap-align: start; }
 .shelf-item .poster { width: 98px; box-shadow: var(--tile-shadow, none); transition: transform 0.15s; }
+.shelf.lead :is(.shelf-item, .poster) { width: 138px; }   /* Home's big first shelf (leadShelf in looks.js) */
 .shelf-item:active .poster { transform: scale(0.97); }
 .shelf-item span { font-size: 12px; color: var(--label-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
@@ -195,6 +196,10 @@ img { display: block; }
 .wall { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 6px; padding: 0 12px; touch-action: pan-y; }
 .wall > button { display: block; min-width: 0; }
 .wall > button[id] { scroll-margin-top: 8px; }
+/* Only the posters near the screen are drawn. Safari redrew all 579, shadows and all, before a film page could start to move.
+   Skipping cuts a tile off at its edges, so each one reaches past its poster to keep the shadow; Glow's halo reaches further, so it does without. */
+html:not([data-glow]) .wall > button { content-visibility: auto; box-sizing: content-box; aspect-ratio: 2 / 3; justify-self: stretch; padding: 2px 6px 16px; margin: -2px -6px -16px; }
+html:not([data-glow]) .wall > button[id] { scroll-margin-top: 6px; }
 .wall .poster { border-radius: var(--radius-poster); box-shadow: 0 1px 1.5px rgba(0, 0, 0, 0.12), 0 5px 12px -4px rgba(0, 0, 0, 0.22); }
 .wall .poster::after { box-shadow: inset 0 0 0 0.5px rgba(var(--hi-rgb), 0.14); }
 .wall > button:active .poster { opacity: 0.75; }
@@ -244,6 +249,10 @@ img { display: block; }
 .film-wash img { position: absolute; left: -60px; top: -60px; width: calc((100% + 120px) / 10); height: 102px; transform: scale(10); transform-origin: 0 0; object-fit: cover; filter: blur(6px) saturate(1.3) brightness(0.62); }
 .film-wash.light { opacity: 0.34; }
 .film-wash.strong { opacity: 0.6; }
+.film-wash.home { height: 1000px; opacity: 0.5; }
+.film-wash.home ~ .hero .hero-bg { background: none; -webkit-mask-image: linear-gradient(#000 40%, transparent 97%); mask-image: linear-gradient(#000 40%, transparent 97%); }
+html[data-look] .film-wash.home ~ .hero.hero { border-radius: 0; }
+html[data-look] .film-wash.home ~ .hero.hero::after { height: 170px; background: linear-gradient(to bottom, transparent, rgba(var(--bg-rgb), 0.5) 60%, transparent); }
 .film-wash.flat { transition: background-color 0.35s; }
 .film-wash.flat.colored { background-color: hsl(var(--film-color) 18%); }
 .film-wash.flat.grey { background-color: #2b2b2b; }
@@ -513,6 +522,7 @@ img { display: block; }
 .poster .poster-low { position: absolute; inset: 0; }
 .poster .poster-hi { position: relative; opacity: 0; transition: opacity 0.25s ease; }
 .poster .poster-hi.on { opacity: 1; }
+.poster-hi.now, .banner-img.now, .banner-fill.now { transition: none; }   /* already on the phone: no fade (useArrived) */
 .banner-img { opacity: 0; transition: opacity 0.35s ease; }
 .banner-img.on { opacity: 1; }
 /* Until the banner arrives, the top of a film page glows with a blurred copy of the poster. */
@@ -800,6 +810,8 @@ html[data-page="light"][data-look] .film-title img.logo-in.logo-ink { filter: no
 .digital-row .tag-row { gap: 6px; }
 img.logo-in { animation: logo-in 0.35s ease-out; }
 @keyframes logo-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.name-wait { animation: name-wait 0.2s 0.45s ease-out backwards; }
+@keyframes name-wait { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { img.logo-in { animation: none; } }
 
 /* Hooks used by some looks only (themes.css turns them on) */
@@ -933,3 +945,8 @@ html[data-intro] #intro {
 @keyframes intro-show { to { opacity: 1; } }
 @keyframes intro-hide { to { opacity: 0; } }
 @keyframes intro-lift { to { transform: translateY(-5px); } }
+
+/* Upright only. The manifest's "orientation" does it where that works; an iPhone ignores it, so a phone on its side gets a cover. */
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  html::after { content: "Turn your phone upright"; position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; background: var(--bg); color: var(--label-2); font: 600 17px var(--font-display); }
+}

@@ -75,7 +75,8 @@ function LogoTitleArt({ film: f0 }) {
     if (film.logo && !logoArt.has(film.logo)) measureLogo(film.logo).then((a) => a && setArt(a));
   }, []);
   const [tone, page] = (art || ":").split(":");
-  // The name shows until the logo has loaded AND we know how to show it, then the logo fades in once.
+  // The name stands in until the logo has loaded AND we know how to show it, then the logo fades in once. It waits a moment itself
+  // (.name-wait), so a logo that is nearly here never flashes the name first.
   // (Before, a black logo could appear, vanish into the dark hero, then pop back white.) Unreadable image: keep the name.
   const show = state === "ok" && !!art && tone !== "empty";
   return (
@@ -93,7 +94,7 @@ function LogoTitleArt({ film: f0 }) {
           className={(tone === "dark" ? "logo-dark " : tone === "vivid" ? "logo-vivid " : "") + (page ? "logo-" + page + " " : "") + (show ? "logo-in" : "")}
           style={show ? undefined : { position: "absolute", width: 1, height: 1, opacity: 0, pointerEvents: "none" }} />
       )}
-      {!show && <span className={film.name.length > 22 ? "long" : undefined}>{film.name}</span>}
+      {!show && <span className={[film.name.length > 22 && "long", film.logo && state !== "failed" && tone !== "empty" && "name-wait"].filter(Boolean).join(" ") || undefined}>{film.name}</span>}
     </>
   );
 }

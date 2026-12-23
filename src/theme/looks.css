@@ -215,6 +215,7 @@ html[data-look="softfocus"] .hero-title span { font-size: 46px; font-weight: 700
 html[data-look="softfocus"] .film-title span { font-weight: 700; letter-spacing: -0.8px; }
 html[data-look="softfocus"] .page-head h1 { font-weight: 700; letter-spacing: -0.8px; }
 html[data-look="softfocus"] .shelf-head h2 { font-size: 21px; font-weight: 600; letter-spacing: -0.4px; }
+html[data-look="softfocus"] .shelf.lead h2 { font-size: 25px; letter-spacing: -0.6px; }
 html[data-look="softfocus"] .btn { height: 52px; }
 html[data-look="softfocus"] .btn-row:has(> .btn-another) .btn-primary { background: transparent; } /* outlined like the pills (Jack, Dec 20) */
 html[data-look="softfocus"] .deal-head { border-top: 0; margin-top: 12px; padding-top: 4px; }

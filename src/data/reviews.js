@@ -55,6 +55,6 @@ export function useReviews(D, films) {
     m.forEach((list) => list.sort(reviewOrder));
     return m;
   }, [reviews]);
-  const draftCount = useMemo(() => D.reviews.filter((r) => r.status === "draft").length, [D.reviews]);   // owned or not, like the Reviews page
-  return { reviews, reviewsByKey, draftCount };
+  const postedCount = useMemo(() => reviews.filter((r) => r.status === "posted").length, [reviews]);
+  return { reviews, reviewsByKey, postedCount };
 }
