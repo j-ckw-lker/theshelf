@@ -80,8 +80,8 @@ export function You({ films, watchLog = {}, programs, sync, onOpen, onPush, draf
         <div className="you-group">
           <YouRow plain icon={I.palette} label="Theme" value={lookOf(getPref("shelf-look", "")).name} onClick={() => onPush({ kind: "themes", label: "Theme" })} />
           <YouRow plain icon={I.sliders} label="Preferences" onClick={() => onPush({ kind: "prefs", label: "Preferences" })} />
-          <YouRow plain icon={I.sliders} label="Feels" onClick={() => onPush({ kind: "feels", label: "Feels" })} />
-          <YouRow plain icon={I.sliders} label="Seasons" onClick={() => onPush({ kind: "seasons", label: "Seasons" })} />
+          <YouRow plain icon={I.heart} label="Feels" onClick={() => onPush({ kind: "feels", label: "Feels" })} />
+          <YouRow plain icon={I.leaf} label="Seasons" onClick={() => onPush({ kind: "seasons", label: "Seasons" })} />
           <YouRow plain icon={I.tag} label="Tags & labels" onClick={() => onPush({ kind: "tags", label: "Tags & labels" })} />
           <YouRow plain icon={I.cloud} label="Backup & sync" value={syncVal} dot={syncDot} onClick={() => onPush({ kind: "backup", label: "Backup & sync" })} />
         </div>

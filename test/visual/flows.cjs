@@ -103,6 +103,14 @@ const svgR = (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', heade
     return { ok: !gone.includes('Alien|1979') && back.indexOf('Alien|1979') === gone.indexOf('Heat|1995') + 1, got: [gone, back] }; });
   await t('drafts: You counts what the Reviews page lists, owned or not', async () => { const p = await open({ 'shelf-reviews': [{ id: 'd:1', key: 'Nothing I Own|1990', date: '2026-12-01', text: 'x', status: 'draft' }] }); await tab(p, 2); const row = await p.locator('main:not([hidden])').getByText('Reviews', { exact: false }).first().locator('xpath=ancestor-or-self::button').innerText();
     await p.locator('main:not([hidden])').getByText('Reviews', { exact: false }).first().click(); await p.waitForTimeout(700); const n = await p.locator('.film-page .seg-n').first().textContent(); return { ok: /\b1 draft/.test(row) && n === '1', got: [row, n] }; });
+  await t('Feels and Seasons: Edit renames, removes and restores; a row opens its films', async () => { const got = [];
+    for (const [page, one, id, key] of [['Feels', 'Dread', 'Creeping dread', 'shelf-feels'], ['Seasons', null, 'Mine', 'shelf-seasons']]) { const p = await open(); await tab(p, 2); await p.getByText(page, { exact: true }).first().click(); await p.waitForTimeout(500);
+      const pg = p.locator('.film-page').last(), cfg = () => p.evaluate((k) => JSON.parse(localStorage.getItem(k) || '{}'), key); const name = one || await pg.locator('button.pref-cell .grow').first().textContent();
+      const calm = await pg.getByText('Remove', { exact: true }).count(); await pg.getByRole('button', { name: 'Edit', exact: true }).click(); await pg.getByRole('button', { name: 'Rename ' + name, exact: true }).click();
+      await pg.getByRole('textbox', { name: 'Rename ' + name }).fill(id); await pg.getByRole('button', { name: 'Done', exact: true }).click(); const renamed = Object.values((await cfg()).names).includes(id);   // Done saves the name being typed
+      await pg.getByRole('button', { name: 'Edit', exact: true }).click(); await pg.getByRole('button', { name: 'Remove ' + id, exact: true }).click(); const hid = (await cfg()).hidden.length; await pg.getByRole('button', { name: 'Restore' }).click(); const back = (await cfg()).hidden.length;
+      await pg.getByRole('button', { name: 'Done', exact: true }).click(); await pg.getByRole('button', { name: 'Pick films for ' + id, exact: true }).click(); await p.waitForTimeout(500); got.push([calm, renamed, hid, back, await p.locator('.film-page h1').last().textContent() === id, p.errs.length]); }
+    return { ok: got.every((g) => same(g, [0, true, 1, 0, true, 0])), got }; });
   await b.close();
   process.exit(bad ? 1 : 0);
 })();

@@ -170,6 +170,7 @@ html:is([data-look="videoclub"], [data-look="colorfield"]):not([data-tone="dark"
 html:is([data-look="videoclub"], [data-look="colorfield"]):not([data-tone="dark"]) .hero::after { height: 190px; background: linear-gradient(to bottom, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.8)); }
 html:is([data-look="videoclub"], [data-look="colorfield"]):not([data-tone="dark"]) .icon-btn.glass,
 html:is([data-look="videoclub"], [data-look="colorfield"]):not([data-tone="dark"]) .back { color: #fff; }
+html:is([data-look="videoclub"], [data-look="colorfield"]):not([data-tone="dark"]) .list-bar .back { color: var(--label); background: var(--surface); }
 html:is([data-look="videoclub"], [data-look="colorfield"]):not([data-tone="dark"]) .hero .caps-badge.solid { background: #fff; color: #111; }
 html:is([data-look="videoclub"]):not([data-tone="dark"]) .pick-info { margin-top: 6px; }
 html:is([data-look="videoclub"], [data-look="colorfield"]):not([data-tone="dark"]) .film-hero::after { height: 210px; }

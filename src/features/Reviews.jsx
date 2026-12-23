@@ -45,7 +45,9 @@ const ReviewMeta = ({ r, date = true }) => (
     {r.spoiler && <span>Spoilers</span>}
   </span>
 );
-const ReviewBody = ({ r }) => (r.text ? <ReviewText text={r.text} className="review-text clamp" /> : <span className="muted">Empty draft</span>);
+// Previews drop the blank lines between paragraphs: a cut-off landing on one left a line with only "…".
+const snug = (t) => t.replace(/\s*(?:(?:<br\s*\/?>|<\/?p>|\n)\s*)+/gi, "\n").trim();
+const ReviewBody = ({ r }) => (r.text ? <ReviewText text={snug(r.text)} className="review-text clamp" /> : <span className="muted">Empty draft</span>);
 // On a film page: your reviews of it, drafts first.
 export function FilmReviews({ film, reviews, onOpen }) {
   const [all, setAll] = useState(false);

@@ -90,8 +90,8 @@ function CopyTag() {
     try { await navigator.clipboard.writeText(COP_TAG); setCopied(true); } catch { window.prompt("Copy the tag", COP_TAG); }
   };
   return (
-    <button className="btn btn-outline cop-tag" onClick={copy} aria-live="polite">
-      <Icon d={copied ? I.check : I.tag} size={16} sw={2} />{copied ? "Copied" : COP_TAG}
+    <button className="chip chip-x" onClick={copy} aria-live="polite">
+      <Icon d={copied ? I.check : I.tag} size={15} sw={2} />{copied ? "Copied" : COP_TAG}
     </button>
   );
 }

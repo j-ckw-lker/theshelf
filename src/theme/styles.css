@@ -528,7 +528,7 @@ img { display: block; }
 .peek-hero h2 { margin: 0 0 4px; font-size: 20px; line-height: 1.2; }
 .peek-hero .muted { font-size: 14px; }
 .peek-poster { width: 84px; flex-shrink: 0; }
-.shelf-links { white-space: nowrap; flex-shrink: 0; display: flex; gap: 16px; align-items: baseline; }
+.shelf-links { white-space: nowrap; flex-shrink: 0; display: flex; gap: 10px; align-items: center; height: 18px; }   /* on the count's line, not between it and the title */
 .dir-films .missing { position: relative; }
 .list-page .page { padding-top: 0; }
 .peek-actions { flex-direction: column; }
@@ -626,7 +626,6 @@ img { display: block; }
 .deck-shelf .deck-pair { background: var(--bg); }
 .deck-shelf + .deal-head { margin-top: 26px; padding-top: 0; border-top: 0; }
 .deck-shelf + .deal-head > span:first-child { font-size: 12px; font-weight: 600; letter-spacing: 0.9px; text-transform: uppercase; color: var(--label-2); }
-.deck-shelf .shelf-links { display: flex; gap: 16px; align-items: center; }
 .deck-tile { position: relative; flex-shrink: 0; scroll-snap-align: start; transition: opacity 0.2s; }
 .deck-tile.fading { opacity: 0.5; }
 .deck-tile .shelf-item .poster { transition: box-shadow 0.2s, transform 0.15s; }
@@ -862,7 +861,6 @@ img.logo-in { animation: logo-in 0.35s ease-out; }
 .cop-bar { height: 6px; border-radius: 3px; background: var(--fill); overflow: hidden; }
 .cop-bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); transition: width 0.3s; }
 .cop-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.cop-tag { height: 36px; padding: 0 12px; font-size: 14px; }
 .cop-tools { display: flex; align-items: center; gap: 10px; }
 .cop-tools .seg { flex: 1; }
 .cop-group { display: flex; justify-content: space-between; padding: 8px 4px 2px; }

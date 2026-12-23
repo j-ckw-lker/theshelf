@@ -45,7 +45,7 @@ const ChallengePage = lazyScreen(() => import("./features/Challenge.jsx"), "Chal
 const DoublesPage = lazyScreen(() => import("./features/Doubles.jsx"), "DoublesPage");
 const NightSheet = lazyScreen(() => import("./features/Doubles.jsx"), "NightSheet");
 const RARE_SCREENS = [ChallengePage, Collage, Wrapped, Backup, Stats, ThemePage, DoublesPage];
-import { FeelPick, FeelsView, SeasonPick, SeasonsView, TagsView } from "./features/Tags.jsx";
+import { GroupPick, GroupsView, TagsView } from "./features/Tags.jsx";
 import { You } from "./features/You.jsx";
 import { Home, useHomeState, FilterSheet } from "./features/Home.jsx";
 
@@ -389,10 +389,10 @@ export default function App() {
         if (typeof e !== "string" && e.kind === "prefs") return page(<Prefs finish={finish} setFinish={setFinish} removed={removedFilms} onRestore={restoreFilm} />);
         if (typeof e !== "string" && e.kind === "themes") return page(<ThemePage />);
         if (typeof e !== "string" && e.kind === "tags") return page(<TagsView films={films} D={D} />);
-        if (typeof e !== "string" && e.kind === "feels") return page(<FeelsView films={films} D={D} onPush={onPushE} />);
-        if (typeof e !== "string" && e.kind === "feelpick") return page(<FeelPick id={e.fid} name={e.label} films={films} D={D} />);
-        if (typeof e !== "string" && e.kind === "seasons") return page(<SeasonsView films={films} D={D} onPush={onPushE} />);
-        if (typeof e !== "string" && e.kind === "seasonpick") return page(<SeasonPick id={e.fid} name={e.label} films={films} D={D} />);
+        if (typeof e !== "string" && e.kind === "feels") return page(<GroupsView kind="feel" films={films} D={D} onPush={onPushE} />);
+        if (typeof e !== "string" && e.kind === "feelpick") return page(<GroupPick kind="feel" id={e.fid} name={e.label} films={films} D={D} />);
+        if (typeof e !== "string" && e.kind === "seasons") return page(<GroupsView kind="season" films={films} D={D} onPush={onPushE} />);
+        if (typeof e !== "string" && e.kind === "seasonpick") return page(<GroupPick kind="season" id={e.fid} name={e.label} films={films} D={D} />);
         if (typeof e !== "string" && e.kind === "backup") return page(<div className="page"><div className="page-head"><h1>Backup &amp; sync</h1></div><Backup bare D={D} sync={sync} films={films} /></div>);
         if (typeof e !== "string" && e.kind === "doubles") {
           return <Suspense key={depth + ":" + e.id} fallback={null}><DoublesPage nav={nav} below={below} entry={e} films={films} ix={ix} programs={D.programs} onNight={setNight} finish={finish} backLabel={label} onBack={back} /></Suspense>;

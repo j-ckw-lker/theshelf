@@ -1,0 +1,14 @@
+# 2026-12-22 · Claude · Polish cleanup batch
+
+Branch `claude/project-thread-uxuhfo`, base 3c7020b. Jack asked for more polish ideas and said "all the above" to: this cleanup, a You page banner, a big quote
+on Reviews. Not merged; waits for "push". No stored-data change.
+
+- Back button on pages without a banner (`.list-bar .back`) is the look's own surface color in the light looks, not dark glass.
+- Home shelf headers: the pin and See all sit on the count's line.
+- Feels, Seasons, Tags & labels: Rename and Remove appear only after Edit; Done saves a name still being typed. Feels and Seasons were two copies of the
+  same two screens; now one pair (`GroupsView`, `GroupPick` in features/Tags.jsx, `KINDS` holds what differs).
+- You → Settings: Feels and Seasons have their own icons (heart, leaf).
+- Review previews drop blank lines between paragraphs (`snug`), so a cut-off no longer leaves a line with only "…".
+- Cult of Personality: the tag button is a chip, the size of the filters under it.
+- Checked: `npm test`; new flow "Feels and Seasons: Edit renames…"; 20 screens x 6 look configs before/after (see the thread for the result).
+- Open: You banner and Reviews quote are mockups only (project files `polish-ideas/`), Jack picks A or B.

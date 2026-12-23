@@ -131,6 +131,7 @@ out.append(sel(LIGHT, ".hero", light_only=True) + " { color: #fff; }")
 out.append(sel(LIGHT, ".hero-bg", light_only=True) + " { background: #1c1b19; }")
 out.append(sel(LIGHT, ".hero::after", light_only=True) + " { height: 190px; background: linear-gradient(to bottom, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.8)); }")
 out.append(sel(LIGHT, ".icon-btn.glass, .back", light_only=True) + " { color: #fff; }")
+out.append(sel(LIGHT, ".list-bar .back", light_only=True) + " { color: var(--label); background: var(--surface); }")   # no picture behind it: paper, not dark glass
 out.append(sel(LIGHT, ".hero .caps-badge.solid", light_only=True) + " { background: #fff; color: #111; }")
 out.append(sel(["videoclub"], ".pick-info", light_only=True) + " { margin-top: 6px; }")
 # Tall black logos (Pulp Fiction) reach up into the dark part of the backdrop and get lost: on a light page the fade to the page color starts higher.
