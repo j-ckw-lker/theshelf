@@ -55,11 +55,19 @@ export function useScores() {
   }, []);
   return scoreState.off ? null : scoreCache;
 }
+// One film's scores: null when there are none, undefined while they're still being asked for.
 export function useScore(tmdbId) {
   const all = useScores();
-  useEffect(() => { if (tmdbId) fetchScore(tmdbId); }, [tmdbId]);
+  const [asked, setAsked] = useState(null);
+  useEffect(() => {
+    if (!tmdbId) return;
+    let live = true;
+    fetchScore(tmdbId).then(() => { if (live) setAsked(tmdbId); });
+    return () => { live = false; };
+  }, [tmdbId]);
   const s = all && all[String(tmdbId)];
-  return s && s.found ? s : null;
+  if (s) return s.found ? s : null;
+  return all && tmdbId && asked !== tmdbId ? undefined : null;
 }
 export const scoreBits = (s) => [
   s.imdb != null && ["IMDb", s.imdb.toFixed(1)],

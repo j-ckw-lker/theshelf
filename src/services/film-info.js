@@ -75,11 +75,10 @@ export function useTrailer(tmdbId) {
 const overviewCache = readJSON("shelf-overviews", {});
 const OVERVIEW_RETRY = 30 * 864e5;
 // a blank overview gets another look after a month; real ones stay
-export const overviewState = { inflight: new Map(), subs: new Set(), saveT: null };
+const overviewState = { inflight: new Map(), saveT: null };
 const overviewId = (film) => (movieId(film) ? String(film.tmdb) : film.tmdb ? "tv/" + film.tmdb : "");
-export const overviewFresh = (film) => { const id = overviewId(film); const c = overviewCache[id]; return c && (c.t || Date.now() - c.at < OVERVIEW_RETRY) ? c : null; };
-export const overviewLoading = (film) => !overviewFresh(film) && overviewState.inflight.has(overviewId(film));
-export function fetchOverview(film) {
+const overviewFresh = (film) => { const id = overviewId(film); const c = overviewCache[id]; return c && (c.t || Date.now() - c.at < OVERVIEW_RETRY) ? c : null; };
+function fetchOverview(film) {
   const id = overviewId(film);
   if (!id) return Promise.resolve(null);
   const hit = overviewFresh(film);
@@ -90,11 +89,18 @@ export function fetchOverview(film) {
     clearTimeout(overviewState.saveT);
     overviewState.saveT = setTimeout(() => store.set("shelf-overviews", JSON.stringify(overviewCache)), 400);
     return overviewCache[id];
-  }).catch(() => null).finally(() => {
-    // Tell readers on failure too, or a synopsis that never arrives stays on "Loading…".
-    overviewState.inflight.delete(id);
-    overviewState.subs.forEach((f) => f());
-  });
+  }).catch(() => null).finally(() => overviewState.inflight.delete(id));
   overviewState.inflight.set(id, p);
   return p;
+}
+// TMDB's synopsis for a film: "" when there's none, null while it's still being asked for.
+export function useOverview(film) {
+  const id = overviewId(film);
+  const [asked, setAsked] = useState(null);
+  useEffect(() => {
+    let live = true;
+    fetchOverview(film).then(() => { if (live) setAsked(id); });   // it answers on failure too
+    return () => { live = false; };
+  }, [id]);
+  return overviewFresh(film)?.t ?? (id && asked !== id ? null : "");
 }

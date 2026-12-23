@@ -79,6 +79,8 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
   Grey pictures keep the look's own color. Film tile shadows are the `--tile-shadow` variable, so the "this film" and "tonight" rings always win.
 - While a page is open (`.under.parked`) the Library wall drops its shadows: Safari's engine redraws the wall as a film page slides, and shadows are most of that.
   Don't add `content-visibility` to its tiles: tried Dec 22, no faster taps on top of this and about 6x slower scrolling. Time taps AND scrolling after touching the wall.
+- Film pages: what comes from the network (scores, trailer, synopsis, director) goes through `useHeld` (StackPage.jsx), so it lands once, after the slide; landing mid-slide stuttered on
+  the iPhone. The page from the director down is built after the slide too.
 - Big blurs are drawn at a tenth of the size and scaled up (`.film-wash`, `.banner-blur`, `.banner-fill`, `.hero-fill`).
 - Film pages have no Log a watch button (Jack logs on Letterboxd): "Last watched" opens the log sheet, also the only place to remove a watch; holding a poster still offers it.
 - A picture already on the phone appears at once, others fade in (`useArrived` in Poster.jsx). Upright only: manifest `orientation`, plus a cover in styles.css because iPhones ignore it.

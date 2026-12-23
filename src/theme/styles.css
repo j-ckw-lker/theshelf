@@ -282,6 +282,7 @@ html[data-look] .film-wash.home ~ .hero.hero::after { height: 170px; background:
 .notes { width: 100%; min-height: 84px; resize: vertical; border: 0.5px solid var(--rule); border-radius: 9px; background: var(--bg-2); padding: 10px 12px; font-size: 15px; line-height: 1.4; color: var(--label); outline: none; }
 .notes::placeholder { color: var(--label-3); }
 .synopsis { margin: 0; font-size: 15px; line-height: 1.45; color: rgba(var(--ink-rgb), 0.86); }
+.synopsis-wait { font-size: 14px; min-height: 112px; }   /* the height of a cut-off synopsis and its buttons, so the page doesn't jump when it lands */
 .synopsis.clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; }
 .danger { color: var(--danger); font-size: 15px; align-self: flex-start; }
 

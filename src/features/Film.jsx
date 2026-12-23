@@ -4,7 +4,7 @@ import { stars, peopleLabel, todayISO, fmtDate, runtimeLabel, money, newId } fro
 import { copyLine, FORMATS, PACKAGES, pkgsOf, REGIONS, canonicalLabel, isDigital, CODE_QUALITIES } from "../data/copies.js";
 import { img, tmdb, shapeTmdbMovie, movieId } from "../services/tmdb.js";
 import { preloadFilm, logoPng } from "../services/images.js";
-import { useDirector, useTrailer, overviewState, overviewFresh, overviewLoading, fetchOverview } from "../services/film-info.js";
+import { useDirector, useTrailer, useOverview } from "../services/film-info.js";
 import { Icon, I } from "../components/Icon.jsx";
 import { Poster, Banner } from "../components/Poster.jsx";
 import { LogoTitle } from "../components/LogoTitle.jsx";
@@ -14,7 +14,7 @@ import { partnersFor, reasonLine } from "../data/pairs.js";
 import { DIGITAL_QUALITIES, copiesUpdate } from "../data/film.js";
 import { useSwipeBack, useDraft } from "../hooks.js";
 import { stillMount, Sheet } from "../components/Sheet.jsx";
-import { stackClass } from "../components/StackPage.jsx";
+import { stackClass, SettledProvider, useSettled, useHeld } from "../components/StackPage.jsx";
 import { deckUntil } from "./Deck.jsx";
 import { FilmWash } from "./FilmColor.jsx";
 import { FilmReviews } from "./Reviews.jsx";
@@ -27,7 +27,7 @@ import { useScore, scoreBits } from "../services/scores.js";
 
 function DirectorCard({ film, films, onOpen, onPerson, onPeek }) {
   const name = film.directors[0];
-  const info = useDirector(film);
+  const info = useHeld(useDirector(film));
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [film.key]);
   const theirs = films.filter((f) => f.directors.includes(name));
@@ -157,20 +157,16 @@ export function FilmPage({ nav = "in", below = false, onPeek, deckItem, deckDays
   useSwipeBack(ref, onBack);
   const confirmCopies = () => onUpdate(film.key, copiesUpdate(film, film.copies));
 
-  // Scoring partners touches the whole shelf; do it once the page has finished sliding in.
-  const [pairsWith, setPairsWith] = useState([]);
-  useEffect(() => {
-    setPairsWith([]);
-    if (!ix) return;
-    const id = setTimeout(() => setPairsWith(partnersFor(ix, film, 3)), mountedBelow ? 60 : 420);
-    return () => clearTimeout(id);
-  }, [ix, film.key]);
+  // Scoring partners touches the whole shelf, so it too waits for the page to finish sliding in.
+  const settled = useSettled(ref, mountedBelow);
+  const pairsWith = useMemo(() => (settled && ix ? partnersFor(ix, film, 3) : []), [settled, ix, film.key]);
   const owned = useMemo(() => new Set(films.map((f) => f.tmdb)), [films]);
   const coll = film.collection && COLLECTIONS[film.collection];
   const collOwned = coll ? coll.parts.filter((p) => owned.has(p[0])).length : 0;
   const toggleTag = (t) => onUpdate(film.key, { tags: film.rawTags.includes(t) ? film.rawTags.filter((x) => x !== t) : [...film.rawTags, t] });
 
   return (
+    <SettledProvider value={settled}>
     <div className={stackClass(nav, below, mountedBelow)} ref={ref} role="dialog" aria-label={film.name} aria-hidden={below || undefined}>
       <div className="film-inner">
         <FilmWash film={film} />
@@ -252,6 +248,8 @@ export function FilmPage({ nav = "in", below = false, onPeek, deckItem, deckDays
 
           {onReview && <FilmReviews film={film} reviews={reviews} onOpen={onReview} />}
 
+          {/* Below the fold: built once the page has slid in, so the slide starts sooner. */}
+          {(settled || mountedBelow) && <>
           {film.directors.length > 0 && <DirectorCard film={film} films={films} onOpen={onOpen} onPerson={onPerson} onPeek={onPeek} />}
 
           <dl className="dl">
@@ -389,10 +387,12 @@ export function FilmPage({ nav = "in", below = false, onPeek, deckItem, deckDays
               {armRemove ? "Tap again to remove it" : "Remove from collection"}
             </button>
           </div>
+          </>}
         </div>
       </div>
       {logging && <LogSheet film={film} onLog={onLog} onUnlog={onUnlog} onClose={() => setLogging(false)} />}
     </div>
+    </SettledProvider>
   );
 }
 export function LogSheet({ film, onLog, onUnlog, onClose }) {
@@ -731,7 +731,7 @@ function StreamingLike({ film, films, watchLog, ix }) {
   );
 }
 function TrailerLink({ tmdbId }) {
-  const key = useTrailer(tmdbId);
+  const key = useHeld(useTrailer(tmdbId));
   if (!key) return null;
   return (
     <a className="trailer-link" href={"https://www.youtube.com/watch?v=" + key} target="_blank" rel="noopener noreferrer">
@@ -740,7 +740,8 @@ function TrailerLink({ tmdbId }) {
   );
 }
 export function ScoreLine({ tmdbId, className = "critics" }) {
-  const s = useScore(tmdbId);
+  const s = useHeld(useScore(tmdbId));
+  if (s === undefined) return <div className={className} aria-hidden="true">&nbsp;</div>;   // saves its line, so the title doesn't hop when they land
   if (!s) return null;
   const bits = scoreBits(s);
   if (!bits.length) return null;
@@ -751,20 +752,13 @@ export function ScoreLine({ tmdbId, className = "critics" }) {
   );
 }
 function Synopsis({ film, onUpdate }) {
-  const [, bump] = useState(0);
-  useEffect(() => {
-    const f = () => bump((n) => n + 1);
-    overviewState.subs.add(f);
-    return () => overviewState.subs.delete(f);
-  }, []);
-  useEffect(() => { fetchOverview(film); }, [film.tmdb]);
+  const found = useHeld(useOverview(film));
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   useEffect(() => { setOpen(false); setEditing(false); }, [film.key]);
 
-  const fromTmdb = overviewFresh(film)?.t || "";
-  const loading = overviewLoading(film);
+  const fromTmdb = found || "";
   const mine = (film.synopsis || "").trim();
   const text = mine || fromTmdb;
   const startEdit = () => { setDraft(text); setEditing(true); };
@@ -790,7 +784,7 @@ function Synopsis({ film, onUpdate }) {
     );
   }
   if (!text) {
-    if (loading) return <div className="muted" style={{ fontSize: 14 }}>Loading synopsis…</div>;
+    if (found === null) return <div className="synopsis-wait muted">Loading synopsis…</div>;
     return (
       <div className="muted" style={{ fontSize: 14 }}>
         No synopsis yet. <button className="link" style={{ fontSize: 14 }} onClick={startEdit}>Write one</button>
