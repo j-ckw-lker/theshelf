@@ -105,6 +105,9 @@ const svgR = (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', heade
     const row = p.locator('main:not([hidden]) button', { hasText: 'Reviews' }).first(), says = await row.innerText(); await row.click(); await p.waitForTimeout(700); const page = await p.locator('.film-page').innerText();
     await p.locator('.film-page .back').click(); await p.waitForTimeout(500); await openFirst(p, 'alien'); const film = await p.locator('.film-page').last().innerText();
     return { ok: /posted/.test(says) && !/draft/i.test(says + page) && film.includes('half a thought') && !p.errs.length, got: [says, page.slice(0, 40)] }; });
+  await t('Diary posters: each day badge sits on its poster', async () => { const p = await open({ 'shelf-diaryview': 'grid' }); await tab(p, 2); await p.locator('main:not([hidden]) .you-row', { hasText: 'Diary' }).click(); await p.waitForTimeout(900);
+    const got = await p.evaluate(() => { const all = [...document.querySelectorAll('.diary-wall > *')]; return [all.length, all.filter((e) => { const b = e.querySelector('.diary-badge').getBoundingClientRect(), r = (e.querySelector('.poster') || e).getBoundingClientRect(); return b.left < r.left || b.bottom > r.bottom; }).length]; });
+    return { ok: got[0] > 20 && got[1] === 0, got }; });
   await t('phone on its side: covered, and back to where you were upright', async () => { const p = await open(); await openFirst(p, 'alien'); const cover = () => p.evaluate(() => getComputedStyle(document.documentElement, '::after').content); const before = await cover();
     await p.setViewportSize({ width: 844, height: 390 }); await p.waitForTimeout(200); const side = await cover(); await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(200);
     return { ok: before === 'none' && /upright/.test(side) && await cover() === 'none' && !!(await title(p)), got: [before, side] }; });
