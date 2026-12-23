@@ -1,7 +1,7 @@
 # 2026-12-22 · Claude · Polish cleanup batch
 
 Branch `claude/project-thread-uxuhfo`, base 3c7020b. Jack asked for more polish ideas and said "all the above" to: this cleanup, a You page banner, a big quote
-on Reviews. Not merged; waits for "push". No stored-data change.
+on Reviews. Jack said "push" Dec 22. No stored-data change.
 
 - Back button on pages without a banner (`.list-bar .back`) is the look's own surface color in the light looks, not dark glass.
 - Home shelf headers: the pin and See all sit on the count's line.
