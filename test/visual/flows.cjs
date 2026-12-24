@@ -25,6 +25,10 @@ const svgR = (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', heade
   const t = async (name, fn) => { if (process.env.ONLY && !name.includes(process.env.ONLY)) return; try { const r = await fn(); if (!r.ok) bad++; console.log((r.ok ? 'PASS ' : 'FAIL ') + name + '  ' + JSON.stringify(r.got)); } catch (e) { bad++; console.log('ERR  ' + name + ' ' + e.message.split('\n').slice(0, 3).join(' | ')); } };
 
   await t('search: accents and curly apostrophe', async () => { const p = await open(); const n = []; for (const q of ['inarritu', 'rosemary’s', 'kieslowski', 'cuaron']) { await search(p, q); n.push(await p.locator('main:not([hidden]) [data-key]').count()); } return { ok: n.filter(Boolean).length >= 2, got: n }; });
+  await t('Top rated: the stars rail jumps to the first film with that rating', async () => { const p = await open({ 'shelf-sort': 'rating' }); await tab(p, 1); await p.mouse.move(195, 500); await p.mouse.wheel(0, 900); await p.waitForTimeout(500);
+    const stops = await p.locator('.rail button').allTextContents(); const at = []; for (const s of ['3½★', '–', '5★']) { await p.locator('.rail button').getByText(s, { exact: true }).click(); await p.waitForTimeout(300);
+      at.push(await p.evaluate(() => { const e = [...document.querySelectorAll('[id^="L-"]')].map((x) => [x.id, Math.abs(x.getBoundingClientRect().top)]).sort((a, b) => a[1] - b[1])[0]; return e[0]; })); }
+    return { ok: stops[0] === '5★' && stops[stops.length - 1] === '–' && at[0] === 'L-3.5' && at[2] === 'L-5', got: [stops.join(' '), at] }; });
   await t('back then tap another film mid-slide', async () => { const p = await open(); await openFirst(p, 'alien'); const before = await title(p);
     await p.locator('.film-page .back').last().click(); await p.waitForTimeout(40);
     await p.evaluate(() => [...document.querySelectorAll('main:not([hidden]) [data-key]')][1].click()); await p.waitForTimeout(700); return { ok: !!(await title(p)) && (await title(p)) !== before, got: [before, await title(p)] }; });

@@ -191,6 +191,8 @@ img { display: block; }
 .rail button { font-size: 10px; font-weight: 600; line-height: 1; color: var(--accent-text); padding: 2px 6px; background: rgba(var(--bg-rgb), 0.6); }
 .rail button:first-child { border-radius: 8px 8px 0 0; padding-top: 5px; }
 .rail button:last-child { border-radius: 0 0 8px 8px; padding-bottom: 5px; }
+.rail.roomy { align-items: stretch; }   /* few stops (stars): bigger targets, one even width */
+.rail.roomy button { font-size: 11px; padding: 8px 6px; }
 
 /* Gallery framing: gutters, each look's own poster radius, a soft lift (shows on light looks, vanishes on dark ones)
    and a hairline edge in the look's ink, so dark posters keep their outline on dark pages and pale ones on light. */

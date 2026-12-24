@@ -69,6 +69,8 @@ const SCREENS = {
   'home-pinned': async (p) => { await p.click('.chip-filters'); await p.waitForTimeout(500); await p.click('[data-pin="tonight/genre:horror"]', { button: 'right' });
     await p.waitForTimeout(300); await p.getByRole('button', { name: /^Pick from/ }).click(); await p.waitForTimeout(700); await p.click('[data-pin="tonight/seen:never"]', { button: 'right' }); await p.waitForTimeout(3500); },
   library: async (p) => tab(p, 1), 'library-filter': async (p) => { await tab(p, 1); await B(p, 'Filter').click(); },
+  'library-rated': async (p) => { await tab(p, 1); await p.selectOption('.sort select', 'rating'); await p.locator('.rail button', { hasText: '4★' }).evaluate((b) => b.click()); },
+  'library-rated-list': async (p) => { await tab(p, 1); await B(p, 'Show as list').click(); await p.selectOption('.sort select', 'rating'); await p.locator('.rail button', { hasText: '4★' }).evaluate((b) => b.click()); await wheel(p, -300); },
   'library-list': async (p) => { await tab(p, 1); await B(p, 'Show as list').click(); },
   'library-noresults': async (p) => { await tab(p, 1); await p.fill('.search input', 'zzzqqq'); },
   'add-film': async (p) => { await tab(p, 1); await B(p, 'Add a film').click(); },
