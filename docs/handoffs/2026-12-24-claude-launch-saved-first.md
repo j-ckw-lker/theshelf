@@ -9,4 +9,4 @@
 - Checked with the real worker in Chromium, browser restarted each time: first paint is about 60 ms whether the server takes 0, 0.4 or 3 s (was 72, 468, 1060);
   deploy, bar, Reload, next launch, offline launch and offline Stats. `npm test`, `flows.cjs`. No styles changed, so no look-by-look run.
 - Unknown until Jack launches it: how much of his 1.6 s this removes.
-- Branch `claude/project-thread-2hoyzn`, waiting for his "push".
+- SHIPPED Dec 24 at Jack's "push": main c8e0fc1, live per version.json.
