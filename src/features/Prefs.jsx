@@ -1,6 +1,6 @@
 // Preferences: streaming services, Home and Library settings, About (build, update, image problems).
 import { useState, useEffect, useSyncExternalStore } from "react";
-import { store, textMatch } from "../lib.js";
+import { store, textMatch, reloadToNew } from "../lib.js";
 import { img, tmdb } from "../services/tmdb.js";
 import { loadProviders } from "../services/streaming.js";
 import { useServices, usePref } from "../data/prefs.js";
@@ -71,8 +71,6 @@ function ImgProblemsRow() {
     </div>
   );
 }
-// Asked for, so the service worker waits for the new version instead of falling back to the saved one (public/sw.js).
-const reloadToNew = () => { navigator.serviceWorker?.controller?.postMessage("update"); location.reload(); };
 // The bar at the top of the screen. A save that failed outranks a new version: reloading would lose what's only in memory.
 export function UpdateBar() {
   const unsaved = useSyncExternalStore(onUnsaved, hasUnsaved);

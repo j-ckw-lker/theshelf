@@ -95,3 +95,5 @@ export const money = (n) => (n == null || n === "" ? "" : "$" + Number(n).toFixe
 export const runtimeShort = (m) => `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}m`;
 export const dayDiff = (iso) => Math.round((dayDate(todayISO()) - dayDate(iso)) / 864e5);
 export const filmsWord = (n) => n + (n === 1 ? " film" : " films");
+// A reload the service worker answers with the current version, waiting for it, instead of the saved one (public/sw.js).
+export const reloadToNew = () => { navigator.serviceWorker?.controller?.postMessage("update"); location.reload(); };

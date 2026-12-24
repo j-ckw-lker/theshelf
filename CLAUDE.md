@@ -35,8 +35,8 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
   `omdb.js` (critic scores), `letterboxd.js` (RSS diary sync), `sync.js` (cloud backup, Upstash/KV), `upc.js` (barcode lookup).
   Shared helpers in `api/_lib/` (underscore: not deployed as endpoints).
   Env var names: TMDB_API_KEY, OMDB_API_KEY, KV_REST_API_URL/TOKEN or UPSTASH_REDIS_REST_URL/TOKEN.
-- `public/sw.js` service worker: TMDB images cache-first. On launch the network gets 1 second to deliver the current build; after that the saved one opens,
-  the new one downloads behind it, and UpdateBar offers Reload (which waits for it). version.json lists the build's scripts so lazy screens get saved too.
+- `public/sw.js` service worker: TMDB images cache-first. On launch the saved build opens at once (Dec 24: waiting for the server was up to 1s of black screen);
+  the new one downloads behind it, and UpdateBar offers Reload (`reloadToNew`, which waits for it; the crash page uses it too). So the first launch after a deploy shows the old build. version.json lists the build's scripts so lazy screens get saved too.
   It keeps the scripts of the last two builds and drops older ones.
 - Launch draws only the tab on screen; Library and You are built when idle (App.jsx `built`), then stay mounted. Don't add work to App's first render lightly:
   it is most of the launch time. React and collection.json are their own files (vite.config.js), so a deploy re-downloads about 100 KB, not 270.

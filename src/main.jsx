@@ -1,6 +1,7 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App.jsx";
+import { reloadToNew } from "./lib.js";
 
 // If any screen throws, show a way out instead of a blank white page (an installed app has no refresh button).
 // Your data is untouched: it lives in storage and the cloud, not in what crashed.
@@ -15,7 +16,7 @@ class Crash extends React.Component {
       <div className="crash">
         <h1>Something broke.</h1>
         <p>Your collection, tags and watch log are safe. This screen just tripped over something.</p>
-        <button className="btn btn-primary" onClick={() => location.reload()}>Reload</button>
+        <button className="btn btn-primary" onClick={reloadToNew}>Reload</button>
         <button className="link" onClick={() => { try { sessionStorage.clear(); } catch {} location.href = "/"; }}>Go back to Home</button>
         <code>{msg}</code>
       </div>

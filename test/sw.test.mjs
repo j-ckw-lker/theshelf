@@ -134,20 +134,18 @@ test("installed entry assets and HTML can actually be served offline", async () 
 
 test("a failed online navigation's asset download keeps the previous offline shell", async () => {
   const instance = installingWorker({ assetFailure: true });
-  assert.match(await (await fetchFrom(instance, "/", "navigate")).text(), /app-456.js/);
+  assert.equal(await (await fetchFrom(instance, "/", "navigate")).text(), "old shell");
+  await settle();
   instance.offline();
   assert.equal(await (await fetchFrom(instance, "/", "navigate")).text(), "old shell");
 });
 
 const settle = () => new Promise((ok) => setTimeout(ok, 5));
 
-test("on bad signal the saved copy opens after a second, and the new one is kept for the next open", async () => {
+test("the saved copy opens without waiting for the server, and the new one is kept for the next open", async () => {
   const instance = installingWorker();
   const answer = instance.stall();
   const opening = fetchFrom(instance, "/", "navigate");
-  await settle();
-  assert.deepEqual(instance.timers.map((t) => t.ms), [1000]);
-  instance.timers[0].fn();
   assert.equal(await (await opening).text(), "old shell");
   answer();
   await settle();
@@ -160,7 +158,7 @@ test("Reload on the new-version bar waits for the new version, once", async () =
   instance.listeners.message({ data: "update" });
   assert.match(await (await fetchFrom(instance, "/", "navigate")).text(), /app-456.js/);
   await fetchFrom(instance, "/", "navigate");
-  assert.deepEqual(instance.timers.map((t) => t.ms), [15000, 1000]);
+  assert.deepEqual(instance.timers.map((t) => t.ms), [15000]);
 });
 
 test("old builds go once a new one is saved: the last two stay, and so do fonts", async () => {

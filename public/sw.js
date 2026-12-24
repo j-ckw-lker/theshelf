@@ -1,7 +1,7 @@
 // The Shelf's service worker: lets the installed app open and work with no signal (the record store problem).
 //
-//   App pages      the network gets 1 second to deliver the current version, scripts and all; after that the saved copy opens and
-//                  the new one finishes downloading behind it, for the next open or the app's "A new version is ready" bar.
+//   App pages      the saved copy opens at once (waiting for the server was all black screen); the current version downloads behind
+//                  it, for the next open or the app's "A new version is ready" bar.
 //   /assets/*      cache first: Vite names them by content hash, so a cached file is never stale.
 //   /api/tmdb, /api/omdb, /api/img   network first, else the last answer (film pages you've opened work offline).
 //   /api/sync, everything else under /api   never cached.
@@ -100,7 +100,7 @@ async function networkFirst(req, name, ms, max) {
 let updating = false;
 self.addEventListener("message", (e) => { if (e.data === "update") updating = true; });
 async function page(e) {
-  const patience = updating ? 15000 : 1000;
+  const wait = updating;
   updating = false;
   const fresh = fetch(e.request).then(async (res) => {
     if (res.ok) try { await saveShell(res.clone()); } catch { /* keep the previous offline launchable shell */ }
@@ -108,8 +108,9 @@ async function page(e) {
   });
   e.waitUntil(fresh.then(saveScreens, () => {}));   // keeps downloading after the saved copy has opened
   const saved = await caches.match("/", { cacheName: SHELL });
+  if (saved && !wait) return saved;
   try {
-    const res = await (saved ? Promise.race([fresh, timeout(patience)]) : fresh);
+    const res = await (saved ? Promise.race([fresh, timeout(15000)]) : fresh);
     return res.ok || !saved ? res : saved;
   } catch {
     return saved || Response.error();
