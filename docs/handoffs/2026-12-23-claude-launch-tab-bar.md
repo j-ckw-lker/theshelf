@@ -9,5 +9,5 @@
 - `shots.cjs intro` has a new shot per look, `--intro-short`, with the page cut short. Live build: tab bar and shelves show. This branch: one flat color.
 - Checked: `intro` in all 6 look/tone combinations vs live, all 42 ordinary frames byte-identical, only the 6 new short shots differ; Glow Strong; Safari's engine
   in three looks; `themes` vs live, only the film page differs (the synopsis change on this branch); `npm test`; `flows.cjs`.
-- Not fixed: the roughly 1.6 s of black after tapping the icon comes before the page's first paint. How much is iOS and how much is ours was not measured.
-- Branch `claude/project-thread-2hoyzn`, waiting for Jack's "push" together with the synopsis change. Needs a look on his iPhone.
+- Not fixed here: the roughly 1.6 s of black before the first paint. Measured afterwards, see [launch black](2026-12-24-claude-launch-black.md).
+- SHIPPED with the synopsis change at Jack's "push": main 4645ae4, live per version.json. Not yet confirmed on his iPhone.
