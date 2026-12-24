@@ -89,7 +89,7 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
 - Cold-start intro (Dec 20): index.html paints the Home header's brand mark (`.intro .brand`, styled by the same per-look `.brand` rules) and its boot
   scripts play it once per launch (sessionStorage `shelf-intro`; never with Reduce Motion) and dismiss it once it has played AND #root has drawn
   (tap skips, 4s cap). The rise is CSS held paused until index.html adds .go one frame after the app's first render (iOS shows nothing of the page before that, so starting at first paint played it unseen); an invisible 64px image makes WebKit paint the background early. CSS at the end of styles.css; its glow bloom in glow.css. The harness skips it; `shots.cjs intro` films it.
-  iOS opens with the page a status bar short of the screen, so the intro's box-shadow covers past its edges; without it the tab bar flashes under it.
+  The app under it is `visibility: hidden` until the rise is done: in an iPhone's first frames the tab bar shows past anything laid over it (a covering box-shadow failed, Dec 24).
 - The handoff looks follow Jack's "The Shelf Claude Design Specs" (palettes, fonts, radii; kept in the Claude project's knowledge,
   not the repo) except: the Home banner stays full-bleed in every look (Jack's call). Dark tones of the light looks are extrapolated.
 

@@ -59,8 +59,10 @@
         var d = document.documentElement, el = document.getElementById("intro");
         if (!("intro" in d.dataset)) return el.remove();
         var root = document.getElementById("root"), started = false, played = false, gone = false, watch;
+        // The app is hidden until the rise is done (styles.css), then has 300ms to draw before the intro fades off it.
+        var show = function () { d.dataset.intro = "over"; };
         var leave = function () {
-          if (gone) return; gone = true; watch.disconnect(); el.classList.add("out");
+          if (gone) return; gone = true; watch.disconnect(); show(); el.classList.add("out");
           setTimeout(function () { el.remove(); delete d.dataset.intro; }, 380);
         };
         // The rise is CSS, held until .go, which comes once the app has drawn its first frame (1.5s at most): started at first
@@ -72,7 +74,7 @@
           requestAnimationFrame(function () { requestAnimationFrame(go); });
         };
         watch = new MutationObserver(ready); watch.observe(root, { childList: true });
-        el.querySelector(".rule").addEventListener("animationend", function () { setTimeout(function () { played = true; ready(); }, 300); });
+        el.querySelector(".rule").addEventListener("animationend", function () { show(); setTimeout(function () { played = true; ready(); }, 300); });
         el.addEventListener("pointerdown", leave);
         setTimeout(go, 1500);
         setTimeout(leave, 4500);
