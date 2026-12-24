@@ -21,7 +21,7 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
   - `src/data/` stored data and derivation: `useData` (all stored data), `collection` (useCollection: films, removed, shelf films), `chores`
     (background upkeep: digital fold, Letterboxd backfill, TMDB lookup, offline posters), `sync` + `sync-data` + `merge` (cloud sync, three-way merge),
     `backup-data`, `prefs` (usePref/useStored), `saves` (every save of data or settings; a failed one stays in memory and UpdateBar says so), `film` (deriveFilm), `copies` (formats, packaging, labels, edition notes), `history` (Letterboxd export,
-    normTitle, shelfKeyResolver), `watches` (allWatches, rewatch provenance, wrapStats), `reviews` (useReviews), `diary`, `pins`, `deck` (On deck: when a film leaves), `shelves` (Home recipes),
+    normTitle, shelfKeyResolver), `watches` (allWatches, rewatch provenance, wrapStats), `reviews` (useReviews), `diary`, `pins`, `deck` (On deck: when a film leaves), `picks` (Tonight's pick + what's been shown), `shelves` (Home recipes),
     `pairs` (double features), `seasons`. Bundled JSON (collection, history, reviews export, seasons, curated…) in `src/data/bundled/`.
   - `src/services/` client fetch + cache: tmdb (proxy fetch, img URLs, shapeTmdbMovie), images, scores (OMDb), film-info (synopsis, trailer, director),
     art, poster-colors, upc, scan, streaming, offline, letterboxd feed. `src/lib.js` small generic helpers only (storage, dates incl. dayDate, formatting, RNG).
