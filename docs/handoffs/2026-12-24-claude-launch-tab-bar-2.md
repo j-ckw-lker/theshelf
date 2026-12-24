@@ -7,4 +7,4 @@
   is nothing to show, whatever iOS does. It gets 300 ms to draw before the intro fades. The box-shadow is gone.
 - `shots.cjs intro`: `--intro-under` (replaces `--intro-short`) takes the intro away in its first frame. Live build: the whole Home screen. This one: one flat color.
 - Checked: `intro` in all 6 look/tone combinations, the 42 ordinary frames byte-identical to live; Glow Strong; Safari's engine in two looks; tap to skip; `npm test`; `flows.cjs`.
-- Branch `claude/project-thread-2hoyzn`, waiting for Jack's "push". Needs a look on his iPhone.
+- SHIPPED Dec 24 at Jack's "push": main be6b3c2, live per version.json. Not yet confirmed on his iPhone.
