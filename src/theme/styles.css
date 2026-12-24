@@ -941,6 +941,7 @@ img.logo-in { animation: logo-in 0.35s ease-out; }
 html[data-intro] #intro {
   display: flex; flex-direction: column; align-items: center; justify-content: center; position: fixed; inset: 0; z-index: 1000;
   padding-bottom: 8vh; background: var(--bg); -webkit-tap-highlight-color: transparent;
+  box-shadow: 0 0 0 100px var(--bg);   /* An iPhone opens the app with its page a status bar short of the screen for a moment; without this the tab bar showed in the gap */
 }
 #intro .mark { zoom: 2; }
 #intro .brand { color: var(--label); text-shadow: none; }

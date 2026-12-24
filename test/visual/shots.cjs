@@ -153,6 +153,8 @@ const SCREENS = {
       try {
         for (let i = 0; i < 80 && !(await p.$('#intro.go')); i++) { await p.clock.runFor(20); await p.waitForTimeout(25); }   // starts after the app's first frame
         await p.evaluate(() => document.fonts.ready);
+        // An iPhone's first frames: the page 62px short, the tab bar already pushed down to the real bottom. Nothing but the intro may show.
+        const short = await p.addStyleTag({ content: ':root { --drift: 0px !important; } html[data-intro] #intro { bottom: 62px; }' }); await seek(p, 0); await p.screenshot({ path: path.join(out, `${tag}--intro-short.png`) }); await short.evaluate((e) => e.remove());
         for (const t of [0, 200, 350, 500, 750, 1200]) { await seek(p, t); await p.screenshot({ path: path.join(out, `${tag}--intro-${t}.png`) }); }
         for (let i = 0; i < 100 && !(await p.evaluate(() => !!document.getElementById('root').firstChild)); i++) await p.waitForTimeout(100);
         for (let i = 0; i < 60 && !(await p.$('#intro.out')); i++) await p.clock.runFor(50);
