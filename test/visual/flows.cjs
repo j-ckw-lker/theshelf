@@ -153,7 +153,7 @@ const svgR = (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', heade
     return { ok: same(got, [0, 'true', 1, 'false']) && before !== after && /remove|unlog|delete/i.test(sheet + await p.locator('.scrim').innerHTML()) && !p.errs.length, got: [got, before, after] }; });
   await t('Poster tint sets Home and the film page, in every look that has it', async () => { const got = []; for (const look of ['softfocus', 'nowplaying', 'glasshouse']) for (const tint of ['off', 'light', 'strong']) { const p = await open({ 'shelf-look': look, 'shelf-film-tint': tint }); const wash = (q) => p.evaluate((q) => { const w = document.querySelector(q); return w ? +getComputedStyle(w).opacity : 0; }, q);
       const h = await wash('main:not([hidden]) .film-wash.home'); await p.locator('.hero-title').click(); await p.waitForTimeout(600); got.push([h, await wash('.film-page .film-wash')]); await p.context().close(); }
-    return { ok: same(got, [[0, 0], [0.5, 0.34], [0.8, 0.6], [0, 0], [0.5, 0.55], [0.8, 1]]), got }; });
+    return { ok: same(got, [[0, 0], [0.5, 0.34], [0.8, 0.6], [0, 0], [0.5, 0.55], [0.8, 1], [0, 0], [0.5, 0.34], [0.8, 0.6]]), got }; });
   await t('phone on its side: covered, and back to where you were upright', async () => { const p = await open(); await openFirst(p, 'alien'); const cover = () => p.evaluate(() => getComputedStyle(document.documentElement, '::after').content); const before = await cover();
     await p.setViewportSize({ width: 844, height: 390 }); await p.waitForTimeout(200); const side = await cover(); await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(200);
     return { ok: before === 'none' && /upright/.test(side) && await cover() === 'none' && !!(await title(p)), got: [before, side] }; });

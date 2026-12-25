@@ -471,7 +471,7 @@ html:is([data-look="outpost"], [data-look="drivein"]) #root,
 html:is([data-look="outpost"], [data-look="drivein"]) .hero,
 html:is([data-look="outpost"], [data-look="drivein"]) .hero-bg,
 html:is([data-look="outpost"], [data-look="drivein"]) .film-hero { background: none; }
-html:is([data-look="outpost"], [data-look="drivein"]) body::before { content: ""; position: fixed; z-index: -1; inset: 0 0 var(--tabbar); background: var(--sky); }
+html:is([data-look="outpost"], [data-look="drivein"]) body::before { content: ""; position: fixed; z-index: -1; top: 0; left: 0; width: 10%; height: calc((100% - var(--tabbar)) / 10); transform: scale(10); transform-origin: 0 0; will-change: transform; background: var(--sky); }
 html:is([data-look="outpost"], [data-look="drivein"]) .film-page { background: var(--sky); }
 html:is([data-look="outpost"], [data-look="drivein"], [data-look="nightcap"]) .hero,
 html:is([data-look="outpost"], [data-look="drivein"], [data-look="nightcap"]) .hero-bg,

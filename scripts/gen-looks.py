@@ -265,10 +265,11 @@ out.append(sel(PANED, ".dl, .you-group") + " { background: var(--pane); border: 
 out.append(sel(PANED, ".dl") + " { padding: 4px 16px; }")
 out.append(sel(PANED, ".dl > div:last-child") + " { border-bottom: 0; }")
 out.append(sel(PANED, ".deck-shelf, .chip:not(.on)") + " { background: var(--pane); }")
-# Pages painted with a sky that stands still while they scroll; the banners melt into it
+# Pages painted with a sky that stands still while they scroll; the banners melt into it. Drawn at a tenth of the size:
+# Safari's engine redraws it on every frame of a scroll, and at full size that made Outpost's Library half again as slow
 SKY = ["outpost", "drivein"]
 out.append(sel(SKY, "body, #root, .hero, .hero-bg, .film-hero") + " { background: none; }")
-out.append(sel(SKY, "body::before") + ' { content: ""; position: fixed; z-index: -1; inset: 0 0 var(--tabbar); background: var(--sky); }')
+out.append(sel(SKY, "body::before") + ' { content: ""; position: fixed; z-index: -1; top: 0; left: 0; width: 10%; height: calc((100% - var(--tabbar)) / 10); transform: scale(10); transform-origin: 0 0; will-change: transform; background: var(--sky); }')
 out.append(sel(SKY, ".film-page") + " { background: var(--sky); }")
 MELT = SKY + ["nightcap"]
 out.append(sel(MELT, ".hero, .hero-bg, .film-hero") + " { background: none; }")
