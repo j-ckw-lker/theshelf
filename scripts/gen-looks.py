@@ -320,6 +320,11 @@ html[data-look="glasshouse"] { --pane: rgba(255, 255, 255, 0.1); --surface: var(
   --bar-gap: max(10px, calc(var(--bottom) - 8px)); --tabbar: calc(66px + var(--bar-gap)); }
 html[data-look="glasshouse"] .film-wash { height: 1300px; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
 html[data-look="glasshouse"] .film-wash img { height: 142px; }
+/* The poster's light again at the foot of a film's page: laid after the page's content and pulled up behind it, so it adds no length */
+html[data-look="glasshouse"] .film-wash.film-foot { position: relative; height: 760px; margin-top: -760px; transition: opacity 0.35s; -webkit-mask-image: linear-gradient(transparent, #000 72%); mask-image: linear-gradient(transparent, #000 72%); }
+html[data-look="glasshouse"] .film-wash.film-foot img { top: auto; bottom: -60px; height: 88px; transform-origin: 0 100%; filter: blur(6px) saturate(1.7) brightness(0.72); }
+html[data-look="glasshouse"] .film-foot.light { opacity: calc(0.34 * var(--dim)); }
+html[data-look="glasshouse"] .film-foot.strong { opacity: calc(0.6 * var(--dim)); }
 html[data-look="glasshouse"] .hero:not(.you-hero) { height: calc(var(--top) + 392px); }
 html[data-look="glasshouse"] .hero:not(.you-hero) .hero-bottom { bottom: 22px; }
 html[data-look="glasshouse"] .hero:not(.you-hero) + div { position: relative; margin: 0 12px; padding: 16px !important; border-radius: 28px; background: linear-gradient(rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.05)), rgba(16, 18, 23, 0.4); box-shadow: var(--edge), 0 14px 34px rgba(0, 0, 0, 0.22); }

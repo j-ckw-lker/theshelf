@@ -48,9 +48,8 @@ const posterColor = (path) => {   // null when it can't be read
   if (!colorReads.has(path)) colorReads.set(path, withImg(path, "w92", readColor).catch(() => null).finally(() => colorReads.delete(path)));
   return colorReads.get(path);
 };
-// One picture's color for a look to wear: "h s%", or null when it's too grey to have one, undefined until it's read.
-// A picture that couldn't be read (offline) isn't remembered here, so it gets another try.
-export function useFilmColor(path) {
+// One picture's reading, undefined until it's made. A picture that couldn't be read (offline) isn't remembered here, so it gets another try.
+function useReading(path) {
   const [, bump] = useState(0);
   useEffect(() => {
     if (!path || posterColors[path]) return;
@@ -58,8 +57,17 @@ export function useFilmColor(path) {
     warmFilmColor(path).then(() => { if (!dead) bump((x) => x + 1); });
     return () => { dead = true; };
   }, [path]);
-  const c = path && posterColors[path];
+  return (path && posterColors[path]) || undefined;
+}
+// Its color for a look to wear: "h s%", or null when it's too grey to have one, undefined until it's read.
+export function useFilmColor(path) {
+  const c = useReading(path);
   return c ? (c[1] < NEUTRAL ? null : `${c[0]} ${Math.min(60, 32 + c[1])}%`) : undefined;
+}
+// How much of its full strength a picture's light may keep behind text: pale posters wash the text out, so the paler, the less (0 to 1).
+export function useFilmDim(path) {
+  const c = useReading(path);
+  return c ? Math.min(1, 35 / Math.max(c[2], 1)).toFixed(2) : 0.5;
 }
 // The same color as a light: "r, g, b" at one fixed brightness, so whatever the film, dark type on it and its own type on a dark page both read.
 const LIT = 0.55;   // relative luminance (WCAG)

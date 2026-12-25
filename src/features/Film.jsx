@@ -16,7 +16,7 @@ import { useSwipeBack, useDraft } from "../hooks.js";
 import { stillMount, Sheet } from "../components/Sheet.jsx";
 import { stackClass, SettledProvider, useSettled, useHeld } from "../components/StackPage.jsx";
 import { deckUntil } from "./Deck.jsx";
-import { FilmWash, useFilmLit } from "./FilmColor.jsx";
+import { FilmFoot, FilmWash, useFilmLit } from "./FilmColor.jsx";
 import { FilmReviews } from "./Reviews.jsx";
 import { DateField, StarPicker } from "../components/controls.jsx";
 import { useMovieSearch, MovieResult } from "../components/MovieSearch.jsx";
@@ -345,6 +345,7 @@ export function FilmPage({ nav = "in", below = false, onPeek, deckItem, deckDays
           </>}
         </div>
       </div>
+      {(settled || mountedBelow) && <FilmFoot film={film} />}
       {logging && <LogSheet film={film} onLog={onLog} onUnlog={onUnlog} onClose={() => setLogging(false)} />}
     </div>
     </SettledProvider>

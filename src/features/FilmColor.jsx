@@ -1,6 +1,6 @@
 // The film's own color, worn by the looks that ask for it (`filmColor` in theme/looks.js).
 import { img } from "../services/tmdb.js";
-import { useFilmColor, filmLight } from "../services/poster-colors.js";
+import { useFilmColor, useFilmDim, filmLight } from "../services/poster-colors.js";
 import { usePref } from "../data/prefs.js";
 import { accentOf, lookOf, useLookId, FILM_TINTS } from "../theme/registry.js";
 
@@ -40,4 +40,13 @@ export function FilmWash({ film, live }) {
       {kind === "blur" && (live ? <canvas ref={live} width="40" height="60" /> : <img src={img(film.posterPath, "w92")} alt="" />)}
     </div>
   );
+}
+// The same poster light again at the foot of the page, in a look with `filmFoot`.
+export function FilmFoot({ film }) {
+  const look = lookOf(useLookId()[0]);
+  const [tint] = usePref("shelf-film-tint", FILM_TINTS.default);
+  const path = look.filmFoot && tint !== "off" ? film.posterPath : null;
+  const dim = useFilmDim(path);
+  if (!path) return null;
+  return <div className={"film-wash film-foot " + tint} style={{ "--dim": dim }} aria-hidden="true"><img src={img(path, "w92")} alt="" /></div>;
 }

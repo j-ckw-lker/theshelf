@@ -86,6 +86,7 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
 - The film's own color (`filmColor` in looks.js, drawn by `features/FilmColor.jsx`, read by `useFilmColor` in services/poster-colors.js): Colorfield's band under
   the Home banner, Now Playing's film page (flat), Soft Focus's and Glasshouse's film page (blurred poster), and Home in all three (blurred banner). Theme → Poster tint Off / Light / Strong
   (device pref `shelf-film-tint`) sets the strength of all of them.
+  Glasshouse's comes back at the foot of the film page (`FilmFoot`, `filmFoot` in looks.js), dimmed for pale posters (`useFilmDim`) so the text there stays readable.
   Grey pictures keep the look's own color. Film tile shadows are the `--tile-shadow` variable, so the "this film" and "tonight" rings always win.
 - While a page is open (`.under.parked`) the Library wall drops its shadows: Safari's engine redraws the wall as a film page slides, and shadows are most of that.
   Don't add `content-visibility` to its tiles: tried Dec 22, no faster taps on top of this and about 6x slower scrolling. Time taps AND scrolling after touching the wall.

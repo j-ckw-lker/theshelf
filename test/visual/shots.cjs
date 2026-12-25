@@ -79,6 +79,7 @@ const SCREENS = {
   'library-noresults': async (p) => { await tab(p, 1); await p.fill('.search input', 'zzzqqq'); },
   'add-film': async (p) => { await tab(p, 1); await B(p, 'Add a film').click(); },
   film: async (p) => p.click('.hero-title'), 'film-lower': async (p) => { await p.click('.hero-title'); await p.waitForTimeout(800); await p.mouse.wheel(0, 700); },
+  'film-foot': async (p) => { await p.click('.hero-title'); await p.waitForTimeout(1500); await p.evaluate(() => document.querySelector('.film-page').scrollTo(0, 1e6)); },
   person: async (p) => { await p.click('.hero-title'); await p.waitForTimeout(800); await p.click('.film-head .who'); },
   'log-sheet': async (p) => { await p.click('.hero-title'); await p.waitForTimeout(800); await B(p, 'Log or remove a watch').click(); },
   'copy-sheet': async (p) => { await p.click('.hero-title'); await p.waitForTimeout(800); await p.getByText('Add a copy', { exact: true }).first().click(); },
