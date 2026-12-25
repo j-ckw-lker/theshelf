@@ -3,7 +3,7 @@ import { Icon, I } from "../components/Icon.jsx";
 import { useMemo } from "react";
 import { thisYear, fmtDate, stars } from "../lib.js";
 import { preloadFilm } from "../services/images.js";
-import { useWatchArt, useWatchBanner } from "../services/art.js";
+import { useWatchArt, useWatchBanner, watchPoster } from "../services/art.js";
 import { getPref } from "../data/prefs.js";
 import { lookOf } from "../theme/registry.js";
 import { Poster, Banner } from "../components/Poster.jsx";
@@ -22,7 +22,7 @@ const YouRow = ({ icon, label, value, dot, onClick, plain }) => (
     </span>
   </button>
 );
-export function You({ films, watchLog = {}, programs, sync, onOpen, onPush, reviewCount = 0, copDone = 0, deck = [], deckDays = 7, onDeckPin, onDeckRemove, onDeckAll, onDeckOrder }) {
+export function You({ films, watchLog = {}, programs, sync, onOpen, onPush, reviewCount = 0, copDone = 0, deck = [], deckDays = 7, onDeckRemove, onDeckAll, onDeckOrder }) {
   const yr = String(thisYear());
   // Same source as the Diary: your shelf's history plus every logged or Letterboxd-synced watch, owned or not.
   const watches = useMemo(() => allWatches(films, watchLog), [films, watchLog]);
@@ -31,10 +31,10 @@ export function You({ films, watchLog = {}, programs, sync, onOpen, onPush, revi
   const avg = rated.length ? rated.reduce((n, f) => n + f.rating, 0) / rated.length : null;
   const recent = useMemo(() => watches.slice(0, 4), [watches]);
   const art = useWatchArt(recent);   // posters for films that aren't on the shelf
-  const posterOf = (w) => (w.film ? w.film.posterPath : art[w.title + "|" + w.year]);
-  const openWatch = (w) => (w.film ? onOpen(w.film) : onPush({ kind: "diary", label: "Diary" }));
+  const go = (kind, label, more) => () => onPush({ kind, label, ...more });
+  const openWatch = (w) => (w.film ? onOpen(w.film) : go("diary", "Diary")());
   const last = recent[0];   // its picture opens the page
-  const banner = useWatchBanner(last, last && posterOf(last));
+  const banner = useWatchBanner(last, last && watchPoster(last, art));
   const st = sync.status;
   const syncVal = !sync.on ? "Off" : st.state === "error" ? "Not synced" : st.state === "syncing" ? "Syncing" : "Synced";
   const syncDot = !sync.on ? "off" : st.state === "error" ? "bad" : st.state === "syncing" ? "busy" : "ok";
@@ -64,14 +64,14 @@ export function You({ films, watchLog = {}, programs, sync, onOpen, onPush, revi
         <section className="you-recent">
           <div className="dir-sub">
             <span className="section-label caps">Recently watched</span>
-            <button className="link" style={{ fontSize: 15 }} onClick={() => onPush({ kind: "diary", label: "Diary" })}>Diary</button>
+            <button className="link" style={{ fontSize: 15 }} onClick={go("diary", "Diary")}>Diary</button>
           </div>
           <div className="you-recent-row">
             {recent.map((w) => (
               <button key={w.id} className="you-recent-item" onPointerDown={() => w.film && preloadFilm(w.film)}
                 onClick={() => openWatch(w)}
                 aria-label={`${w.title}, watched ${fmtDate(w.date)}${w.film ? "" : ", not on your shelf"}`}>
-                <Poster path={posterOf(w)} title={w.title} size="w185" />
+                <Poster path={watchPoster(w, art)} title={w.title} size="w185" />
                 <span className="tnum">{fmtDate(w.date).replace(/, \d{4}$/, "")}</span>
                 {w.rating != null && <span className="accent stars-sm rating">{stars(w.rating)}</span>}
               </button>
@@ -80,22 +80,22 @@ export function You({ films, watchLog = {}, programs, sync, onOpen, onPush, revi
         </section>
       )}
       <div className="you-group">
-        <YouRow icon={I.calendar} label="Diary" value={`${watchedThisYear} this year`} onClick={() => onPush({ kind: "diary", label: "Diary" })} />
-        <YouRow icon={I.pen} label="Reviews" value={reviewCount ? `${reviewCount} posted` : "None yet"} onClick={() => onPush({ kind: "reviews", label: "Reviews" })} />
-        <YouRow icon={I.doubles} label="Double features" value={programs.length ? `${programs.length} saved` : "None saved"} onClick={() => onPush({ kind: "doubles", label: "Double features", view: programs.length ? "saved" : "feed" })} />
-        <YouRow icon={I.list} label={COP_NAME} value={`${copDone} of ${COP_TOTAL}`} onClick={() => onPush({ kind: "cop", label: COP_NAME })} />
-        <YouRow icon={I.stats} label="Stats" onClick={() => onPush({ kind: "stats", label: "Stats" })} />
-        <YouRow icon={I.star} label={thisYear() + " in review"} onClick={() => onPush({ kind: "wrapped", label: thisYear() + " in review" })} />
+        <YouRow icon={I.calendar} label="Diary" value={`${watchedThisYear} this year`} onClick={go("diary", "Diary")} />
+        <YouRow icon={I.pen} label="Reviews" value={reviewCount ? `${reviewCount} posted` : "None yet"} onClick={go("reviews", "Reviews")} />
+        <YouRow icon={I.doubles} label="Double features" value={programs.length ? `${programs.length} saved` : "None saved"} onClick={go("doubles", "Double features", { view: programs.length ? "saved" : "feed" })} />
+        <YouRow icon={I.list} label={COP_NAME} value={`${copDone} of ${COP_TOTAL}`} onClick={go("cop", COP_NAME)} />
+        <YouRow icon={I.stats} label="Stats" onClick={go("stats", "Stats")} />
+        <YouRow icon={I.star} label={thisYear() + " in review"} onClick={go("wrapped", thisYear() + " in review")} />
       </div>
       <div>
         <div className="section-label caps" style={{ padding: "0 4px 8px" }}>Settings</div>
         <div className="you-group">
-          <YouRow plain icon={I.palette} label="Theme" value={lookOf(getPref("shelf-look", "")).name} onClick={() => onPush({ kind: "themes", label: "Theme" })} />
-          <YouRow plain icon={I.sliders} label="Preferences" onClick={() => onPush({ kind: "prefs", label: "Preferences" })} />
-          <YouRow plain icon={I.heart} label="Feels" onClick={() => onPush({ kind: "feels", label: "Feels" })} />
-          <YouRow plain icon={I.leaf} label="Seasons" onClick={() => onPush({ kind: "seasons", label: "Seasons" })} />
-          <YouRow plain icon={I.tag} label="Tags & labels" onClick={() => onPush({ kind: "tags", label: "Tags & labels" })} />
-          <YouRow plain icon={I.cloud} label="Backup & sync" value={syncVal} dot={syncDot} onClick={() => onPush({ kind: "backup", label: "Backup & sync" })} />
+          <YouRow plain icon={I.palette} label="Theme" value={lookOf(getPref("shelf-look", "")).name} onClick={go("themes", "Theme")} />
+          <YouRow plain icon={I.sliders} label="Preferences" onClick={go("prefs", "Preferences")} />
+          <YouRow plain icon={I.heart} label="Feels" onClick={go("feels", "Feels")} />
+          <YouRow plain icon={I.leaf} label="Seasons" onClick={go("seasons", "Seasons")} />
+          <YouRow plain icon={I.tag} label="Tags & labels" onClick={go("tags", "Tags & labels")} />
+          <YouRow plain icon={I.cloud} label="Backup & sync" value={syncVal} dot={syncDot} onClick={go("backup", "Backup & sync")} />
         </div>
       </div>
       <p className="foot" style={{ textAlign: "center" }}>The Shelf · Film data and images from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>

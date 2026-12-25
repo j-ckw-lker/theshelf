@@ -1,6 +1,7 @@
 // Season: "when I want to watch it", not when it's set. Multi-select per film, editable like Feels.
-// The seed (src/seasons.json) only fills films whose own season data has never been touched, so an edit always wins.
+// The seed (bundled/seasons.json) only fills films whose own season data has never been touched, so an edit always wins.
 import seedRaw from "./bundled/seasons.json";
+import { groupList } from "./groups.js";
 
 export const SEASONS = [["fall", "Fall"], ["summer", "Summer"], ["winter", "Winter"], ["christmas", "Christmas"], ["halloween", "Halloween"]];
 const ID_BY_NAME = Object.fromEntries(SEASONS.map(([id, name]) => [name.toLowerCase(), id]));
@@ -12,12 +13,8 @@ export const SEASON_SEED = Object.fromEntries(
     .filter(([, ids]) => ids.length),
 );
 
-// Prefs mirror Feels: your own seasons, renamed built-ins, and built-ins you've removed (films keep them quietly).
-export const NO_SEASON_CFG = { custom: [], names: {}, hidden: [] };
-export const seasonList = (cfg = NO_SEASON_CFG) => [
-  ...SEASONS.filter(([id]) => !(cfg.hidden || []).includes(id)).map(([id, title]) => [id, (cfg.names || {})[id] || title]),
-  ...(cfg.custom || []).map((c) => [c.id, c.name]),
-];
+// The seasons in use: built-ins and your own (groups.js, "s:" ids).
+export const seasonList = (cfg) => groupList(SEASONS, cfg);
 
 // A film that has been edited (even down to no seasons) uses its own list. Otherwise it takes the seed, if it has one.
 export const filmSeasons = (u, key) => (Array.isArray(u?.seasons) ? u.seasons : SEASON_SEED[key] || []);
@@ -35,7 +32,7 @@ export const seasonOptions = (list = seasonList(), count = () => 1) => {
 // wrapping over New Year when the start is after the end). Your own seasons have no dates, so they stay filters only.
 // In-season shelves cycle with the rest (just dealt more often). Christmas has no shelf of its own: its films join
 // Winter through Dec 31 (see buildRecipes).
-export const SEASON_WINDOWS = {
+const SEASON_WINDOWS = {
   halloween: [[9, 20], [11, 1]],
   christmas: [[11, 20], [12, 31]],
   fall: [[9, 1], [11, 30]],

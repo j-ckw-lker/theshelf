@@ -3,7 +3,7 @@ import { useState, useEffect, useSyncExternalStore } from "react";
 import { store, textMatch, reloadToNew } from "../lib.js";
 import { img, tmdb } from "../services/tmdb.js";
 import { loadProviders } from "../services/streaming.js";
-import { useServices, usePref } from "../data/prefs.js";
+import { useServices, useHiddenTags, usePref } from "../data/prefs.js";
 import { hasUnsaved, onUnsaved, retrySaves } from "../data/saves.js";
 import { Icon, I } from "../components/Icon.jsx";
 import { Sheet } from "../components/Sheet.jsx";
@@ -100,8 +100,7 @@ export function Prefs({ finish, setFinish, removed = [], onRestore }) {
   const [countDigital, setCountDigital] = usePref("shelf-count-digital", false);
   const [hideSell, setHideSell] = usePref("shelf-hide-sell", false);
   const [deckDays, setDeckDays] = usePref("shelf-deck-days", 7);
-  const [hiddenTagsPref] = usePref("shelf-hidden-tags", "");
-  const sellRemoved = hiddenTagsPref.split(",").includes("sell");
+  const sellRemoved = useHiddenTags()[0].includes("sell");
   const [services] = useServices();
   const [servicesOpen, setServicesOpen] = useState(false);
   const [checked, setChecked] = useState(null);

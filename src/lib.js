@@ -16,6 +16,7 @@ export const readJSON = (key, fallback) => {
 };
 
 export const fkey = (f) => f.name + "|" + f.year;
+export const splitKey = (key) => { const i = key.lastIndexOf("|"); return [key.slice(0, i), key.slice(i + 1)]; };   // back to [name, year]
 // A YYYY-MM-DD day as a Date at local noon, so time zones never push it to the day before.
 export const dayDate = (iso) => new Date(iso + "T12:00:00");
 
@@ -27,6 +28,7 @@ export const fmtDate = (d) => {
   return (dates ||= new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" })).format(t);
 };
 export const runtimeLabel = (m) => (!m ? null : m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`);
+export const RATINGS = [5, 4.5, 4, 3.5, 3, 2.5, 2, 1.5, 1, 0.5];
 export const stars = (r) => (r == null ? "" : "★".repeat(Math.floor(r)) + (r % 1 ? "½" : ""));
 export const yearsSince = (d) => (d ? (Date.now() - dayDate(d)) / (365.25 * 864e5) : Infinity);
 
@@ -97,3 +99,11 @@ export const dayDiff = (iso) => Math.round((dayDate(todayISO()) - dayDate(iso)) 
 export const filmsWord = (n) => n + (n === 1 ? " film" : " films");
 // A reload the service worker answers with the current version, waiting for it, instead of the saved one (public/sw.js).
 export const reloadToNew = () => { navigator.serviceWorker?.controller?.postMessage("update"); location.reload(); };
+// Run async jobs a few at a time; resolves to their results, in order.
+export async function pool(items, n, fn) {
+  const out = new Array(items.length);
+  let i = 0;
+  const worker = async () => { while (i < items.length) { const k = i++; out[k] = await fn(items[k], k); } };
+  await Promise.all(Array.from({ length: Math.min(n, items.length) }, worker));
+  return out;
+}

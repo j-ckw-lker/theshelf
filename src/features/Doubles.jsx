@@ -1,42 +1,52 @@
 // Double features: pairs from the shelf, streaming partners, and planning a night.
 import { useState, useRef, useEffect, useMemo } from "react";
-import { useSwipeBack } from "../hooks.js";
 import { Icon, I } from "../components/Icon.jsx";
-import { stillMount, Sheet } from "../components/Sheet.jsx";
-import { stackClass } from "../components/StackPage.jsx";
+import { Sheet } from "../components/Sheet.jsx";
 import { runtimeShort, todayISO, hashStr, rng, shuffled, fmtDate, runtimeLabel, newId, textMatch } from "../lib.js";
 import { tmdb, movieId } from "../services/tmdb.js";
 import { nightPlan, bestPairs, partnersFor, scorePair, reasonLine, FINISH } from "../data/pairs.js";
 import { streamLine, streamingPartners, peekStreaming, stillStreaming } from "../services/streaming.js";
 import { usePref, useServices } from "../data/prefs.js";
+import { yearOf } from "../components/MovieSearch.jsx";
 import { Poster } from "../components/Poster.jsx";
 import { ServicesSheet } from "./Prefs.jsx";
 import { appLookId } from "../theme/registry.js";
-import { useCardRender, shareImage, fileName } from "../components/sharecard.js";
+import { drawEach, useCardRender, fileName } from "../components/sharecard.js";
 import { LayoutPicker, LookPicker, SizePicker } from "../components/CardStudio.jsx";
 import { drawDouble, DOUBLE_LAYOUTS } from "./cards.js";
 
-// Double features, pushed onto the stack from You or a film page instead of living in a tab.
-export function DoublesPage({ nav = "in", below = false, entry, films, ix, programs, onNight, finish, backLabel, onBack }) {
-  const ref = useRef(null);
-  const [mountedBelow] = useState(below || stillMount);
-  useSwipeBack(ref, onBack);
-  const [view, setView] = useState(entry.view || "feed");
-  const [anchor, setAnchor] = useState(entry.anchor || null);
+const useBreak = () => usePref("shelf-break-min", 15)[0];   // minutes between the two films
+// A pair looked up on TMDB has its anchor as a TMDB film: put the real one (`own`, with your poster and rating) in its place.
+const withOwn = (p, twin, own) => ({ ...p, a: p.a.key === twin.key ? own : p.a, b: p.b.key === twin.key ? own : p.b });
+
+const ServicesLink = ({ services, onClick }) => (
+  <button className="link" style={{ fontSize: 14 }} onClick={onClick}>{services.length ? services.length + (services.length === 1 ? " service" : " services") : "Any service"}</button>
+);
+// A film to build around.
+const FilmRow = ({ name, year, who, poster, onClick }) => (
+  <button className="film-row" style={{ padding: "6px 0" }} onClick={onClick}>
+    <Poster path={poster} title={name} size="w92" className="thumb" />
+    <span className="body"><span className="title">{name}</span><span className="meta tnum"><span>{year}</span><span className="who">{who}</span></span></span>
+  </button>
+);
+const ShelfRow = ({ f, onPick }) => <FilmRow name={f.name} year={f.year} who={f.directors[0]} poster={f.posterPath} onClick={() => onPick(f)} />;
+// The other half of a pair, why it fits, where it streams if it does, and how strong the match is.
+function PartnerRow({ p, anchor, onOpen }) {
+  const other = p.a.key === anchor.key ? p.b : p.a;
   return (
-    <div className={stackClass(nav, below, mountedBelow, " list-page")} ref={ref} role="dialog" aria-label="Double features" aria-hidden={below || undefined}>
-      <div className="film-inner">
-        <div className="list-bar">
-          <button className="back" onClick={() => onBack()}><Icon d={I.back} size={20} sw={2.4} /><span>{backLabel}</span></button>
-        </div>
-        <Doubles films={films} ix={ix} programs={programs} view={view} setView={setView} anchor={anchor} setAnchor={setAnchor} onNight={onNight} finish={finish}
-          toTop={(smooth) => ref.current?.scrollTo({ top: 0, behavior: smooth ? "smooth" : "auto" })} />
-      </div>
-    </div>
+    <button className="film-row partner" style={{ padding: "6px 0" }} onClick={() => onOpen(p)}>
+      <Poster path={other.posterPath} title={other.name} size="w92" className="thumb" />
+      <span className="body">
+        <span className="title">{other.name} <span className="muted tnum" style={{ fontSize: 14 }}>{other.year}</span></span>
+        <span className="meta"><span className="who">{reasonLine(p, 2)}</span></span>
+        {p.stream && <span className="meta accent"><span className="who">{streamLine(p.stream)}</span></span>}
+      </span>
+      <span className="match tnum" aria-label={"Match strength " + Math.round(p.score)}>{Math.round(p.score)}</span>
+    </button>
   );
 }
 function PairCard({ p, finish, onOpen }) {
-  const [brk] = usePref("shelf-break-min", 15);
+  const brk = useBreak();
   const plan = nightPlan(p.a, p.b, finish, brk);
   return (
     <button className="dbl-card" onClick={() => onOpen(p)}>
@@ -70,12 +80,10 @@ function StreamingPicks({ films, ix, services, owned, seed, finish, onOpen, onSe
   const [failed, setFailed] = useState(false);
   const run = useRef(0);
   const sig = anchors.map((a) => a.tmdb).join() + "|" + services.join();
-  // The best partner for one shelf film, with the shelf film standing in for its TMDB twin.
+  // The best partner for one shelf film.
   const bestFor = (a, r) => {
     const it = stillStreaming(r?.items, owned)[0];
-    if (!it) return null;
-    const swap = (f) => (f.key === r.anchor.key ? a : f);
-    return { ...it, a: swap(it.a), b: swap(it.b), key: a.key + "+" + it.outsider };
+    return it && { ...withOwn(it, r.anchor, a), key: a.key + "+" + it.outsider };
   };
   useEffect(() => {
     run.current++;
@@ -106,7 +114,7 @@ function StreamingPicks({ films, ix, services, owned, seed, finish, onOpen, onSe
     <section className="stream-block">
       <div className="stat-head">
         <span className="section-label caps" style={{ margin: 0 }}>Streaming tonight</span>
-        <button className="link" style={{ fontSize: 14 }} onClick={onServices}>{services.length ? services.length + (services.length === 1 ? " service" : " services") : "Any service"}</button>
+        <ServicesLink services={services} onClick={onServices} />
       </div>
       {picks == null && !busy && !failed && (
         <button className="btn btn-outline" onClick={go}>Pair your shelf with what's streaming</button>
@@ -123,7 +131,12 @@ function StreamingPicks({ films, ix, services, owned, seed, finish, onOpen, onSe
     </section>
   );
 }
-function Doubles({ films, ix, programs, view, setView, anchor, setAnchor, onNight, finish, toTop = (smooth) => window.scrollTo({ top: 0, behavior: smooth ? "smooth" : "auto" }) }) {
+// The page itself, pushed onto the stack from You or a film page (`entry` says which tab, and which film to build around).
+export function DoublesPage({ entry, films, ix, programs, onNight, finish }) {
+  const page = useRef(null);
+  const toTop = (behavior = "auto") => page.current.closest(".film-page").scrollTo({ top: 0, behavior });
+  const [view, setView] = useState(entry.view || "feed");
+  const [anchor, setAnchor] = useState(entry.anchor || null);
   const best = useMemo(() => bestPairs(ix), [ix]);
   const [seed, setSeed] = useState(0);
   const [shown, setShown] = useState(10);
@@ -162,7 +175,7 @@ function Doubles({ films, ix, programs, view, setView, anchor, setAnchor, onNigh
   }, [query, view, anchorFilm]);
   const webList = web.q === query && web.list ? web.list.filter((r) => !owned.has(r.id)) : [];
   const pickWeb = (r) => {
-    const year = (r.release_date || "").slice(0, 4);
+    const year = yearOf(r);
     setAnchor({ ext: true, key: "tmdb:" + r.id, tmdb: r.id, name: r.title, year, yearNum: parseInt(year) || 0, posterPath: r.poster_path || null, directors: [], tags: [] });
     setQ(""); toTop();
   };
@@ -188,14 +201,10 @@ function Doubles({ films, ix, programs, view, setView, anchor, setAnchor, onNigh
     const list = partnersFor(ix, anchorFull, 40);
     return anchorFilm.ext ? list.map((p) => ({ ...p, ext: true, outsider: anchorFull.key })) : list;
   }, [ix, anchorFull]);
-  // Streaming pairs come back with the anchor as its TMDB twin; stand the real thing (your copy) in for it.
-  const streamPairs = useMemo(() => stillStreaming(stream.items, owned).map((p) => {
-    const swap = (f) => (f.key === stream.anchor.key ? anchorFull : f);
-    return { ...p, a: swap(p.a), b: swap(p.b) };
-  }), [stream, anchorFull, owned]);
+  const streamPairs = useMemo(() => stillStreaming(stream.items, owned).map((p) => withOwn(p, stream.anchor, anchorFull)), [stream, anchorFull, owned]);
 
   return (
-    <div className="page">
+    <div className="page" ref={page}>
       <div className="page-head"><h1>Double features</h1></div>
       <div className="seg" role="tablist" aria-label="Double features">
         {[["feed", "For you"], ["build", "Build"], ["saved", "Saved" + (saved.length ? " " + saved.length : "")]].map(([k, l]) => (
@@ -207,7 +216,7 @@ function Doubles({ films, ix, programs, view, setView, anchor, setAnchor, onNigh
         <>
           <div className="lib-bar">
             <span className="muted">Pairs from your shelf, matched on themes, crew, cast and era.</span>
-            <button className="filter-btn" style={{ fontSize: 14, flexShrink: 0 }} onClick={() => { setSeed(seed + 1); setShown(10); toTop(true); }}>
+            <button className="filter-btn" style={{ fontSize: 14, flexShrink: 0 }} onClick={() => { setSeed(seed + 1); setShown(10); toTop("smooth"); }}>
               <Icon d={I.shuffle} size={15} sw={2.2} />Shuffle
             </button>
           </div>
@@ -242,34 +251,16 @@ function Doubles({ films, ix, programs, view, setView, anchor, setAnchor, onNigh
           {!anchorFilm && !query && (
             <div className="stat-section" style={{ gap: 0 }}>
               <div className="section-label">Recently watched</div>
-              {recent.map((f) => (
-                <button key={f.key} className="film-row" style={{ padding: "6px 0" }} onClick={() => pick(f)}>
-                  <Poster path={f.posterPath} title={f.name} size="w92" className="thumb" />
-                  <span className="body"><span className="title">{f.name}</span><span className="meta tnum"><span>{f.year}</span><span className="who">{f.directors[0]}</span></span></span>
-                </button>
-              ))}
+              {recent.map((f) => <ShelfRow key={f.key} f={f} onPick={pick} />)}
             </div>
           )}
           {!anchorFilm && query && (
             <div>
               {matches.length > 0 && <div className="section-label caps">On your shelf</div>}
-              {matches.map((f) => (
-                <button key={f.key} className="film-row" style={{ padding: "6px 0" }} onClick={() => pick(f)}>
-                  <Poster path={f.posterPath} title={f.name} size="w92" className="thumb" />
-                  <span className="body"><span className="title">{f.name}</span><span className="meta tnum"><span>{f.year}</span><span className="who">{f.directors[0]}</span></span></span>
-                </button>
-              ))}
+              {matches.map((f) => <ShelfRow key={f.key} f={f} onPick={pick} />)}
               {(web.busy || webList.length > 0) && <div className="section-label caps" style={{ marginTop: matches.length ? 10 : 0 }}>Not on your shelf</div>}
               {web.busy && webList.length === 0 && <div className="muted" style={{ fontSize: 14, padding: "6px 0" }}>Searching TMDB…</div>}
-              {webList.map((r) => {
-                const year = (r.release_date || "").slice(0, 4);
-                return (
-                  <button key={r.id} className="film-row" style={{ padding: "6px 0" }} onClick={() => pickWeb(r)}>
-                    <Poster path={r.poster_path} title={r.title} size="w92" className="thumb" />
-                    <span className="body"><span className="title">{r.title}</span><span className="meta tnum"><span>{year}</span><span className="who">{r.overview}</span></span></span>
-                  </button>
-                );
-              })}
+              {webList.map((r) => <FilmRow key={r.id} name={r.title} year={yearOf(r)} who={r.overview} poster={r.poster_path} onClick={() => pickWeb(r)} />)}
               {!web.busy && matches.length === 0 && webList.length === 0 && (
                 <div className="empty">{web.error ? "Couldn't search TMDB right now. Films on your shelf still match above." : `Nothing matches "${q.trim()}".`}</div>
               )}
@@ -280,23 +271,11 @@ function Doubles({ films, ix, programs, view, setView, anchor, setAnchor, onNigh
               <div className="section-label">Best partners on your shelf</div>
               {anchorFilm.ext && !anchorFull && stream.state !== "error" && <div className="muted" style={{ fontSize: 14, padding: "6px 0" }}>Reading the film's credits…</div>}
               {anchorFull && partners.length === 0 && <div className="empty">Nothing on the shelf shares enough with this one. Try another film.</div>}
-              {partners.map((p) => {
-                const other = p.a.key === anchorFull.key ? p.b : p.a;
-                return (
-                  <button key={p.key} className="film-row partner" style={{ padding: "6px 0" }} onClick={() => openPair(p)}>
-                    <Poster path={other.posterPath} title={other.name} size="w92" className="thumb" />
-                    <span className="body">
-                      <span className="title">{other.name} <span className="muted tnum" style={{ fontSize: 14 }}>{other.year}</span></span>
-                      <span className="meta"><span className="who">{reasonLine(p, 2)}</span></span>
-                    </span>
-                    <span className="match tnum" aria-label={"Match strength " + Math.round(p.score)}>{Math.round(p.score)}</span>
-                  </button>
-                );
-              })}
+              {partners.map((p) => <PartnerRow key={p.key} p={p} anchor={anchorFull} onOpen={openPair} />)}
 
               <div className="stat-head" style={{ marginTop: 18, marginBottom: 6 }}>
                 <span className="section-label" style={{ margin: 0 }}>Streaming now</span>
-                <button className="link" style={{ fontSize: 14 }} onClick={() => setServicesOpen(true)}>{services.length ? services.length + (services.length === 1 ? " service" : " services") : "Any service"}</button>
+                <ServicesLink services={services} onClick={() => setServicesOpen(true)} />
               </div>
               {!movieId(anchorFilm) && <div className="muted" style={{ fontSize: 14, padding: "6px 0" }}>TMDB doesn't list this one as a film, so there's nothing to look up.</div>}
               {movieId(anchorFilm) && stream.state === "loading" && <div className="muted" style={{ fontSize: 14, padding: "6px 0" }}>Looking for what's streaming…</div>}
@@ -306,20 +285,7 @@ function Doubles({ films, ix, programs, view, setView, anchor, setAnchor, onNigh
               {stream.state === "done" && streamPairs.length === 0 && (
                 <div className="empty" style={{ padding: "18px 0" }}>Nothing streaming{services.length ? " on your services" : ""} pairs strongly with this one.{services.length > 0 && <> <button className="link" onClick={() => setServicesOpen(true)}>Change services</button></>}</div>
               )}
-              {streamPairs.map((p) => {
-                const other = p.a.key === anchorFull.key ? p.b : p.a;
-                return (
-                  <button key={p.key} className="film-row partner" style={{ padding: "6px 0" }} onClick={() => openPair(p)}>
-                    <Poster path={other.posterPath} title={other.name} size="w92" className="thumb" />
-                    <span className="body">
-                      <span className="title">{other.name} <span className="muted tnum" style={{ fontSize: 14 }}>{other.year}</span></span>
-                      <span className="meta"><span className="who">{reasonLine(p, 2)}</span></span>
-                      <span className="meta accent"><span className="who">{streamLine(p.stream)}</span></span>
-                    </span>
-                    <span className="match tnum" aria-label={"Match strength " + Math.round(p.score)}>{Math.round(p.score)}</span>
-                  </button>
-                );
-              })}
+              {streamPairs.map((p) => <PartnerRow key={p.key} p={p} anchor={anchorFull} onOpen={openPair} />)}
               {stream.state === "done" && streamPairs.length > 0 && <p className="foot" style={{ margin: "8px 0 0" }}>Streaming data from JustWatch.</p>}
             </div>
           )}
@@ -355,37 +321,54 @@ function Doubles({ films, ix, programs, view, setView, anchor, setAnchor, onNigh
     </div>
   );
 }
+// The two sheets below share the night's look: both posters in running order, why they pair, and when to start.
+function NightPosters({ order, setOrder, onOpen, where }) {
+  const Film = onOpen ? "button" : "div";
+  return (
+    <div className="night-posters">
+      {order.map((f, i) => (
+        <Film key={f.key} className="night-film" onClick={onOpen && (() => onOpen(f))}>
+          <span className="night-n">{i + 1}</span>
+          <Poster path={f.posterPath} title={f.name} size="w342" />
+          <span className="title">{f.name}</span>
+          <span className="muted tnum">{[f.year, runtimeLabel(f.runtime)].filter(Boolean).join(" · ")}</span>
+          {where?.(f)}
+        </Film>
+      ))}
+      <button className="night-swap" onClick={() => setOrder([...order].reverse())} aria-label="Swap the running order"><Icon d={I.swap} size={18} sw={2.2} /></button>
+    </div>
+  );
+}
+const WhyTheyPair = ({ reasons }) => reasons?.length > 0 && (
+  <section className="stat-section" style={{ gap: 0 }}>
+    <div className="section-label">Why they pair</div>
+    {reasons.map((r) => (
+      <div key={r.text} className="list-row"><span className={"why-dot why-" + r.kind} aria-hidden="true" /><span className="grow">{r.text.replace(/^\w/, (c) => c.toUpperCase())}</span></div>
+    ))}
+  </section>
+);
+// `finishBy`: the finish time as text, or a picker for it.
+const NightPlan = ({ plan, brk, finishBy }) => plan && (
+  <section className="stat-section" style={{ gap: 0 }}>
+    <div className="section-label">The night</div>
+    <div className="list-row"><span className="grow muted">{brk ? `Running time, with a ${brk}-minute break` : "Running time, back to back"}</span><span className="tnum">{runtimeShort(plan.total)}</span></div>
+    <div className="list-row"><span className="grow muted">Finish by</span>{finishBy}</div>
+    <div className="list-row"><span className="grow">Start by</span><span className="tnum accent" style={{ fontWeight: 600 }}>{plan.start}</span></div>
+  </section>
+);
+const finishName = (finish) => FINISH.find((x) => x[0] === finish)?.[1];
 // A pair with a film from outside the shelf (one you could stream, or one you searched for): the same night math and
 // reasons as a shelf pair, plus where to watch. Nothing to log or save here, since one of the two isn't yours.
 function StreamSheet({ pair, shelf, finish, onClose }) {
   const [order, setOrder] = useState(() => [pair.a, pair.b]);
   const [first, second] = order;
-  const [brk] = usePref("shelf-break-min", 15);
+  const brk = useBreak();
   const plan = nightPlan(first, second, finish, brk);
   const label = (f) => (shelf.has(f.key) ? "On your shelf" : pair.stream && f.key === pair.outsider ? "Streaming" : "Not on your shelf");
   return (
     <Sheet title="Double feature" onClose={onClose} tall>
-      <div className="night-posters">
-        {order.map((f, i) => (
-          <div key={f.key} className="night-film">
-            <span className="night-n">{i + 1}</span>
-            <Poster path={f.posterPath} title={f.name} size="w342" />
-            <span className="title">{f.name}</span>
-            <span className="muted tnum">{[f.year, runtimeLabel(f.runtime)].filter(Boolean).join(" · ")}</span>
-            <span className={"night-where" + (shelf.has(f.key) ? "" : " out")}>{label(f)}</span>
-          </div>
-        ))}
-        <button className="night-swap" onClick={() => setOrder([second, first])} aria-label="Swap the running order"><Icon d={I.swap} size={18} sw={2.2} /></button>
-      </div>
-
-      {pair.reasons?.length > 0 && (
-        <section className="stat-section" style={{ gap: 0 }}>
-          <div className="section-label">Why they pair</div>
-          {pair.reasons.map((r) => (
-            <div key={r.text} className="list-row"><span className={"why-dot why-" + r.kind} aria-hidden="true" /><span className="grow">{r.text.replace(/^\w/, (c) => c.toUpperCase())}</span></div>
-          ))}
-        </section>
-      )}
+      <NightPosters order={order} setOrder={setOrder} where={(f) => <span className={"night-where" + (shelf.has(f.key) ? "" : " out")}>{label(f)}</span>} />
+      <WhyTheyPair reasons={pair.reasons} />
 
       {pair.stream && (
         <section className="stat-section" style={{ gap: 0 }}>
@@ -398,14 +381,7 @@ function StreamSheet({ pair, shelf, finish, onClose }) {
         </section>
       )}
 
-      {plan && (
-        <section className="stat-section" style={{ gap: 0 }}>
-          <div className="section-label">The night</div>
-          <div className="list-row"><span className="grow muted">{brk ? `Running time, with a ${brk}-minute break` : "Running time, back to back"}</span><span className="tnum">{runtimeShort(plan.total)}</span></div>
-          <div className="list-row"><span className="grow muted">Finish by</span><span>{FINISH.find((x) => x[0] === finish)?.[1]}</span></div>
-          <div className="list-row"><span className="grow">Start by</span><span className="tnum accent" style={{ fontWeight: 600 }}>{plan.start}</span></div>
-        </section>
-      )}
+      <NightPlan plan={plan} brk={brk} finishBy={<span>{finishName(finish)}</span>} />
     </Sheet>
   );
 }
@@ -417,7 +393,7 @@ export function NightSheet({ pair, programs, finish, setFinish, onSave, onDelete
   const [note, setNote] = useState(existing?.note || "");
   const [logged, setLogged] = useState(false);
   const [first, second] = order;
-  const [brk] = usePref("shelf-break-min", 15);
+  const brk = useBreak();
   const plan = nightPlan(first, second, finish, brk);
   const save = () => onSave({ id: existing?.id || newId(), a: first.key, b: second.key, title: title.trim(), note: note.trim() });
   // Sharing swaps this sheet's contents for the card studio (Back returns, Done closes both), instead of a second
@@ -438,43 +414,16 @@ export function NightSheet({ pair, programs, finish, setFinish, onSave, onDelete
           <button className="btn btn-primary" onClick={() => { save(); onClose(); }}>{existing ? "Save changes" : "Save"}</button>
         </div>
       )}>
-      <div className="night-posters">
-        {order.map((f, i) => (
-          <button key={f.key} className="night-film" onClick={() => onOpenFilm(f)}>
-            <span className="night-n">{i + 1}</span>
-            <Poster path={f.posterPath} title={f.name} size="w342" />
-            <span className="title">{f.name}</span>
-            <span className="muted tnum">{[f.year, runtimeLabel(f.runtime)].filter(Boolean).join(" · ")}</span>
-          </button>
-        ))}
-        <button className="night-swap" onClick={() => setOrder([second, first])} aria-label="Swap the running order"><Icon d={I.swap} size={18} sw={2.2} /></button>
-      </div>
-
-      {pair.reasons?.length > 0 && (
-        <section className="stat-section" style={{ gap: 0 }}>
-          <div className="section-label">Why they pair</div>
-          {pair.reasons.map((r) => (
-            <div key={r.text} className="list-row"><span className={"why-dot why-" + r.kind} aria-hidden="true" /><span className="grow">{r.text.replace(/^\w/, (c) => c.toUpperCase())}</span></div>
-          ))}
-        </section>
-      )}
-
-      {plan && (
-        <section className="stat-section" style={{ gap: 0 }}>
-          <div className="section-label">The night</div>
-          <div className="list-row"><span className="grow muted">{brk ? `Running time, with a ${brk}-minute break` : "Running time, back to back"}</span><span className="tnum">{runtimeShort(plan.total)}</span></div>
-          <div className="list-row">
-            <span className="grow muted">Finish by</span>
-            <label className="sort">
-              {FINISH.find((x) => x[0] === finish)?.[1]}<Icon d={I.down} size={12} sw={2.6} />
-              <select value={finish} onChange={(e) => setFinish(+e.target.value)} aria-label="Finish by">
-                {FINISH.map(([h, l]) => <option key={h} value={h}>{l}</option>)}
-              </select>
-            </label>
-          </div>
-          <div className="list-row"><span className="grow">Start by</span><span className="tnum accent" style={{ fontWeight: 600 }}>{plan.start}</span></div>
-        </section>
-      )}
+      <NightPosters order={order} setOrder={setOrder} onOpen={onOpenFilm} />
+      <WhyTheyPair reasons={pair.reasons} />
+      <NightPlan plan={plan} brk={brk} finishBy={(
+        <label className="sort">
+          {finishName(finish)}<Icon d={I.down} size={12} sw={2.6} />
+          <select value={finish} onChange={(e) => setFinish(+e.target.value)} aria-label="Finish by">
+            {FINISH.map(([h, l]) => <option key={h} value={h}>{l}</option>)}
+          </select>
+        </label>
+      )} />
 
       <button className="btn btn-outline" style={{ height: 46 }} onClick={() => setSharing(true)}>Share the night as a card</button>
 
@@ -496,23 +445,19 @@ function DoubleShare({ night }) {
   const [msg, setMsg] = useState("");
   const key = [night.a.key, night.b.key, night.title, night.start, look, size].join("|");
   const card = useCardRender(() => drawDouble(night, { look, size, layout }), [key, layout]);
-  const thumbs = useCardRender(async () => {
-    const next = {};
-    for (const [k] of DOUBLE_LAYOUTS) { try { next[k] = await drawDouble(night, { look, size, layout: k, sc: 0.3 }); } catch {} }
-    return next;
-  }, [key], { delay: 400 }).url || {};
+  const thumbs = useCardRender(() => drawEach(DOUBLE_LAYOUTS, (k) => drawDouble(night, { look, size, layout: k, sc: 0.3 })), [key], { delay: 400 }).url || {};
   const name = night.title || night.a.name + " and " + night.b.name;
-  const share = async () => setMsg(await shareImage(card.blob && !card.busy ? card.blob : await card.latest(), fileName(name), name));
+  const share = async () => setMsg(await card.share(fileName(name), name));
   return (
-      <div className="stat-section share-studio">
-        <div className={"collage-preview" + (card.busy ? " busy" : "") + (size === "story" ? " story" : "")}>
-          {card.url ? <img src={card.url} alt={`${name}, a double feature card`} /> : <div className="collage-wait muted">Drawing the card…</div>}
-        </div>
-        <SizePicker value={size} onChange={setSize} />
-        <LayoutPicker layouts={DOUBLE_LAYOUTS} value={layout} onChange={setLayout} thumbs={thumbs} label="Card layout" size={size} />
-        <LookPicker look={look} onChange={setLook} label="Card look" />
-        <button className="btn btn-primary" style={{ height: 48 }} disabled={!card.url} onClick={share}>Share</button>
-        {(msg || card.error) && <span className="muted" style={{ fontSize: 13 }}>{msg || "Couldn't draw the card."}</span>}
+    <div className="stat-section">
+      <div className={"collage-preview" + (card.busy ? " busy" : "") + (size === "story" ? " story" : "")}>
+        {card.url ? <img src={card.url} alt={`${name}, a double feature card`} /> : <div className="collage-wait muted">Drawing the card…</div>}
       </div>
+      <SizePicker value={size} onChange={setSize} />
+      <LayoutPicker layouts={DOUBLE_LAYOUTS} value={layout} onChange={setLayout} thumbs={thumbs} label="Card layout" size={size} />
+      <LookPicker look={look} onChange={setLook} label="Card look" />
+      <button className="btn btn-primary" style={{ height: 48 }} disabled={!card.url} onClick={share}>Share</button>
+      {(msg || card.error) && <span className="muted" style={{ fontSize: 13 }}>{msg || "Couldn't draw the card."}</span>}
+    </div>
   );
 }

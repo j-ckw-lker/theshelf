@@ -1,8 +1,7 @@
 // Critic scores from /api/omdb, cached a month per film and shared live between every reader.
-import { readJSON, store } from "../lib.js";
+import { pool, readJSON, store } from "../lib.js";
 import { useState, useEffect } from "react";
 
-// Hidden tabs stay built but skip re-rendering unless their own inputs change.
 // ─── CRITIC SCORES ──────────────────────────────────────────────────────
 // IMDb, Rotten Tomatoes and Metascore from OMDb, through api/omdb.js. Until OMDB_API_KEY is set in
 // Vercel the function answers 503 and every score in the app stays hidden. Cached here for a month.
@@ -40,11 +39,7 @@ function fetchScore(tmdbId) {
 export async function fetchScores(ids, onProgress) {
   const todo = [...new Set(ids.map(String))].filter((id) => /^\d+$/.test(id) && !scoreFresh(id));
   let done = 0;
-  const worker = async () => {
-    while (todo.length && !scoreState.off) { await fetchScore(todo.shift()); done++; onProgress?.(done); }
-  };
-  await Promise.all([worker(), worker(), worker(), worker()]);
-  return done;
+  await pool(todo, 4, async (id) => { if (!scoreState.off) { await fetchScore(id); onProgress(++done); } });
 }
 export function useScores() {
   const [, bump] = useState(0);

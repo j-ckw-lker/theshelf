@@ -24,6 +24,13 @@ export function useServices() {
   const list = useMemo(() => parseServices(raw), [raw]);
   return [list, useCallback((ids) => setRaw(ids.join(",")), [setRaw])];
 }
+// Built-in tags you've removed, by id. Films keep them quietly; every screen acts as if they weren't there.
+const parseTags = (raw) => raw.split(",").filter(Boolean);
+export function useHiddenTags() {
+  const [raw, setRaw] = usePref("shelf-hidden-tags", "");
+  const list = useMemo(() => parseTags(raw), [raw]);
+  return [list, useCallback((tags) => setRaw(tags.join(",")), [setRaw])];
+}
 export function useStored(key, initial) {
   const [value, setValue] = useState(() => readJSON(key, typeof initial === "function" ? initial() : initial));
   const last = useRef(value);

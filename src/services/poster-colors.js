@@ -1,8 +1,7 @@
 // A picture's dominant color, read once on a canvas and kept: posters for the Library's color sort, and the film's own color
 // where a look wears it (features/FilmColor.jsx).
 import { store, readJSON } from "../lib.js";
-import { img } from "./tmdb.js";
-import { loadImg, imgCors } from "./images.js";
+import { withImg } from "./images.js";
 import { useState, useEffect } from "react";
 
 // ─── POSTER COLOR ───────────────────────────────────────────────────────
@@ -13,12 +12,9 @@ import { useState, useEffect } from "react";
 // Posters with too little color count as black-and-white. (v2: area-weighted; v1 let small vivid accents win.)
 const NEUTRAL = 5;   // less colorfulness than this counts as black-and-white
 const COLOR_KEY = "shelf-colors-v2";
-store.set("shelf-colors", "");
-// the v1 readings, no longer used
 const posterColors = readJSON(COLOR_KEY, {});
 // Saved as it goes (every couple dozen posters), so leaving the app mid-read loses almost nothing.
 const saveColors = () => store.set(COLOR_KEY, JSON.stringify(posterColors));
-// tmdb: does TMDB let us read pixels directly? Learned on the first poster, then the proxy if not
 function readColor(im) {
   const W = 24, H = 36;
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
@@ -48,19 +44,10 @@ function readColor(im) {
 }
 // Home and the Library can both be reading at once; share one read per poster.
 const colorReads = new Map();
-const posterColor = (path) => {
-  if (!colorReads.has(path)) colorReads.set(path, readPosterColor(path).finally(() => colorReads.delete(path)));
+const posterColor = (path) => {   // null when it can't be read
+  if (!colorReads.has(path)) colorReads.set(path, withImg(path, "w92", readColor).catch(() => null).finally(() => colorReads.delete(path)));
   return colorReads.get(path);
 };
-async function readPosterColor(path) {
-  if (!path) return null;
-  const direct = img(path, "w92"), proxied = "/api/img?p=" + encodeURIComponent(path);
-  const attempt = async (src) => readColor(await loadImg(src));
-  if (imgCors.tmdb !== false) {
-    try { const c = await attempt(direct); imgCors.tmdb = true; return c; } catch { if (imgCors.tmdb === null) imgCors.tmdb = false; }
-  }
-  try { return await attempt(proxied); } catch { return null; }
-}
 // One picture's color for a look to wear: "h s%", or null when it's too grey to have one, undefined until it's read.
 // A picture that couldn't be read (offline) isn't remembered here, so it gets another try.
 export function useFilmColor(path) {

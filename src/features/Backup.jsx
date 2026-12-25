@@ -99,7 +99,7 @@ function SyncPanel({ sync }) {
     </section>
   );
 }
-export function Backup({ D, sync, films, bare }) {
+export function Backup({ D, sync, films }) {
   const fileRef = useRef(null);
   const lbRef = useRef(null);
   const [msg, setMsg] = useState("");
@@ -134,9 +134,10 @@ export function Backup({ D, sync, films, bare }) {
     r.readAsText(file);
   };
 
-  const downloadBackup = (data, name) => downloadBlob(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }), name);
+  const downloadBackup = (name) => downloadBlob(new Blob([JSON.stringify(D.exportPayload(), null, 2)], { type: "application/json" }), `the-shelf-${name}-${todayISO()}.json`);
+  const safetyCopy = () => downloadBackup("before-restore");
   const doExport = () => {
-    downloadBackup(D.exportPayload(), "the-shelf-backup-" + todayISO() + ".json");
+    downloadBackup("backup");
     setMsg("Backup exported. Keep the file somewhere outside Safari, like Files or iCloud Drive.");
   };
   const doImport = (e) => {
@@ -159,61 +160,60 @@ export function Backup({ D, sync, films, bare }) {
   const row = (label, n) => <div className="list-row"><span className="grow muted">{label}</span><span className="tnum">{n}</span></div>;
 
   return (
-    <div className={bare ? "" : "page"} style={{ display: "flex", flexDirection: "column", gap: 28 }}>
-      {!bare && <div className="page-head"><h1>Backup</h1></div>}
-      {sync && <SyncPanel sync={sync} />}
-      <section className="stat-section" style={{ gap: 0, marginTop: bare ? 0 : -14 }}>
-        {row("Films", films.length)}
-        {row("Added here", films.filter((f) => f.userAdded).length)}
-        {row("Tagged", Object.values(D.userData).filter((u) => u.tags && u.tags.length).length)}
-        {row("Custom posters", Object.values(D.userData).filter((u) => u.poster).length)}
-        {row("Films with copy details", Object.values(D.userData).filter((u) => u.copies && u.copies.length).length)}
-        {row("Watches logged here or imported", Object.values(D.watchLog).reduce((n, v) => n + entriesOf(v).length, 0))}
-        {row("Double features saved", D.programs.length)}
-      </section>
+    <div className="page">
+      <div className="page-head"><h1>Backup &amp; sync</h1></div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 28 }}>
+        <SyncPanel sync={sync} />
+        <section className="stat-section" style={{ gap: 0 }}>
+          {row("Films", films.length)}
+          {row("Added here", films.filter((f) => f.userAdded).length)}
+          {row("Tagged", Object.values(D.userData).filter((u) => u.tags && u.tags.length).length)}
+          {row("Custom posters", Object.values(D.userData).filter((u) => u.poster).length)}
+          {row("Films with copy details", Object.values(D.userData).filter((u) => u.copies && u.copies.length).length)}
+          {row("Watches logged here or imported", Object.values(D.watchLog).reduce((n, v) => n + entriesOf(v).length, 0))}
+          {row("Double features saved", D.programs.length)}
+        </section>
 
-      <section className="stat-section">
-        <div className="btn-row" style={{ flexDirection: "column" }}>
-          <button className="btn btn-primary" style={{ height: 46, flex: "none" }} onClick={doExport}>Export backup</button>
-          <button className="btn btn-outline" style={{ height: 46, flex: "none" }} onClick={() => fileRef.current.click()}>Restore from backup</button>
-        </div>
-        <input ref={fileRef} type="file" accept="application/json,.json" onChange={doImport} style={{ display: "none" }} />
-        {pendingRestore && (
-          <div style={{ display: "flex", flexDirection: "column", gap: 10, padding: 14, borderRadius: 10, background: "rgba(var(--hi-rgb), 0.07)" }}>
-            <strong>Restore this Shelf backup?</strong>
-            <span className="muted" style={{ fontSize: 13, lineHeight: 1.45 }}>{pendingRestore.preview.join(" · ")}</span>
-            <span className="muted" style={{ fontSize: 13, lineHeight: 1.45 }}>Only fields in this backup will be replaced. Missing fields stay as they are.{sync?.on ? " Changes will also sync to the cloud." : ""}</span>
-            <button className={"btn " + (pendingRestore.safe ? "btn-done" : "btn-outline")} style={{ height: 46 }} onClick={() => {
-              downloadBackup(D.exportPayload(), "the-shelf-before-restore-" + todayISO() + ".json");
-              setPendingRestore((p) => ({ ...p, safe: true }));
-            }}>{pendingRestore.safe ? "Safety copy requested" : "Download current backup first"}</button>
-            <div className="btn-row">
-              <button className="btn btn-primary" disabled={!pendingRestore.safe} onClick={() => {
-                D.importAll(pendingRestore.data);
-                setPendingRestore(null);
-                setMsg("Backup restored. Your previous data was requested as a download first.");
-              }}>Restore backup</button>
-              <button className="btn btn-outline" onClick={() => { setPendingRestore(null); setMsg("Restore cancelled. Nothing changed."); }}>Cancel</button>
-            </div>
+        <section className="stat-section">
+          <div className="btn-row" style={{ flexDirection: "column" }}>
+            <button className="btn btn-primary" style={{ height: 46, flex: "none" }} onClick={doExport}>Export backup</button>
+            <button className="btn btn-outline" style={{ height: 46, flex: "none" }} onClick={() => fileRef.current.click()}>Restore from backup</button>
           </div>
-        )}
-        <span className="muted" style={{ fontSize: 13, lineHeight: 1.45 }}>{msg || (sync?.on
-          ? "Sync keeps all of this in the cloud. An exported file is an extra copy you hold yourself."
-          : "Tags, notes, poster choices, double features, films added here and the watch log live only on this device. Export now and then, and always before clearing Safari.")}</span>
-      </section>
+          <input ref={fileRef} type="file" accept="application/json,.json" onChange={doImport} style={{ display: "none" }} />
+          {pendingRestore && (
+            <div style={{ display: "flex", flexDirection: "column", gap: 10, padding: 14, borderRadius: 10, background: "rgba(var(--hi-rgb), 0.07)" }}>
+              <strong>Restore this Shelf backup?</strong>
+              <span className="muted" style={{ fontSize: 13, lineHeight: 1.45 }}>{pendingRestore.preview.join(" · ")}</span>
+              <span className="muted" style={{ fontSize: 13, lineHeight: 1.45 }}>Only fields in this backup will be replaced. Missing fields stay as they are.{sync.on ? " Changes will also sync to the cloud." : ""}</span>
+              <button className={"btn " + (pendingRestore.safe ? "btn-done" : "btn-outline")} style={{ height: 46 }} onClick={() => { safetyCopy(); setPendingRestore((p) => ({ ...p, safe: true })); }}>{pendingRestore.safe ? "Safety copy requested" : "Download current backup first"}</button>
+              <div className="btn-row">
+                <button className="btn btn-primary" disabled={!pendingRestore.safe} onClick={() => {
+                  D.importAll(pendingRestore.data);
+                  setPendingRestore(null);
+                  setMsg("Backup restored. Your previous data was requested as a download first.");
+                }}>Restore backup</button>
+                <button className="btn btn-outline" onClick={() => { setPendingRestore(null); setMsg("Restore cancelled. Nothing changed."); }}>Cancel</button>
+              </div>
+            </div>
+          )}
+          <span className="muted" style={{ fontSize: 13, lineHeight: 1.45 }}>{msg || (sync.on
+            ? "Sync keeps all of this in the cloud. An exported file is an extra copy you hold yourself."
+            : "Tags, notes, poster choices, double features, films added here and the watch log live only on this device. Export now and then, and always before clearing Safari.")}</span>
+        </section>
 
-      {sync?.on && <DayCopies sync={sync} makeSafetyCopy={() => downloadBackup(D.exportPayload(), "the-shelf-before-restore-" + todayISO() + ".json")} />}
+        {sync.on && <DayCopies sync={sync} makeSafetyCopy={safetyCopy} />}
 
-      <section className="stat-section">
-        <h2>Letterboxd diary</h2>
-        <p className="muted sync-note">New entries from your Letterboxd diary (@j_ck) come in on their own whenever the app opens{(() => { const st = readJSON(LB_SEEN, null); return st?.at ? ", last checked " + new Date(st.at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : ""; })()}. The feed only reaches back about 50 entries, so for older history:</p>
-        <p className="muted sync-note">Bring in your whole diary, including films you don't own. On Letterboxd: Settings, Data, Export your data. Unzip it in Files, then choose <b>diary.csv</b> here.</p>
-        <button className="btn btn-outline" style={{ height: 46 }} onClick={() => lbRef.current.click()}>Import diary.csv</button>
-        <input ref={lbRef} type="file" accept=".csv,text/csv" onChange={doDiary} style={{ display: "none" }} />
-        {lbMsg && <span className="muted" style={{ fontSize: 13, lineHeight: 1.45 }}>{lbMsg}</span>}
-      </section>
+        <section className="stat-section">
+          <h2>Letterboxd diary</h2>
+          <p className="muted sync-note">New entries from your Letterboxd diary (@j_ck) come in on their own whenever the app opens{(() => { const st = readJSON(LB_SEEN, null); return st?.at ? ", last checked " + new Date(st.at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : ""; })()}. The feed only reaches back about 50 entries, so for older history:</p>
+          <p className="muted sync-note">Bring in your whole diary, including films you don't own. On Letterboxd: Settings, Data, Export your data. Unzip it in Files, then choose <b>diary.csv</b> here.</p>
+          <button className="btn btn-outline" style={{ height: 46 }} onClick={() => lbRef.current.click()}>Import diary.csv</button>
+          <input ref={lbRef} type="file" accept=".csv,text/csv" onChange={doDiary} style={{ display: "none" }} />
+          {lbMsg && <span className="muted" style={{ fontSize: 13, lineHeight: 1.45 }}>{lbMsg}</span>}
+        </section>
 
-      <p className="foot">Film data and images from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+        <p className="foot">Film data and images from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+      </div>
     </div>
   );
 }

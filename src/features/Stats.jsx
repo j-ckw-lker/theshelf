@@ -6,8 +6,10 @@ import { thisYear, fmtDate, money, stars } from "../lib.js";
 import { movieId } from "../services/tmdb.js";
 import { FORMATS } from "../data/copies.js";
 import { Icon, I } from "../components/Icon.jsx";
-import { Bars } from "../components/controls.jsx";
+import { Bars, RowButton } from "../components/controls.jsx";
 import { scoreFresh, fetchScores, useScores, criticOf } from "../services/scores.js";
+
+const Fold = ({ open }) => <span style={{ display: "inline-flex", marginLeft: 8, transform: open ? "rotate(180deg)" : "none" }}><Icon d={I.down} size={11} sw={2.6} /></span>;
 
 export function Stats({ films, onPerson, onLabel, onOpen, onPeek, onCollage }) {
   const [showComplete, setShowComplete] = useState(false);
@@ -67,7 +69,7 @@ export function Stats({ films, onPerson, onLabel, onOpen, onPeek, onCollage }) {
 
   return (
     <div className="page stats">
-      <div className="page-head"><h1>Stats</h1>{onCollage && <button className="link" style={{ fontSize: 15 }} onClick={() => onCollage({ range: "month" })}>Make a collage</button>}</div>
+      <div className="page-head"><h1>Stats</h1><button className="link" style={{ fontSize: 15 }} onClick={() => onCollage({ range: "month" })}>Make a collage</button></div>
       <div style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: -16 }}>
         <div className="strip four">
           <div><b>{films.length}</b><span>Films</span></div>
@@ -100,7 +102,7 @@ export function Stats({ films, onPerson, onLabel, onOpen, onPeek, onCollage }) {
         <section className="stat-section" style={{ gap: 0 }}>
           <h2 style={{ marginBottom: 6 }}>Most watched from your shelf</h2>
           {s.mostWatched.map((f, i) => (
-            <button className="list-row" key={f.key} onClick={() => onOpen?.(f)} style={{ width: "100%", textAlign: "left" }}><span className="rank tnum">{i + 1}</span><span className="grow">{f.name}</span><span className="muted tnum">{f.views.length} times</span></button>
+            <RowButton key={f.key} onClick={() => onOpen(f)}><span className="rank tnum">{i + 1}</span><span className="grow">{f.name}</span><span className="muted tnum">{f.views.length} times</span></RowButton>
           ))}
         </section>
       )}
@@ -108,9 +110,9 @@ export function Stats({ films, onPerson, onLabel, onOpen, onPeek, onCollage }) {
       <section className="stat-section" style={{ gap: 0 }}>
         <h2 style={{ marginBottom: 6 }}>Most on your shelf</h2>
         {s.directors.map(([name, n]) => (
-          <button className="list-row" key={name} onClick={() => onPerson(name)} style={{ width: "100%", textAlign: "left" }}>
+          <RowButton key={name} onClick={() => onPerson(name)}>
             <span className="grow">{name}</span><span className="muted tnum">{n} films</span>
-          </button>
+          </RowButton>
         ))}
         <span className="muted" style={{ fontSize: 13, marginTop: 10 }}>Laid end to end, the shelf runs {s.hours.toLocaleString()} hours: {Math.round(s.hours / 24)} days without sleeping.</span>
       </section>
@@ -118,14 +120,14 @@ export function Stats({ films, onPerson, onLabel, onOpen, onPeek, onCollage }) {
       <section className="stat-section" style={{ gap: 0 }}>
         <h2 style={{ marginBottom: 6 }}>Behind the camera</h2>
         {s.dops.map(([name, n]) => (
-          <button className="list-row" key={"d" + name} onClick={() => onPerson(name)} style={{ width: "100%", textAlign: "left" }}>
+          <RowButton key={"d" + name} onClick={() => onPerson(name)}>
             <span className="grow">{name} <span className="muted">· cinematography</span></span><span className="muted tnum">{n}</span>
-          </button>
+          </RowButton>
         ))}
         {s.composers.map(([name, n]) => (
-          <button className="list-row" key={"c" + name} onClick={() => onPerson(name)} style={{ width: "100%", textAlign: "left" }}>
+          <RowButton key={"c" + name} onClick={() => onPerson(name)}>
             <span className="grow">{name} <span className="muted">· music</span></span><span className="muted tnum">{n}</span>
-          </button>
+          </RowButton>
         ))}
       </section>
 
@@ -144,9 +146,9 @@ export function Stats({ films, onPerson, onLabel, onOpen, onPeek, onCollage }) {
 
       <section className="stat-section" style={{ gap: 0 }}>
         <h2 style={{ marginBottom: 6 }}>Series</h2>
-        <button className="list-row" onClick={() => setShowComplete((v) => !v)} style={{ width: "100%", textAlign: "left" }}>
-          <span className="grow muted">Complete on your shelf</span><span className="tnum">{s.complete.length}</span><span style={{ display: "inline-flex", marginLeft: 8, transform: showComplete ? "rotate(180deg)" : "none" }}><Icon d={I.down} size={11} sw={2.6} /></span>
-        </button>
+        <RowButton onClick={() => setShowComplete((v) => !v)}>
+          <span className="grow muted">Complete on your shelf</span><span className="tnum">{s.complete.length}</span><Fold open={showComplete} />
+        </RowButton>
         {showComplete && <div className="muted" style={{ fontSize: 13, lineHeight: 1.5, padding: "4px 0 10px" }}>{s.complete.map((c) => c.name).join(" · ")}</div>}
         <span className="muted" style={{ fontSize: 13, margin: "10px 0 2px" }}>{s.almost.length} series still have films to get. Tap one to see it, or add it to your shelf.</span>
         {(showAllSeries ? s.almost : s.almost.slice(0, 6)).map((c) => (
@@ -155,7 +157,7 @@ export function Stats({ films, onPerson, onLabel, onOpen, onPeek, onCollage }) {
               {c.name}
               <span className="series-missing">
                 {c.missing.map((p) => (
-                  <button key={p[0]} className="chip" onClick={() => onPeek?.({ name: p[1], year: p[2], tmdb: p[0], key: p[1] + "|" + p[2] })}>{p[1]} <span className="tnum">{p[2]}</span></button>
+                  <button key={p[0]} className="chip" onClick={() => onPeek({ name: p[1], year: p[2], tmdb: p[0], key: p[1] + "|" + p[2] })}>{p[1]} <span className="tnum">{p[2]}</span></button>
                 ))}
               </span>
             </span>
@@ -167,17 +169,17 @@ export function Stats({ films, onPerson, onLabel, onOpen, onPeek, onCollage }) {
 
       <section className="stat-section" style={{ gap: 0 }}>
         <h2 style={{ marginBottom: 6 }}>Your copies</h2>
-        <button className="list-row" onClick={() => setShowBare((v) => !v)} disabled={!s.bare.length} style={{ width: "100%", textAlign: "left" }}>
-          <span className="grow muted">Films with copy details</span><span className="tnum">{s.withCopies} of {films.length}</span>{s.bare.length > 0 && <span style={{ display: "inline-flex", marginLeft: 8, transform: showBare ? "rotate(180deg)" : "none" }}><Icon d={I.down} size={11} sw={2.6} /></span>}
-        </button>
+        <RowButton onClick={() => setShowBare((v) => !v)} disabled={!s.bare.length}>
+          <span className="grow muted">Films with copy details</span><span className="tnum">{s.withCopies} of {films.length}</span>{s.bare.length > 0 && <Fold open={showBare} />}
+        </RowButton>
         {showBare && s.bare.map((f) => (
-          <button className="list-row" key={f.key} onClick={() => onOpen?.(f)} style={{ width: "100%", textAlign: "left", paddingLeft: 14 }}>
+          <RowButton key={f.key} onClick={() => onOpen(f)} style={{ paddingLeft: 14 }}>
             <span className="grow">{f.name} <span className="muted tnum">{f.year}</span></span><span className="muted" style={{ fontSize: 13 }}>{f.copiesSuggested ? "Guessed, not confirmed" : "No copies"}</span>
-          </button>
+          </RowButton>
         ))}
         {s.formats.map(([fm, n]) => <div className="list-row" key={fm}><span className="grow muted">{fm} discs</span><span className="tnum">{n}</span></div>)}
         {s.labels.map(([l, n]) => (
-          <button className="list-row" key={l} onClick={() => onLabel(l)} style={{ width: "100%", textAlign: "left" }}><span className="grow">{l}</span><span className="muted tnum">{n} films</span></button>
+          <RowButton key={l} onClick={() => onLabel(l)}><span className="grow">{l}</span><span className="muted tnum">{n} films</span></RowButton>
         ))}
         {s.priced.length > 0 && (
           <div className="list-row"><span className="grow muted">What the shelf cost you, {s.priced.length} priced {s.priced.length === 1 ? "copy" : "copies"}</span><span className="tnum accent">{money(s.priced.reduce((a, c) => a + c.price, 0))}</span></div>

@@ -1,6 +1,6 @@
 // Letterboxd reviews: on film pages (with the drafts written here) and You → Reviews.
 import { unent, lbFilmUrl, lbReviewUrl, reviewOrder } from "../data/reviews.js";
-import { fmtDate, stars, todayISO } from "../lib.js";
+import { fmtDate, splitKey, stars, todayISO } from "../lib.js";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { Sheet } from "../components/Sheet.jsx";
 import { Switch } from "../components/controls.jsx";
@@ -137,8 +137,8 @@ export function ReviewSheet({ film, review, onSave, onDelete, onClose }) {
 export const reviewFilm = (key, byKey) => {
   const f = byKey.get(key);
   if (f) return f;
-  const i = key.lastIndexOf("|");
-  return { key, name: key.slice(0, i), year: key.slice(i + 1), diary: [], notOwned: true };
+  const [name, year] = splitKey(key);
+  return { key, name, year, diary: [], notOwned: true };
 };
 // A review's poster: opens the film, or the review itself when the film isn't on the shelf.
 const ReviewThumb = ({ row: { r, f, film }, poster, onOpenFilm, onOpenReview }) => (

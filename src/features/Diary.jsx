@@ -2,10 +2,10 @@
 import { useState, useMemo } from "react";
 import { thisYear, stars, dayDate } from "../lib.js";
 import { preloadFilm } from "../services/images.js";
-import { useWatchArt } from "../services/art.js";
+import { useWatchArt, watchPoster } from "../services/art.js";
 import { usePref } from "../data/prefs.js";
-import { Icon, I } from "../components/Icon.jsx";
 import { Poster } from "../components/Poster.jsx";
+import { YearPick } from "../components/controls.jsx";
 import { allWatches, MONTHS, DOW } from "../data/watches.js";
 
 export function Diary({ films, watchLog, onOpen }) {
@@ -15,22 +15,15 @@ export function Diary({ films, watchLog, onOpen }) {
   const [view, setView] = usePref("shelf-diaryview", "list");
   const shown = useMemo(() => entries.filter((e) => e.date.startsWith(year)), [entries, year]);
   const art = useWatchArt(shown);   // posters for films that aren't on the shelf
-  const artFor = (e) => art[e.title + "|" + e.year];
   const r = shown.filter((e) => e.rating != null);
   const avg = r.length ? r.reduce((n, e) => n + e.rating, 0) / r.length : null;
   const months = [];
   shown.forEach((e) => { const m = e.date.slice(0, 7); const g = months[months.length - 1]; if (g && g.m === m) g.list.push(e); else months.push({ m, list: [e] }); });
-  const day = dayDate;
   return (
     <div className="page diary">
       <div className="page-head">
         <h1>Diary</h1>
-        <label className="chip chip-x diary-year">
-          {year}<Icon d={I.down} size={11} sw={2.8} />
-          <select value={year} onChange={(e) => setYear(e.target.value)} aria-label="Year">
-            {years.map((y) => <option key={y} value={y}>{y}</option>)}
-          </select>
-        </label>
+        <YearPick value={year} years={years} onChange={setYear} />
       </div>
       <div className="lib-bar">
         <span className="lib-count tnum muted">{shown.length} {shown.length === 1 ? "watch" : "watches"}{avg != null ? ` · ${avg.toFixed(1)}★ average` : ""}</span>
@@ -45,11 +38,11 @@ export function Diary({ films, watchLog, onOpen }) {
           <section key={m}>
             <div className="letter diary-month">{MONTHS[+m.slice(5) - 1]} {m.slice(0, 4)}</div>
             {view === "list" ? list.map((e) => {
-              const Tag = e.film ? "button" : "div";
+              const Tag = e.film ? "button" : "div", poster = watchPoster(e, art);
               return (
                 <Tag key={e.id} className={"diary-row" + (e.film ? "" : " unowned")} {...(e.film ? { "data-key": e.film.key, onClick: () => onOpen(e.film), onPointerDown: () => preloadFilm(e.film) } : {})}>
-                  <span className="diary-day"><b className="tnum">{+e.date.slice(8)}</b><i>{DOW[day(e.date).getDay()]}</i></span>
-                  {e.film ? <Poster path={e.film.posterPath} title={e.title} size="w92" className="thumb" /> : artFor(e) ? <Poster path={artFor(e)} title={e.title} size="w92" className="thumb" /> : <span className="thumb poster-empty" aria-hidden="true" />}
+                  <span className="diary-day"><b className="tnum">{+e.date.slice(8)}</b><i>{DOW[dayDate(e.date).getDay()]}</i></span>
+                  {e.film || poster ? <Poster path={poster} title={e.title} size="w92" className="thumb" /> : <span className="thumb poster-empty" aria-hidden="true" />}
                   <span className="body">
                     <span className="title">{e.title} <span className="muted tnum">{e.year}</span>{e.rewatch && <span className="muted" aria-label="rewatch" title="Rewatch"> ↻</span>}</span>
                     <span className="meta"><span className="who">{e.film ? e.dir : "Not on your shelf"}</span>{e.rating != null && <span className="accent stars-sm rating" style={{ marginLeft: "auto" }}>{stars(e.rating)}</span>}</span>
@@ -64,8 +57,8 @@ export function Diary({ films, watchLog, onOpen }) {
                     <span className="diary-badge tnum">{+e.date.slice(8)}</span>
                   </button>
                 ) : (
-                  <div key={e.id} className={artFor(e) ? "diary-tile-art" : "diary-tile-unowned"} aria-label={`${e.title}, ${e.date}, not on your shelf`}>
-                    {artFor(e) ? <Poster path={artFor(e)} title={e.title} size="w185" /> : <span>{e.title}</span>}
+                  <div key={e.id} className={watchPoster(e, art) ? undefined : "diary-tile-unowned"} aria-label={`${e.title}, ${e.date}, not on your shelf`}>
+                    {watchPoster(e, art) ? <Poster path={watchPoster(e, art)} title={e.title} size="w185" /> : <span>{e.title}</span>}
                     <span className="diary-badge tnum">{+e.date.slice(8)}</span>
                   </div>
                 ))}

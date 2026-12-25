@@ -1,10 +1,11 @@
 // Watches across the collection and the diary: every logged watch, whether it was a rewatch, and the year in review.
+import { splitKey } from "../lib.js";
 import { entriesOf } from "./merge.js";
 import { shelfKeyResolver } from "./history.js";
 
 export const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 export const DOW = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
-export const watchKey = (w) => (w.film ? w.film.key : w.title + "|" + w.year);
+const watchKey = (w) => (w.film ? w.film.key : w.title + "|" + w.year);
 
 // Every watch: your shelf's history (with rewatches), what you log here, and an imported Letterboxd diary, newest first.
 // Diary entries filed under another spelling of a film you own ("Amélie" for the shelf's "Amelie") count as that
@@ -19,14 +20,14 @@ export function allWatches(films, watchLog) {
   });
   Object.entries(watchLog).forEach(([k, v]) => {
     if (owned.has(k)) return;
-    const f = owned.get(resolve(k)), i = k.lastIndexOf("|");
+    const f = owned.get(resolve(k)), [title, year] = splitKey(k);
     entriesOf(v).forEach((e) => {
       if (f) {
         const had = byId.get(f.key + "@" + e.date);
         if (had) { if (had.rating == null && e.rating != null) had.rating = e.rating; if (e.rewatch) had.rewatch = true; return; }
         return add({ id: f.key + "@" + e.date, date: e.date, title: f.name, year: f.year, dir: f.directors[0] || "", rating: e.rating ?? null, film: f, rewatch: !!e.rewatch });
       }
-      add({ id: k + "@" + e.date, date: e.date, title: k.slice(0, i), year: k.slice(i + 1), dir: "", rating: e.rating ?? null, film: null, rewatch: !!e.rewatch });
+      add({ id: k + "@" + e.date, date: e.date, title, year, dir: "", rating: e.rating ?? null, film: null, rewatch: !!e.rewatch });
     });
   });
   return out.sort((a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title));

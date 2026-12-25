@@ -1,10 +1,10 @@
+// The app shell: tabs and what each remembers, the stack of pages over them, and the sheets on top.
 import { useState, useEffect, useLayoutEffect, useMemo, useRef, memo, startTransition, Suspense } from "react";
 import { fkey, todayISO, newId, filmsWord, dayDate } from "./lib.js";
 import { KNOWN_LABELS, canonicalLabel } from "./data/copies.js";
 import { copiesUpdate } from "./data/film.js";
-import { tmdb, shapeTmdbMovie } from "./services/tmdb.js";
 import { seasonList } from "./data/seasons.js";
-import { TAGS, THEMES, feelList, makeFilters, buildRecipes } from "./data/shelves.js";
+import { TAGS, feelList, makeFilters, buildRecipes } from "./data/shelves.js";
 import { pairIndex } from "./data/pairs.js";
 import "./theme/styles.css";
 import "./theme/themes.css";
@@ -36,6 +36,10 @@ import { AddSheet, PeekSheet } from "./features/Add.jsx";
 import { Library, ListPage } from "./features/Library.jsx";
 import { Diary } from "./features/Diary.jsx";
 import { UpdateBar, Prefs } from "./features/Prefs.jsx";
+import { GroupPick, GroupsView, TagsView } from "./features/Tags.jsx";
+import { You } from "./features/You.jsx";
+import { Home, useHomeState, FilterSheet } from "./features/Home.jsx";
+
 // Screens you open now and then load on first use (fetched quietly once the app is idle, so opening one rarely waits).
 const Collage = lazyScreen(() => import("./features/Collage.jsx"), "Collage");
 const Wrapped = lazyScreen(() => import("./features/Wrapped.jsx"), "Wrapped");
@@ -46,14 +50,6 @@ const ChallengePage = lazyScreen(() => import("./features/Challenge.jsx"), "Chal
 const DoublesPage = lazyScreen(() => import("./features/Doubles.jsx"), "DoublesPage");
 const NightSheet = lazyScreen(() => import("./features/Doubles.jsx"), "NightSheet");
 const RARE_SCREENS = [ChallengePage, Collage, Wrapped, Backup, Stats, ThemePage, DoublesPage];
-import { GroupPick, GroupsView, TagsView } from "./features/Tags.jsx";
-import { You } from "./features/You.jsx";
-import { Home, useHomeState, FilterSheet } from "./features/Home.jsx";
-
-// ════════════════════════════════════════════════════════════════════════
-//  THE SHELF — j_ck's physical collection. "Archive" design.
-//  Film data and images from TMDB (proxied through /api/tmdb).
-// ════════════════════════════════════════════════════════════════════════
 
 // Each bottom tab remembers where you were (open pages, scroll, the Library's search and filters) for this long.
 const TAB_MEMORY_MS = 20 * 60 * 1000;
@@ -112,16 +108,10 @@ function useViewportDrift() {
   }, []);
 }
 
-// ─── LIBRARY ────────────────────────────────────────────────────────────
-   // ─── YOU ────────────────────────────────────────────────────────────────
-// ─── COLLAGE ────────────────────────────────────────────────────────────
-  // ─── ON DECK ────────────────────────────────────────────────────────────
-// ─── REVIEWS ────────────────────────────────────────────────────────────
 const HomeTab = memo(Home), LibraryTab = memo(Library), YouTab = memo(You);
 
-// ─── ROOT ───────────────────────────────────────────────────────────────
 const TABS = [["home", "Home", I.home], ["library", "Library", I.library], ["you", "You", I.you]];
-const TAB_NAMES = Object.fromEntries(TABS.map(([k, l]) => [k, l]));
+const TAB_NAMES = Object.fromEntries(TABS);
 
 export default function App() {
   useViewportDrift();
@@ -161,7 +151,6 @@ export default function App() {
   const [night, setNight] = useState(null);
   const [finish, setFinish] = useStored("shelf-finishby", 23);
   const defs = useMemo(() => makeFilters(D.customTags, hiddenTags, recipes, feels, seasons), [D.customTags, hiddenTags, recipes, feels, seasons]);
-  const themeDefs = useMemo(() => [...THEMES.map(([id, l]) => [id, l]), ...feels], [feels]);
   const allTags = useMemo(() => [...Object.entries(TAGS).filter(([k]) => !hiddenTags.includes(k)), ...D.customTags.map((t) => [t, t])], [D.customTags, hiddenTags]);
   // Label chips for copies: the ones you use most, then ones you've typed, then the usual boutique and studio labels.
   const labels = useMemo(() => {
@@ -196,6 +185,7 @@ export default function App() {
     toastT.current = setTimeout(() => setToast(null), 2800);
   };
   const [press, setPress] = useState(null);   // long-pressed film key
+  const pressed = press && byKey.get(press);
   const [logFor, setLogFor] = useState(null); // Log a watch from outside a film page
   const [deckAdd, setDeckAdd] = useState(false);
   const toggleDeck = (f, quiet) => {
@@ -233,7 +223,6 @@ export default function App() {
     return list.find((r) => r.id === reviewing.id) || (reviewing.fresh ? { id: reviewing.id, key: reviewing.key, date: todayISO(), text: "", status: "draft" } : null);
   })();
   useLongPress((key) => { if (byKey.has(key)) setPress(key); });
-
 
   // The stack holds film keys (strings) and pushed lists ({ id, kind, label, test }).
   const top = stack.length ? stack[stack.length - 1] : null;
@@ -328,13 +317,15 @@ export default function App() {
     setSearchFocus((n) => n + 1);
   };
   const onPerson = (name) => pushList({ kind: "person", label: name, test: (f) => f.directors.includes(name) || f.dop.includes(name) || f.music.includes(name) || f.cast.includes(name) });
+  const openDeck = () => pushList({ kind: "deck", label: "On deck" });
+  const openCollage = (init) => pushList({ kind: "collage", label: "Collage", init });
   const buildAround = (f) => { setNight(null); pushList({ kind: "doubles", label: "Double features", view: "build", anchor: f.key }); };
   const logBoth = (a, b, program) => {
     D.logWatch(a.key); D.logWatch(b.key);
     if (program) D.saveProgram({ ...program, watched: todayISO() });
   };
   const openFilmE = useEvent(openFilm);
-  const onSeeAllE = useEvent((s) => pushList({ kind: "shelf", label: s.title, test: s.test, sort: s.listSort }));
+  const onSeeAllE = useEvent((s) => pushList({ kind: "shelf", label: s.title, test: s.test }));
   const onSearchE = useEvent(searchLibrary);
   const onFiltersE = useEvent((x) => (x === "reset" ? setFilters({}) : setShowFilters(true)));
   const onAddE = useEvent(() => setAdding({}));
@@ -348,12 +339,32 @@ export default function App() {
   const onPinOrderE = useEvent((surface, order) => D.movePins(surface, order));
   const onPushE = useEvent(pushList);
   const onFocusedE = useEvent(() => setSearchFocus(0));
-  const onPersonE = useEvent(onPerson);
-  const onLabelE = useEvent((l) => pushList({ kind: "label", label: l, test: (f) => f.copies.some((c) => c.label === l) }));
+  const onLabel = (l) => pushList({ kind: "label", label: l, test: (f) => f.copies.some((c) => c.label === l) });
   const onDeckPinE = useEvent(pinDeck);
   const onDeckRemoveE = useEvent((x) => D.removeDeck(x.key));
-  const onDeckAllE = useEvent(() => pushList({ kind: "deck", label: "On deck" }));
+  const onDeckAllE = useEvent(openDeck);
   const onDeckOrderE = useEvent((keys) => D.orderDeck(keys));
+
+  // The pages the stack can hold, by kind, each given its stack entry. Any other kind is a list of films (ListPage).
+  const PAGES = {
+    deck: () => <DeckPage deck={deck} days={deckDays} pair={deckPair} finish={finish} onOpen={openFilm} onPin={pinDeck} onRemove={onDeckRemoveE}
+      onKeep={(x) => D.keepDeck(x.key)} onReorder={onDeckOrderE} onMenu={setPress} onAdd={() => setDeckAdd(true)} onPair={setNight} />,
+    wrapped: () => <Wrapped films={films} watchLog={D.watchLog} onOpen={openFilm} onPerson={onPerson} onBackup={() => pushList({ kind: "backup", label: "Backup & sync" })} onCollage={openCollage} />,
+    collage: (e) => <Collage films={films} watchLog={D.watchLog} init={e.init} />,
+    reviews: () => <ReviewsPage reviews={reviews} byKey={byKey} onOpenFilm={openFilm} onOpenReview={(r) => setReviewing({ key: r.key, id: r.id })} />,
+    cop: () => <ChallengePage cop={D.cop} films={films} onUpdate={D.updateCop} onOpen={openFilm} />,
+    diary: () => <Diary films={films} watchLog={D.watchLog} onOpen={openFilm} />,
+    stats: () => <Stats films={shelfFilms} onPerson={onPerson} onLabel={onLabel} onOpen={openFilm} onPeek={setPeek} onCollage={openCollage} />,
+    prefs: () => <Prefs finish={finish} setFinish={setFinish} removed={removedFilms} onRestore={restoreFilm} />,
+    themes: () => <ThemePage />,
+    tags: () => <TagsView films={films} D={D} />,
+    feels: () => <GroupsView kind="feel" films={films} D={D} onPush={onPushE} />,
+    feelpick: (e) => <GroupPick kind="feel" id={e.fid} name={e.label} films={films} D={D} />,
+    seasons: () => <GroupsView kind="season" films={films} D={D} onPush={onPushE} />,
+    seasonpick: (e) => <GroupPick kind="season" id={e.fid} name={e.label} films={films} D={D} />,
+    backup: () => <Backup D={D} sync={sync} films={films} />,
+    doubles: (e) => <DoublesPage entry={e} films={films} ix={ix} programs={D.programs} onNight={setNight} finish={finish} />,
+  };
 
   return (
     <div className="app">
@@ -363,11 +374,11 @@ export default function App() {
       <main hidden={tab !== "home"}>
         <HomeTab films={shelfFilms} defs={defs} recipes={recipes} filters={filters} setFilters={setFilters} pins={D.pins} onPin={onPinE} onPinOrder={onPinOrderE} home={home} setHome={setHome} active={tab === "home"}
           onOpen={openFilmE} onSeeAll={onSeeAllE} onSearch={onSearchE} onFilters={onFiltersE}
-          deck={deck} deckDays={deckDays} onDeckPin={onDeckPinE} onDeckRemove={onDeckRemoveE} onDeckAll={onDeckAllE} />
+          deck={deck} onDeckPin={onDeckPinE} />
       </main>
-      <main hidden={tab !== "library"}>{built("library") && <LibraryTab films={films} customTags={D.customTags} pins={D.pins} onPin={onPinE} onPinOrder={onPinOrderE} feels={feels} seasons={seasons} onOpen={openFilmE} onAdd={onAddE} searchFocus={searchFocus} onFocused={onFocusedE} reset={libReset} />}</main>
+      <main hidden={tab !== "library"}>{built("library") && <LibraryTab films={films} pins={D.pins} onPin={onPinE} onPinOrder={onPinOrderE} feels={feels} seasons={seasons} onOpen={openFilmE} onAdd={onAddE} searchFocus={searchFocus} onFocused={onFocusedE} reset={libReset} />}</main>
       <main hidden={tab !== "you"}>{built("you") && <YouTab films={shelfFilms} watchLog={D.watchLog} programs={D.programs} sync={sync} onOpen={openFilmE} onPush={onPushE} reviewCount={postedCount} copDone={copDone(D.cop)}
-        deck={deck} deckDays={deckDays} onDeckPin={onDeckPinE} onDeckRemove={onDeckRemoveE} onDeckAll={onDeckAllE} onDeckOrder={onDeckOrderE} />}</main>
+        deck={deck} deckDays={deckDays} onDeckRemove={onDeckRemoveE} onDeckAll={onDeckAllE} onDeckOrder={onDeckOrderE} />}</main>
       </div>
       <div className={"nav-dim" + (covered ? " on" : "")} aria-hidden="true" />
       {tab === "library" && !top && <BackToTop key={tab} />}
@@ -378,34 +389,18 @@ export default function App() {
         const label = depth > 0 ? entryName(stack[depth - 1]) : TAB_NAMES[tab];
         const nav = isTop && leaving ? "leaving" : "in";
         const below = !isTop && !leaving;
-        const page = (children) => <StackPage key={depth + ":" + e.id} nav={nav} below={below} label={e.label} backLabel={label} onBack={back}><Suspense fallback={null}>{children}</Suspense></StackPage>;
-        if (typeof e !== "string" && e.kind === "deck") return page(<DeckPage deck={deck} days={deckDays} pair={deckPair} finish={finish} onOpen={openFilm} onPin={pinDeck}
-          onRemove={(x) => D.removeDeck(x.key)} onKeep={(x) => D.keepDeck(x.key)} onReorder={onDeckOrderE} onMenu={setPress} onAdd={() => setDeckAdd(true)} onPair={setNight} />);
-        if (typeof e !== "string" && e.kind === "wrapped") return page(<Wrapped films={films} watchLog={D.watchLog} onOpen={openFilm} onPerson={onPerson} onBackup={() => pushList({ kind: "backup", label: "Backup & sync" })} onCollage={(init) => pushList({ kind: "collage", label: "Collage", init })} />);
-        if (typeof e !== "string" && e.kind === "collage") return page(<Collage films={films} watchLog={D.watchLog} init={e.init} />);
-        if (typeof e !== "string" && e.kind === "reviews") return page(<ReviewsPage reviews={reviews} byKey={byKey} onOpenFilm={openFilm} onOpenReview={(r) => setReviewing({ key: r.key, id: r.id })} />);
-        if (typeof e !== "string" && e.kind === "cop") return page(<ChallengePage cop={D.cop} films={films} onUpdate={D.updateCop} onOpen={openFilm} />);
-        if (typeof e !== "string" && e.kind === "diary") return page(<Diary films={films} watchLog={D.watchLog} onOpen={openFilm} />);
-        if (typeof e !== "string" && e.kind === "stats") return page(<Stats films={shelfFilms} onPerson={onPerson} onLabel={onLabelE} onOpen={openFilm} onPeek={setPeek} onCollage={(init) => pushList({ kind: "collage", label: "Collage", init })} />);
-        if (typeof e !== "string" && e.kind === "prefs") return page(<Prefs finish={finish} setFinish={setFinish} removed={removedFilms} onRestore={restoreFilm} />);
-        if (typeof e !== "string" && e.kind === "themes") return page(<ThemePage />);
-        if (typeof e !== "string" && e.kind === "tags") return page(<TagsView films={films} D={D} />);
-        if (typeof e !== "string" && e.kind === "feels") return page(<GroupsView kind="feel" films={films} D={D} onPush={onPushE} />);
-        if (typeof e !== "string" && e.kind === "feelpick") return page(<GroupPick kind="feel" id={e.fid} name={e.label} films={films} D={D} />);
-        if (typeof e !== "string" && e.kind === "seasons") return page(<GroupsView kind="season" films={films} D={D} onPush={onPushE} />);
-        if (typeof e !== "string" && e.kind === "seasonpick") return page(<GroupPick kind="season" id={e.fid} name={e.label} films={films} D={D} />);
-        if (typeof e !== "string" && e.kind === "backup") return page(<div className="page"><div className="page-head"><h1>Backup &amp; sync</h1></div><Backup bare D={D} sync={sync} films={films} /></div>);
-        if (typeof e !== "string" && e.kind === "doubles") {
-          return <Suspense key={depth + ":" + e.id} fallback={null}><DoublesPage nav={nav} below={below} entry={e} films={films} ix={ix} programs={D.programs} onNight={setNight} finish={finish} backLabel={label} onBack={back} /></Suspense>;
-        }
         if (typeof e !== "string") {
-          return <ListPage key={depth + ":" + e.id} nav={nav} below={below} entry={e} films={films} backLabel={label} onBack={back} onOpen={openFilm} />;
+          const key = depth + ":" + e.id, page = PAGES[e.kind];
+          return page
+            ? <StackPage key={key} nav={nav} below={below} label={e.label} backLabel={label} onBack={back}><Suspense fallback={null}>{page(e)}</Suspense></StackPage>
+            : <ListPage key={key} nav={nav} below={below} entry={e} films={films} backLabel={label} onBack={back} onOpen={openFilm} />;
         }
         const f = byKey.get(e);
         if (!f) return null;
         return (
           <FilmPage key={depth + ":" + e} nav={nav} below={below} onPeek={setPeek}
-            deckItem={deck.find((x) => x.key === f.key)} deckDays={deckDays} onDeckToggle={(film) => toggleDeck(film)} film={f} films={films} watchLog={D.watchLog} ix={ix} onNight={setNight} onBuildAround={buildAround} allTags={allTags} onAddTag={D.addTag} onRemoveTag={D.removeTag} themeDefs={themeDefs} onAddFeel={D.addFeel} seasonDefs={seasons} onAddSeason={D.addSeason}
+            deckItem={deck.find((x) => x.key === f.key)} deckDays={deckDays} onDeckToggle={toggleDeck} film={f} films={films} watchLog={D.watchLog} ix={ix} onNight={setNight} onBuildAround={buildAround}
+            allTags={allTags} onAddTag={D.addTag} onRemoveTag={D.removeTag} feelDefs={feels} onAddFeel={D.feels.add} seasonDefs={seasons} onAddSeason={D.seasons.add}
             onEditCopy={(c) => setCopyEdit({ key: f.key, copy: c })} onEditDetails={() => setDetailsFor(f.key)} backLabel={label} onBack={back} onOpen={openFilm} onPerson={onPerson}
             onUpdate={D.updateFilm} onLog={logFilm} onUnlog={D.unlogWatch} onRemove={removeFilm} onPicker={(t) => setPicking({ key: f.key, tab: t })}
             reviews={reviewsByKey.get(f.key) || NO_REVIEWS} onReview={(r) => setReviewing(r ? { key: f.key, id: r.id } : { key: f.key, id: "d:" + newId(), fresh: true })} />
@@ -429,7 +424,7 @@ export default function App() {
       )}
       {copyEdit && byKey.get(copyEdit.key) && (
         <CopySheet film={byKey.get(copyEdit.key)} copy={copyEdit.copy} labels={labels} onNewLabel={D.addLabel} onClose={() => setCopyEdit(null)}
-          onSave={(copies) => { const f0 = byKey.get(copyEdit.key); D.updateFilm(copyEdit.key, copiesUpdate(f0, copies)); setCopyEdit(null); }} />
+          onSave={(copies) => { D.updateFilm(copyEdit.key, copiesUpdate(byKey.get(copyEdit.key), copies)); setCopyEdit(null); }} />
       )}
       {detailsFor && byKey.get(detailsFor) && <DetailsSheet film={byKey.get(detailsFor)} onUpdate={D.updateFilm} onClose={() => setDetailsFor(null)} />}
       {showFilters && <FilterSheet films={shelfFilms} defs={defs} filters={filters} setFilters={setFilters} pins={D.pins} onClose={() => setShowFilters(false)} />}
@@ -448,15 +443,12 @@ export default function App() {
       {deckAdd && <DeckAddSheet films={films} onDeck={deckKeys} onToggle={(f) => toggleDeck(f, true)} onClose={() => setDeckAdd(false)} />}
       {reviewOpen && <ReviewSheet key={reviewOpen.id} film={reviewFilm(reviewing.key, byKey)} review={reviewOpen} onSave={D.saveReview} onDelete={D.removeReview} onClose={() => setReviewing(null)} />}
       {logFor && byKey.get(logFor) && <LogSheet film={byKey.get(logFor)} onLog={logFilm} onUnlog={D.unlogWatch} onClose={() => setLogFor(null)} />}
-      {press && byKey.get(press) && (() => {
-        const f = byKey.get(press);
-        return (
-          <PressMenu f={f} inDeck={deckKeys.has(f.key)} onClose={() => setPress(null)} onDeck={() => toggleDeck(f)}
-            onLog={() => setLogFor(f.key)} onDouble={() => buildAround(f)} onOpen={() => openFilm(f)} />
-        );
-      })()}
+      {pressed && (
+        <PressMenu f={pressed} inDeck={deckKeys.has(press)} onClose={() => setPress(null)} onDeck={() => toggleDeck(pressed)}
+          onLog={() => setLogFor(press)} onDouble={() => buildAround(pressed)} onOpen={() => openFilm(pressed)} />
+      )}
       <UpdateBar />
-      <Toast toast={toast} onAction={() => { const t = toast; setToast(null); t?.run?.(); if (t?.go === "deck" && !(top && top.kind === "deck")) pushList({ kind: "deck", label: "On deck" }); }} />
+      <Toast toast={toast} onAction={() => { const t = toast; setToast(null); t?.run?.(); if (t?.go === "deck" && top?.kind !== "deck") openDeck(); }} />
       {adding && <AddSheet prefill={adding} existing={films} onAdd={(f) => {
         if (D.userData[fkey(f)]?.removed) restoreFilm(fkey(f)); // it was removed earlier: bring it back with its notes and copies
         if (!isSeedFilm(fkey(f)) && !D.added.some((x) => fkey(x) === fkey(f))) D.addFilm({ ...f, addedAt: todayISO() });

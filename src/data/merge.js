@@ -8,7 +8,9 @@
 // there's no base), this device wins. (Before Dec 2026 this device always won, which undid the other device's edits.)
 import { fkey } from "../lib.js";
 
+// A film's watches: [{ date, rating?, rewatch? }]. Older saves stored a single date string.
 export const entriesOf = (v) => (Array.isArray(v) ? v : v ? [{ date: v }] : []);
+export const byDate = (a, b) => a.date.localeCompare(b.date);
 
 // Order-independent comparison, so {a,b} and {b,a} count as unchanged.
 const stable = (v) => (Array.isArray(v) ? "[" + v.map(stable).join(",") + "]"
@@ -56,7 +58,7 @@ const byK = (e) => e.k;
 // Objects keyed by film: same rule per film, and per field inside a film (so clearing a note stays cleared).
 function mergeObj3(server = {}, local = {}, base, inner) {
   const out = {};
-  merge3(objEntries(server), objEntries(local), base ? objEntries(base) : null, byK, (s, l) => s).forEach(({ k }) => {
+  merge3(objEntries(server), objEntries(local), base ? objEntries(base) : null, byK, id).forEach(({ k }) => {
     const s = server[k], l = local[k], b = base ? base[k] : undefined;
     out[k] = s === undefined ? l : l === undefined ? s : inner(s, l, b, !!base && k in base);
   });
@@ -66,7 +68,7 @@ const fields3 = (s, l, b, hasBase) => {
   if (typeof s !== "object" || typeof l !== "object" || !s || !l || Array.isArray(s) || Array.isArray(l)) return pick(s, l, b, hasBase);
   const B = hasBase && b && typeof b === "object" && !Array.isArray(b) ? b : null;
   const out = {};
-  merge3(objEntries(s), objEntries(l), B ? objEntries(B) : null, byK, (x) => x).forEach(({ k }) => {
+  merge3(objEntries(s), objEntries(l), B ? objEntries(B) : null, byK, id).forEach(({ k }) => {
     if (!(k in l)) { out[k] = s[k]; return; }
     if (!(k in s)) { out[k] = l[k]; return; }
     const bv = B ? B[k] : undefined, fieldBase = !!B && k in B;
@@ -97,13 +99,13 @@ function watchLog3(server, local, base, handled) {
   merge3(S.filter((x) => !unlogged(x)), L.filter((x) => !unlogged(x)), base ? flatWatches(base) : null, wk,
     (s, l, b, hasBase) => ({ film: l.film, e: pick(s.e, l.e, b && b.e, hasBase) }))
     .forEach(({ film, e }) => { (out[film] = out[film] || []).push(e); });
-  Object.values(out).forEach((list) => list.sort((x, y) => x.date.localeCompare(y.date)));
+  Object.values(out).forEach((list) => list.sort(byDate));
   return out;
 }
 
 const prefs3 = (s = {}, l = {}, b) => ({
   custom: merge3(s.custom, l.custom, b ? b.custom || [] : null, (c) => c.id),
-  names: mergeObj3(s.names, l.names, b ? b.names || {} : null, (sv, lv, bv, hasBase) => pick(sv, lv, bv, hasBase)),
+  names: mergeObj3(s.names, l.names, b ? b.names || {} : null, pick),
   // Whole list: whichever side changed it (a restore on this device counts as a change, so it sticks).
   hidden: (b ? pick(s.hidden || [], l.hidden || [], b.hidden || [], true) : l.hidden || s.hidden) || [],
 });
@@ -116,23 +118,22 @@ const pins3 = (s = {}, l = {}, b) => Object.fromEntries([...new Set([...Object.k
 const handledApart = (s = {}, l = {}, b = {}) => new Set(Object.keys(l).filter((k) => s[k] === l[k] && !(k in b)).map((k) => l[k]));
 
 export function mergeDocs(server = {}, local = {}, base = null) {
-  const B = base || {};
-  const has = !!base;
+  const was = (field, empty) => (base ? base[field] || empty : null);   // null: no base at all, so nothing counts as deleted
   const merged = {
-    userData: mergeObj3(server.userData, local.userData, has ? B.userData || {} : null, fields3),
-    watchLog: watchLog3(server.watchLog, local.watchLog, has ? B.watchLog || {} : null, handledApart(server.lbSeen, local.lbSeen, B.lbSeen)),
-    added: merge3(server.added, local.added, has ? B.added || [] : null, fkey),
-    customTags: merge3(server.customTags, local.customTags, has ? B.customTags || [] : null, id),
-    programs: merge3(server.programs, local.programs, has ? B.programs || [] : null, (p) => p.id),
-    labels: merge3(server.labels, local.labels, has ? B.labels || [] : null, id),
-    deck: merge3(server.deck, local.deck, has ? B.deck || [] : null, (d) => d.key),
-    reviews: merge3(server.reviews, local.reviews, has ? B.reviews || [] : null, (r) => r.id),
-    feelPrefs: prefs3(server.feelPrefs, local.feelPrefs, has ? B.feelPrefs || {} : null),
-    seasonPrefs: prefs3(server.seasonPrefs, local.seasonPrefs, has ? B.seasonPrefs || {} : null),
-    pins: pins3(server.pins, local.pins, has ? B.pins || {} : null),
+    userData: mergeObj3(server.userData, local.userData, was("userData", {}), fields3),
+    watchLog: watchLog3(server.watchLog, local.watchLog, was("watchLog", {}), handledApart(server.lbSeen, local.lbSeen, base?.lbSeen)),
+    added: merge3(server.added, local.added, was("added", []), fkey),
+    customTags: merge3(server.customTags, local.customTags, was("customTags", []), id),
+    programs: merge3(server.programs, local.programs, was("programs", []), (p) => p.id),
+    labels: merge3(server.labels, local.labels, was("labels", []), id),
+    deck: merge3(server.deck, local.deck, was("deck", []), (d) => d.key),
+    reviews: merge3(server.reviews, local.reviews, was("reviews", []), (r) => r.id),
+    feelPrefs: prefs3(server.feelPrefs, local.feelPrefs, was("feelPrefs", {})),
+    seasonPrefs: prefs3(server.seasonPrefs, local.seasonPrefs, was("seasonPrefs", {})),
+    pins: pins3(server.pins, local.pins, was("pins", {})),
     // Challenge slots: per slot, then per field (a tick on the phone and a note written elsewhere both stick).
-    cop: mergeObj3(server.cop, local.cop, has ? B.cop || {} : null, fields3),
-    lbSeen: mergeObj3(server.lbSeen, local.lbSeen, has ? B.lbSeen || {} : null, pick),
+    cop: mergeObj3(server.cop, local.cop, was("cop", {}), fields3),
+    lbSeen: mergeObj3(server.lbSeen, local.lbSeen, was("lbSeen", {}), pick),
   };
   // A field the cloud's copy doesn't have at all was dropped by a device on an older build that doesn't know it, not
   // cleared by you (that leaves an empty list): keep what's here.

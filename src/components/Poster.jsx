@@ -29,6 +29,15 @@ export const Poster = memo(function Poster({ path, title, size = "w342", classNa
     </div>
   );
 });
+// A person's photo, or their initials while there's none.
+export function PersonPhoto({ name, photo }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <span className="director-photo">
+      {photo && !failed ? <img src={img(photo, "w185")} alt="" onError={() => setFailed(true)} /> : <span>{name.split(" ").map((w) => w[0]).slice(0, 2).join("")}</span>}
+    </span>
+  );
+}
 // A banner that fades in when it arrives instead of popping.
 export function Banner({ path, pos = "center", sharp = false }) {
   const [shown, onLoad] = useArrived(path);

@@ -10,9 +10,11 @@ import { Poster } from "../components/Poster.jsx";
 import { Sheet } from "../components/Sheet.jsx";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+// On its last day. Decks of a day or two never say so: every film would.
+const leavingSoon = (it, days) => days > 2 && dayDiff(it.added) >= days - 1;
 const deckAge = (it, days, long) => {
   const d = dayDiff(it.added);
-  if (d >= days - 1 && days > 2) return "Leaves tomorrow";
+  if (leavingSoon(it, days)) return "Leaves tomorrow";
   if (d <= 0) return long ? "Added today" : "Today";
   if (d === 1) return long ? "Added yesterday" : "Yesterday";
   if (d < 7) { const w = WEEKDAYS[dayDate(it.added).getDay()]; return long ? "Added " + w : w; }
@@ -33,7 +35,6 @@ export function deckPairOf(ix, list) {
   return best;
 }
 function DeckPairCard({ pair, finish, onPair }) {
-  if (!pair) return null;
   const plan = nightPlan(pair.a, pair.b, finish, getPref("shelf-break-min", 15));
   const fin = (FINISH.find((x) => x[0] === finish) || [0, "11 PM"])[1];
   return (
@@ -65,7 +66,7 @@ export function DeckShelf({ deck, days, onOpen, onRemove, onSeeAll, onReorder })
       {deck.length ? (
         <div className="shelf-row" data-reorder ref={setRow}>
           {deck.map((x) => {
-            const fading = dayDiff(x.added) >= days - 1 && days > 2;
+            const fading = leavingSoon(x, days);
             return (
               <div key={x.key} className={"deck-tile" + (fading ? " fading" : "") + (x.tonight ? " tonight" : "")}>
                 <button className="shelf-item" data-key={x.key} onClick={() => onOpen(x.f)} onPointerDown={() => preloadFilm(x.f)}
@@ -114,8 +115,7 @@ function DeckRows({ title, list, days, leaving, onOpen, onPin, onRemove, onKeep,
 }
 export function DeckPage({ deck, days, pair, finish, onOpen, onPin, onRemove, onKeep, onReorder, onMenu, onAdd, onPair }) {
   const tonight = deck.find((x) => x.tonight);
-  const fresh = deck.filter((x) => !(dayDiff(x.added) >= days - 1 && days > 2));
-  const fading = deck.filter((x) => !fresh.includes(x));
+  const fresh = deck.filter((x) => !leavingSoon(x, days)), fading = deck.filter((x) => leavingSoon(x, days));
   const total = totalRuntime(deck);
   // A section's new order goes back into the places its films hold in the whole deck; the other section's films stay put.
   const section = (title, list, leaving) => list.length > 0 && (

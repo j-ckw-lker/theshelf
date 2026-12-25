@@ -1,17 +1,18 @@
 // Background upkeep of your data, run from the app shell. Each job is idempotent: it does nothing once its work is done.
 import { useEffect, useMemo, useRef } from "react";
 import { fkey } from "../lib.js";
-import { isDigital } from "./copies.js";
-import { tmdb, shapeTmdbMovie } from "../services/tmdb.js";
+import { isDigital, digitalQuality } from "./copies.js";
+import { fetchFilm, findMovie } from "../services/tmdb.js";
 import { warmPosterCache } from "../services/offline.js";
 import { bestDigital } from "./film.js";
 import { loadHistory, findHistory } from "./history.js";
 import { pendingRenames } from "./renames.js";
 
-// Device keys nothing reads any more: the wishlist (binned and deleted Dec 2026), its October imports, the old streaming cache,
+// Device keys nothing reads any more: the wishlist (binned and deleted Dec 2026), its October imports, the old streaming and
+// poster color caches,
 // the one-time Gem tagging (done and synced; on a new phone it ran before sync and made an empty phone look used).
 const RETIRED_KEYS = ["shelf-stream-v1", "shelf-want", "shelf-want-art", "shelf-import-orbit-amazon-2026-10", "shelf-import-amazon-full-2026-10-12",
-  "shelf-gems-2026-12"];
+  "shelf-gems-2026-12", "shelf-colors"];
 
 export function useBackgroundChores(D, films) {
   useEffect(() => { try { RETIRED_KEYS.forEach((k) => localStorage.removeItem(k)); } catch {} }, []);
@@ -20,8 +21,7 @@ export function useBackgroundChores(D, films) {
   useEffect(() => {
     Object.entries(D.userData).forEach(([k, u]) => {
       if (!(u.copies || []).some(isDigital)) return;
-      const qs = u.copies.filter(isDigital).map((c) => c.format.replace(/^Digital\s*/, ""));
-      D.updateFilm(k, { copies: u.copies.filter((c) => !isDigital(c)), ...(u.digital === undefined ? { digital: bestDigital(qs) } : {}) });
+      D.updateFilm(k, { copies: u.copies.filter((c) => !isDigital(c)), ...(u.digital === undefined ? { digital: bestDigital(u.copies.filter(isDigital).map(digitalQuality)) } : {}) });
     });
   }, [D.userData]);
 
@@ -76,12 +76,8 @@ export function useBackgroundChores(D, films) {
     D.added.filter((f) => bare(f) && !tried.current.has(fkey(f))).forEach(async (f) => {
       tried.current.add(fkey(f));
       try {
-        let id = f.tmdb;
-        if (!id) {
-          const found = (await tmdb("/search/movie", { query: f.name, year: f.year })).results || [];
-          id = (found.find((r) => (r.release_date || "").startsWith(f.year)) || found[0])?.id;
-        }
-        if (id) D.patchAdded(fkey(f), shapeTmdbMovie(await tmdb(`/movie/${id}`, { append_to_response: "credits,images,keywords", include_image_language: "en,null" })));
+        const id = f.tmdb || (await findMovie(f.name, f.year))?.id;
+        if (id) D.patchAdded(fkey(f), await fetchFilm(id));
       } catch {}
     });
   }, [D.added]);

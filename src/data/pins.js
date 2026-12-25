@@ -5,10 +5,21 @@ export const PIN_DEFAULTS = {
   library: ["format:4K", "format:Blu-ray", "format:DVD"], // "group:option" from the Library's filter groups
   tonight: ["length:u100", "mood:comfort", "seen:never"], // "group:option" from Tonight's filters (shelves.js makeFilters)
 };
+// A few get shorter names on the row than in the sheet.
+const PIN_NAMES = { tonight: { "length:u100": "100 min", "seen:never": "Unseen" } };
+export const pinKey = (group, option) => group + ":" + option;
 // Holding a chip in a filter sheet reads its data-pin, and every screen with pins listens: Library's chips carry the bare
 // key, Tonight's carry "tonight/<key>", so neither screen can pin the other's chip. The pinned rows themselves are
-// data-reorder rows (hooks.js useDragReorder): hold and drag to reorder, hold and let go to unpin.
+// data-reorder rows (components/PinRow.jsx): hold and drag to reorder, hold and let go to unpin.
+export const pinData = (surface, key) => (surface === "library" ? key : surface + "/" + key);
 export const pinsFor = (pins, surface) => pins?.[surface] || PIN_DEFAULTS[surface] || [];
+// A pin's filter in a screen's groups ([group, name, [[option, label, test], …]]), as [group, option, label]; null once that option is gone.
+export const pinnedOption = (surface, groups, key) => {
+  const i = key.indexOf(":"), g = key.slice(0, i), k = key.slice(i + 1);
+  const o = groups.find((x) => x[0] === g)?.[2].find((x) => x[0] === k);
+  return o ? [g, k, PIN_NAMES[surface]?.[key] || o[1]] : null;
+};
+export const pinnedOptions = (surface, groups, pins) => pinsFor(pins, surface).map((key) => pinnedOption(surface, groups, key)).filter(Boolean);
 // Next pins after tapping `key` on `surface`: unpinned → added at the end, pinned → removed.
 export const togglePin = (pins, surface, key) => {
   const cur = pinsFor(pins, surface);

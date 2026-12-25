@@ -7,17 +7,17 @@ import { FEELS, TAGS } from "../data/shelves.js";
 import { SEASONS } from "../data/seasons.js";
 import { textMatch } from "../lib.js";
 import { KNOWN_LABELS } from "../data/copies.js";
-import { usePref } from "../data/prefs.js";
+import { useHiddenTags } from "../data/prefs.js";
 
 // Feels and seasons work the same way (built-ins you can rename or hide, your own on top), so one pair of screens serves both.
 const KINDS = {
   feel: {
     title: "Feels", built: FEELS, of: (f) => f.themes, toggle: toggleThemeOf, pick: "feelpick", hiddenFrom: "filters, Home and film pages",
-    data: (D) => ({ cfg: D.feelPrefs, add: D.addFeel, rename: D.renameFeel, hide: D.hideFeel, restore: D.restoreFeel, remove: D.removeFeel }),
+    cfg: (D) => D.feelPrefs, edits: (D) => D.feels,
   },
   season: {
     title: "Seasons", built: SEASONS, of: (f) => f.seasons || [], toggle: toggleSeasonOf, pick: "seasonpick", hiddenFrom: "filters and film pages",
-    data: (D) => ({ cfg: D.seasonPrefs, add: D.addSeason, rename: D.renameSeason, hide: D.hideSeason, restore: D.restoreSeason, remove: D.removeSeason }),
+    cfg: (D) => D.seasonPrefs, edits: (D) => D.seasons,
   },
 };
 const clean = (s) => (s || "").trim().replace(/\s+/g, " ");
@@ -115,11 +115,11 @@ export function GroupPick({ kind, id, name, films, D }) {
   );
 }
 export function GroupsView({ kind, films, D, onPush }) {
-  const { title, built, of, pick, hiddenFrom, data } = KINDS[kind];
-  const { cfg, add, rename, hide, restore, remove } = data(D);
+  const { title, built, of, pick, hiddenFrom, cfg, edits } = KINDS[kind];
+  const { add, rename, hide, restore, remove } = edits(D);
   const edit = useEditing(rename);
   const [adding, setAdding] = useState(false);
-  const { hidden = [], names = {}, custom = [] } = cfg;
+  const { hidden = [], names = {}, custom = [] } = cfg(D);
   const count = (id) => films.filter((f) => of(f).includes(id)).length;
   const builtins = built.map(([id, t]) => [id, names[id] || t, count(id)]);
   const row = (id, label, n, onRemove) => edit.editing
@@ -159,8 +159,7 @@ export function TagsView({ films, D }) {
   const edit = useEditing((from, to) => { if (to !== from && !TAGS[to]) D.renameTag(from, to); });
   const [adding, setAdding] = useState(false);
   const count = (k) => films.filter((f) => f.rawTags.includes(k)).length;
-  const [hiddenTagsPref, setHiddenTags] = usePref("shelf-hidden-tags", "");
-  const hidden = hiddenTagsPref.split(",").filter(Boolean);
+  const [hidden, setHidden] = useHiddenTags();
   const typed = D.labels.filter((l) => !KNOWN_LABELS.includes(l));
   const builtins = Object.entries(TAGS).map(([k, l]) => [k, l, count(k)]);
   const row = (id, label, n, onRemove, canRename) => edit.editing
@@ -172,11 +171,11 @@ export function TagsView({ films, D }) {
       <section>
         <div className="section-label caps pref-sec">Built-in tags</div>
         <div className="you-group">
-          {builtins.filter(([k]) => !hidden.includes(k)).map(([k, l, n]) => row(k, l, n, () => setHiddenTags([...hidden, k].join(",")), false))}
+          {builtins.filter(([k]) => !hidden.includes(k)).map(([k, l, n]) => row(k, l, n, () => setHidden([...hidden, k]), false))}
           {hidden.length === builtins.length && <Note>All built-in tags removed.</Note>}
         </div>
         <p className="foot pref-foot">Removing one hides it everywhere: on films, in filters and its Home shelf{hidden.includes("sell") ? "" : ", and for Sell, the Hide films tagged Sell switch"}. Films keep it quietly, so restoring brings everything back.</p>
-        <RemovedList items={builtins.filter(([k]) => hidden.includes(k))} onRestore={(k) => setHiddenTags(hidden.filter((x) => x !== k).join(","))} />
+        <RemovedList items={builtins.filter(([k]) => hidden.includes(k))} onRestore={(k) => setHidden(hidden.filter((x) => x !== k))} />
       </section>
       <section>
         <div className="dir-sub pref-sec"><span className="section-label caps">Your tags</span><button className="link" onClick={() => setAdding(true)}>New tag</button></div>
