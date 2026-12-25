@@ -1,6 +1,6 @@
 // Bundled films whose title or year was corrected. Everything you save is filed under "name|year", so it moves to the new key.
 import { fkey } from "../lib.js";
-import { entriesOf } from "./merge.js";
+import { entriesOf, byDate } from "./merge.js";
 
 const RENAMED = { "Dawn of the Dead|1978": "Dawn of the Dead|2004" }; // the disc is the 2004 remake
 
@@ -24,7 +24,7 @@ export const MOVE = {
     if (!w[from]) return w;
     const { [from]: old, ...rest } = w;
     const days = new Map([...entriesOf(old), ...entriesOf(rest[to])].map((e) => [e.date, e]));
-    return { ...rest, [to]: [...days.values()].sort((a, b) => a.date.localeCompare(b.date)) };
+    return { ...rest, [to]: [...days.values()].sort(byDate) };
   },
   deck: (d, from, to) => (d.some((x) => x.key === from) && d.some((x) => x.key === to) ? d.filter((x) => x.key !== from) : rekey(["key"])(d, from, to)),
   programs: rekey(["a", "b"]),

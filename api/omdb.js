@@ -3,16 +3,11 @@
 // The app asks by TMDB id; this looks up the IMDb id on TMDB (server-side, with TMDB_API_KEY), then asks OMDb.
 // Until OMDB_API_KEY exists it answers 503 and the app simply hides scores.
 import { fromThisSite } from "./_lib/origin.js";
-
-const tmdbKey = () => (process.env.TMDB_API_KEY || process.env.TMDB || "").trim();
+import { hasTmdbKey, tmdbFetch } from "./_lib/tmdb.js";
 
 async function imdbIdFor(tmdbId) {
-  const key = tmdbKey();
-  if (!key) throw new Error("TMDB_API_KEY isn't set.");
-  const url = new URL(`https://api.themoviedb.org/3/movie/${tmdbId}/external_ids`);
-  const headers = { accept: "application/json" };
-  if (key.length > 40) headers.authorization = "Bearer " + key; else url.searchParams.set("api_key", key);
-  const r = await fetch(url, { headers });
+  if (!hasTmdbKey()) throw new Error("TMDB_API_KEY isn't set.");
+  const r = await tmdbFetch(`/movie/${tmdbId}/external_ids`);
   if (!r.ok) throw new Error("Couldn't reach TMDB for the IMDb id.");
   const j = await r.json().catch(() => null);
   if (!j || typeof j !== "object") throw new Error("TMDB returned an invalid IMDb id response.");
@@ -20,7 +15,6 @@ async function imdbIdFor(tmdbId) {
 }
 
 const num = (s) => { const n = parseFloat(String(s || "").replace(/[^0-9.]/g, "")); return Number.isFinite(n) ? n : null; };
-
 
 export default async function handler(req, res) {
   if (!fromThisSite(req)) return res.status(403).json({ error: "Only The Shelf can use this." });

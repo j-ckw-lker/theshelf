@@ -1,5 +1,5 @@
 // Share card designs drawn with the canvas kit (components/sharecard.js): the year's one-sheet and double-feature bills.
-import { cardCanvas, cardPoster, alpha, gridCells } from "../components/sharecard.js";
+import { cardCanvas, cardHeight, cardPoster, alpha, gridCells } from "../components/sharecard.js";
 import { runtimeLabel } from "../lib.js";
 
 // A poster blurred the way every browser can (Safari's canvas has no filter): drawn tiny, then stretched back up.
@@ -26,7 +26,7 @@ const SHEET_COLS = 5, SHEET_ROWS = 3;
 export const SHEET_POSTERS = SHEET_COLS * SHEET_ROWS;   // how many films the one sheet shows
 export const YEAR_LAYOUTS = [["onesheet", "One sheet"], ["wall", "Poster wall"]];
 export async function drawYear(st, yr, { look, size = "post", layout = "onesheet", posters = [], min = 0, sc = 1 }) {
-  const W = 1080, H = size === "story" ? 1920 : 1350;
+  const W = 1080, H = cardHeight(size);
   const K = await cardCanvas(look, W, H, sc), { g, P } = K;
   const story = size === "story", wall = layout === "wall", band = story ? 820 : 700;
   if (wall) {
@@ -38,24 +38,24 @@ export async function drawYear(st, yr, { look, size = "post", layout = "onesheet
     veil.addColorStop(0, alpha(P.bg, 0.86)); veil.addColorStop(0.5, alpha(P.bg, 0.8)); veil.addColorStop(1, alpha(P.bg, 0.92));
     g.fillStyle = veil; g.fillRect(0, 0, W, H);
   } else {
-  // The mosaic: rows of posters running off both edges.
-  const cols = SHEET_COLS, gap = 8, pw = (W + 120 - (cols - 1) * gap) / cols, ph = pw * 1.5;
-  const n = Math.min(posters.length, SHEET_POSTERS), ims = await K.posters(posters.slice(0, n).map((p) => p.path), pw);
-  for (let i = 0; i < SHEET_POSTERS && n; i++) {
-    const r = Math.floor(i / cols), c = i % cols, x = -60 + c * (pw + gap), y = -40 + r * (ph + gap);
-    K.poster(ims[i % n], x, y, pw, ph);
-  }
-  const fade = g.createLinearGradient(0, band * 0.25, 0, band + 40);
-  fade.addColorStop(0, alpha(P.bg, 0)); fade.addColorStop(0.5, alpha(P.bg, 0.55)); fade.addColorStop(0.8, alpha(P.bg, 0.92)); fade.addColorStop(1, P.bg);
-  g.fillStyle = fade; g.fillRect(0, 0, W, band + 41);
-  g.fillStyle = P.bg; g.fillRect(0, band + 40, W, H - band - 40);
+    // The mosaic: rows of posters running off both edges.
+    const cols = SHEET_COLS, gap = 8, pw = (W + 120 - (cols - 1) * gap) / cols, ph = pw * 1.5;
+    const n = Math.min(posters.length, SHEET_POSTERS), ims = await K.posters(posters.slice(0, n).map((p) => p.path), pw);
+    for (let i = 0; i < SHEET_POSTERS && n; i++) {
+      const r = Math.floor(i / cols), c = i % cols, x = -60 + c * (pw + gap), y = -40 + r * (ph + gap);
+      K.poster(ims[i % n], x, y, pw, ph);
+    }
+    const fade = g.createLinearGradient(0, band * 0.25, 0, band + 40);
+    fade.addColorStop(0, alpha(P.bg, 0)); fade.addColorStop(0.5, alpha(P.bg, 0.55)); fade.addColorStop(0.8, alpha(P.bg, 0.92)); fade.addColorStop(1, P.bg);
+    g.fillStyle = fade; g.fillRect(0, 0, W, band + 41);
+    g.fillStyle = P.bg; g.fillRect(0, band + 40, W, H - band - 40);
   }
   // Title block (on the wall it sits in the middle of the card).
   let y = wall ? (story ? 470 : 330) : band - (story ? 40 : 110);
   g.fillStyle = P.acc; g.font = `700 30px ${P.body}`; K.spaced("THE SHELF PRESENTS", W / 2, y, 8, "center");
   y += story ? 250 : 230;
   g.fillStyle = P.ink; K.shrink(yr, (s) => `800 ${s}px ${P.disp}`, story ? 300 : 270, W - 120);
-  g.textAlign = "center"; g.fillText(yr, W / 2, y); g.textAlign = "left";
+  K.center(yr, W / 2, y);
   y += 66;
   g.fillStyle = P.ink; g.font = `600 34px ${P.body}`; K.spaced("MY YEAR IN FILM", W / 2, y, 10, "center");
   // The headline numbers: watches, films, hours, average.
@@ -68,7 +68,7 @@ export async function drawYear(st, yr, { look, size = "post", layout = "onesheet
   big.forEach(([v, l], i) => {
     const cx = W / 2 + (i - (big.length - 1) / 2) * col;
     g.fillStyle = P.ink; K.shrink(v, (z) => `800 ${z}px ${P.disp}`, big.length === 4 ? (story ? 92 : 82) : (story ? 104 : 92), col - 24);
-    g.textAlign = "center"; g.fillText(v, cx, y); g.textAlign = "left";
+    K.center(v, cx, y);
     g.fillStyle = P.acc; g.font = `700 ${big.length === 4 ? 21 : 24}px ${P.body}`; K.spaced(l, cx, y + 44, big.length === 4 ? 4 : 5, "center");
   });
   // Billing block.
@@ -88,7 +88,7 @@ export async function drawYear(st, yr, { look, size = "post", layout = "onesheet
     st.months.forEach((m, i) => {
       const h = Math.max(4, (m.n / top) * hMax), x = x0 + i * (bw + bg2);
       g.fillStyle = m === st.busiest ? P.accBg : alpha(P.ink, 0.22); K.rr(x, y + hMax - h, bw, h, 6); g.fill();
-      g.fillStyle = P.dim; g.font = `700 22px ${P.body}`; g.textAlign = "center"; g.fillText(m.label[0], x + bw / 2, y + hMax + 36); g.textAlign = "left";
+      g.fillStyle = P.dim; g.font = `700 22px ${P.body}`; K.center(m.label[0], x + bw / 2, y + hMax + 36);
     });
   }
   const foot = "THE SHELF" + (wall && min ? " · POSTERS " + (min === 5 ? "5★ ONLY" : min + "★ AND UP") : "");
@@ -100,7 +100,7 @@ export async function drawYear(st, yr, { look, size = "post", layout = "onesheet
 // night: { a, b, title, reasons: [text], start: "7:40 PM", total: minutes, brk: minutes }
 export const DOUBLE_LAYOUTS = [["bill", "Double bill"], ["marquee", "Marquee"]];
 export async function drawDouble(night, { look, size = "post", layout = "bill", sc = 1 }) {
-  const W = 1080, H = size === "story" ? 1920 : 1350, story = size === "story";
+  const W = 1080, H = cardHeight(size), story = size === "story";
   const K = await cardCanvas(look, W, H, sc), { g, P } = K;
   const { a, b } = night;
   const [ia, ib] = await Promise.all([a, b].map((f) => (f.posterPath ? cardPoster(f.posterPath, 500) : null)));
@@ -121,18 +121,18 @@ export async function drawDouble(night, { look, size = "post", layout = "bill", 
     g.fillStyle = P.accBg; g.font = `700 30px ${P.body}`; K.spaced(story ? "TONIGHT · DOUBLE FEATURE" : "TONIGHT ONLY", W / 2, my + 108, 10, "center");
     g.restore();
     // White letterboard rows.
-    const board = (t, y, s) => { g.fillStyle = "#f4efe6"; const sz = K.shrink(t, (z) => `800 ${z}px ${P.disp}`, s, mw - 150); g.textAlign = "center"; g.fillText(t, W / 2, y); g.textAlign = "left"; return sz; };
+    const board = (t, y, s) => { g.fillStyle = "#f4efe6"; const sz = K.shrink(t, (z) => `800 ${z}px ${P.disp}`, s, mw - 150); K.center(t, W / 2, y); return sz; };
     const rowH = story ? 170 : 140;
     let y = my + (story ? 290 : 250);
     g.strokeStyle = "rgba(255,255,255,0.12)"; g.lineWidth = 2;
     for (let i = 0; i < 4; i++) { const ly = y + 30 + i * rowH - rowH; g.beginPath(); g.moveTo(mx + 70, ly); g.lineTo(mx + mw - 70, ly); g.stroke(); }
     board(a.name.toUpperCase(), y, story ? 120 : 104);
-    g.fillStyle = P.accBg; g.font = `italic 700 ${story ? 64 : 56}px ${P.disp}`; g.textAlign = "center"; g.fillText("plus", W / 2, y + rowH * 0.78); g.textAlign = "left";
+    g.fillStyle = P.accBg; g.font = `italic 700 ${story ? 64 : 56}px ${P.disp}`; K.center("plus", W / 2, y + rowH * 0.78);
     board(b.name.toUpperCase(), y + rowH * 1.62, story ? 120 : 104);
     g.fillStyle = "rgba(244,239,230,0.7)"; g.font = `600 26px ${P.body}`;
     const yrs = `${a.year}${a.runtime ? " · " + runtimeLabel(a.runtime) : ""}   /   ${b.year}${b.runtime ? " · " + runtimeLabel(b.runtime) : ""}`;
     K.spaced(yrs, W / 2, y + rowH * 1.62 + 70, 3, "center");
-    if (night.title) { g.fillStyle = P.accBg; g.font = `italic 600 44px ${P.disp}`; g.textAlign = "center"; g.fillText(K.fit(night.title, mw - 160), W / 2, my + mh - 150); g.textAlign = "left"; }
+    if (night.title) { g.fillStyle = P.accBg; g.font = `italic 600 44px ${P.disp}`; K.center(K.fit(night.title, mw - 160), W / 2, my + mh - 150); }
     g.fillStyle = "rgba(244,239,230,0.75)"; g.font = `600 24px ${P.body}`; K.spaced(K.fit(when, mw - 160), W / 2, my + mh - 80, 3, "center");
     g.fillStyle = P.ink; g.font = `600 22px ${P.body}`; K.spaced("THE SHELF", W / 2, H - 56, 8, "center");
     return K.blob();
@@ -144,7 +144,7 @@ export async function drawDouble(night, { look, size = "post", layout = "bill", 
   g.fillStyle = P.acc; g.font = `700 28px ${P.body}`; K.spaced("A DOUBLE FEATURE", W / 2, y, 9, "center");
   y += 100;
   g.fillStyle = P.ink; K.shrink(name, (s) => `800 ${s}px ${P.disp}`, story ? 110 : 92, W - 140);
-  g.textAlign = "center"; g.fillText(name, W / 2, y); g.textAlign = "left";
+  K.center(name, W / 2, y);
   const py = y + 70;
   [[a, ia], [b, ib]].forEach(([f, im], i) => {
     const x = x0 + i * (pw + gap);
@@ -152,7 +152,7 @@ export async function drawDouble(night, { look, size = "post", layout = "bill", 
     K.poster(im, x, py, pw, ph, 14, f.name);
     // Running order.
     g.fillStyle = P.accBg; g.beginPath(); g.arc(x + 44, py + 44, 28, 0, Math.PI * 2); g.fill();
-    g.fillStyle = P.bg; g.font = `800 32px ${P.body}`; g.textAlign = "center"; g.fillText(String(i + 1), x + 44, py + 56); g.textAlign = "left";
+    g.fillStyle = P.bg; g.font = `800 32px ${P.body}`; K.center(String(i + 1), x + 44, py + 56);
     g.fillStyle = P.ink; g.font = `700 40px ${P.disp}`;
     const lines = K.wrap(f.name, x, py + ph + 64, pw, 46, 2);
     g.fillStyle = P.dim; g.font = `500 28px ${P.body}`; g.fillText([f.year, runtimeLabel(f.runtime)].filter(Boolean).join(" · "), x, py + ph + 64 + lines * 46 + 4);
@@ -160,11 +160,11 @@ export async function drawDouble(night, { look, size = "post", layout = "bill", 
   // The ampersand between them.
   const ay = py + ph / 2;
   g.fillStyle = P.bg; g.beginPath(); g.arc(W / 2, ay, 50, 0, Math.PI * 2); g.fill();
-  g.fillStyle = P.acc; g.font = `italic 700 72px ${P.disp}`; g.textAlign = "center"; g.fillText("&", W / 2, ay + 25); g.textAlign = "left";
+  g.fillStyle = P.acc; g.font = `italic 700 72px ${P.disp}`; K.center("&", W / 2, ay + 25);
   let fy = py + ph + 190;
   if (night.reasons?.length) {
-    g.fillStyle = P.ink; g.font = `italic 500 36px ${P.disp}`; g.textAlign = "center";
-    g.fillText(K.fit(night.reasons.slice(0, 2).join(" · ").replace(/^\w/, (c) => c.toUpperCase()), W - 160), W / 2, fy); g.textAlign = "left";
+    g.fillStyle = P.ink; g.font = `italic 500 36px ${P.disp}`;
+    K.center(K.fit(night.reasons.slice(0, 2).join(" · ").replace(/^\w/, (c) => c.toUpperCase()), W - 160), W / 2, fy);
     fy += 70;
   }
   g.fillStyle = P.rule; g.fillRect(140, fy - 36, W - 280, 2);

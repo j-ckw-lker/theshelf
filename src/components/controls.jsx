@@ -44,6 +44,27 @@ export const SegRow = ({ label, value, options, onChange }) => (
     </div>
   </div>
 );
+// The year on a page's title line, tapped to change it.
+export const YearPick = ({ value, years, onChange }) => (
+  <label className="chip chip-x diary-year">
+    {value}<Icon d={I.down} size={11} sw={2.8} />
+    <select value={value} onChange={(e) => onChange(e.target.value)} aria-label="Year">
+      {years.map((y) => <option key={y} value={y}>{y}</option>)}
+    </select>
+  </label>
+);
+// The section links under a filter sheet's title. sections: [[element id, name, how many are picked in it], …].
+export const JumpNav = ({ sections }) => (
+  <nav className="fjump" aria-label="Jump to a section">
+    {sections.map(([id, name, n]) => (
+      <button key={id} className={n ? "on" : ""} onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+        {name.split(" ")[0]}{n > 0 && <span className="tnum"> {n}</span>}
+      </button>
+    ))}
+  </nav>
+);
+// A list row you can tap.
+export const RowButton = ({ style, ...rest }) => <button className="list-row" style={{ width: "100%", textAlign: "left", ...style }} {...rest} />;
 // A date box; empty, it says "Pick a date". The picker's Clear sends "".
 export const DateField = ({ value, onChange, className = "", ...input }) => (
   <div className={"field date-field " + (value ? "" : "empty ") + className}>

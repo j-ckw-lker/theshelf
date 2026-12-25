@@ -4,6 +4,7 @@ import { newId } from "../lib.js";
 export const FORMATS = ["4K", "Blu-ray", "DVD", "Other", "Digital 4K", "Digital HD", "Digital SD"];
 // Digital copies carry their resolution in the format name, like discs do (4K UHD = 2160p, Blu-ray = 1080p).
 export const isDigital = (c) => /^Digital/.test(c.format || "");
+export const digitalQuality = (c) => c.format.replace(/^Digital\s*/, "");   // "Digital 4K" -> "4K"
 export const CODE_QUALITIES = ["4K", "HD"];
 // Copies read off a Letterboxd note have placeholder ids (s0, s1…, set in film.js) until you confirm or edit them; saving gives them real ones.
 export const guessId = (i) => "s" + i;

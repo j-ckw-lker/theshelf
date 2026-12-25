@@ -41,3 +41,10 @@ export function shapeTmdbMovie(d) {
   }
   return out;
 }
+// Everything the shelf keeps about one film.
+export const fetchFilm = async (id) => shapeTmdbMovie(await tmdb(`/movie/${id}`, { append_to_response: "credits,images,keywords", include_image_language: "en,null" }));
+// The film a title and year most likely mean: one released that year if TMDB finds it, else its first guess. Undefined when it finds nothing.
+export async function findMovie(title, year) {
+  const found = (await tmdb("/search/movie", { query: title, ...(year ? { year } : {}) })).results || [];
+  return found.find((m) => (m.release_date || "").startsWith(year)) || found[0];
+}

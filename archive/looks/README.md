@@ -33,5 +33,6 @@ The Dec 20 looks (Halation too) are still offered on share cards (Collage, year 
    `src/theme/registry.js`, and remove it from `RETIRED_LOOKS` in `src/theme/card-looks.js` (its live CSS takes over).
    Collage flourishes (Noir blinds, Technicolor frame) are in `app-registry.txt`.
 4. Add it back to `LOOKS_ALL` in `test/visual/shots.cjs` and run the harness.
-The fontsource packages are still in package.json, so no install is needed. After Hours also needs its font imports back in
+Fonts nothing in the app or on the share cards uses are gone from package.json (Dec 25 2026): `npm install` the `@fontsource/…` packages its CSS
+imports. After Hours also needs its font imports back in
 `scripts/gen-looks.py`: `space-grotesk/latin-600`, `dm-mono/latin-400`, `dm-mono/latin-500`.

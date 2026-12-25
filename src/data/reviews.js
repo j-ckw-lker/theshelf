@@ -11,7 +11,7 @@ import { shelfKeyResolver } from "./history.js";
 //    ids: "d:…" written here, "rss:…" from the feed, "lb:…" from the export.
 
 let bundled = null;
-export const loadBundledReviews = () => (bundled ||= import("./bundled/reviews-lb.json").then((m) => m.default.map((r) => ({ ...r, status: "posted" }))));
+const loadBundledReviews = () => (bundled ||= import("./bundled/reviews-lb.json").then((m) => m.default.map((r) => ({ ...r, status: "posted" }))));
 
 // Same film and day counts as the same review: a draft you marked posted gives way to the real one from Letterboxd,
 // and the feed's copy of a review gives way to the export's (which has the boxd.it link).

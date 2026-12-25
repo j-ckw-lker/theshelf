@@ -106,7 +106,7 @@ for f in ["manrope/latin-400", "manrope/latin-500", "manrope/latin-600", "manrop
     out.append(f'@import "@fontsource/{f}.css";')
 
 out.append("\n/* ---------- tokens ---------- */")
-def tokens(selector, t, k):
+def tokens(selector, t):
     hi = rgb(t["text"]); acc = rgb(t["accent"]); bg = rgb(t["bg"])
     over = "rgba(255, 255, 255, %s)" if not t["light"] else f"rgba({hi}, %s)"
     out.append(f'''{selector} {{
@@ -130,10 +130,10 @@ def tokens(selector, t, k):
   --font: {t["body"]}, -apple-system, system-ui, sans-serif;
   --font-display: {t["display"]};
 }}''')
-for k, t in LOOKS.items(): tokens(f'html[data-look="{k}"]', t, k)
-for k, t in DARKS.items(): tokens(f'html[data-look="{k}"][data-tone="dark"]', {**LOOKS[k], **t}, k)
+for k, t in LOOKS.items(): tokens(f'html[data-look="{k}"]', t)
+for k, t in DARKS.items(): tokens(f'html[data-look="{k}"][data-tone="dark"]', {**LOOKS[k], **t})
 
-out.append("\n/* ---------- shared components (all six) ---------- */")
+out.append("\n/* ---------- shared components (all three) ---------- */")
 out.append(sel(ALL, ".hero-top .brand, .intro .brand") + " { display: inline-flex; align-items: center; gap: 9px; font-size: 26px; color: #fff; }")
 out.append(sel(ALL, ".hero-top .brand em, .intro .brand em") + " { font-style: normal; }")
 out.append(sel(ALL, ".hero-top .brand::before, .intro .brand::before") + f''' {{
@@ -151,7 +151,7 @@ out.append(sel(ALL, ".pick-meta span + span::before") + " { content: \"·\"; mar
 out.append(sel(ALL, ".btn") + " { height: 48px; border-radius: var(--r-btn); font-size: 15px; font-weight: 600; transition: transform 0.15s, filter 0.15s; }")
 out.append(sel(ALL, ".btn:active") + " { transform: scale(0.98); }")
 out.append(sel(ALL, ".btn-primary") + " { background: var(--primary); color: var(--on-primary); }")
-out.append(sel(ALL, ".btn-primary:active") + " { filter: brightness(" + "0.92" + "); }")
+out.append(sel(ALL, ".btn-primary:active") + " { filter: brightness(0.92); }")
 out.append(sel(ALL, ".btn-outline") + " { background: var(--surface); border: 1px solid var(--control); color: var(--label); }")
 out.append(sel(ALL, ".sheet-foot .btn") + " { height: 50px; }")
 # chips, segmented controls, search, switches, groups

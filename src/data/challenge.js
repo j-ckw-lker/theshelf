@@ -37,7 +37,7 @@ export function patchCop(cop = {}, id, patch) {
 const GROUPS = [["Actor", "Actors"], ["Director", "Directors"], ["Composer", "Composers"], ["Cinematography", "Cinematography"],
   ["Editor", "Editors"], ["Costume Design", "Costume design"], ["Makeup / Special Effects", "Makeup & effects"], ["Stunts", "Stunts"]];
 export const COP_CREDITS = GROUPS.map((g) => g[0]);
-export const creditGroup = (credit) => (GROUPS.find((g) => g[0].toLowerCase() === credit.trim().toLowerCase()) || [credit, credit.trim()])[1];
+const creditGroup = (credit) => (GROUPS.find((g) => g[0].toLowerCase() === credit.trim().toLowerCase()) || [credit, credit.trim()])[1];
 export function groupByCredit(slots) {
   const order = GROUPS.map((g) => g[1]);
   const at = new Map();

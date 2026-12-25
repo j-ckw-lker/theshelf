@@ -6,7 +6,7 @@ const BORING_KW = new Set([
   "based on novel or book", "based on true story", "biography", "woman director", "murder", "new york city",
   "los angeles, california", "based on video game", "based on young adult novel", "anime", "live action remake",
   "based on play or musical", "based on short story", "based on tv series", "3d", "independent film", "lgbt",
-  "duringcreditsstinger", "based on comic book", "aftercredits stinger", "male friendship", "friendship", "love",
+  "based on comic book", "aftercredits stinger", "male friendship", "friendship", "love",
   "loss of loved one", "sadness", "dying and death", "death", "violence", "family", "husband wife relationship",
   "father son relationship", "father daughter relationship", "mother son relationship", "mother daughter relationship",
   "sibling relationship", "chase", "suicide attempt", "suicide",

@@ -6,11 +6,6 @@ import { loadImg, imgCors, logoPng } from "../services/images.js";
 import { usePref } from "../data/prefs.js";
 import { useState, useEffect, useRef } from "react";
 
-// Logo art when it has really loaded, the plain-type name the rest of the time (still loading, errored, or loaded blank),
-// so the title slot is never empty.
-// Many TMDB title logos are black, made for light posters; on the dark hero they disappear and the film looks
-// untitled. Measure the logo once: a mostly-dark one is shown as a white silhouette, an unreadable one falls back to text.
-// Tones are remembered across launches, so a logo seen once never has to be measured (or flicker) again.
 // ---- Title logos ----
 // A logo file is drawn for a dark banner. Each one is measured once, on a canvas, and remembered ("tone:page") so every
 // page can pick a treatment. Styling lives in styles.css ("Title logos"); looks only decide what a page's background is.
@@ -63,9 +58,8 @@ function LogoTitleArt({ film: f0 }) {
   const film = f0.logo && /\.svg$/i.test(f0.logo) ? { ...f0, logo: logoPng(f0.logo) } : f0;
   const [state, setState] = useState(film.logo ? "loading" : "failed");
   const [art, setArt] = useState(film.logo ? logoArt.get(film.logo) || null : null);
-  // Ask for a readable (CORS) copy when TMDB allows it; if that fails (say an older cached copy that isn't), retry plainly.
   // Ask for the readable (CORS) copy from the first request unless we already know this logo's art or know TMDB won't allow it:
-  // then one download is both the picture and its measurement. (Before, an unknown imgCors.tmdb meant a plain load, which couldn't be measured,
+  // then one download is both the picture and its measurement. If that fails (say an older cached copy that isn't readable), retry plainly. (Before, an unknown imgCors.tmdb meant a plain load, which couldn't be measured,
   // so the title waited for a second download that queued behind every poster on screen.)
   const [cors, setCors] = useState(imgCors.tmdb !== false && !(film.logo && logoArt.has(film.logo)));
   const ref = useRef(null);

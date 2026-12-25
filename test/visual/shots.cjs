@@ -140,7 +140,7 @@ const SCREENS = {
       await p.reload({ waitUntil: 'networkidle' });
       assert.equal(await p.evaluate(() => document.documentElement.dataset.glow), 'subtle');
       await tab(p, 2); await B(p, /^Theme/).click();
-      await p.getByRole('button', { name: 'Off', exact: true }).click();
+      await p.getByRole('group', { name: 'Glow' }).getByRole('button', { name: 'Off' }).click();
       assert.equal(await p.evaluate(() => 'glow' in document.documentElement.dataset), false);
       assert.equal(p.errs.length, 0, p.errs.join('\n'));
       console.log('Glow migration and setting passed');

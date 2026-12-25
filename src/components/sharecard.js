@@ -1,15 +1,13 @@
 // Shareable images: one canvas kit for every card the app makes (year in review, collages, double features), the hook
 // that renders a card from its options, and sharing or saving the result.
 import { useState, useEffect, useRef } from "react";
-import { downloadBlob } from "../lib.js";
-import { img } from "../services/tmdb.js";
-import { loadImg, imgCors } from "../services/images.js";
-import { pool } from "../services/streaming.js";
+import { downloadBlob, pool } from "../lib.js";
+import { withImg } from "../services/images.js";
 import { lookPalette } from "../theme/registry.js";
 
 // Card sizes: a portrait post (4:5) and a story (9:16), both 1080 wide.
 export const CARD_SIZES = [["post", "Post", 1350], ["story", "Story", 1920]];
-const cardHeight = (size) => (CARD_SIZES.find((s) => s[0] === size) || CARD_SIZES[0])[2];
+export const cardHeight = (size) => (CARD_SIZES.find((s) => s[0] === size) || CARD_SIZES[0])[2];
 
 // A canvas in a look: palette, fonts loaded, background painted, plus the drawing helpers every card uses.
 // sc scales the whole card down (picker thumbnails draw at 0.3).
@@ -44,6 +42,8 @@ export async function cardCanvas(look, W, H, sc = 1) {
       for (const ch of t) { g.fillText(ch, cx, y); cx += g.measureText(ch).width + sp; }
       return w;
     },
+    // A line centered on x.
+    center(t, x, y) { g.textAlign = "center"; g.fillText(t, x, y); g.textAlign = "left"; },
     // Posters for a list of TMDB paths at the size a tile needs.
     posters: (paths, w) => pool(paths, 8, async (p) => (p ? cardPoster(p, w) : null)),
     // A poster, or a quiet placeholder with the title when there's no art.
@@ -58,17 +58,12 @@ export async function cardCanvas(look, W, H, sc = 1) {
   return k;
 }
 
-// Posters the canvas can read: TMDB directly if it allows it, else the same image through this site's /api/img (w342 at most).
+// Posters the canvas can read, each loaded once per size.
 const cache = new Map();
 export function cardPoster(path, w) {
   const size = w > 342 ? "w500" : w >= 200 ? "w342" : w >= 100 ? "w185" : "w92";
   const key = size + path;
-  if (!cache.has(key)) cache.set(key, (async () => {
-    if (imgCors.tmdb !== false) {
-      try { const im = await loadImg(img(path, size)); imgCors.tmdb = true; return im; } catch { if (imgCors.tmdb === null) imgCors.tmdb = false; }
-    }
-    try { return await loadImg("/api/img?p=" + encodeURIComponent(path) + "&size=" + (size === "w500" ? "w342" : size)); } catch { cache.delete(key); return null; }   // a miss is asked for again next time
-  })());
+  if (!cache.has(key)) cache.set(key, withImg(path, size, (im) => im).catch(() => { cache.delete(key); return null; }));   // a miss is asked for again next time
   return cache.get(key);
 }
 
@@ -105,7 +100,7 @@ export const alpha = (col, a) => {
 
 // Render a card (or a set of them) whenever its inputs change, and hand back object URLs to show.
 // draw() returns a Blob, or an object of Blobs (picker thumbnails). Every render has a generation number: a slow
-// render that finishes after a newer one started is thrown away, and latest() always resolves to the blob for the
+// render that finishes after a newer one started is thrown away, and share() always sends the card for the
 // newest inputs, so Share never sends the card you just changed away from. URLs are revoked on replacement and unmount.
 export function useCardRender(draw, deps, { delay = 150, enabled = true } = {}) {
   const [out, setOut] = useState({ url: null, blob: null, busy: enabled, error: false });
@@ -138,12 +133,20 @@ export function useCardRender(draw, deps, { delay = 150, enabled = true } = {}) 
       if (w === gen.current.wait) return b;
     }
   };
-  return { ...out, latest };
+  // Straight from the tap when the card is ready: iOS refuses a share sheet that opens late.
+  const share = async (name, title) => shareImage(out.blob && !out.busy ? out.blob : await latest(), name, title);
+  return { ...out, share };
+}
+// The picker thumbnails: one small card per layout, by layout id. One that fails is just left out.
+export async function drawEach(layouts, draw) {
+  const out = {};
+  for (const [k] of layouts) { try { out[k] = await draw(k); } catch {} }
+  return out;
 }
 
 // Share an image through the share sheet where the browser has one, else download it. Returns a message for the UI.
 // iOS only opens the share sheet straight from a tap: when the card was still drawing it may refuse, and a second tap works.
-export async function shareImage(blob, name, title) {
+async function shareImage(blob, name, title) {
   if (!blob) return "Couldn't make the image.";
   try {
     const file = new File([blob], name, { type: "image/png" });

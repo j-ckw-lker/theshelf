@@ -1,9 +1,10 @@
 // Tonight's filters and Home's shelf recipes. Each test takes a derived film
-// (see deriveFilm in App.jsx): genres, countries, keywords, runtime, tags, badges…
+// (see deriveFilm in film.js): genres, countries, keywords, runtime, tags, badges…
 
 import { yearsSince, rng, shuffled, runtimeLabel } from "../lib.js";
 import curatedRaw from "./bundled/curated.json";
 import { seasonList, seasonOptions, seasonActive } from "./seasons.js";
+import { groupList, NO_GROUP_CFG } from "./groups.js";
 
 export const TAGS = {
   comfort: "Comfort",
@@ -15,9 +16,8 @@ export const TAGS = {
 
 const hasGenre = (g) => (f) => f.genres.includes(g);
 const hasKw = (...ks) => (f) => ks.some((k) => f.keywords.includes(k));
-export const isBwTag = (t) => /^(b\s*[&/]\s*w|bw|black\s*(and|&)\s*white)$/i.test(String(t).trim());
+const isBwTag = (t) => /^(b\s*[&/]\s*w|bw|black\s*(and|&)\s*white)$/i.test(String(t).trim());
 const fromCountry = (...cs) => (f) => cs.some((c) => f.countries.includes(c));
-const tagged = (t) => (f) => f.tags.includes(t);
 
 // ─── Tonight's filters ──────────────────────────────────────────────────
 // [key, label, [[optionKey, label, test], …]]. "any" is implied first.
@@ -111,13 +111,12 @@ export const activeFilterLabels = (defs, filters) =>
   });
 
 // ─── Home shelves ───────────────────────────────────────────────────────
-const yearSub = (f) => f.year;
 
 // Feel: hand-picked lists (src/curated.json) of how a film hits. TMDB keywords can't see this, so a person picks.
 // They're stored as themes, so the per-film add/remove on the film page works the same as for keyword themes.
 const curated = Object.fromEntries(Object.entries(curatedRaw).map(([k, v]) => [k, new Set(v)]));
 const inList = (id) => (f) => curated[id].has(f.key);
-export const FEEL_SEEDED = "2026-11-21"; // films that arrive after this and carry no feel show up under "New, no feel yet"
+const FEEL_SEEDED = "2026-11-21"; // films that arrive after this and carry no feel show up under "New, no feel yet"
 
 const VIBES = [
   ["asia", "Japan, Hong Kong & Korea", fromCountry("JP", "HK", "KR")],
@@ -180,22 +179,18 @@ export const ALL_THEMES = [...THEMES, ...FEELS]; // what a film's `themes` can h
 const hasFeel = (f) => f.themes.some((id) => FEEL_IDS.includes(id) || id.startsWith("c:"));
 // Films added after the lists were seeded, with no feel yet: the to-do list for tagging new purchases.
 export const unfelt = (f) => !hasFeel(f) && typeof f.addedKey === "string" && f.addedKey > FEEL_SEEDED;
-// Your Feel setup: built-ins can be renamed or removed, and you can add your own ("c:" ids). cfg = { custom, names, hidden }.
-export const NO_FEEL_CFG = { custom: [], names: {}, hidden: [] };
-export const feelList = (cfg = NO_FEEL_CFG) => [
-  ...FEELS.filter(([id]) => !(cfg.hidden || []).includes(id)).map(([id, title]) => [id, (cfg.names || {})[id] || title]),
-  ...(cfg.custom || []).map((c) => [c.id, c.name]),
-];
+// The feels in use: built-ins and your own (groups.js, "c:" ids).
+export const feelList = (cfg) => groupList(FEELS, cfg);
 export const feelOptions = (list = feelList(), count = () => 1) => [
   ...list.map(([id, title]) => [id, title, (f) => f.themes.includes(id)]).filter((o) => count(o[2]) > 0),
   ["unfelt", "New, no feel yet", unfelt],
 ];
 
-export function buildRecipes(films, customTags = [], feelCfg = NO_FEEL_CFG, seasonCfg = undefined, today = new Date()) {
+export function buildRecipes(films, customTags = [], feelCfg = NO_GROUP_CFG, seasonCfg = NO_GROUP_CFG, today = new Date()) {
   const out = [];
   const add = (r) => {
     const list = films.filter((f) => !f.tags.includes("sell") && r.test(f));
-    if (list.length >= (r.min || 6)) out.push({ sub: yearSub, kind: "vibe", ...r, films: list });
+    if (list.length >= (r.min || 6)) out.push({ sub: (f) => f.year, kind: "vibe", ...r, films: list });
   };
 
   // People: directors with 4+ films, cinematographers and composers with 6+.
@@ -301,9 +296,7 @@ export function dealShelves(recipes, seed, count = 6, pinned = []) {
   }
   const dealOne = (r, pinned) => {   // each shelf shuffles on its own seed, so its films don't move when another shelf comes or goes
     let h = seed | 0; for (const ch of r.id) h = (Math.imul(h, 31) + ch.charCodeAt(0)) | 0;
-    const deal = shuffled(r.films, rng(h >>> 0)).slice(0, 15);
-    return { ...r, pinned, deal: r.order ? deal.sort(r.order) : deal };
+    return { ...r, pinned, deal: shuffled(r.films, rng(h >>> 0)).slice(0, 15) };
   };
-  const out = picked.slice(0, count).map((r) => dealOne(r, false));
-  return [...pins.map((r) => dealOne(r, true)), ...out];
+  return [...pins.map((r) => dealOne(r, true)), ...picked.map((r) => dealOne(r, false))];
 }

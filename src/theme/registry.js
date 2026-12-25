@@ -17,7 +17,7 @@ export function useLookId() {
 }
 // Accent choices per look (Theme > Adjust): one scalar pref "look:option,look:option". Empty = the look's own color,
 // except Now Playing, which always wears one (green unless chosen; older builds kept its choice in shelf-np-accent).
-export const NP_ACCENTS = [["green", "Green", "#2bd46a"], ["midnight", "Midnight", "#233f8f"], ["oxblood", "Oxblood", "#9b1c24"], ["creme", "Creme", "#e9dcc3"]];
+const NP_ACCENTS = [["green", "Green", "#2bd46a"], ["midnight", "Midnight", "#233f8f"], ["oxblood", "Oxblood", "#9b1c24"], ["creme", "Creme", "#e9dcc3"]];
 export const ACCENTS = { ...LOOK_ACCENTS, nowplaying: NP_ACCENTS };
 const accentMapOf = (raw) => Object.fromEntries(String(raw || "").split(",").map((s) => s.split(":")).filter((p) => p[0] && p[1]));
 export function accentOf(look, raw = getPref("shelf-accents", "")) {
@@ -33,8 +33,8 @@ const applyGlow = (g) => { const r = document.documentElement; if (g === "subtle
 export const FILM_TINTS = { default: "strong", options: [["off", "Off"], ["light", "Light"], ["strong", "Strong"]] };
 // Two-tone looks come light or dark: "light", "dark", or "auto" (follows the phone's appearance).
 export const TONES = [["light", "Light"], ["dark", "Dark"], ["auto", "Match phone"]];
-export const darkMQ = typeof window !== "undefined" && window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
-export function applyLook(id, tone = "light") {
+const darkMQ = typeof window !== "undefined" && window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+function applyLook(id, tone = "light") {
   const root = document.documentElement;
   id = lookIdOf(id);
   root.dataset.look = id;

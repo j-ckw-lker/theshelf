@@ -1,6 +1,6 @@
 // Film derivation: bundled data + your overrides (u) -> the film object every screen reads.
 import { fkey, sortKey, letterOf } from "../lib.js";
-import { parseEdition, copyBadges, pkgsOf, canonicalLabel, isDigital, guessId, withRealIds, newlyRedeemed } from "./copies.js";
+import { parseEdition, copyBadges, pkgsOf, canonicalLabel, isDigital, digitalQuality, guessId, withRealIds, newlyRedeemed } from "./copies.js";
 import { filmSeasons } from "./seasons.js";
 import { ALL_THEMES } from "./shelves.js";
 import { entriesOf } from "./merge.js";
@@ -23,7 +23,7 @@ export function deriveFilm(raw, userData, watchLog, hiddenTags = [], customFeels
   // "Digital 4K" copy or a redeemed disc code, unless you've set it on the film page (u.digital, null = none).
   const copies = allCopies.filter((c) => !isDigital(c));
   const digital = u.digital !== undefined ? u.digital
-    : bestDigital([...allCopies.filter(isDigital).map((c) => c.format.replace(/^Digital\s*/, "")), ...copies.filter((c) => c.code && c.codeRedeemed).map((c) => c.code)]);
+    : bestDigital([...allCopies.filter(isDigital).map(digitalQuality), ...copies.filter((c) => c.code && c.codeRedeemed).map((c) => c.code)]);
   const diary = entriesOf(watchLog[key]);
   const logged = diary.length ? diary[diary.length - 1].date : null;
   // Your Letterboxd rating: the one bundled or added with the film, until a later watch in the diary brings a newer one.

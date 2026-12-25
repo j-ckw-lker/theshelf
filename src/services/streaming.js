@@ -5,11 +5,11 @@
 // then ranks them the way it ranks films on your shelf, so the reasons read the same.
 // Streaming availability is TMDB's watch-provider data, which comes from JustWatch.
 
-import { readJSON, store, todayISO } from "../lib.js";
+import { pool, readJSON, store, todayISO } from "../lib.js";
 import { shapeTmdbMovie } from "./tmdb.js";
 import { scorePair } from "../data/pairs.js";
 
-export const REGION = "US";
+const REGION = "US";
 // "Streaming" = a subscription service or free with ads. Rentals and purchases don't count.
 const MONETIZATION = "flatrate|free|ads";
 const KINDS = ["flatrate", "free", "ads"];
@@ -20,17 +20,8 @@ const MIN_SCORE = 2.5; // below this a pair is shared genre and little else
 const STREAM_TTL = 12 * 36e5;
 const PROVIDER_TTL = 14 * 864e5;
 
-// Run async jobs a few at a time.
-export async function pool(items, n, fn) {
-  const out = new Array(items.length);
-  let i = 0;
-  const worker = async () => { while (i < items.length) { const k = i++; out[k] = await fn(items[k], k); } };
-  await Promise.all(Array.from({ length: Math.min(n, items.length) }, worker));
-  return out;
-}
-
 // A TMDB movie shaped like a shelf film, enough for the pair scorer and the cards.
-export function likeFromTmdb(d) {
+function likeFromTmdb(d) {
   const s = shapeTmdbMovie(d);
   const year = (d.release_date || "").slice(0, 4);
   return {
@@ -41,9 +32,20 @@ export function likeFromTmdb(d) {
   };
 }
 
+// A film's TMDB page with its people and keywords, all the scoring needs.
+const fullLook = (tmdb, id) => tmdb(`/movie/${id}`, { append_to_response: "credits,keywords", language: "en-US" });
+// Discover searches cover only films streaming in your region (on your services, if you picked any), out already, an hour or longer.
+const discover = (sort, votes, services) => ({
+  watch_region: REGION, with_watch_monetization_types: MONETIZATION, sort_by: sort, "vote_count.gte": votes,
+  "with_runtime.gte": 60, include_adult: "false", language: "en-US", "primary_release_date.lte": todayISO(),
+  ...(services.length ? { with_watch_providers: services.join("|") } : {}),
+});
+// The n rarest keywords on the shelf's measure, each its own search so one vague keyword can't drown the rest.
+const rarest = (ix, keywords, n) => keywords.map((k) => ({ ...k, w: ix.idfExt(k.name) })).filter((k) => k.w > 0).sort((a, b) => b.w - a.w).slice(0, n);
+
 // One film as the anchor: shaped like a shelf film, plus the TMDB ids that discover searches are built from.
-export async function loadAnchor(tmdb, id) {
-  const d = await tmdb(`/movie/${id}`, { append_to_response: "credits,keywords", language: "en-US" });
+async function loadAnchor(tmdb, id) {
+  const d = await fullLook(tmdb, id);
   const crew = d.credits?.crew || [];
   const people = (...jobs) => [...new Set(crew.filter((c) => jobs.includes(c.job)).map((c) => c.id))];
   return {
@@ -101,29 +103,14 @@ export function peekStreaming(anchorId, services = []) {
 // Best streaming partners for one film. `owned` is the set of TMDB ids already on your shelf; those never come back
 // (the shelf's own partners cover them). Show the items through stillStreaming. Resolves to [{ key, a, b, score, reasons, stream: {on, link}, ext: true }].
 export async function streamingPartners({ tmdb, ix, anchorId, owned = new Set(), services = [], fresh = false }) {
-  const ck = cacheKey(anchorId, services);
-  if (!fresh) {
-    const hit = readCache()[ck];
-    if (hit && Date.now() - hit.at < STREAM_TTL) return { anchor: hit.anchor, items: hit.items };
-  }
+  if (!fresh) { const hit = peekStreaming(anchorId, services); if (hit) return hit; }
   const { like: anchor, ids } = await loadAnchor(tmdb, anchorId);
 
-  const base = {
-    watch_region: REGION, with_watch_monetization_types: MONETIZATION, sort_by: "vote_count.desc", "vote_count.gte": 40,
-    "with_runtime.gte": 60, include_adult: "false", language: "en-US", "primary_release_date.lte": todayISO(),
-  };
-  if (services.length) base.with_watch_providers = services.join("|");
-
-  // The three rarest keywords on the shelf's measure, each its own search so one vague keyword can't drown the rest.
-  const kws = ids.keywords
-    .map((k) => ({ ...k, w: ix.idfExt(k.name) }))
-    .filter((k) => k.w > 0).sort((a, b) => b.w - a.w).slice(0, 3);
+  const base = discover("vote_count.desc", 40, services);
   const searches = [
-    ...ids.directors.map((id) => ({ with_crew: id })),
-    ...ids.dop.map((id) => ({ with_crew: id })),
-    ...ids.music.map((id) => ({ with_crew: id })),
+    ...[...ids.directors, ...ids.dop, ...ids.music].map((id) => ({ with_crew: id })),
     ...(ids.cast.length ? [{ with_cast: ids.cast.join("|") }] : []),
-    ...kws.map((k) => ({ with_keywords: k.id })),
+    ...rarest(ix, ids.keywords, 3).map((k) => ({ with_keywords: k.id })),
   ];
   const found = await Promise.all(searches.map((s) => tmdb("/discover/movie", { ...base, ...s }).then((j) => j.results || []).catch(() => null)));
   if (searches.length && found.every((r) => r === null)) throw new Error("Couldn't reach TMDB.");
@@ -138,7 +125,7 @@ export async function streamingPartners({ tmdb, ix, anchorId, owned = new Set(),
   }));
   const top = [...cands.values()].sort((a, b) => b.hits - a.hits || b.votes - a.votes).slice(0, DETAIL_CAP);
 
-  const looked = await pool(top, 6, (c) => tmdb(`/movie/${c.id}`, { append_to_response: "credits,keywords", language: "en-US" }).then(likeFromTmdb).catch(() => null));
+  const looked = await pool(top, 6, (c) => fullLook(tmdb, c.id).then(likeFromTmdb).catch(() => null));
   const scored = looked.filter(Boolean)
     .map((film) => ({ film, p: scorePair(ix, anchor, film, "build") }))
     .filter((x) => x.p && x.p.score >= MIN_SCORE)
@@ -153,7 +140,7 @@ export async function streamingPartners({ tmdb, ix, anchorId, owned = new Set(),
     outsider: x.film.key,
   } : null)).filter(Boolean);
 
-  cachePut(ck, { anchor, items });
+  cachePut(cacheKey(anchorId, services), { anchor, items });
   return { anchor, items };
 }
 
@@ -185,26 +172,19 @@ export function peekLike(anchorId, services = []) {
 
 // Candidates for rankLike, best guesses first. seen(name, year) -> true for anything you've watched.
 export async function streamingLike({ tmdb, ix, anchorId, owned = new Set(), seen = () => false, services = [], fresh = false }) {
-  const ck = likeKey(anchorId, services);
   if (!fresh) { const hit = peekLike(anchorId, services); if (hit) return hit; }
   const { like: anchor, ids } = await loadAnchor(tmdb, anchorId);
   const anchorYear = anchor.yearNum;
   const odd = ODD_GENRES.filter((g) => ids.genres.includes(g));
 
-  const base = {
-    watch_region: REGION, with_watch_monetization_types: MONETIZATION, sort_by: "popularity.desc", "vote_count.gte": NOISE.votes,
-    "with_runtime.gte": 60, include_adult: "false", language: "en-US", "primary_release_date.lte": todayISO(),
-  };
-  if (services.length) base.with_watch_providers = services.join("|");
-  const kws = ids.keywords.map((k) => ({ ...k, w: ix.idfExt(k.name) })).filter((k) => k.w > 0).sort((a, b) => b.w - a.w).slice(0, 2);
+  const base = discover("popularity.desc", NOISE.votes, services);
   const lists = [
     ["recs", tmdb(`/movie/${anchorId}/recommendations`, { language: "en-US", page: 1 })],
     ["recs", tmdb(`/movie/${anchorId}/recommendations`, { language: "en-US", page: 2 })],
     ["similar", tmdb(`/movie/${anchorId}/similar`, { language: "en-US", page: 1 })],
     ...(ids.genres.length ? [["genre", tmdb("/discover/movie", { ...base, with_genres: ids.genres.slice(0, 2).join(",") })]] : []),
-    ...ids.directors.map((id) => ["people", tmdb("/discover/movie", { ...base, with_crew: id })]),
-    ...ids.dop.map((id) => ["people", tmdb("/discover/movie", { ...base, with_crew: id })]),
-    ...kws.map((k) => ["keyword", tmdb("/discover/movie", { ...base, with_keywords: k.id })]),
+    ...[...ids.directors, ...ids.dop].map((id) => ["people", tmdb("/discover/movie", { ...base, with_crew: id })]),
+    ...rarest(ix, ids.keywords, 2).map((k) => ["keyword", tmdb("/discover/movie", { ...base, with_keywords: k.id })]),
   ];
   const got = await Promise.all(lists.map(([, p]) => p.then((j) => j.results || []).catch(() => null)));
   if (got.every((r) => r === null)) throw new Error("Couldn't reach TMDB.");
@@ -233,7 +213,7 @@ export async function streamingLike({ tmdb, ix, anchorId, owned = new Set(), see
   // Only what actually streams (on your services, if you picked any) goes on; then the full look for the best of those.
   const where = await pool(pre, 6, (c) => whereStreaming(tmdb, c.m.id, services).catch(() => null));
   const streaming = pre.map((c, i) => (where[i] ? { ...c, stream: where[i] } : null)).filter(Boolean).slice(0, LIKE_DETAIL);
-  const looked = await pool(streaming, 6, (c) => tmdb(`/movie/${c.m.id}`, { append_to_response: "credits,keywords", language: "en-US" }).then(likeFromTmdb).catch(() => null));
+  const looked = await pool(streaming, 6, (c) => fullLook(tmdb, c.m.id).then(likeFromTmdb).catch(() => null));
 
   const items = streaming.map((c, i) => {
     const film = looked[i];
@@ -258,7 +238,7 @@ export async function streamingLike({ tmdb, ix, anchorId, owned = new Set(), see
     };
   }).filter(Boolean);
 
-  cachePut(ck, { items });
+  cachePut(likeKey(anchorId, services), { items });
   return items;
 }
 

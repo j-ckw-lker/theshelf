@@ -46,7 +46,16 @@ export const loadImg = (src) => new Promise((ok, fail) => {
   im.onload = () => ok(im); im.onerror = fail;
   im.src = src;
 });
+// Does TMDB let a canvas read its pictures? null until the first one answers.
 export const imgCors = { tmdb: null };
+// Hand a TMDB picture a canvas can read to `use`: TMDB's own if it allows that, else the same one through this site's /api/img
+// (w342 at most). Throws when neither loads, or `use` can't read it.
+export async function withImg(path, size, use) {
+  if (imgCors.tmdb !== false) {
+    try { const out = use(await loadImg(img(path, size))); imgCors.tmdb = true; return out; } catch { if (imgCors.tmdb === null) imgCors.tmdb = false; }
+  }
+  return use(await loadImg("/api/img?p=" + encodeURIComponent(path) + "&size=" + (size === "w500" ? "w342" : size)));
+}
 // TMDB serves every SVG logo as a PNG too (same path, .png). Safari can't size an SVG without its own width, which
 // left 21 films (The Goonies, Ferris Bueller, Dressed to Kill...) with an invisible 0px title, so always use the PNG.
 export const logoPng = (path) => (path ? path.replace(/\.svg$/i, ".png") : path);

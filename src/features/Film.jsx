@@ -1,15 +1,15 @@
 // The film page and the sheets it opens: log a watch, artwork, copies, details and TMDB re-match.
 import { useState, useEffect, useLayoutEffect, useMemo, useRef } from "react";
-import { stars, peopleLabel, todayISO, fmtDate, runtimeLabel, money, newId } from "../lib.js";
+import { RATINGS, stars, peopleLabel, todayISO, fmtDate, runtimeLabel, money, newId } from "../lib.js";
 import { copyLine, FORMATS, PACKAGES, pkgsOf, REGIONS, canonicalLabel, isDigital, CODE_QUALITIES } from "../data/copies.js";
-import { img, tmdb, shapeTmdbMovie, movieId } from "../services/tmdb.js";
+import { img, tmdb, fetchFilm, movieId } from "../services/tmdb.js";
 import { preloadFilm, logoPng } from "../services/images.js";
 import { useDirector, useTrailer, useOverview } from "../services/film-info.js";
 import { Icon, I } from "../components/Icon.jsx";
-import { Poster, Banner } from "../components/Poster.jsx";
+import { Poster, Banner, PersonPhoto } from "../components/Poster.jsx";
 import { LogoTitle } from "../components/LogoTitle.jsx";
 import COLLECTIONS from "../data/bundled/collections.json";
-import { TAGS, THEMES, ALL_THEMES } from "../data/shelves.js";
+import { TAGS, THEMES } from "../data/shelves.js";
 import { partnersFor, reasonLine } from "../data/pairs.js";
 import { DIGITAL_QUALITIES, copiesUpdate } from "../data/film.js";
 import { useSwipeBack, useDraft } from "../hooks.js";
@@ -29,7 +29,6 @@ function DirectorCard({ film, films, onOpen, onPerson, onPeek }) {
   const name = film.directors[0];
   const info = useHeld(useDirector(film));
   const [open, setOpen] = useState(false);
-  useEffect(() => setOpen(false), [film.key]);
   const theirs = films.filter((f) => f.directors.includes(name));
   // Their whole filmography in order: what you own, plus everything else greyed out.
   const strip = useMemo(() => {
@@ -41,7 +40,6 @@ function DirectorCard({ film, films, onOpen, onPerson, onPeek }) {
   const year = (d) => (d ? d.slice(0, 4) : null);
   const dates = info?.born ? (info.died ? `${year(info.born)}–${year(info.died)}` : `Born ${year(info.born)}`) : null;
   const place = info?.place ? info.place.split(",").map((x) => x.trim()).slice(0, 2).join(", ") : null;
-  const [photoFailed, setPhotoFailed] = useState(false);
   const bio = info?.bio || "";
   // The strip opens with this film in view, so you see where it sits in their career.
   const row = useRef(null);
@@ -53,9 +51,7 @@ function DirectorCard({ film, films, onOpen, onPerson, onPeek }) {
     <section className="director">
       <div className="section-label caps">{film.directors.length > 1 ? "Directors" : "Director"}</div>
       <button className="dir-head" onClick={() => onPerson(name)} aria-label={`${name}: everything on your shelf`}>
-        <span className="director-photo">
-          {info?.photo && !photoFailed ? <img src={img(info.photo, "w185")} alt="" onError={() => setPhotoFailed(true)} /> : <span>{name.split(" ").map((w) => w[0]).slice(0, 2).join("")}</span>}
-        </span>
+        <PersonPhoto name={name} photo={info?.photo} />
         <span className="dir-name">
           <strong>{peopleLabel(film.directors)}</strong>
           {(dates || place) && <span className="muted">{[dates, place].filter(Boolean).join(" · ")}</span>}
@@ -108,6 +104,37 @@ export const toggleSeasonOf = (film, id, onUpdate) => {
   const cur = film.seasons || [];
   onUpdate(film.key, { seasons: cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id] });
 };
+// A film's feels, seasons or themes: what it has, and with Edit every one there is, to tick on or off. `onAdd` makes a new one and returns its id.
+function GroupChips({ title, what, defs, on, onToggle, onAdd, use }) {
+  const [editing, setEditing] = useState(false);
+  const [name, setName] = useState(null);   // a new one being typed
+  const picked = defs.filter(([id]) => on.includes(id));
+  const create = () => {
+    const n = (name || "").trim().replace(/\s+/g, " ");
+    if (n) { const id = onAdd(n); if (!on.includes(id)) onToggle(id); }
+    setName(null);
+  };
+  return (
+    <div>
+      <div className="stat-head" style={{ marginBottom: 8 }}>
+        <span className="section-label" style={{ margin: 0 }}>{title}</span>
+        <button className="link" style={{ fontSize: 14 }} onClick={() => { setEditing(!editing); setName(null); }}>{editing ? "Done" : `${picked.length ? "Edit" : "Add"} ${what}s`}</button>
+      </div>
+      <div className="tag-row">
+        {editing
+          ? defs.map(([id, label]) => <button key={id} className={"chip" + (on.includes(id) ? " on" : "")} aria-pressed={on.includes(id)} onClick={() => onToggle(id)}>{label}</button>)
+          : picked.map(([id, label]) => <span key={id} className="chip theme-chip">{label}</span>)}
+        {editing && onAdd && (name == null
+          ? <button className="chip" onClick={() => setName("")}>{`+ New ${what}`}</button>
+          : <form style={{ display: "inline-flex" }} onSubmit={(e) => { e.preventDefault(); create(); }}>
+              <input className="field" style={{ height: 34, fontSize: 15, width: 150 }} value={name} onChange={(e) => setName(e.target.value)} autoFocus maxLength={32}
+                placeholder={what[0].toUpperCase() + what.slice(1) + " name"} aria-label={`New ${what} name`} onBlur={create} />
+            </form>)}
+        {!editing && !picked.length && <span className="muted" style={{ fontSize: 14 }}>{`None yet. ${use}`}</span>}
+      </div>
+    </div>
+  );
+}
 // The title as the Home picker shows it: the film's own logo over the banner, plain bold type when there isn't one.
 function FilmTitle({ film }) {
   return (
@@ -116,38 +143,17 @@ function FilmTitle({ film }) {
     </h1>
   );
 }
-export function FilmPage({ nav = "in", below = false, onPeek, deckItem, deckDays = 7, onDeckToggle, film, films, watchLog, ix, onNight, onBuildAround, allTags, backLabel, onBack, onOpen, onPerson, onUpdate, onLog, onUnlog, onRemove, onPicker, onAddTag, onRemoveTag, onEditCopy, onEditDetails, themeDefs = ALL_THEMES, onAddFeel, seasonDefs = [], onAddSeason, reviews = [], onReview }) {
+export function FilmPage({ nav = "in", below = false, onPeek, deckItem, deckDays = 7, onDeckToggle, film, films, watchLog, ix, onNight, onBuildAround, allTags, backLabel, onBack, onOpen, onPerson, onUpdate, onLog, onUnlog, onRemove, onPicker, onAddTag, onRemoveTag, onEditCopy, onEditDetails, feelDefs, onAddFeel, seasonDefs, onAddSeason, reviews = [], onReview }) {
   const note = useDraft(film.note, (t) => onUpdate(film.key, { note: t }));
   const [newTag, setNewTag] = useState(null);
   const [editTags, setEditTags] = useState(false);
-  const [editThemes, setEditThemes] = useState(false);
-  const [editFeels, setEditFeels] = useState(false);
-  const [editSeasons, setEditSeasons] = useState(false);
-  const [newSeason, setNewSeason] = useState(null);
-  const [newFeel, setNewFeel] = useState(null);
-  const plainIds = new Set(THEMES.map((d) => d[0]));
-  const plainDefs = themeDefs.filter(([id]) => plainIds.has(id));
-  const feelDefs = themeDefs.filter(([id]) => !plainIds.has(id));
-  const shownThemes = film.themes.filter((id) => plainDefs.some((d) => d[0] === id));
-  const shownFeels = film.themes.filter((id) => feelDefs.some((d) => d[0] === id));
-  const createFeel = () => {
-    const n = (newFeel || "").trim().replace(/\s+/g, " ");
-    if (n && onAddFeel) { const id = onAddFeel(n); if (!film.themes.includes(id)) toggleTheme(id); }
-    setNewFeel(null);
-  };
-  const shownSeasons = (film.seasons || []).filter((id) => seasonDefs.some((d) => d[0] === id));
-  const createSeason = () => {
-    const n = (newSeason || "").trim().replace(/\s+/g, " ");
-    if (n && onAddSeason) { const id = onAddSeason(n); if (!(film.seasons || []).includes(id)) toggleSeasonOf(film, id, onUpdate); }
-    setNewSeason(null);
-  };
   const [logging, setLogging] = useState(false);
   const toggleTheme = (id) => toggleThemeOf(film, id, onUpdate);
   const [doomed, setDoomed] = useState(null);
   const [armRemove, setArmRemove] = useState(false); // removing takes two taps
   useEffect(() => { if (!armRemove) return; const t = setTimeout(() => setArmRemove(false), 4000); return () => clearTimeout(t); }, [armRemove]);
   const ref = useRef(null);
-  useEffect(() => { setNewTag(null); setEditTags(false); setEditThemes(false); setNewFeel(null); setDoomed(null); ref.current?.scrollTo(0, 0); }, [film.key]);
+  useEffect(() => { ref.current?.scrollTo(0, 0); }, [film.key]);
   const createTag = () => {
     const t = (newTag || "").trim().replace(/\s+/g, " ");
     if (t) { onAddTag(t); if (!film.rawTags.includes(t)) onUpdate(film.key, { tags: [...film.rawTags, t] }); }
@@ -294,63 +300,9 @@ export function FilmPage({ nav = "in", below = false, onPeek, deckItem, deckDays
             </div>
           </div>
 
-          <div>
-            <div className="stat-head" style={{ marginBottom: 8 }}>
-              <span className="section-label" style={{ margin: 0 }}>Feels</span>
-              <button className="link" style={{ fontSize: 14 }} onClick={() => { setEditFeels(!editFeels); setNewFeel(null); }}>{editFeels ? "Done" : shownFeels.length ? "Edit feels" : "Add feels"}</button>
-            </div>
-            <div className="tag-row">
-              {(editFeels ? feelDefs : feelDefs.filter(([id]) => film.themes.includes(id))).map(([id, label]) => {
-                const on = film.themes.includes(id);
-                return editFeels
-                  ? <button key={id} className={"chip" + (on ? " on" : "")} aria-pressed={on} onClick={() => toggleTheme(id)}>{label}</button>
-                  : <span key={id} className="chip theme-chip">{label}</span>;
-              })}
-              {editFeels && onAddFeel && (newFeel == null
-                ? <button className="chip" onClick={() => setNewFeel("")}>+ New feel</button>
-                : <form style={{ display: "inline-flex" }} onSubmit={(e) => { e.preventDefault(); createFeel(); }}>
-                    <input className="field" style={{ height: 34, fontSize: 15, width: 150 }} value={newFeel} onChange={(e) => setNewFeel(e.target.value)} autoFocus maxLength={32} placeholder="Feel name" aria-label="New feel name" onBlur={createFeel} />
-                  </form>)}
-              {!editFeels && shownFeels.length === 0 && <span className="muted" style={{ fontSize: 14 }}>None yet. Feels feed the Feel filter and Home shelves.</span>}
-            </div>
-          </div>
-
-          <div>
-            <div className="stat-head" style={{ marginBottom: 8 }}>
-              <span className="section-label" style={{ margin: 0 }}>Season</span>
-              <button className="link" style={{ fontSize: 14 }} onClick={() => { setEditSeasons(!editSeasons); setNewSeason(null); }}>{editSeasons ? "Done" : shownSeasons.length ? "Edit seasons" : "Add seasons"}</button>
-            </div>
-            <div className="tag-row">
-              {(editSeasons ? seasonDefs : seasonDefs.filter(([id]) => (film.seasons || []).includes(id))).map(([id, label]) => {
-                const on = (film.seasons || []).includes(id);
-                return editSeasons
-                  ? <button key={id} className={"chip" + (on ? " on" : "")} aria-pressed={on} onClick={() => toggleSeasonOf(film, id, onUpdate)}>{label}</button>
-                  : <span key={id} className="chip theme-chip">{label}</span>;
-              })}
-              {editSeasons && onAddSeason && (newSeason == null
-                ? <button className="chip" onClick={() => setNewSeason("")}>+ New season</button>
-                : <form style={{ display: "inline-flex" }} onSubmit={(e) => { e.preventDefault(); createSeason(); }}>
-                    <input className="field" style={{ height: 34, fontSize: 15, width: 150 }} value={newSeason} onChange={(e) => setNewSeason(e.target.value)} autoFocus maxLength={32} placeholder="Season name" aria-label="New season name" onBlur={createSeason} />
-                  </form>)}
-              {!editSeasons && shownSeasons.length === 0 && <span className="muted" style={{ fontSize: 14 }}>None yet. Season is when you want to watch it, and feeds the Season filter.</span>}
-            </div>
-          </div>
-
-          <div>
-            <div className="stat-head" style={{ marginBottom: 8 }}>
-              <span className="section-label" style={{ margin: 0 }}>Themes</span>
-              <button className="link" style={{ fontSize: 14 }} onClick={() => setEditThemes(!editThemes)}>{editThemes ? "Done" : shownThemes.length ? "Edit themes" : "Add themes"}</button>
-            </div>
-            <div className="tag-row">
-              {(editThemes ? plainDefs : plainDefs.filter(([id]) => film.themes.includes(id))).map(([id, label]) => {
-                const on = film.themes.includes(id);
-                return editThemes
-                  ? <button key={id} className={"chip" + (on ? " on" : "")} aria-pressed={on} onClick={() => toggleTheme(id)}>{label}</button>
-                  : <span key={id} className="chip theme-chip">{label}</span>;
-              })}
-              {!editThemes && shownThemes.length === 0 && <span className="muted" style={{ fontSize: 14 }}>None yet. Themes feed the filters and Home shelves.</span>}
-            </div>
-          </div>
+          <GroupChips title="Feels" what="feel" defs={feelDefs} on={film.themes} onToggle={toggleTheme} onAdd={onAddFeel} use="Feels feed the Feel filter and Home shelves." />
+          <GroupChips title="Season" what="season" defs={seasonDefs} on={film.seasons} onToggle={(id) => toggleSeasonOf(film, id, onUpdate)} onAdd={onAddSeason} use="Season is when you want to watch it, and feeds the Season filter." />
+          <GroupChips title="Themes" what="theme" defs={THEMES} on={film.themes} onToggle={toggleTheme} use="Themes feed the filters and Home shelves." />
 
           <div>
             <label className="section-label" htmlFor="notes">Notes</label>
@@ -648,8 +600,7 @@ export function DetailsSheet({ film, onUpdate, onClose }) {
   const pick = async (r) => {
     setBusy(true); setError("");
     try {
-      const d = await tmdb(`/movie/${r.id}`, { append_to_response: "credits,images,keywords", include_image_language: "en,null" });
-      const shaped = shapeTmdbMovie(d);
+      const shaped = await fetchFilm(r.id);
       const match = Object.fromEntries(MATCH_FIELDS.map((k) => [k, shaped[k] ?? null]));
       onUpdate(film.key, { match, ...NO_ARTWORK });
       onClose();
@@ -661,7 +612,7 @@ export function DetailsSheet({ film, onUpdate, onClose }) {
         <label className="field-label" htmlFor="rating-sel">Your rating</label>
         <select id="rating-sel" className="field" value={rating} onChange={(e) => saveRating(e.target.value)}>
           <option value="lb">{film.lbRating != null ? `From Letterboxd (${film.lbRating} stars)` : "From Letterboxd (not rated)"}</option>
-          {[5, 4.5, 4, 3.5, 3, 2.5, 2, 1.5, 1, 0.5].map((r) => <option key={r} value={String(r)}>{r} stars</option>)}
+          {RATINGS.map((r) => <option key={r} value={String(r)}>{r} stars</option>)}
           <option value="none">Not rated</option>
         </select>
       </div>
@@ -739,14 +690,14 @@ function TrailerLink({ tmdbId }) {
     </a>
   );
 }
-export function ScoreLine({ tmdbId, className = "critics" }) {
+function ScoreLine({ tmdbId }) {
   const s = useHeld(useScore(tmdbId));
-  if (s === undefined) return <div className={className} aria-hidden="true">&nbsp;</div>;   // saves its line, so the title doesn't hop when they land
+  if (s === undefined) return <div className="critics" aria-hidden="true">&nbsp;</div>;   // saves its line, so the title doesn't hop when they land
   if (!s) return null;
   const bits = scoreBits(s);
   if (!bits.length) return null;
   return (
-    <div className={className + " tnum"} aria-label="Critic scores">
+    <div className="critics tnum" aria-label="Critic scores">
       {bits.map(([k, v]) => <span key={k}><i>{k}</i> {v}</span>)}
     </div>
   );
@@ -756,8 +707,6 @@ function Synopsis({ film, onUpdate }) {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
-  useEffect(() => { setOpen(false); setEditing(false); }, [film.key]);
-
   const fromTmdb = found || "";
   const mine = (film.synopsis || "").trim();
   const text = mine || fromTmdb;

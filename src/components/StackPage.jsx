@@ -25,6 +25,11 @@ export function useHeld(value) {
   const settled = useContext(Settled), first = useRef(value);
   return settled ? value : first.current;
 }
+export const BackBar = ({ label, onBack }) => (
+  <div className="list-bar">
+    <button className="back" onClick={() => onBack()}><Icon d={I.back} size={20} sw={2.4} /><span>{label}</span></button>
+  </div>
+);
 // A page pushed onto the stack with a back button and swipe-back: the You tab's rows open these.
 export function StackPage({ nav = "in", below = false, label, backLabel, onBack, children }) {
   const ref = useRef(null);
@@ -33,9 +38,7 @@ export function StackPage({ nav = "in", below = false, label, backLabel, onBack,
   return (
     <div className={stackClass(nav, below, mountedBelow, " list-page")} ref={ref} role="dialog" aria-label={label} aria-hidden={below || undefined}>
       <div className="film-inner">
-        <div className="list-bar">
-          <button className="back" onClick={() => onBack()}><Icon d={I.back} size={20} sw={2.4} /><span>{backLabel}</span></button>
-        </div>
+        <BackBar label={backLabel} onBack={onBack} />
         {children}
       </div>
     </div>

@@ -1,16 +1,15 @@
-// Poster collages of what you watched (week, month, year), drawn on a canvas in any look.
-import { MONTHS, allWatches, withRewatches, filmsIn } from "../data/watches.js";
+// Poster collages of what you watched in a week, month or year, drawn onto a 1080x1350 canvas in any look.
+// One tile per film (a rewatch inside the range counts the film once and says x2); a corner mark for films on your shelf.
+import { MONTHS, DOW, allWatches, withRewatches, filmsIn } from "../data/watches.js";
 import { stars, dayDate } from "../lib.js";
 import { appLookId } from "../theme/registry.js";
 import { LayoutPicker, LookPicker } from "../components/CardStudio.jsx";
-import { cardCanvas, posterLayout, useCardRender, shareImage, fileName } from "../components/sharecard.js";
+import { cardCanvas, gridCells, drawEach, useCardRender, fileName } from "../components/sharecard.js";
 import { useState, useEffect, useMemo, useRef } from "react";
-import { useWatchArt } from "../services/art.js";
+import { useWatchArt, watchPoster } from "../services/art.js";
 import { usePref } from "../data/prefs.js";
 import { Icon, I } from "../components/Icon.jsx";
 
-// A poster collage of a week, month or year of watches, drawn onto a 1080x1350 canvas in the current theme.
-// One tile per film (a rewatch inside the range counts the film once and says x2); a corner mark for films on your shelf.
 const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 function collageRange(range, off) {
   const now = new Date(); now.setHours(12, 0, 0, 0);
@@ -49,14 +48,12 @@ async function drawCollage({ items, raw, rg, opt, art, layout, look, min = 0, sc
   g.fillStyle = id === "grindhouse" ? P.accBg : P.ink; g.fillText(title, M, 190); g.shadowBlur = 0;
 
   const bw = W - 2 * M, bh = H - top - foot;
-  const posterOf = (x) => (x.film ? x.film.posterPath : art[x.title + "|" + x.year]) || null;
-  const loadAll = (list, w) => K.posters(list.map(posterOf), Math.min(w, 342));
+  const loadAll = (list, w) => K.posters(list.map((x) => watchPoster(x, art) || null), Math.min(w, 342));
   // One poster with its overlays. s scales the overlays to the tile.
   const tile = (x0, y0, w, h, it, im, o = {}) => {
     const r = o.square ? 0 : Math.max(2, w * 0.035), s = w / 240;
     g.save(); rr(x0, y0, w, h, r); g.clip();
-    if (im) g.drawImage(im, x0, y0, w, h);
-    else { g.fillStyle = P.bg2; g.fillRect(x0, y0, w, h); if (w >= 70) { g.fillStyle = P.dim; g.font = `600 ${Math.round(w * 0.11)}px ${P.body}`; K.wrap(it.title, x0 + w * 0.08, y0 + h * 0.18, w * 0.84, w * 0.14, 5); } }
+    K.poster(im, x0, y0, w, h, 0, it.title);
     if (opt.stars && it.rating != null && w >= 60) {
       const band = Math.max(18, 54 * s), gr = g.createLinearGradient(0, y0 + h - band * 1.6, 0, y0 + h);
       gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(1, "rgba(0,0,0,0.85)");
@@ -87,7 +84,7 @@ async function drawCollage({ items, raw, rg, opt, art, layout, look, min = 0, sc
     const ch = rg.kind === "week" ? bh - headH : Math.min(cw * 1.5 + 34, (bh - headH - (rows - 1) * gap) / rows);
     const y0 = top + (bh - headH - rows * ch - (rows - 1) * gap) / 2;
     g.fillStyle = P.dim; g.font = `700 22px ${P.body}`;
-    ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"].forEach((d, i) => g.fillText(d, M + i * (cw + gap) + 6, y0 + 26));
+    DOW.forEach((d, i) => g.fillText(d, M + i * (cw + gap) + 6, y0 + 26));
     const all = days.map((d) => byDay.get(d) || []).flat();
     const ims = new Map((await loadAll(all, cw)).map((im, i) => [all[i], im]));
     days.forEach((d, i) => {
@@ -126,7 +123,7 @@ async function drawCollage({ items, raw, rg, opt, art, layout, look, min = 0, sc
       for (let hx = sx + step / 2; hx < sx + sw - hole; hx += step) { rr(hx, sy + (L.band - hole) / 2, hole, hole * 0.8, 2); g.fill(); rr(hx, sy + L.sh - L.band + (L.band - hole) / 2 + 2, hole, hole * 0.8, 2); g.fill(); }
       for (let k = 0; k < inRow; k++) {
         const i = r * L.cols + k, it = items[i], fx = sx + 20 + k * (L.fw + 6), fy = sy + L.band;
-        tile(fx, fy, L.fw, L.fh, it, ims[i], { square: true, dates: false });
+        tile(fx, fy, L.fw, L.fh, it, ims[i], { square: true });
         if (L.fw >= 70) {
           g.fillStyle = "#e8a33a"; g.font = `600 ${Math.max(10, Math.round(L.band * 0.5))}px ui-monospace, Menlo, monospace`;
           const t = String(i + 1) + "▸" + (opt.dates ? "  " + dayDate(it.date).toLocaleDateString([], { month: "short", day: "2-digit" }).toUpperCase() : "");
@@ -134,7 +131,7 @@ async function drawCollage({ items, raw, rg, opt, art, layout, look, min = 0, sc
         }
       }
     }
-} else if (layout === "billing") {
+  } else if (layout === "billing") {
     // Top billing: the best of the range as a one-sheet, the next four beside it, the rest along the bottom.
     const rank = items.slice().sort((a, b) => (b.rating ?? -1) - (a.rating ?? -1) || b.date.localeCompare(a.date));
     const hero = rank[0], next = rank.slice(1, 5), rest = items.filter((it) => it !== hero && !next.includes(it));
@@ -147,19 +144,12 @@ async function drawCollage({ items, raw, rg, opt, art, layout, look, min = 0, sc
       next.forEach((it, i) => tile(M + hw + 20 + (i % 2) * (nw + 14), gy + Math.floor(i / 2) * (nh + 14), nw, nh, it, ims.get(it), { dates: opt.dates }));
     }
     if (rest.length) {
-      const L = posterLayout(rest.length, bw, restH), ry = hy + hh + 34 + (restH - (L.rows * L.h + (L.rows - 1) * L.gap)) / 2;
-      rest.forEach((it, i) => {
-        const row = Math.floor(i / L.c), col = i % L.c, inRow = Math.min(L.c, rest.length - row * L.c), rowW = inRow * L.w + (inRow - 1) * L.gap;
-        tile(M + (bw - rowW) / 2 + col * (L.w + L.gap), ry + row * (L.h + L.gap), L.w, L.h, it, ims.get(it) || null, { dates: false });
-      });
+      const cells = gridCells(rest.length, M, hy + hh + 34, bw, restH);
+      rest.forEach((it, i) => tile(cells[i].x, cells[i].y, cells[i].w, cells[i].h, it, ims.get(it)));
     }
   } else {
-    const n = items.length, L = posterLayout(n, bw, bh), ims = await loadAll(items, L.w);
-    const gridH = L.rows * L.h + (L.rows - 1) * L.gap, y0 = top + Math.max(0, (bh - gridH) / 2);
-    items.forEach((it, i) => {
-      const row = Math.floor(i / L.c), col = i % L.c, inRow = Math.min(L.c, n - row * L.c), rowW = inRow * L.w + (inRow - 1) * L.gap;
-      tile(M + (bw - rowW) / 2 + col * (L.w + L.gap), y0 + row * (L.h + L.gap), L.w, L.h, it, ims[i], { dates: opt.dates });
-    });
+    const cells = gridCells(items.length, M, top, bw, bh), ims = await loadAll(items, cells[0].w);
+    items.forEach((it, i) => tile(cells[i].x, cells[i].y, cells[i].w, cells[i].h, it, ims[i], { dates: opt.dates }));
   }
   if (id === "terminal") { g.fillStyle = "rgba(0,0,0,0.16)"; for (let y = 0; y < H; y += 4) g.fillRect(0, y, W, 2); }
   // Footer: the numbers, and what the corner mark means.
@@ -193,32 +183,25 @@ export function Collage({ films, watchLog, init }) {
   const raw = useMemo(() => all.filter((w) => w.date >= rg.start && w.date <= rg.end && (!min || (w.rating ?? 0) >= min)), [all, rg, min]);
   const art = useWatchArt(items);
   const [msg, setMsg] = useState("");
-  const missingArt = items.some((it) => !it.film && art[it.title + "|" + it.year] === undefined);
+  const missingArt = items.some((it) => !it.film && watchPoster(it, art) === undefined);
   const [waited, setWaited] = useState(false);   // wait for poster lookups, but never more than a few seconds
   useEffect(() => { const t = setTimeout(() => setWaited(true), 3500); return () => clearTimeout(t); }, []);
   const ready = !missingArt || waited;
   const card = useCardRender(() => drawCollage({ items, raw, rg, opt, art, layout, look, min }), [items, raw, rg, opt, art, layout, look, min], { enabled: ready });
-  const url = card.url, busy = card.busy;
+  const { url, busy } = card;
   // Small live previews of each layout, so you're choosing between pictures, not names.
-  const thumbs = useCardRender(async () => {
-    const next = {};
-    for (const [k] of COLLAGE_LAYOUTS) {
-      if (!layoutFits(k, range)) continue;
-      try { next[k] = await drawCollage({ items, raw, rg, opt, art, layout: k, look, min, sc: 0.3 }); } catch {}
-    }
-    return next;
-  }, [items, raw, rg, opt, art, look, range, min], { delay: 400, enabled: ready }).url || {};
+  const usable = COLLAGE_LAYOUTS.filter(([k]) => layoutFits(k, range));
+  const thumbs = useCardRender(() => drawEach(usable, (k) => drawCollage({ items, raw, rg, opt, art, layout: k, look, min, sc: 0.3 })), [items, raw, rg, opt, art, look, range, min], { delay: 400, enabled: ready }).url || {};
   const setR = (r) => { setRange(r); setOff(0); setMin(r === "year" ? 4 : 0); setOpt((o) => ({ ...o, dates: r !== "year" })); };
-  const usable = COLLAGE_LAYOUTS.filter(([k]) => layoutFits(k, range)).map(([k]) => k);
   const swipe = useRef(null);
   const onDown = (e) => { swipe.current = { x: e.clientX, y: e.clientY }; };
   const onUp = (e) => {
     const s = swipe.current; swipe.current = null; if (!s) return;
     const dx = e.clientX - s.x; if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(e.clientY - s.y)) return;
-    const i = usable.indexOf(layout), j = Math.max(0, Math.min(usable.length - 1, i + (dx < 0 ? 1 : -1)));
-    if (j !== i) setLayout(usable[j]);
+    const i = usable.findIndex(([k]) => k === layout), j = Math.max(0, Math.min(usable.length - 1, i + (dx < 0 ? 1 : -1)));
+    if (j !== i) setLayout(usable[j][0]);
   };
-  const share = async () => setMsg(await shareImage(card.blob && !card.busy ? card.blob : await card.latest(), fileName(rg.label), rg.label));
+  const share = async () => setMsg(await card.share(fileName(rg.label), rg.label));
   const tog = (k) => setOpt((o) => ({ ...o, [k]: !o[k] }));
   const many = items.length > 120;
   return (

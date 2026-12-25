@@ -1,16 +1,15 @@
 // Year in review: the stats (wrapStats, in data/watches.js) and the shareable card.
 import { allWatches, wrapStats, watchHours } from "../data/watches.js";
 import { appLookId } from "../theme/registry.js";
-import { useCardRender, shareImage } from "../components/sharecard.js";
+import { drawEach, useCardRender } from "../components/sharecard.js";
 import { LayoutPicker, LookPicker, SizePicker } from "../components/CardStudio.jsx";
 import { drawYear, YEAR_LAYOUTS, SHEET_POSTERS } from "./cards.js";
 import { useState, useMemo } from "react";
 import { thisYear, dealt, dayDate } from "../lib.js";
 import { entriesOf } from "../data/merge.js";
-import { useWatchArt, useWatchRuntimes } from "../services/art.js";
+import { useWatchArt, useWatchRuntimes, watchPoster } from "../services/art.js";
 import { usePref } from "../data/prefs.js";
-import { Icon, I } from "../components/Icon.jsx";
-import { Bars } from "../components/controls.jsx";
+import { Bars, RowButton, YearPick } from "../components/controls.jsx";
 
 export function Wrapped({ films, watchLog, onOpen, onPerson, onBackup, onCollage }) {
   // Without the full Letterboxd diary, only shelf history and the feed's last ~50 entries are here, so films you
@@ -52,31 +51,24 @@ export function Wrapped({ films, watchLog, onOpen, onPerson, onBackup, onCollage
   const sheetFilms = useMemo(() => ordered.slice(0, SHEET_POSTERS), [ordered]);
   const wallFilms = useMemo(() => ordered.filter((f) => !cardMin || (f.rating ?? 0) >= cardMin), [ordered, cardMin]);
   const sheetArt = useWatchArt(sheetFilms), wallArt = useWatchArt(wallFilms);
-  const postersFor = (list, art) => list.map((f) => ({ path: (f.film ? f.film.posterPath : art[f.title + "|" + f.year]) || null }));
+  const postersFor = (list, art) => list.map((f) => ({ path: watchPoster(f, art) || null }));
   const opts = useMemo(() => ({
     look: cardLook, size: cardSize, min: cardMin,
     posters: { onesheet: postersFor(sheetFilms, sheetArt), wall: postersFor(wallFilms, wallArt) },
   }), [cardLook, cardSize, cardMin, sheetFilms, sheetArt, wallFilms, wallArt]);
   const card = useCardRender(() => drawYear(st, yr, { ...opts, layout: cardLayout, posters: opts.posters[cardLayout] }), [st, yr, opts, cardLayout], { enabled: !!st });
-  const thumbs = useCardRender(async () => {
-    const next = {};
-    for (const [k] of YEAR_LAYOUTS) { try { next[k] = await drawYear(st, yr, { ...opts, layout: k, posters: opts.posters[k], sc: 0.3 }); } catch {} }
-    return next;
-  }, [st, yr, opts], { delay: 500, enabled: !!st }).url || {};
+  const thumbs = useCardRender(() => drawEach(YEAR_LAYOUTS, (k) => drawYear(st, yr, { ...opts, layout: k, posters: opts.posters[k], sc: 0.3 })), [st, yr, opts], { delay: 500, enabled: !!st }).url || {};
   const share = async () => {
     setMsg(card.busy ? "Making the card…" : "");
-    setMsg(await shareImage(card.blob && !card.busy ? card.blob : await card.latest(), `the-shelf-${yr}.png`, yr + " in review"));
+    setMsg(await card.share(`the-shelf-${yr}.png`, yr + " in review"));
   };
+  const month = sel ?? st?.months.indexOf(st.busiest);
   const fmt = (d) => dayDate(d).toLocaleDateString([], { month: "short", day: "numeric" });
   return (
     <div className="page stats wrapped">
       <div className="page-head">
         <h1>{yr} in review</h1>
-        {years.length > 1 && (
-          <label className="chip chip-x diary-year">{yr}<Icon d={I.down} size={11} sw={2.8} />
-            <select value={yr} onChange={(e) => setYr(e.target.value)} aria-label="Year">{years.map((y) => <option key={y} value={y}>{y}</option>)}</select>
-          </label>
-        )}
+        {years.length > 1 && <YearPick value={yr} years={years} onChange={setYr} />}
       </div>
       {!st ? <p className="muted">Nothing logged in {yr} yet.</p> : (
         <div style={{ display: "flex", flexDirection: "column", gap: 26, marginTop: -12 }}>
@@ -106,20 +98,20 @@ export function Wrapped({ films, watchLog, onOpen, onPerson, onBackup, onCollage
             </p>
           )}
           <section className="stat-section">
-            <div className="stat-head"><h2>Month by month</h2><span className="tnum">{st.months[sel ?? st.months.indexOf(st.busiest)].label} · {st.months[sel ?? st.months.indexOf(st.busiest)].n}</span></div>
-            <Bars data={st.months} height={110} sel={sel ?? st.months.indexOf(st.busiest)} setSel={setSel} label="Watches by month" />
+            <div className="stat-head"><h2>Month by month</h2><span className="tnum">{st.months[month].label} · {st.months[month].n}</span></div>
+            <Bars data={st.months} height={110} sel={month} setSel={setSel} label="Watches by month" />
           </section>
           {st.dirs.length > 0 && (
             <section className="stat-section">
               <div className="stat-head"><h2>Directors you kept coming back to</h2></div>
-              {st.dirs.map(([n, k]) => <button key={n} className="list-row" onClick={() => onPerson?.(n)} style={{ width: "100%", textAlign: "left" }}><span className="grow">{n}</span><span className="tnum muted">{k}</span></button>)}
+              {st.dirs.map(([n, k]) => <RowButton key={n} onClick={() => onPerson(n)}><span className="grow">{n}</span><span className="tnum muted">{k}</span></RowButton>)}
               <span className="muted" style={{ fontSize: 13 }}>Counted from films on your shelf.</span>
             </section>
           )}
           <section className="stat-section">
             <div className="stat-head"><h2>Bookends</h2></div>
             {[["First", st.first], ["Latest", st.last]].map(([l, e]) => (
-              <button key={l} className="list-row" disabled={!e.film} onClick={() => e.film && onOpen(e.film)} style={{ width: "100%", textAlign: "left", color: "inherit" }}><span className="grow">{l}: {e.title}</span><span className="tnum muted">{fmt(e.date)}</span></button>
+              <RowButton key={l} disabled={!e.film} onClick={() => onOpen(e.film)} style={{ color: "inherit" }}><span className="grow">{l}: {e.title}</span><span className="tnum muted">{fmt(e.date)}</span></RowButton>
             ))}
           </section>
           <section className="stat-section">
@@ -138,7 +130,7 @@ export function Wrapped({ films, watchLog, onOpen, onPerson, onBackup, onCollage
             <LayoutPicker layouts={YEAR_LAYOUTS} value={cardLayout} onChange={setCardLayout} thumbs={thumbs} label="Card layout" size={cardSize} />
             <LookPicker look={cardLookPref || appLookId()} onChange={setCardLook} label="Card look" />
             <button className="btn btn-primary" style={{ height: 48 }} onClick={share}>Share your {yr}</button>
-            {onCollage && <button className="btn btn-outline" style={{ height: 48 }} onClick={() => onCollage({ range: "year", off: +yr - thisYear() })}>Make a poster collage</button>}
+            <button className="btn btn-outline" style={{ height: 48 }} onClick={() => onCollage({ range: "year", off: +yr - thisYear() })}>Make a poster collage</button>
             {msg && <span className="muted" style={{ fontSize: 13 }}>{msg}</span>}
           </section>
         </div>

@@ -396,13 +396,13 @@ html[data-look="storyboard"][data-tone="dark"] {
   --font-display: "Architects Daughter", "Comic Sans MS", cursive;
 }
 
-/* ---------- shared components (all six) ---------- */
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="glasshouse"], [data-look="reference"], [data-look="nightcap"], [data-look="storyboard"]) .hero-top .brand,
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="glasshouse"], [data-look="reference"], [data-look="nightcap"], [data-look="storyboard"]) .intro .brand { display: inline-flex; align-items: center; gap: 9px; font-size: 26px; color: #fff; }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="glasshouse"], [data-look="reference"], [data-look="nightcap"], [data-look="storyboard"]) .hero-top .brand em,
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="glasshouse"], [data-look="reference"], [data-look="nightcap"], [data-look="storyboard"]) .intro .brand em { font-style: normal; }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="glasshouse"], [data-look="reference"], [data-look="nightcap"], [data-look="storyboard"]) .hero-top .brand::before,
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="glasshouse"], [data-look="reference"], [data-look="nightcap"], [data-look="storyboard"]) .intro .brand::before {
+/* ---------- shared components (all three) ---------- */
+html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"]) .hero-top .brand,
+html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"]) .intro .brand { display: inline-flex; align-items: center; gap: 9px; font-size: 26px; color: #fff; }
+html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"]) .hero-top .brand em,
+html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"]) .intro .brand em { font-style: normal; }
+html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"]) .hero-top .brand::before,
+html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"]) .intro .brand::before {
   content: ""; width: 26px; height: 26px; flex: none; background: var(--glyph); filter: drop-shadow(0 1px 6px rgba(0, 0, 0, 0.35));
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2' y='6' width='3.2' height='13.6' rx='.4'/%3E%3Crect x='7' y='2.6' width='3.2' height='17' rx='.4'/%3E%3Crect x='12' y='8' width='3.2' height='11.6' rx='.4'/%3E%3Cpath d='M16.4 5.2l3-.8 3.4 14.6-3 .8z'/%3E%3Crect x='1' y='20.8' width='22.4' height='2.2' rx='.4'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2' y='6' width='3.2' height='13.6' rx='.4'/%3E%3Crect x='7' y='2.6' width='3.2' height='17' rx='.4'/%3E%3Crect x='12' y='8' width='3.2' height='11.6' rx='.4'/%3E%3Cpath d='M16.4 5.2l3-.8 3.4 14.6-3 .8z'/%3E%3Crect x='1' y='20.8' width='22.4' height='2.2' rx='.4'/%3E%3C/svg%3E") center / contain no-repeat;
 }

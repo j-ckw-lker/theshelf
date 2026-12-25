@@ -1,7 +1,8 @@
 // Add a film: search TMDB, pick the match, add copies.
+import { RATINGS } from "../lib.js";
 import { normTitle } from "../data/history.js";
 import { useState, useEffect, useRef } from "react";
-import { tmdb, shapeTmdbMovie, movieId } from "../services/tmdb.js";
+import { fetchFilm, movieId } from "../services/tmdb.js";
 import { lookupUpc, rememberUpc } from "../services/upc.js";
 import { Icon, I } from "../components/Icon.jsx";
 import { Poster } from "../components/Poster.jsx";
@@ -93,10 +94,7 @@ export function AddSheet({ prefill, existing, onAdd, onClose }) {
     const yr = yearOf(chosen);
     setSaving(true);
     let details = { tmdb: chosen.id, poster: chosen.poster_path || undefined, backdrop: chosen.backdrop_path || undefined };
-    try {
-      const d = await tmdb(`/movie/${chosen.id}`, { append_to_response: "credits,images,keywords", include_image_language: "en,null" });
-      details = shapeTmdbMovie(d);
-    } catch {}
+    try { details = await fetchFilm(chosen.id); } catch {}
     add({ name: chosen.title, year: yr, ...details });
   };
 
@@ -111,7 +109,7 @@ export function AddSheet({ prefill, existing, onAdd, onClose }) {
         <label className="field-label" htmlFor="rating">Your rating</label>
         <select id="rating" className="field" value={rating} onChange={(e) => setRating(e.target.value)}>
           <option value="">Not rated</option>
-          {[5, 4.5, 4, 3.5, 3, 2.5, 2, 1.5, 1, 0.5].map((r) => <option key={r} value={r}>{r} stars</option>)}
+          {RATINGS.map((r) => <option key={r} value={r}>{r} stars</option>)}
         </select>
       </div>
     </>
