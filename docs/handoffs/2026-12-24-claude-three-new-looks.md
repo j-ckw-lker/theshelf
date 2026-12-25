@@ -18,3 +18,10 @@ Jack pinned **Drive-In** (backlog, not approved to build) and asked for three mo
 - **Outpost**: polar night with an aurora, Home's controls on a cut slab of ice. Michroma + Sora.
 - **Lagoon**: banner sits on a waterline, the page gets darker the further you scroll. Bagel Fat One + Nunito Sans.
 Badlands' sun had to go dim: at full brightness it swallowed links and captions. Its yellow links over the sun are still only 3.8:1.
+
+## Round three (same night)
+Jack: **Outpost and Drive-In are the contenders**; wants more that feel as polished as Soft Focus and Now Playing. CSS only, dark only:
+- **Glasshouse**: no color of its own, the film's blurred banner/poster lights the page (`filmColor: "blur"`), frosted panel on Home, floating tab bar. Inter.
+- **Reference**: hi-fi faceplate, hairlines, square corners, spec-plate row under the banner, one orange signal color. Geist.
+- **Nightcap**: wine-dark, blush buttons, every shelf on its own soft card. Plus Jakarta Sans.
+Sandbox browsers draw a sharp ghost of the page through a small `backdrop-filter` blur (it fades out near the edges there), so judge Glasshouse's tab bar on a real iPhone.

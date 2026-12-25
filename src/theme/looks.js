@@ -12,6 +12,9 @@ export const LOOKS = {
   badlands:    { name: "Badlands", brand: ["The", "Shelf"], another: "Pick another", bar: "#3a1c22" },
   outpost:     { name: "Outpost", brand: ["The", "Shelf"], another: "Pick another", bar: "#050b16" },
   lagoon:      { name: "Lagoon", brand: ["The", "Shelf"], another: "Pick another", bar: "#0c6379" },
+  glasshouse:  { name: "Glasshouse", brand: ["The", "Shelf"], another: "Pick another", bar: "#0e0f12", filmColor: "blur" },
+  reference:   { name: "Reference", brand: ["The", "Shelf"], another: "Pick another", bar: "#0b0c0d" },
+  nightcap:    { name: "Nightcap", brand: ["The", "Shelf"], another: "Pick another", bar: "#170a10" },
   storyboard:  { name: "Storyboard", brand: ["The", "Shelf"], another: "Pick another", bar: "#2b2d33", darkBar: "#0f3266", tileTitles: true },
 };
 // filmColor: where a look wears the film's own color (features/FilmColor.jsx): the band under Home's banner, or the film page, either flat

@@ -249,3 +249,109 @@ html[data-look="lagoon"] .wall { gap: 8px; padding: 0 14px; }
 html[data-look="lagoon"] .wall .poster { border-radius: 10px; }
 html[data-look="lagoon"] .film-head .poster { border-radius: 14px; }
 html[data-look="lagoon"] .tab.on { color: var(--primary); }
+
+/* ---------- Third round: polished, in the company of Soft Focus and Now Playing ---------- */
+html:is([data-look="glasshouse"], [data-look="reference"], [data-look="nightcap"]) .deal-head { border-top: 0; }
+
+/* Glasshouse: no color of its own. The film's light fills the page, everything on it is frosted glass, and the tab bar floats. */
+html[data-look="glasshouse"] { --glass: rgba(255, 255, 255, 0.1); --edge: inset 0 0 0 0.5px rgba(255, 255, 255, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  --label-2: rgba(247, 248, 250, 0.76); --label-3: rgba(247, 248, 250, 0.56); --surface: var(--glass); --fill: var(--glass); --rule: rgba(255, 255, 255, 0.14); --rule-soft: rgba(255, 255, 255, 0.09); --control: rgba(255, 255, 255, 0.26);
+  --tabbar: calc(76px + var(--bottom)); --tile-shadow: 0 10px 24px rgba(0, 0, 0, 0.36); }
+html[data-look="glasshouse"] .film-wash { height: 1300px; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
+html[data-look="glasshouse"] .film-wash img { height: 142px; }
+html[data-look="glasshouse"] .hero:not(.you-hero) { height: calc(var(--top) + 392px); }
+html[data-look="glasshouse"] .hero:not(.you-hero) .hero-bottom { bottom: 22px; }
+html[data-look="glasshouse"] .hero:not(.you-hero) + div { position: relative; margin: 0 12px; padding: 16px 16px !important; border-radius: 28px; background: linear-gradient(rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.05)), rgba(16, 18, 23, 0.4); box-shadow: var(--edge), 0 14px 34px rgba(0, 0, 0, 0.22); }
+html[data-look="glasshouse"] .hero:not(.you-hero) + div .fmt-pills { margin: 0 -16px; padding: 0 16px; }
+html[data-look="glasshouse"] .pick-meta { font-weight: 500; color: var(--label); }
+html[data-look="glasshouse"] .pick-why { color: var(--label-2); }
+html[data-look="glasshouse"] .chip:not(.on) { background: var(--glass); border-color: transparent; box-shadow: var(--edge); }
+html[data-look="glasshouse"] .btn { height: 52px; font-size: 16px; }
+html[data-look="glasshouse"] .btn-row:has(> .btn-another) .btn-primary { background: var(--glass); border: 0; box-shadow: var(--edge); }
+html[data-look="glasshouse"] :is(.hero-top, .intro) .brand { font-size: 25px; font-weight: 700; letter-spacing: -0.9px; }
+html[data-look="glasshouse"] .hero-title span { font-size: 44px; font-weight: 700; letter-spacing: -1.8px; line-height: 0.98; }
+html[data-look="glasshouse"] .film-title span { font-weight: 700; letter-spacing: -0.9px; }
+html[data-look="glasshouse"] .page-head h1 { font-size: 34px; font-weight: 700; letter-spacing: -1.2px; }
+html[data-look="glasshouse"] .shelf-head h2 { font-size: 21px; font-weight: 700; letter-spacing: -0.6px; }
+html[data-look="glasshouse"] .shelf.lead .shelf-head h2 { font-size: 26px; letter-spacing: -0.9px; }
+html[data-look="glasshouse"] .shelf-head .link { color: var(--label-2); font-weight: 500; font-size: 14px; }
+html[data-look="glasshouse"] .shelf-row { padding-block: 4px 26px; margin-block: -4px -26px; }
+html[data-look="glasshouse"] :is(.dl, .you-group) { background: var(--glass); border: 0; border-radius: 22px; box-shadow: var(--edge); }
+html[data-look="glasshouse"] .dl { padding: 4px 16px; }
+html[data-look="glasshouse"] .dl > div:last-child { border-bottom: 0; }
+html[data-look="glasshouse"] .film-head .poster { border-radius: 14px; }
+html[data-look="glasshouse"] .wall { gap: 8px; padding: 0 12px; }
+html[data-look="glasshouse"] .wall .poster { border-radius: 9px; }
+html[data-look="glasshouse"] .film-page { bottom: 0; }
+html[data-look="glasshouse"] .film-inner { padding-bottom: calc(var(--tabbar) + 24px); }
+html[data-look="glasshouse"] .tabbar { left: 50%; right: auto; bottom: calc(var(--bottom) + 10px); width: min(calc(100% - 56px), 420px); height: 62px; padding: 0 6px; border: 0; border-radius: 31px; transform: translate(-50%, var(--drift, 0px)); background: rgba(40, 42, 49, 0.88); box-shadow: var(--edge), 0 12px 32px rgba(0, 0, 0, 0.45); -webkit-backdrop-filter: blur(22px) saturate(180%); backdrop-filter: blur(22px) saturate(180%); }
+html[data-look="glasshouse"] .tabbar-inner { height: 62px; align-items: center; }
+html[data-look="glasshouse"] .tab { height: 50px; border-radius: 25px; }
+html[data-look="glasshouse"] .tab.on { color: #fff; background: rgba(255, 255, 255, 0.16); font-weight: 600; }
+
+/* Reference: a hi-fi faceplate. Hairlines, square corners, light type, one signal light. */
+html[data-look="reference"] { --tile-shadow: 0 0 0 1px rgba(239, 236, 228, 0.09); --rule: #2F3234; }
+html[data-look="reference"] body { letter-spacing: -0.1px; }
+html[data-look="reference"] .hero { border-bottom: 1px solid var(--rule); }
+html[data-look="reference"] .hero:not(.you-hero) { height: calc(var(--top) + 350px); }
+html[data-look="reference"] .hero::after { height: 200px; background: linear-gradient(rgba(11, 12, 13, 0), rgba(11, 12, 13, 0.86)); }
+html[data-look="reference"] :is(.hero-top, .intro) .brand { font-size: 21px; font-weight: 500; letter-spacing: -0.5px; }
+html[data-look="reference"] :is(.hero-top, .intro) .brand::before { width: 20px; height: 20px; }
+html[data-look="reference"] .hero-title span { font-size: 42px; font-weight: 400; letter-spacing: -1.9px; line-height: 1; }
+html[data-look="reference"] .film-title span { font-weight: 500; letter-spacing: -0.9px; }
+html[data-look="reference"] .page-head h1 { font-size: 34px; font-weight: 400; letter-spacing: -1.4px; }
+html[data-look="reference"] .shelf-head h2 { font-size: 20px; font-weight: 500; letter-spacing: -0.5px; }
+html[data-look="reference"] .shelf.lead .shelf-head h2 { font-size: 26px; font-weight: 400; letter-spacing: -1px; }
+html[data-look="reference"] :is(.film-h2, .dir-name strong, .list-title h1) { font-weight: 500; letter-spacing: -0.5px; }
+/* the film's numbers, laid out like a spec plate */
+html[data-look="reference"] .hero:not(.you-hero) + div { padding-top: 0 !important; }
+html[data-look="reference"] .pick-info:not(.you *) { margin: 0 -20px 2px; gap: 0; }
+html[data-look="reference"] .pick-meta { gap: 0; border-bottom: 1px solid var(--rule); color: var(--label); font-size: 15px; }
+html[data-look="reference"] .pick-meta > span { padding: 13px 18px; border-left: 1px solid var(--rule); }
+html[data-look="reference"] .pick-meta > span:first-child { padding-left: 20px; border-left: 0; }
+html[data-look="reference"] .pick-meta > .dir { flex: 1; }
+html[data-look="reference"] .pick-meta span + span::before { content: none; }
+html[data-look="reference"] .pick-why { padding: 12px 20px 0; color: var(--label-2); }
+html[data-look="reference"] .pick-why::before { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 9px 2px 0; border-radius: 50%; background: var(--accent-text); box-shadow: 0 0 8px rgba(255, 122, 69, 0.8); }
+html[data-look="reference"] .btn { height: 50px; font-weight: 500; }
+html[data-look="reference"] .btn-row:has(> .btn-another) { gap: 0; }
+html[data-look="reference"] .btn-row:has(> .btn-another) .btn-another { border-radius: 2px 0 0 2px; }
+html[data-look="reference"] .btn-row:has(> .btn-another) .btn-primary { background: transparent; border-left: 0; border-radius: 0 2px 2px 0; }
+html[data-look="reference"] .chip { border-color: #3C3F41; }
+html[data-look="reference"] .shelf-head .link, html[data-look="reference"] .deal-head .filter-btn { color: var(--label-2); font-weight: 400; font-size: 14px; }
+html[data-look="reference"] .deal-head + .shelf { margin-top: 14px; }
+html[data-look="reference"] .shelf:not(.deck-shelf) { padding-top: 16px; border-top: 1px solid var(--rule); }
+html[data-look="reference"] .search { background: transparent; border: 1px solid #3C3F41; height: 42px; }
+html[data-look="reference"] .wall { gap: 1px; padding: 0; border-top: 1px solid var(--rule); }
+html[data-look="reference"] .wall .poster { border-radius: 0; box-shadow: none; }
+html[data-look="reference"] .you-group { background: transparent; border-block: 1px solid var(--rule); border-radius: 0; }
+html[data-look="reference"] .tabbar { border-top-color: var(--rule); }
+html[data-look="reference"] .tab.on { color: var(--label); font-weight: 500; }
+html[data-look="reference"] .tab.on::before { content: ""; position: absolute; top: -1px; left: 50%; width: 34px; margin-left: -17px; height: 2px; background: var(--accent-text); box-shadow: 0 0 10px rgba(255, 122, 69, 0.7); }
+
+/* Nightcap: a wine-dark room. Every shelf is its own soft card. */
+html[data-look="nightcap"] { --tile-shadow: 0 6px 16px rgba(10, 2, 6, 0.45); --card: linear-gradient(170deg, #331924, #24111A); }
+html[data-look="nightcap"] :is(#root, .film-page) { background: radial-gradient(ellipse 120% 520px at 50% 420px, #3B1826, rgba(59, 24, 38, 0)) no-repeat, var(--bg); }
+html[data-look="nightcap"] .film-hero::after, html[data-look="nightcap"] .hero::after { display: none; }
+html[data-look="nightcap"] :is(.hero, .film-hero) { background: none; }
+html[data-look="nightcap"] .hero-bg, html[data-look="nightcap"] .film-hero { background: none; -webkit-mask-image: linear-gradient(#000 44%, transparent 96%); mask-image: linear-gradient(#000 44%, transparent 96%); }
+html[data-look="nightcap"] .hero:not(.you-hero) { height: calc(var(--top) + 352px); }
+html[data-look="nightcap"] :is(.hero-top, .intro) .brand { font-size: 26px; font-weight: 700; letter-spacing: -0.9px; }
+html[data-look="nightcap"] .hero-title span { font-size: 43px; font-weight: 700; letter-spacing: -1.6px; line-height: 1; }
+html[data-look="nightcap"] .film-title span { font-weight: 700; letter-spacing: -0.8px; }
+html[data-look="nightcap"] .page-head h1 { font-size: 34px; font-weight: 700; letter-spacing: -1.1px; }
+html[data-look="nightcap"] .shelf-head h2 { font-size: 20px; font-weight: 700; letter-spacing: -0.5px; }
+html[data-look="nightcap"] .shelf.lead .shelf-head h2 { font-size: 26px; letter-spacing: -0.9px; }
+html[data-look="nightcap"] .btn { height: 52px; font-weight: 700; }
+html[data-look="nightcap"] .chip:not(.on) { background: rgba(251, 239, 236, 0.07); border-color: rgba(243, 187, 169, 0.24); }
+html[data-look="nightcap"] .shelf:not(.deck-shelf) { margin: 14px 12px 0; padding: 18px 0 14px; border-radius: 26px; overflow: hidden; background: var(--card); box-shadow: inset 0 0 0 1px rgba(243, 187, 169, 0.1), inset 0 1px 0 rgba(255, 224, 214, 0.1); }
+html[data-look="nightcap"] .shelf:not(.deck-shelf) :is(.shelf-head) { padding-inline: 18px; }
+html[data-look="nightcap"] .shelf:not(.deck-shelf) .shelf-row { padding: 2px 18px 6px; scroll-padding-inline: 18px; }
+html[data-look="nightcap"] :is(.dl, .you-group) { border: 0; border-radius: 24px; background: var(--card); box-shadow: inset 0 0 0 1px rgba(243, 187, 169, 0.1); }
+html[data-look="nightcap"] .dl { padding: 6px 18px; }
+html[data-look="nightcap"] .dl > div:last-child { border-bottom: 0; }
+html[data-look="nightcap"] .film-head .poster { border-radius: 12px; }
+html[data-look="nightcap"] .wall { gap: 8px; padding: 0 12px; }
+html[data-look="nightcap"] .wall .poster { border-radius: 9px; }
+html[data-look="nightcap"] .tab.on { color: var(--primary); }
+html[data-look="nightcap"] .tab.on svg { background: rgba(243, 187, 169, 0.16); border-radius: 14px; padding: 4px 14px; margin: -4px 0 -1px; box-sizing: content-box; }

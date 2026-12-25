@@ -45,6 +45,18 @@
 @import "@fontsource/nunito-sans/latin-400.css";
 @import "@fontsource/nunito-sans/latin-600.css";
 @import "@fontsource/nunito-sans/latin-700.css";
+@import "@fontsource/inter/latin-400.css";
+@import "@fontsource/inter/latin-500.css";
+@import "@fontsource/inter/latin-600.css";
+@import "@fontsource/inter/latin-700.css";
+@import "@fontsource/geist/latin-300.css";
+@import "@fontsource/geist/latin-400.css";
+@import "@fontsource/geist/latin-500.css";
+@import "@fontsource/geist/latin-600.css";
+@import "@fontsource/plus-jakarta-sans/latin-400.css";
+@import "@fontsource/plus-jakarta-sans/latin-500.css";
+@import "@fontsource/plus-jakarta-sans/latin-600.css";
+@import "@fontsource/plus-jakarta-sans/latin-700.css";
 
 /* ---------- tokens ---------- */
 html[data-look="videoclub"] {
@@ -215,6 +227,69 @@ html[data-look="lagoon"] {
   --font: "Nunito Sans", -apple-system, system-ui, sans-serif;
   --font-display: "Bagel Fat One", "Nunito Sans", sans-serif;
 }
+html[data-look="glasshouse"] {
+  color-scheme: dark;
+  --bg: #0E0F12; --bg-2: #1B1D22; --sheet: #1B1D22;
+  --label: #F7F8FA; --hi-rgb: 247, 248, 250; --ink-rgb: 247, 248, 250; --bg-rgb: 14, 15, 18;
+  --label-2: #B4B8C0; --label-3: #8A8F99;
+  --rule: #33363D; --rule-soft: rgba(255, 255, 255, 0.07);
+  --fill: #1B1D22; --fill-strong: #25282E;
+  --accent: #F7F8FA; --accent-text: #F7F8FA; --accent-rgb: 247, 248, 250; --accent-soft: rgba(247, 248, 250, 0.14);
+  --star: #FFD479; --people: #F7F8FA;
+  --mark-fill: #33373F; --mark-line: #6D727C; --mark-ink: #F7F8FA;
+  --danger: #FF8F86;
+  --bar-bg: #1B1D22; --float-bg: #25282E; --menu-bg: #25282E;
+  --raised: #25282E; --switch-off: #6D727C;
+  --empty-a: #1B1D22; --empty-b: #33373F; --dim: #6D727C;
+  --radius-poster: 12px;
+  --primary: #F7F8FA; --on-primary: #111317; --surface: #1B1D22; --selected: #33373F;
+  --control: #6D727C; --band: #0E0F12; --glyph: #F7F8FA;
+  --r-btn: 26px; --r-chip: 18px; --r-card: 22px;
+  --font: "Inter", -apple-system, system-ui, sans-serif;
+  --font-display: "Inter", system-ui, sans-serif;
+}
+html[data-look="reference"] {
+  color-scheme: dark;
+  --bg: #0B0C0D; --bg-2: #141618; --sheet: #141618;
+  --label: #EFECE4; --hi-rgb: 239, 236, 228; --ink-rgb: 239, 236, 228; --bg-rgb: 11, 12, 13;
+  --label-2: #A5A39C; --label-3: #7C7A74;
+  --rule: #2A2D2F; --rule-soft: rgba(255, 255, 255, 0.07);
+  --fill: #141618; --fill-strong: #1C1F21;
+  --accent: #EFECE4; --accent-text: #FF7A45; --accent-rgb: 255, 122, 69; --accent-soft: rgba(255, 122, 69, 0.14);
+  --star: #FF7A45; --people: #EFECE4;
+  --mark-fill: #24282A; --mark-line: #5C5E5E; --mark-ink: #FF7A45;
+  --danger: #FF6B6B;
+  --bar-bg: #0B0C0D; --float-bg: #1C1F21; --menu-bg: #1C1F21;
+  --raised: #1C1F21; --switch-off: #5C5E5E;
+  --empty-a: #141618; --empty-b: #24282A; --dim: #5C5E5E;
+  --radius-poster: 2px;
+  --primary: #EFECE4; --on-primary: #0B0C0D; --surface: #141618; --selected: #24282A;
+  --control: #5C5E5E; --band: #0B0C0D; --glyph: #FF7A45;
+  --r-btn: 2px; --r-chip: 2px; --r-card: 2px;
+  --font: "Geist", -apple-system, system-ui, sans-serif;
+  --font-display: "Geist", system-ui, sans-serif;
+}
+html[data-look="nightcap"] {
+  color-scheme: dark;
+  --bg: #170A10; --bg-2: #27131C; --sheet: #27131C;
+  --label: #FBEFEC; --hi-rgb: 251, 239, 236; --ink-rgb: 251, 239, 236; --bg-rgb: 23, 10, 16;
+  --label-2: #CBA9AC; --label-3: #A08086;
+  --rule: #40232E; --rule-soft: rgba(255, 255, 255, 0.07);
+  --fill: #27131C; --fill-strong: #331A25;
+  --accent: #F3BBA9; --accent-text: #F3BBA9; --accent-rgb: 243, 187, 169; --accent-soft: rgba(243, 187, 169, 0.14);
+  --star: #F3BBA9; --people: #FBEFEC;
+  --mark-fill: #46222F; --mark-line: #8C6069; --mark-ink: #F3BBA9;
+  --danger: #FF9387;
+  --bar-bg: #1D0D14; --float-bg: #331A25; --menu-bg: #331A25;
+  --raised: #331A25; --switch-off: #8C6069;
+  --empty-a: #27131C; --empty-b: #46222F; --dim: #8C6069;
+  --radius-poster: 10px;
+  --primary: #F3BBA9; --on-primary: #2A0F17; --surface: #27131C; --selected: #46222F;
+  --control: #8C6069; --band: #170A10; --glyph: #F3BBA9;
+  --r-btn: 26px; --r-chip: 20px; --r-card: 24px;
+  --font: "Plus Jakarta Sans", -apple-system, system-ui, sans-serif;
+  --font-display: "Plus Jakarta Sans", system-ui, sans-serif;
+}
 html[data-look="storyboard"] {
   color-scheme: light;
   --bg: #E9E8E1; --bg-2: #DEDDD5; --sheet: #F5F4EE;
@@ -322,44 +397,44 @@ html[data-look="storyboard"][data-tone="dark"] {
 }
 
 /* ---------- shared components (all six) ---------- */
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="storyboard"]) .hero-top .brand,
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="storyboard"]) .intro .brand { display: inline-flex; align-items: center; gap: 9px; font-size: 26px; color: #fff; }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="storyboard"]) .hero-top .brand em,
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="storyboard"]) .intro .brand em { font-style: normal; }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="storyboard"]) .hero-top .brand::before,
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="storyboard"]) .intro .brand::before {
+html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="glasshouse"], [data-look="reference"], [data-look="nightcap"], [data-look="storyboard"]) .hero-top .brand,
+html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="glasshouse"], [data-look="reference"], [data-look="nightcap"], [data-look="storyboard"]) .intro .brand { display: inline-flex; align-items: center; gap: 9px; font-size: 26px; color: #fff; }
+html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="glasshouse"], [data-look="reference"], [data-look="nightcap"], [data-look="storyboard"]) .hero-top .brand em,
+html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="glasshouse"], [data-look="reference"], [data-look="nightcap"], [data-look="storyboard"]) .intro .brand em { font-style: normal; }
+html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="glasshouse"], [data-look="reference"], [data-look="nightcap"], [data-look="storyboard"]) .hero-top .brand::before,
+html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="glasshouse"], [data-look="reference"], [data-look="nightcap"], [data-look="storyboard"]) .intro .brand::before {
   content: ""; width: 26px; height: 26px; flex: none; background: var(--glyph); filter: drop-shadow(0 1px 6px rgba(0, 0, 0, 0.35));
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2' y='6' width='3.2' height='13.6' rx='.4'/%3E%3Crect x='7' y='2.6' width='3.2' height='17' rx='.4'/%3E%3Crect x='12' y='8' width='3.2' height='11.6' rx='.4'/%3E%3Cpath d='M16.4 5.2l3-.8 3.4 14.6-3 .8z'/%3E%3Crect x='1' y='20.8' width='22.4' height='2.2' rx='.4'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2' y='6' width='3.2' height='13.6' rx='.4'/%3E%3Crect x='7' y='2.6' width='3.2' height='17' rx='.4'/%3E%3Crect x='12' y='8' width='3.2' height='11.6' rx='.4'/%3E%3Cpath d='M16.4 5.2l3-.8 3.4 14.6-3 .8z'/%3E%3Crect x='1' y='20.8' width='22.4' height='2.2' rx='.4'/%3E%3C/svg%3E") center / contain no-repeat;
 }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="storyboard"]) .hero-bottom { bottom: 14px; }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="storyboard"]) .hero-title img { height: auto; max-height: 92px; }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="storyboard"]) .film-title img { height: auto; max-height: 76px; }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="storyboard"]) .hero-title span { text-shadow: 0 2px 18px rgba(0, 0, 0, 0.6); }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="storyboard"]) .pick-meta { font-size: 14.5px; }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="storyboard"]) .pick-meta span + span::before { content: "·"; margin-right: 12px; opacity: 0.7; }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="storyboard"]) .btn { height: 48px; border-radius: var(--r-btn); font-size: 15px; font-weight: 600; transition: transform 0.15s, filter 0.15s; }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="storyboard"]) .btn:active { transform: scale(0.98); }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="storyboard"]) .btn-primary { background: var(--primary); color: var(--on-primary); }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="storyboard"]) .btn-primary:active { filter: brightness(0.92); }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="storyboard"]) .btn-outline { background: var(--surface); border: 1px solid var(--control); color: var(--label); }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="storyboard"]) .sheet-foot .btn { height: 50px; }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="storyboard"]) .chip { border: 1px solid var(--control); border-radius: var(--r-chip); background: transparent; }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="storyboard"]) .chip.on { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="storyboard"]) .chip-more { border-style: dashed; color: var(--accent-text); }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="storyboard"]) .seg { background: var(--surface); border-radius: var(--r-chip); }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="storyboard"]) .seg button { border-radius: calc(var(--r-chip) - 2px); }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="storyboard"]) .seg button.on { background: var(--selected); color: var(--label); box-shadow: inset 0 0 0 1px var(--control); }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="storyboard"]) .search { background: var(--surface); border-radius: var(--r-chip); }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="storyboard"]) .switch.on { background: var(--primary); }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="storyboard"]) .caps-badge.solid { background: var(--primary); color: var(--on-primary); }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="storyboard"]) .you-group { background: var(--raised); border-radius: var(--r-card); }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="storyboard"]) .sheet { background: var(--sheet); }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="storyboard"]) .toast { background: var(--raised); color: var(--label); border: 1px solid var(--rule); border-radius: var(--r-card); }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="storyboard"]) .shelf-head .link { color: var(--accent-text); font-weight: 600; }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="storyboard"]) .filter-btn .count { background: var(--primary); color: var(--on-primary); }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="storyboard"]) .tabbar { background: var(--bar-bg); border-top: 1px solid var(--rule); }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="storyboard"]) .tab { position: relative; color: var(--label-2); font-size: 10.5px; }
-html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="storyboard"]) .tab.on { font-weight: 700; }
+html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="glasshouse"], [data-look="reference"], [data-look="nightcap"], [data-look="storyboard"]) .hero-bottom { bottom: 14px; }
+html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="glasshouse"], [data-look="reference"], [data-look="nightcap"], [data-look="storyboard"]) .hero-title img { height: auto; max-height: 92px; }
+html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="glasshouse"], [data-look="reference"], [data-look="nightcap"], [data-look="storyboard"]) .film-title img { height: auto; max-height: 76px; }
+html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="glasshouse"], [data-look="reference"], [data-look="nightcap"], [data-look="storyboard"]) .hero-title span { text-shadow: 0 2px 18px rgba(0, 0, 0, 0.6); }
+html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="glasshouse"], [data-look="reference"], [data-look="nightcap"], [data-look="storyboard"]) .pick-meta { font-size: 14.5px; }
+html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="glasshouse"], [data-look="reference"], [data-look="nightcap"], [data-look="storyboard"]) .pick-meta span + span::before { content: "·"; margin-right: 12px; opacity: 0.7; }
+html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="glasshouse"], [data-look="reference"], [data-look="nightcap"], [data-look="storyboard"]) .btn { height: 48px; border-radius: var(--r-btn); font-size: 15px; font-weight: 600; transition: transform 0.15s, filter 0.15s; }
+html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="glasshouse"], [data-look="reference"], [data-look="nightcap"], [data-look="storyboard"]) .btn:active { transform: scale(0.98); }
+html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="glasshouse"], [data-look="reference"], [data-look="nightcap"], [data-look="storyboard"]) .btn-primary { background: var(--primary); color: var(--on-primary); }
+html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="glasshouse"], [data-look="reference"], [data-look="nightcap"], [data-look="storyboard"]) .btn-primary:active { filter: brightness(0.92); }
+html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="glasshouse"], [data-look="reference"], [data-look="nightcap"], [data-look="storyboard"]) .btn-outline { background: var(--surface); border: 1px solid var(--control); color: var(--label); }
+html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="glasshouse"], [data-look="reference"], [data-look="nightcap"], [data-look="storyboard"]) .sheet-foot .btn { height: 50px; }
+html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="glasshouse"], [data-look="reference"], [data-look="nightcap"], [data-look="storyboard"]) .chip { border: 1px solid var(--control); border-radius: var(--r-chip); background: transparent; }
+html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="glasshouse"], [data-look="reference"], [data-look="nightcap"], [data-look="storyboard"]) .chip.on { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="glasshouse"], [data-look="reference"], [data-look="nightcap"], [data-look="storyboard"]) .chip-more { border-style: dashed; color: var(--accent-text); }
+html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="glasshouse"], [data-look="reference"], [data-look="nightcap"], [data-look="storyboard"]) .seg { background: var(--surface); border-radius: var(--r-chip); }
+html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="glasshouse"], [data-look="reference"], [data-look="nightcap"], [data-look="storyboard"]) .seg button { border-radius: calc(var(--r-chip) - 2px); }
+html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="glasshouse"], [data-look="reference"], [data-look="nightcap"], [data-look="storyboard"]) .seg button.on { background: var(--selected); color: var(--label); box-shadow: inset 0 0 0 1px var(--control); }
+html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="glasshouse"], [data-look="reference"], [data-look="nightcap"], [data-look="storyboard"]) .search { background: var(--surface); border-radius: var(--r-chip); }
+html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="glasshouse"], [data-look="reference"], [data-look="nightcap"], [data-look="storyboard"]) .switch.on { background: var(--primary); }
+html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="glasshouse"], [data-look="reference"], [data-look="nightcap"], [data-look="storyboard"]) .caps-badge.solid { background: var(--primary); color: var(--on-primary); }
+html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="glasshouse"], [data-look="reference"], [data-look="nightcap"], [data-look="storyboard"]) .you-group { background: var(--raised); border-radius: var(--r-card); }
+html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="glasshouse"], [data-look="reference"], [data-look="nightcap"], [data-look="storyboard"]) .sheet { background: var(--sheet); }
+html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="glasshouse"], [data-look="reference"], [data-look="nightcap"], [data-look="storyboard"]) .toast { background: var(--raised); color: var(--label); border: 1px solid var(--rule); border-radius: var(--r-card); }
+html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="glasshouse"], [data-look="reference"], [data-look="nightcap"], [data-look="storyboard"]) .shelf-head .link { color: var(--accent-text); font-weight: 600; }
+html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="glasshouse"], [data-look="reference"], [data-look="nightcap"], [data-look="storyboard"]) .filter-btn .count { background: var(--primary); color: var(--on-primary); }
+html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="glasshouse"], [data-look="reference"], [data-look="nightcap"], [data-look="storyboard"]) .tabbar { background: var(--bar-bg); border-top: 1px solid var(--rule); }
+html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="glasshouse"], [data-look="reference"], [data-look="nightcap"], [data-look="storyboard"]) .tab { position: relative; color: var(--label-2); font-size: 10.5px; }
+html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="glasshouse"], [data-look="reference"], [data-look="nightcap"], [data-look="storyboard"]) .tab.on { font-weight: 700; }
 
 /* ---------- light looks: dark banner, then a light page ---------- */
 html:is([data-look="videoclub"], [data-look="colorfield"], [data-look="matinee"], [data-look="storyboard"]):not([data-tone="dark"]) body::after { content: ""; position: fixed; z-index: 100; top: 0; left: 0; right: 0; height: var(--top); background: var(--band); pointer-events: none; }
@@ -379,9 +454,9 @@ html:is([data-look="videoclub"], [data-look="colorfield"], [data-look="matinee"]
 html:is([data-look="videoclub"], [data-look="colorfield"], [data-look="matinee"], [data-look="storyboard"]):not([data-tone="dark"]) .seg button.on { box-shadow: inset 0 0 0 1px var(--control), 0 1px 2px rgba(0, 0, 0, 0.06); }
 
 /* ---------- dark looks ---------- */
-html:is([data-look="softfocus"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="videoclub"][data-tone="dark"], [data-look="colorfield"][data-tone="dark"], [data-look="matinee"][data-tone="dark"], [data-look="storyboard"][data-tone="dark"]) .hero::after { height: 190px; background: linear-gradient(to bottom, rgba(var(--bg-rgb), 0), rgba(var(--bg-rgb), 0.92)); }
-html:is([data-look="softfocus"], [data-look="colorfield"], [data-look="videoclub"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="storyboard"]) .btn-row:has(> .btn-another) .btn-another { order: -1; flex: 1.7; background: var(--primary); color: var(--on-primary); border: 0; }
-html:is([data-look="softfocus"], [data-look="colorfield"], [data-look="videoclub"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="storyboard"]) .btn-row:has(> .btn-another) .btn-primary { background: var(--surface); color: var(--label); border: 1px solid var(--control); }
+html:is([data-look="softfocus"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="glasshouse"], [data-look="reference"], [data-look="nightcap"], [data-look="videoclub"][data-tone="dark"], [data-look="colorfield"][data-tone="dark"], [data-look="matinee"][data-tone="dark"], [data-look="storyboard"][data-tone="dark"]) .hero::after { height: 190px; background: linear-gradient(to bottom, rgba(var(--bg-rgb), 0), rgba(var(--bg-rgb), 0.92)); }
+html:is([data-look="softfocus"], [data-look="colorfield"], [data-look="videoclub"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="glasshouse"], [data-look="reference"], [data-look="nightcap"], [data-look="storyboard"]) .btn-row:has(> .btn-another) .btn-another { order: -1; flex: 1.7; background: var(--primary); color: var(--on-primary); border: 0; }
+html:is([data-look="softfocus"], [data-look="colorfield"], [data-look="videoclub"], [data-look="matinee"], [data-look="drivein"], [data-look="badlands"], [data-look="outpost"], [data-look="lagoon"], [data-look="glasshouse"], [data-look="reference"], [data-look="nightcap"], [data-look="storyboard"]) .btn-row:has(> .btn-another) .btn-primary { background: var(--surface); color: var(--label); border: 1px solid var(--control); }
 html:is([data-look="videoclub"], [data-look="colorfield"]) .link:has(+ button[style*="--danger"]) { color: var(--primary); }
 html:is([data-look="videoclub"], [data-look="colorfield"]) button[style*="--danger"],
 html:is([data-look="videoclub"], [data-look="colorfield"]) .danger { font-weight: 600; }
@@ -690,4 +765,110 @@ html[data-look="lagoon"] .wall { gap: 8px; padding: 0 14px; }
 html[data-look="lagoon"] .wall .poster { border-radius: 10px; }
 html[data-look="lagoon"] .film-head .poster { border-radius: 14px; }
 html[data-look="lagoon"] .tab.on { color: var(--primary); }
+
+/* ---------- Third round: polished, in the company of Soft Focus and Now Playing ---------- */
+html:is([data-look="glasshouse"], [data-look="reference"], [data-look="nightcap"]) .deal-head { border-top: 0; }
+
+/* Glasshouse: no color of its own. The film's light fills the page, everything on it is frosted glass, and the tab bar floats. */
+html[data-look="glasshouse"] { --glass: rgba(255, 255, 255, 0.1); --edge: inset 0 0 0 0.5px rgba(255, 255, 255, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  --label-2: rgba(247, 248, 250, 0.76); --label-3: rgba(247, 248, 250, 0.56); --surface: var(--glass); --fill: var(--glass); --rule: rgba(255, 255, 255, 0.14); --rule-soft: rgba(255, 255, 255, 0.09); --control: rgba(255, 255, 255, 0.26);
+  --tabbar: calc(76px + var(--bottom)); --tile-shadow: 0 10px 24px rgba(0, 0, 0, 0.36); }
+html[data-look="glasshouse"] .film-wash { height: 1300px; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
+html[data-look="glasshouse"] .film-wash img { height: 142px; }
+html[data-look="glasshouse"] .hero:not(.you-hero) { height: calc(var(--top) + 392px); }
+html[data-look="glasshouse"] .hero:not(.you-hero) .hero-bottom { bottom: 22px; }
+html[data-look="glasshouse"] .hero:not(.you-hero) + div { position: relative; margin: 0 12px; padding: 16px 16px !important; border-radius: 28px; background: linear-gradient(rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.05)), rgba(16, 18, 23, 0.4); box-shadow: var(--edge), 0 14px 34px rgba(0, 0, 0, 0.22); }
+html[data-look="glasshouse"] .hero:not(.you-hero) + div .fmt-pills { margin: 0 -16px; padding: 0 16px; }
+html[data-look="glasshouse"] .pick-meta { font-weight: 500; color: var(--label); }
+html[data-look="glasshouse"] .pick-why { color: var(--label-2); }
+html[data-look="glasshouse"] .chip:not(.on) { background: var(--glass); border-color: transparent; box-shadow: var(--edge); }
+html[data-look="glasshouse"] .btn { height: 52px; font-size: 16px; }
+html[data-look="glasshouse"] .btn-row:has(> .btn-another) .btn-primary { background: var(--glass); border: 0; box-shadow: var(--edge); }
+html[data-look="glasshouse"] :is(.hero-top, .intro) .brand { font-size: 25px; font-weight: 700; letter-spacing: -0.9px; }
+html[data-look="glasshouse"] .hero-title span { font-size: 44px; font-weight: 700; letter-spacing: -1.8px; line-height: 0.98; }
+html[data-look="glasshouse"] .film-title span { font-weight: 700; letter-spacing: -0.9px; }
+html[data-look="glasshouse"] .page-head h1 { font-size: 34px; font-weight: 700; letter-spacing: -1.2px; }
+html[data-look="glasshouse"] .shelf-head h2 { font-size: 21px; font-weight: 700; letter-spacing: -0.6px; }
+html[data-look="glasshouse"] .shelf.lead .shelf-head h2 { font-size: 26px; letter-spacing: -0.9px; }
+html[data-look="glasshouse"] .shelf-head .link { color: var(--label-2); font-weight: 500; font-size: 14px; }
+html[data-look="glasshouse"] .shelf-row { padding-block: 4px 26px; margin-block: -4px -26px; }
+html[data-look="glasshouse"] :is(.dl, .you-group) { background: var(--glass); border: 0; border-radius: 22px; box-shadow: var(--edge); }
+html[data-look="glasshouse"] .dl { padding: 4px 16px; }
+html[data-look="glasshouse"] .dl > div:last-child { border-bottom: 0; }
+html[data-look="glasshouse"] .film-head .poster { border-radius: 14px; }
+html[data-look="glasshouse"] .wall { gap: 8px; padding: 0 12px; }
+html[data-look="glasshouse"] .wall .poster { border-radius: 9px; }
+html[data-look="glasshouse"] .film-page { bottom: 0; }
+html[data-look="glasshouse"] .film-inner { padding-bottom: calc(var(--tabbar) + 24px); }
+html[data-look="glasshouse"] .tabbar { left: 50%; right: auto; bottom: calc(var(--bottom) + 10px); width: min(calc(100% - 56px), 420px); height: 62px; padding: 0 6px; border: 0; border-radius: 31px; transform: translate(-50%, var(--drift, 0px)); background: rgba(40, 42, 49, 0.88); box-shadow: var(--edge), 0 12px 32px rgba(0, 0, 0, 0.45); -webkit-backdrop-filter: blur(22px) saturate(180%); backdrop-filter: blur(22px) saturate(180%); }
+html[data-look="glasshouse"] .tabbar-inner { height: 62px; align-items: center; }
+html[data-look="glasshouse"] .tab { height: 50px; border-radius: 25px; }
+html[data-look="glasshouse"] .tab.on { color: #fff; background: rgba(255, 255, 255, 0.16); font-weight: 600; }
+
+/* Reference: a hi-fi faceplate. Hairlines, square corners, light type, one signal light. */
+html[data-look="reference"] { --tile-shadow: 0 0 0 1px rgba(239, 236, 228, 0.09); --rule: #2F3234; }
+html[data-look="reference"] body { letter-spacing: -0.1px; }
+html[data-look="reference"] .hero { border-bottom: 1px solid var(--rule); }
+html[data-look="reference"] .hero:not(.you-hero) { height: calc(var(--top) + 350px); }
+html[data-look="reference"] .hero::after { height: 200px; background: linear-gradient(rgba(11, 12, 13, 0), rgba(11, 12, 13, 0.86)); }
+html[data-look="reference"] :is(.hero-top, .intro) .brand { font-size: 21px; font-weight: 500; letter-spacing: -0.5px; }
+html[data-look="reference"] :is(.hero-top, .intro) .brand::before { width: 20px; height: 20px; }
+html[data-look="reference"] .hero-title span { font-size: 42px; font-weight: 400; letter-spacing: -1.9px; line-height: 1; }
+html[data-look="reference"] .film-title span { font-weight: 500; letter-spacing: -0.9px; }
+html[data-look="reference"] .page-head h1 { font-size: 34px; font-weight: 400; letter-spacing: -1.4px; }
+html[data-look="reference"] .shelf-head h2 { font-size: 20px; font-weight: 500; letter-spacing: -0.5px; }
+html[data-look="reference"] .shelf.lead .shelf-head h2 { font-size: 26px; font-weight: 400; letter-spacing: -1px; }
+html[data-look="reference"] :is(.film-h2, .dir-name strong, .list-title h1) { font-weight: 500; letter-spacing: -0.5px; }
+/* the film's numbers, laid out like a spec plate */
+html[data-look="reference"] .hero:not(.you-hero) + div { padding-top: 0 !important; }
+html[data-look="reference"] .pick-info:not(.you *) { margin: 0 -20px 2px; gap: 0; }
+html[data-look="reference"] .pick-meta { gap: 0; border-bottom: 1px solid var(--rule); color: var(--label); font-size: 15px; }
+html[data-look="reference"] .pick-meta > span { padding: 13px 18px; border-left: 1px solid var(--rule); }
+html[data-look="reference"] .pick-meta > span:first-child { padding-left: 20px; border-left: 0; }
+html[data-look="reference"] .pick-meta > .dir { flex: 1; }
+html[data-look="reference"] .pick-meta span + span::before { content: none; }
+html[data-look="reference"] .pick-why { padding: 12px 20px 0; color: var(--label-2); }
+html[data-look="reference"] .pick-why::before { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 9px 2px 0; border-radius: 50%; background: var(--accent-text); box-shadow: 0 0 8px rgba(255, 122, 69, 0.8); }
+html[data-look="reference"] .btn { height: 50px; font-weight: 500; }
+html[data-look="reference"] .btn-row:has(> .btn-another) { gap: 0; }
+html[data-look="reference"] .btn-row:has(> .btn-another) .btn-another { border-radius: 2px 0 0 2px; }
+html[data-look="reference"] .btn-row:has(> .btn-another) .btn-primary { background: transparent; border-left: 0; border-radius: 0 2px 2px 0; }
+html[data-look="reference"] .chip { border-color: #3C3F41; }
+html[data-look="reference"] .shelf-head .link, html[data-look="reference"] .deal-head .filter-btn { color: var(--label-2); font-weight: 400; font-size: 14px; }
+html[data-look="reference"] .deal-head + .shelf { margin-top: 14px; }
+html[data-look="reference"] .shelf:not(.deck-shelf) { padding-top: 16px; border-top: 1px solid var(--rule); }
+html[data-look="reference"] .search { background: transparent; border: 1px solid #3C3F41; height: 42px; }
+html[data-look="reference"] .wall { gap: 1px; padding: 0; border-top: 1px solid var(--rule); }
+html[data-look="reference"] .wall .poster { border-radius: 0; box-shadow: none; }
+html[data-look="reference"] .you-group { background: transparent; border-block: 1px solid var(--rule); border-radius: 0; }
+html[data-look="reference"] .tabbar { border-top-color: var(--rule); }
+html[data-look="reference"] .tab.on { color: var(--label); font-weight: 500; }
+html[data-look="reference"] .tab.on::before { content: ""; position: absolute; top: -1px; left: 50%; width: 34px; margin-left: -17px; height: 2px; background: var(--accent-text); box-shadow: 0 0 10px rgba(255, 122, 69, 0.7); }
+
+/* Nightcap: a wine-dark room. Every shelf is its own soft card. */
+html[data-look="nightcap"] { --tile-shadow: 0 6px 16px rgba(10, 2, 6, 0.45); --card: linear-gradient(170deg, #331924, #24111A); }
+html[data-look="nightcap"] :is(#root, .film-page) { background: radial-gradient(ellipse 120% 520px at 50% 420px, #3B1826, rgba(59, 24, 38, 0)) no-repeat, var(--bg); }
+html[data-look="nightcap"] .film-hero::after, html[data-look="nightcap"] .hero::after { display: none; }
+html[data-look="nightcap"] :is(.hero, .film-hero) { background: none; }
+html[data-look="nightcap"] .hero-bg, html[data-look="nightcap"] .film-hero { background: none; -webkit-mask-image: linear-gradient(#000 44%, transparent 96%); mask-image: linear-gradient(#000 44%, transparent 96%); }
+html[data-look="nightcap"] .hero:not(.you-hero) { height: calc(var(--top) + 352px); }
+html[data-look="nightcap"] :is(.hero-top, .intro) .brand { font-size: 26px; font-weight: 700; letter-spacing: -0.9px; }
+html[data-look="nightcap"] .hero-title span { font-size: 43px; font-weight: 700; letter-spacing: -1.6px; line-height: 1; }
+html[data-look="nightcap"] .film-title span { font-weight: 700; letter-spacing: -0.8px; }
+html[data-look="nightcap"] .page-head h1 { font-size: 34px; font-weight: 700; letter-spacing: -1.1px; }
+html[data-look="nightcap"] .shelf-head h2 { font-size: 20px; font-weight: 700; letter-spacing: -0.5px; }
+html[data-look="nightcap"] .shelf.lead .shelf-head h2 { font-size: 26px; letter-spacing: -0.9px; }
+html[data-look="nightcap"] .btn { height: 52px; font-weight: 700; }
+html[data-look="nightcap"] .chip:not(.on) { background: rgba(251, 239, 236, 0.07); border-color: rgba(243, 187, 169, 0.24); }
+html[data-look="nightcap"] .shelf:not(.deck-shelf) { margin: 14px 12px 0; padding: 18px 0 14px; border-radius: 26px; overflow: hidden; background: var(--card); box-shadow: inset 0 0 0 1px rgba(243, 187, 169, 0.1), inset 0 1px 0 rgba(255, 224, 214, 0.1); }
+html[data-look="nightcap"] .shelf:not(.deck-shelf) :is(.shelf-head) { padding-inline: 18px; }
+html[data-look="nightcap"] .shelf:not(.deck-shelf) .shelf-row { padding: 2px 18px 6px; scroll-padding-inline: 18px; }
+html[data-look="nightcap"] :is(.dl, .you-group) { border: 0; border-radius: 24px; background: var(--card); box-shadow: inset 0 0 0 1px rgba(243, 187, 169, 0.1); }
+html[data-look="nightcap"] .dl { padding: 6px 18px; }
+html[data-look="nightcap"] .dl > div:last-child { border-bottom: 0; }
+html[data-look="nightcap"] .film-head .poster { border-radius: 12px; }
+html[data-look="nightcap"] .wall { gap: 8px; padding: 0 12px; }
+html[data-look="nightcap"] .wall .poster { border-radius: 9px; }
+html[data-look="nightcap"] .tab.on { color: var(--primary); }
+html[data-look="nightcap"] .tab.on svg { background: rgba(243, 187, 169, 0.16); border-radius: 14px; padding: 4px 14px; margin: -4px 0 -1px; box-sizing: content-box; }
 
