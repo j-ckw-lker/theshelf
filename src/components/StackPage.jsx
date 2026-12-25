@@ -11,7 +11,7 @@ export const stackClass = (nav, below, still, extra = "") =>
 const Settled = createContext(true);
 export const SettledProvider = Settled.Provider;
 export function useSettled(ref, still) {
-  const [settled, setSettled] = useState(false);
+  const [settled, setSettled] = useState(() => stillMount);   // coming back with its tab: no slide, and full height at once for its scroll to be restored
   useEffect(() => {
     const el = ref.current, done = () => setSettled(true);
     const over = (e) => { if (e.target === el) done(); };
