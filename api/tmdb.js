@@ -1,6 +1,6 @@
 // Vercel serverless function: a narrow proxy to TMDB so the API key never ships to the browser.
 // Set TMDB_API_KEY in Vercel → Project → Settings → Environment Variables.
-// Accepts either the short v3 "API Key" or the long v4 "Read Access Token".
+import { hasTmdbKey, tmdbFetch } from "./_lib/tmdb.js";
 
 const ALLOWED = [
   /^\/search\/(movie|tv)$/,
@@ -24,20 +24,15 @@ const PASS_PARAMS = [
 const FAST = /^\/(movie\/\d+\/watch\/providers|watch\/providers\/movie|discover\/movie)$/;
 
 export default async function handler(req, res) {
-  const key = (process.env.TMDB_API_KEY || process.env.TMDB || "").trim();
-  if (!key) return res.status(500).json({ error: "TMDB_API_KEY isn't set in Vercel yet." });
+  if (!hasTmdbKey()) return res.status(500).json({ error: "TMDB_API_KEY isn't set in Vercel yet." });
 
   const path = String(req.query.path || "");
   if (!ALLOWED.some((re) => re.test(path))) return res.status(400).json({ error: "Unsupported TMDB path." });
 
-  const url = new URL("https://api.themoviedb.org/3" + path);
-  for (const p of PASS_PARAMS) if (req.query[p]) url.searchParams.set(p, String(req.query[p]));
-  const headers = { accept: "application/json" };
-  if (key.length > 40) headers.authorization = "Bearer " + key;
-  else url.searchParams.set("api_key", key);
+  const params = Object.fromEntries(PASS_PARAMS.filter((p) => req.query[p]).map((p) => [p, String(req.query[p])]));
 
   try {
-    const r = await fetch(url, { headers });
+    const r = await tmdbFetch(path, params);
     const body = await r.text();
     // Poster lists barely change; let Vercel's edge cache absorb repeat requests. Streaming lookups go stale fast.
     if (r.ok) res.setHeader("Cache-Control", FAST.test(path) ? "public, s-maxage=21600, stale-while-revalidate=43200" : "public, s-maxage=86400, stale-while-revalidate=604800");

@@ -123,7 +123,7 @@ html[data-look="colorfield"][data-tone="dark"] {
   --font-display: "Jost", system-ui, sans-serif;
 }
 
-/* ---------- shared components (all six) ---------- */
+/* ---------- shared components (all three) ---------- */
 html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"]) .hero-top .brand,
 html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"]) .intro .brand { display: inline-flex; align-items: center; gap: 9px; font-size: 26px; color: #fff; }
 html:is([data-look="videoclub"], [data-look="softfocus"], [data-look="colorfield"]) .hero-top .brand em,

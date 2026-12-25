@@ -143,7 +143,8 @@ export function Sheet({ title, onClose, left, right, tall, children, foot, sub }
 // puts you back (iOS can lose the position on its own). Counted, so a sheet over a film page
 // doesn't unlock the page underneath. No position:fixed on body: in the home-screen app that
 // shifts fixed elements and leaves a gap under the tab bar.
-export let locks = 0, lockedY = 0;
+let locks = 0;
+export let lockedY = 0;
 // Leaving for somewhere else (another tab) — land at the top instead of the old spot.
 export const forgetScroll = () => { lockedY = 0; };
 // True while a tab is restoring its remembered pages: they appear in place instead of sliding in.
