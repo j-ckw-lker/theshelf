@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node test/merge.test.mjs && node test/seasons.test.mjs && node test/sync-data.test.mjs && node test/backup.test.mjs && node test/diary.test.mjs && node test/watches.test.mjs && node test/pins.test.mjs && node test/challenge.test.mjs && node test/deck.test.mjs && node test/streaming.test.mjs && node test/saves.test.mjs && node test/sync-client.test.mjs && node test/film.test.mjs && node test/offline.test.mjs && node --test test/lib.test.mjs test/picks.test.mjs test/tmdb.test.mjs test/api.test.mjs test/upc.test.mjs test/sw.test.mjs test/sync-api.test.mjs"
+    "test": "node test/merge.test.mjs && node test/seasons.test.mjs && node test/sync-data.test.mjs && node test/backup.test.mjs && node test/diary.test.mjs && node test/watches.test.mjs && node test/pins.test.mjs && node test/challenge.test.mjs && node test/deck.test.mjs && node test/streaming.test.mjs && node test/saves.test.mjs && node test/sync-client.test.mjs && node test/film.test.mjs && node test/offline.test.mjs && node --test test/lib.test.mjs test/film-light.test.mjs test/picks.test.mjs test/tmdb.test.mjs test/api.test.mjs test/upc.test.mjs test/sw.test.mjs test/sync-api.test.mjs"
   },
   "dependencies": {
     "@fontsource/alfa-slab-one": "^5.3.1",
@@ -25,10 +25,10 @@
     "@fontsource/oswald": "^5.3.1",
     "@fontsource/outfit": "^5.3.1",
     "@fontsource/plus-jakarta-sans": "^5.3.1",
-    "@fontsource/shrikhand": "^5.3.1",
     "@fontsource/sora": "^5.3.1",
     "@fontsource/vt323": "^5.3.1",
     "@fontsource/work-sans": "^5.3.1",
+    "@fontsource/young-serif": "^5.3.1",
     "@zxing/library": "^0.23.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"

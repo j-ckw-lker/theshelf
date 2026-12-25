@@ -1,5 +1,5 @@
 // Theme page (You → Theme): look tiles, appearance, accents.
-import { useMemo } from "react";
+import { Fragment, useMemo } from "react";
 import { usePref } from "../data/prefs.js";
 import { LOOKS, accentOf, withAccent, TONES, GLOWS, FILM_TINTS, TONED, THEME_BLURBS, ACCENTS, lookPalette, useLookId } from "../theme/registry.js";
 import { Icon, I } from "../components/Icon.jsx";
@@ -36,22 +36,27 @@ export function ThemePage() {
       <section>
         <div className="section-label caps pref-sec">Looks</div>
         <p className="muted theme-blurb">Collage and year-in-review cards can also wear the retired looks.</p>
-        <div className="theme-grid">
-          {Object.keys(LOOKS).map((k) => {
-            const on = current === k;
-            return (
-              <button key={k} className={"theme-tile" + (on ? " on" : "")} aria-pressed={on} onClick={() => setLook(k)}>
-                <span className="tt-frame">
-                  <ThemeSwatch p={palettes[k]} />
-                  {TONED.has(k) && <ThemeSwatch p={palettes[k + "-dark"]} className="tt-dark" />}
-                  {on && <span className="tt-check"><Icon d={I.check} size={12} sw={3} /></span>}
-                </span>
-                <span className="tt-name">{name(k)}</span>
-                <span className="tt-blurb">{THEME_BLURBS[k]}{TONED.has(k) ? " · light & dark" : ""}</span>
-              </button>
-            );
-          })}
-        </div>
+        {[["Rounded", false], ["Squared off", true]].map(([label, sharp]) => (
+          <Fragment key={label}>
+            <h3 className="theme-shape">{label}</h3>
+            <div className="theme-grid">
+              {Object.keys(LOOKS).filter((k) => !!LOOKS[k].sharp === sharp).map((k) => {
+                const on = current === k;
+                return (
+                  <button key={k} className={"theme-tile" + (on ? " on" : "")} aria-pressed={on} onClick={() => setLook(k)}>
+                    <span className="tt-frame">
+                      <ThemeSwatch p={palettes[k]} />
+                      {TONED.has(k) && <ThemeSwatch p={palettes[k + "-dark"]} className="tt-dark" />}
+                      {on && <span className="tt-check"><Icon d={I.check} size={12} sw={3} /></span>}
+                    </span>
+                    <span className="tt-name">{name(k)}</span>
+                    <span className="tt-blurb">{THEME_BLURBS[k]}{TONED.has(k) ? " · light & dark" : ""}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </Fragment>
+        ))}
       </section>
       <section>
         <div className="section-label caps pref-sec">Adjust {name(current)}</div>
@@ -79,7 +84,7 @@ export function ThemePage() {
           {darkable && <SegRow label="Glow" value={GLOWS.some((g) => g[0] === glow) ? glow : "off"} options={GLOWS} onChange={setGlow} />}
           <SegRow label="Film titles" value={titles === "text" ? "text" : "logo"} options={[["logo", "Logo"], ["text", "Type"]]} onChange={setTitles} />
         </div>
-        <p className="foot pref-foot">{TONED.has(current) ? "Match phone follows your phone's dark mode. " : ""}{darkable ? "Glow lights the edges of posters and chips in the accent color, on dark pages only. " : ""}{LOOKS[current].filmColor === "blur" ? "Poster tint washes a film's page in its poster's colors. " : ""}Type sets every film's name in the theme's own font instead of the studio logo. You can also pick a single film's title from its artwork sheet.</p>
+        <p className="foot pref-foot">{TONED.has(current) ? "Match phone follows your phone's dark mode. " : ""}{darkable ? "Glow lights the edges of posters and chips in the accent color, on dark pages only. " : ""}{LOOKS[current].filmColor === "blur" ? "Poster tint washes a film's page in its poster's colors. " : ""}{ACCENTS[current]?.some((a) => a[0] === "film") ? "The rainbow accent takes its color from the film on screen. " : ""}Type sets every film's name in the theme's own font instead of the studio logo. You can also pick a single film's title from its artwork sheet.</p>
       </section>
     </div>
   );

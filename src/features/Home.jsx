@@ -9,13 +9,13 @@ import { pickFrom, markShown } from "../data/picks.js";
 import { seasonActive } from "../data/seasons.js";
 import { logImgProblem, preloadFilm, HERO_SIZES, heroSrcSet, warmHero, whenIdle, logoPng } from "../services/images.js";
 import { warmFilmColor } from "../services/poster-colors.js";
-import { lookOf, useLookId } from "../theme/registry.js";
+import { accentOf, lookOf, useLookId } from "../theme/registry.js";
 import { Icon, I } from "../components/Icon.jsx";
 import { Poster } from "../components/Poster.jsx";
 import { PinRow } from "../components/PinRow.jsx";
 import { JumpNav } from "../components/controls.jsx";
 import { LogoTitle } from "../components/LogoTitle.jsx";
-import { PickInfo, HomeWash } from "./FilmColor.jsx";
+import { PickInfo, HomeWash, useFilmLit } from "./FilmColor.jsx";
 import { Sheet } from "../components/Sheet.jsx";
 
 export function useHomeState() {
@@ -101,7 +101,7 @@ function usePullToRefresh(onRefresh, enabled) {
   return { pull, refreshing, dragging: pull > 0 && !refreshing };
 }
 export function Home({ films, defs, recipes, filters, setFilters, pins: allPins, onPin, onPinOrder, home, setHome, onOpen, onSeeAll, onSearch, onFilters, active, deck = [], onDeckPin }) {
-  const look = lookOf(useLookId()[0]);
+  const [lookId] = useLookId(), look = lookOf(lookId);
   const eligible = useMemo(() => films.filter(filterTest(defs, filters)), [films, defs, filters]);
   // A film pinned for tonight from On deck takes the hero; otherwise it's the day's pick.
   const tonight = deck.find((x) => x.tonight);
@@ -149,7 +149,7 @@ export function Home({ films, defs, recipes, filters, setFilters, pins: allPins,
       if (stop || n > 5) return;
       const f = pickFrom(eligible, home.date, home.pick + n++, shown);
       shown = markShown(shown, f.key);
-      if (f.key !== daily.key) { warmHero(f); if (look.filmColor === "band") warmFilmColor(f.backdrop); }
+      if (f.key !== daily.key) { warmHero(f); if (look.filmColor === "band" || accentOf(lookId) === "film") warmFilmColor(f.backdrop); }
       setTimeout(step, 700);
     };
     const cancel = whenIdle(step);
@@ -169,6 +169,7 @@ export function Home({ films, defs, recipes, filters, setFilters, pins: allPins,
     setHome((h) => ({ ...h, seed: h.seed + 1, more: 0 }));
   }, [setHome]);
   const { pull, refreshing, dragging } = usePullToRefresh(refresh, active);
+  const lit = useFilmLit(pick?.backdrop);
 
   return (
     <>
@@ -179,7 +180,7 @@ export function Home({ films, defs, recipes, filters, setFilters, pins: allPins,
         <span>{refreshing ? "Dealing a fresh shelf" : pull >= 64 ? "Release to refresh" : pull > 0 ? "Pull to refresh" : ""}</span>
       </div>
 
-      <div style={{ transform: `translateY(${pull}px)`, transition: dragging ? "none" : "transform 0.3s cubic-bezier(.2,.9,.3,1)" }}>
+      <div className={lit.className} style={{ ...lit.style, transform: `translateY(${pull}px)`, transition: dragging ? "none" : "transform 0.3s cubic-bezier(.2,.9,.3,1)" }}>
         <HomeWash film={pick} />
         <div className="hero">
           <div className="hero-bg">

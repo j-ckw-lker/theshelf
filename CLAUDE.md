@@ -63,13 +63,15 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
   the cloud's newer copy. Bring copies in through `adopt` only. test/sync-client.test.mjs runs the real hooks against a stand-in cloud.
 
 ## Themes
-- Nine looks: Colorfield (default + fallback), Soft Focus, Now Playing, Video Club, and since Dec 25 Outpost, Drive-In, Glasshouse, Reference, Nightcap (dark only, no accent choices). `LOOKS` in `src/theme/looks.js` (name, brand words,
+- Nine looks: Colorfield (default + fallback), Soft Focus, Now Playing, Video Club, and since Dec 25 Outpost, Drive-In, Glasshouse, Reference, Nightcap (dark only). `LOOKS` in `src/theme/looks.js` (name, brand words,
   "pick another" wording, status-bar colors). Two-tone looks: `TONED` (videoclub, colorfield) get `html[data-tone="dark"]`.
 - Cut looks live in `archive/looks/` (not bundled) with restore steps: Neon, Catalog, Giallo, Technicolor, Noir, After Hours (Dec 18) and Archive,
   Editorial, Gallery, Video store, Terminal, Grindhouse, Halation (Dec 20; still offered on share cards via `card-looks.js`).
 - Applied as `html[data-look=<id>]` (+ `data-tone`, `data-accent` for Now Playing). Everything reads CSS variables
   (--bg, --label, --accent, --accent-text, …), so new screens theme themselves if they use the variables.
-- Theme page (You → Theme): one tile per look, swatches read from each look's own CSS via `lookPalette()`. Share-card look pickers
+- Accents (Theme → Adjust): table in `scripts/gen-accents.py`; the first option is the look itself. Per-look rules use `--accent-rgb` / `--primary`, never a literal, so accents reach them. Outpost's bring their own aurora.
+  Glasshouse's "film" accent: `useFilmLit` (FilmColor.jsx) puts `.lit` + `--lit` on Home and film pages; `filmLight` (poster-colors.js) gives every hue the same brightness so it always reads. `ACCENT=ice` before shots.cjs wears one.
+- Theme page (You → Theme): round looks, then square ones (`sharp` in looks.js), one tile per look, swatches read from each look's own CSS via `lookPalette()`. Share-card look pickers
   (`COLLAGE_LOOKS`) list the live looks, then the retired ones (stored palettes).
 - Glow (Theme → Adjust, Off / Subtle / Strong; device pref `shelf-glow`, `html[data-glow]`): what was the Halation look, now a setting for any look
   on a dark page (`data-page="dark"`). `src/theme/glow.css` (loaded last): accent-colored rims + halo on film tiles (`.shelf-item`/`.wall` posters),

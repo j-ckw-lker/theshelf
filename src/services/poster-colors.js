@@ -61,6 +61,19 @@ export function useFilmColor(path) {
   const c = path && posterColors[path];
   return c ? (c[1] < NEUTRAL ? null : `${c[0]} ${Math.min(60, 32 + c[1])}%`) : undefined;
 }
+// The same color as a light: "r, g, b" at one fixed brightness, so whatever the film, dark type on it and its own type on a dark page both read.
+const LIT = 0.55;   // relative luminance (WCAG)
+export function filmLight(color) {
+  if (!color) return null;
+  const [h, sat] = color.split(" ").map(parseFloat), s = Math.min(84, sat * 1.4), linear = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  const rgbAt = (l) => [0, 8, 4].map((n) => { const k = (n + h / 30) % 12; return l - (s / 100) * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)); });
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 12; i++) {
+    const mid = (lo + hi) / 2, [r, g, b] = rgbAt(mid).map(linear);
+    if (0.2126 * r + 0.7152 * g + 0.0722 * b < LIT) lo = mid; else hi = mid;
+  }
+  return rgbAt(hi).map((v) => Math.round(v * 255)).join(", ");
+}
 export const warmFilmColor = async (path) => {
   if (!path || posterColors[path]) return;
   const c = await posterColor(path);

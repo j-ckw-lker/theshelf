@@ -3,4 +3,9 @@
 export const LOOK_ACCENTS = {
   softfocus: [["lavender", "Lavender", "#C4B5FD"], ["peach", "Peach", "#FFC2A1"], ["mint", "Mint", "#9FE3C8"], ["sky", "Sky", "#9CC9FF"]],
   videoclub: [["brick", "Brick", "#A53E32"], ["mustard", "Mustard", "#A87612"], ["teal", "Teal", "#1F7A72"], ["plum", "Plum", "#7A3560"]],
+  outpost: [["mint", "Mint", "#8FF2C8"], ["ice", "Ice", "#9ADCFF"], ["violet", "Violet", "#C9B6FF"], ["rose", "Rose", "#FFA9B8"]],
+  drivein: [["amber", "Amber", "#F0B878"], ["teal", "Neon teal", "#8ADFD2"], ["pink", "Pink", "#F5A3C3"]],
+  glasshouse: [["white", "White", "#F7F8FA"], ["champagne", "Champagne", "#F0DBB0"], ["film", "The film's color", "conic-gradient(#ff9d8a, #ffd98a, #a6e3a1, #8fd3ff, #c4b0ff, #ff9d8a)"]],
+  reference: [["orange", "Orange", "#FF7A45"], ["amber", "Amber", "#FFB938"], ["blue", "Blue", "#6CBCFF"], ["green", "Green", "#7FE08C"]],
+  nightcap: [["blush", "Blush", "#F3BBA9"], ["champagne", "Champagne", "#F0D9A2"], ["absinthe", "Absinthe", "#C9E09C"], ["violet", "Violet", "#D2BCF7"]],
 };

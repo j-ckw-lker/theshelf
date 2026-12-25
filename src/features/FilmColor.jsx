@@ -1,9 +1,17 @@
 // The film's own color, worn by the looks that ask for it (`filmColor` in theme/looks.js).
 import { img } from "../services/tmdb.js";
-import { useFilmColor } from "../services/poster-colors.js";
+import { useFilmColor, filmLight } from "../services/poster-colors.js";
 import { usePref } from "../data/prefs.js";
-import { lookOf, useLookId, FILM_TINTS } from "../theme/registry.js";
+import { accentOf, lookOf, useLookId, FILM_TINTS } from "../theme/registry.js";
 
+// "The film's color" as the accent (Theme > Adjust): Home and a film's page wear the color of the picture they show; props for the page's element.
+// Without one (another accent, a grey picture, not read yet) the page keeps the look's own.
+export function useFilmLit(path) {
+  const [look] = useLookId();
+  const [accents] = usePref("shelf-accents", "");
+  const lit = filmLight(useFilmColor(accentOf(look, accents) === "film" ? path : null));
+  return lit ? { className: "lit", style: { "--lit": lit } } : {};
+}
 // Under a banner: Home's year, length, director and why this film tonight; You's numbers. In a "band" look it takes the banner's color;
 // grey pictures keep the look's own.
 export function PickInfo({ backdrop, children }) {

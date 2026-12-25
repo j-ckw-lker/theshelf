@@ -16,7 +16,7 @@ import { useSwipeBack, useDraft } from "../hooks.js";
 import { stillMount, Sheet } from "../components/Sheet.jsx";
 import { stackClass, SettledProvider, useSettled, useHeld } from "../components/StackPage.jsx";
 import { deckUntil } from "./Deck.jsx";
-import { FilmWash } from "./FilmColor.jsx";
+import { FilmWash, useFilmLit } from "./FilmColor.jsx";
 import { FilmReviews } from "./Reviews.jsx";
 import { DateField, StarPicker } from "../components/controls.jsx";
 import { useMovieSearch, MovieResult } from "../components/MovieSearch.jsx";
@@ -163,6 +163,7 @@ export function FilmPage({ nav = "in", below = false, onPeek, deckItem, deckDays
   };
   const [mountedBelow] = useState(below || stillMount); // a page that appears underneath (going back two levels) shouldn't slide in
   useSwipeBack(ref, onBack);
+  const lit = useFilmLit(film.posterPath);
   const confirmCopies = () => onUpdate(film.key, copiesUpdate(film, film.copies));
 
   // Scoring partners touches the whole shelf, so it too waits for the page to finish sliding in.
@@ -176,7 +177,7 @@ export function FilmPage({ nav = "in", below = false, onPeek, deckItem, deckDays
   return (
     <SettledProvider value={settled}>
     <div className={stackClass(nav, below, mountedBelow)} ref={ref} role="dialog" aria-label={film.name} aria-hidden={below || undefined}>
-      <div className="film-inner">
+      <div className={"film-inner" + (lit.className ? " " + lit.className : "")} style={lit.style}>
         <FilmWash film={film} />
         <div className="film-hero">
           {film.posterPath && <img className="banner-blur" src={img(film.posterPath, "w92")} alt="" aria-hidden="true" />}
