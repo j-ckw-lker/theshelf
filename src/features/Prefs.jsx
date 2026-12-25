@@ -10,7 +10,7 @@ import { Sheet } from "../components/Sheet.jsx";
 import { IMG_PROBLEMS_KEY, readImgProblems } from "../services/images.js";
 import { FINISH } from "../data/pairs.js";
 import { SegRow, Switch, PickRow } from "../components/controls.jsx";
-import { FADE_MODES, useFade, SORTS } from "./Library.jsx";
+import { FADE_MODES, useFade, SORTS, LIBRARY_VIEWS } from "./Library.jsx";
 
 // Pick the streaming services you have. The list is TMDB's own for your region, most prominent first.
 export function ServicesSheet({ onClose }) {
@@ -110,7 +110,7 @@ export function Prefs({ finish, setFinish, removed = [], onRestore }) {
       <section>
         <div className="section-label caps pref-sec">Library</div>
         <div className="you-group">
-          <SegRow label="Opens as" value={view} options={[["wall", "Poster wall"], ["list", "List"]]} onChange={setView} />
+          <PickRow label="Opens as" value={view} options={LIBRARY_VIEWS} onChange={setView} />
           <PickRow label="Sort by" value={SORTS[sort] ? sort : "az"} options={Object.entries(SORTS).map(([k, [l]]) => [k, l])} onChange={setSort} />
           <SegRow label="Poster size" value={cols} options={[[3, "L"], [4, "M"], [5, "S"]]} onChange={setCols} />
           <PickRow label="Fade watched films" value={fadeState.fade} options={FADE_MODES} onChange={fadeState.choose} />

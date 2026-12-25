@@ -74,6 +74,8 @@ const SCREENS = {
   'library-rated': async (p) => { await tab(p, 1); await p.selectOption('.sort select', 'rating'); await p.locator('.rail button', { hasText: '4★' }).evaluate((b) => b.click()); },
   'library-rated-list': async (p) => { await tab(p, 1); await B(p, 'Show as list').click(); await p.selectOption('.sort select', 'rating'); await p.locator('.rail button', { hasText: '4★' }).evaluate((b) => b.click()); await wheel(p, -300); },
   'library-list': async (p) => { await tab(p, 1); await B(p, 'Show as list').click(); },
+  'library-flow': async (p) => { await tab(p, 1); await B(p, 'Show as Cover Flow').click(); await p.waitForTimeout(500); await p.evaluate(() => { document.querySelector('.flow-scroller').scrollLeft = 92 * 40; }); await p.waitForTimeout(2500); },
+  'library-flow-back': async (p) => { await SCREENS['library-flow'](p); await p.locator('.flow-scroller').click(); await p.waitForTimeout(900); },
   'library-noresults': async (p) => { await tab(p, 1); await p.fill('.search input', 'zzzqqq'); },
   'add-film': async (p) => { await tab(p, 1); await B(p, 'Add a film').click(); },
   film: async (p) => p.click('.hero-title'), 'film-lower': async (p) => { await p.click('.hero-title'); await p.waitForTimeout(800); await p.mouse.wheel(0, 700); },

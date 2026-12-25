@@ -14,7 +14,7 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
 ## Stack and layout
 - React 18 + Vite, plain CSS, no router. `src/App.jsx` (~460 lines) is only the shell: tabs and tab memory, page stack, overlays, state composition.
   Rare screens (Collage, Wrapped, Backup, Stats, Theme, Doubles) are `lazyScreen`s (hooks.js), preloaded when the app goes idle.
-  - `src/features/` one file per screen family: Home, Library (+ person/label lists), Film (+ log, artwork, copy, details sheets), Add, Doubles,
+  - `src/features/` one file per screen family: Home, Library (+ person/label lists), Flow (its Cover Flow view), Film (+ log, artwork, copy, details sheets), Add, Doubles,
     Deck, Diary, Reviews, Challenge (Cult of Personality 2027), Stats, Wrapped (year in review), Collage, cards (share card designs: year, double features), Backup (sync + imports), Theme, Prefs, Tags, You.
   - `src/components/` shared UI: MovieSearch (TMDB search-as-you-type + result row: Add, fix match, challenge swap), sharecard (one canvas kit + useCardRender + shareImage for every share image; CardStudio = its pickers), Icon, Poster/Banner, Sheet (+ body scroll lock), StackPage, LogoTitle (logo measuring + cache live here, with the
     title, on purpose), controls (Switch, rows, stars, DateField, YearPick, JumpNav, bars, toast, press menu), PinRow (the pinned filter row on Home and in the Library).
@@ -38,6 +38,9 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
 - `public/sw.js` service worker: TMDB images cache-first. On launch the saved build opens at once (Dec 24: waiting for the server was up to 1s of black screen);
   the new one downloads behind it, and UpdateBar offers Reload (`reloadToNew`, which waits for it; the crash page uses it too). So the first launch after a deploy shows the old build. version.json lists the build's scripts so lazy screens get saved too.
   It keeps the scripts of the last two builds and drops older ones.
+- Cover Flow (Dec 25, Library's third view, `features/Flow.jsx`): an empty native scroller takes the swipes, so the flick is the phone's own; 17 reused covers follow its position in one rAF loop outside React.
+  Reflections are drawn once per poster, the page's light eases (keeping up with a hard flick would strobe), and nothing on the page scrolls down. Holding it opens the current film's menu. The view is `shelf-libview` (`LIBRARY_VIEWS`).
+  Safari shows a cover mirrored past the halfway point of a flip, so it's hidden there.
 - Launch draws only the tab on screen; Library and You are built when idle (App.jsx `built`), then stay mounted. Don't add work to App's first render lightly:
   it is most of the launch time. React and collection.json are their own files (vite.config.js), so a deploy re-downloads about 100 KB, not 270.
 

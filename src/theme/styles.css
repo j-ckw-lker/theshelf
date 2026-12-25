@@ -175,6 +175,48 @@ img { display: block; }
 .film-row .title { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .film-row .meta { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--label-2); white-space: nowrap; overflow: hidden; }
 .film-row .meta .who { overflow: hidden; text-overflow: ellipsis; }
+/* ---------- Cover Flow, the Library's third view (features/Flow.jsx sets the --flow- sizes). It fills the screen; nothing here scrolls down ---------- */
+.search.tucked:not(:focus-within) { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; opacity: 0; pointer-events: none; }   /* the posters need the room; still there to take focus */
+.flow { position: relative; height: calc(100vh - var(--flow-top, 240px) - var(--tabbar)); height: calc(100dvh - var(--flow-top, 240px) - var(--tabbar)); min-height: 230px; margin-bottom: -24px; }
+.flow-stage { position: absolute; z-index: 0; inset: 0; overflow: hidden; }
+.flow-scroller { position: absolute; inset: 0; z-index: 1; overflow: scroll hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; touch-action: pan-x; outline: none; }
+.flow-scroller::-webkit-scrollbar { display: none; }
+.flow-scroller:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+.flow-track { display: flex; width: max-content; height: 100%; padding: 0 calc(50% - 46px); }
+.flow-track i { flex: none; width: 92px; scroll-snap-align: center; }   /* STEP in Flow.jsx */
+.flow-cover { position: absolute; left: calc(50% - var(--flow-w) / 2); top: var(--flow-y); width: var(--flow-w); height: var(--flow-h); will-change: transform; }
+.flow-face, .flow-veil { position: absolute; inset: 0; border-radius: var(--radius-poster); }
+.flow-face { overflow: hidden; background: var(--bg-2); }
+.flow-face img { width: 100%; height: 100%; object-fit: cover; }
+.flow-face::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 0.5px rgba(var(--hi-rgb), 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.22); }
+.flow-veil { background: #000; }
+html[data-page="light"] .flow-veil { background: var(--bg); }
+.flow-floor { position: absolute; left: 0; top: calc(100% + 3px); width: 100%; height: 26%; border-radius: var(--radius-poster) var(--radius-poster) 0 0; }
+html[data-page="light"] .flow:not(.band) .flow-floor { filter: opacity(0.5); }   /* dark type sits on it */
+.flow-words { position: absolute; left: 24px; right: 24px; top: calc(var(--flow-y) + var(--flow-h) + 22px); display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; pointer-events: none; transition: opacity 0.2s; }
+.flow-words > * { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.flow-words strong { font-family: var(--font-display); font-size: 22px; line-height: 27px; }
+.flow-words span { font-size: 14px; line-height: 19px; color: var(--label-2); }
+.flow-words em { font-style: normal; font-size: 15px; line-height: 19px; min-height: 19px; color: var(--star); }
+.flow-rail { position: absolute; z-index: 2; inset: auto 12px 2px; height: 40px; display: flex; align-items: center; touch-action: none; -webkit-user-select: none; user-select: none; }
+.flow-rail span { flex: 1; text-align: center; font-size: 11px; font-weight: 600; color: var(--label-2); pointer-events: none; }
+.flow-rail span.on { color: var(--accent-text); transform: scale(1.5); }
+.flow.turned .flow-words { opacity: 0; }
+.flow.turned .flow-rail { visibility: hidden; }
+.flow-back { position: absolute; z-index: 3; left: calc(50% - var(--flow-back-w) / 2); top: var(--flow-back-y); width: var(--flow-back-w); height: var(--flow-back-h); display: flex; flex-direction: column; gap: 9px; padding: 16px; border-radius: var(--r-card, 12px); background: var(--raised); color: var(--label); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5), inset 0 0 0 0.5px rgba(var(--hi-rgb), 0.2); visibility: hidden; }
+.flow-back h2 { margin: 0; font-family: var(--font-display); font-size: 20px; line-height: 24px; }
+.flow-text { flex: 1; min-height: 0; overflow: hidden; }
+.flow-text p { margin: 0; font-size: 14px; line-height: 20px; color: var(--label-2); display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+.flow-back dl { margin: 0; font-size: 13px; line-height: 22px; }
+.flow-back dl div { display: flex; justify-content: space-between; gap: 12px; }
+.flow-back dt { flex: none; color: var(--label-2); }
+.flow-back dd { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.flow-back .btn { flex: none; height: 44px; }
+/* A look with a band of the film's color (Colorfield) stands the posters on it */
+.flow.band::before { content: ""; position: absolute; inset: calc(var(--flow-y) + var(--flow-h) + 1px) calc(50% - 50vw) 0; max-width: 560px; margin: auto; background: hsl(var(--film-color, 0 0%) 25%); transition: background-color 0.35s; }
+.flow.band .flow-words strong, .flow.band .flow-words em, .flow.band .flow-rail .on { color: #fff; }
+.flow.band :is(.flow-words, .flow-rail) span:not(.on) { color: rgba(255, 255, 255, 0.8); }
+
 .rail { position: fixed; z-index: 5; right: max(4px, calc(50% - 276px)); top: calc(var(--top) + 12px); bottom: calc(var(--tabbar) + 12px); display: flex; flex-direction: column; justify-content: center; align-items: center; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
 .rail.on { opacity: 1; }
 .rail.on button { pointer-events: auto; }
@@ -201,6 +243,9 @@ html:not([data-glow]) :is(.under.parked, .film-page.below) .wall .poster, html:n
 .density button i { display: block; border-radius: 1.5px; background: var(--label-2); }
 .density button.on { background: rgba(var(--hi-rgb), 0.14); }
 .density button.on i { background: var(--accent); }
+.density.views { align-items: center; }
+.density.views button { width: 30px; height: 30px; color: var(--label-2); }
+.density.views button.on { color: var(--accent-text); }
 
 /* ── Film page ────────────────────────────────────────────── */
 .film-page { position: fixed; z-index: 40; inset: 0 0 var(--tabbar) 0; overflow-y: auto; background: var(--bg); animation: push-in 0.38s cubic-bezier(.2, .9, .3, 1); overscroll-behavior: contain; box-shadow: -14px 0 36px rgba(0, 0, 0, 0.45);
@@ -244,7 +289,7 @@ html:not([data-glow]) :is(.under.parked, .film-page.below) .wall .poster, html:n
 .film-wash ~ .film-hero { background: none; -webkit-mask-image: linear-gradient(#000 45%, transparent 98%); mask-image: linear-gradient(#000 45%, transparent 98%); }
 .film-wash ~ .film-hero::after { display: none; }
 /* A 60px blur, made at a tenth of the size and scaled up: it looks the same, and Safari's engine redoes it on every frame of a scroll. */
-.film-wash img { position: absolute; left: -60px; top: -60px; width: calc((100% + 120px) / 10); height: 102px; transform: scale(10); transform-origin: 0 0; object-fit: cover; filter: blur(6px) saturate(1.3) brightness(0.62); }
+.film-wash :is(img, canvas) { position: absolute; left: -60px; top: -60px; width: calc((100% + 120px) / 10); height: 102px; transform: scale(10); transform-origin: 0 0; object-fit: cover; filter: blur(6px) saturate(1.3) brightness(0.62); }
 .film-wash.light { opacity: 0.34; }
 .film-wash.strong { opacity: 0.6; }
 .film-wash.home { height: 1000px; }
@@ -253,6 +298,12 @@ html:not([data-glow]) :is(.under.parked, .film-page.below) .wall .poster, html:n
 .film-wash.home ~ .hero .hero-bg { background: none; -webkit-mask-image: linear-gradient(#000 40%, transparent 97%); mask-image: linear-gradient(#000 40%, transparent 97%); }
 html[data-look] .film-wash.home ~ .hero.hero { border-radius: 0; }
 html[data-look] .film-wash.home ~ .hero.hero::after { height: 170px; background: linear-gradient(to bottom, transparent, rgba(var(--bg-rgb), 0.5) 60%, transparent); }
+html[data-look] .film-wash.live { z-index: 0; height: 100vh; height: 100dvh; -webkit-mask-image: none; mask-image: none; }   /* no taller than the screen, or the page would scroll */
+.page:has(~ .film-wash.live) { position: relative; z-index: 1; }   /* not isolated like Home's: the Filter sheet lives in the same screen and must cover the tab bar */
+.film-wash.live canvas { height: calc((100% + 120px) / 10); filter: saturate(1.3); }   /* Flow.jsx draws it already soft and dark */
+.film-wash.live.light { opacity: 0.6; }
+.film-wash.live.strong { opacity: 1; }
+html[data-look] .film-wash.live.flat { -webkit-mask-image: linear-gradient(#000, transparent 92%); mask-image: linear-gradient(#000, transparent 92%); }
 .film-wash.flat { transition: background-color 0.35s; }
 .film-wash.flat.colored { background-color: hsl(var(--film-color) 18%); }
 .film-wash.flat.grey { background-color: #2b2b2b; }

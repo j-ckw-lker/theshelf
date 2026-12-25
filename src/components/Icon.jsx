@@ -26,6 +26,7 @@ export const I = {
   image: <><rect x="3.5" y="5" width="17" height="14" rx="2" /><circle cx="9" cy="10" r="1.6" /><path d="m4 17 5-4.5 3.5 3 3-2.5 4.5 4" /></>,
   swap: <path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7" />,
   wall: <><rect x="3.5" y="3.5" width="7.5" height="7.5" rx="1" /><rect x="13" y="3.5" width="7.5" height="7.5" rx="1" /><rect x="3.5" y="13" width="7.5" height="7.5" rx="1" /><rect x="13" y="13" width="7.5" height="7.5" rx="1" /></>,
+  flow: <><rect x="8" y="4.5" width="8" height="15" rx="1" /><path d="M5 6.5 2.5 8v8L5 17.5M19 6.5 21.5 8v8L19 17.5" /></>,
   sliders: <><path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" /></>,
   palette: <><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.8-.9 1.4-1.9-.4-1 .2-2.1 1.4-2.1h1.9a3.8 3.8 0 0 0 3.8-3.8C20.5 7.6 16.7 3.5 12 3.5Z" /><circle cx="7.8" cy="11.5" r="1.2" /><circle cx="10.5" cy="7.6" r="1.2" /><circle cx="15" cy="8" r="1.2" /></>,
   you: <><circle cx="12" cy="8.5" r="4" /><path d="M4.5 20.5c1.2-3.8 4-5.8 7.5-5.8s6.3 2 7.5 5.8" /></>,

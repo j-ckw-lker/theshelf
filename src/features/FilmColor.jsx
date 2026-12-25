@@ -27,16 +27,17 @@ export function HomeWash({ film }) {
   return <div className={"film-wash home " + tint} aria-hidden="true"><img key={film.backdrop} src={img(film.backdrop, "w780")} alt="" /></div>;
 }
 // The film page's background, behind everything and scrolling with it. "blur" is the poster out of focus (Theme > Poster tint),
-// "flat" its main color. The banner fades into it (.film-wash ~ in styles.css).
-export function FilmWash({ film }) {
+// "flat" its main color. The banner fades into it (.film-wash ~ in styles.css). In the Library's Cover Flow the blur changes with every film,
+// so it's a canvas (`live`, a ref) that Flow.jsx paints.
+export function FilmWash({ film, live }) {
   const kind = lookOf(useLookId()[0]).filmColor;
   const [tint] = usePref("shelf-film-tint", FILM_TINTS.default);
   const color = useFilmColor(kind === "flat" ? film.posterPath : null);
-  if (!film.posterPath || !(kind === "flat" || kind === "blur") || tint === "off") return null;
+  if (!(film.posterPath || live) || !(kind === "flat" || kind === "blur") || tint === "off") return null;
   return (
-    <div className={"film-wash " + (kind === "flat" ? "flat " + tint + (color === undefined ? "" : color ? " colored" : " grey") : tint)}
+    <div className={"film-wash " + (live ? "live " : "") + (kind === "flat" ? "flat " + tint + (color === undefined ? "" : color ? " colored" : " grey") : tint)}
       style={color ? { "--film-color": color } : undefined} aria-hidden="true">
-      {kind === "blur" && <img src={img(film.posterPath, "w92")} alt="" />}
+      {kind === "blur" && (live ? <canvas ref={live} width="40" height="60" /> : <img src={img(film.posterPath, "w92")} alt="" />)}
     </div>
   );
 }

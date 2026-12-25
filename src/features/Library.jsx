@@ -15,6 +15,7 @@ import { PinRow } from "../components/PinRow.jsx";
 import { JumpNav } from "../components/controls.jsx";
 import { useBodyLock, Sheet, stillMount } from "../components/Sheet.jsx";
 import { peopleCache } from "../services/film-info.js";
+import { Flow } from "./Flow.jsx";
 import { useSwipeBack } from "../hooks.js";
 import { stackClass, BackBar } from "../components/StackPage.jsx";
 
@@ -129,6 +130,11 @@ const SECTIONS = {
   az: { of: (f) => f.letter, rail: (l) => l, head: (l) => l, say: (l) => l },
   rating: { roomy: true, of: (f) => f.rating || 0, rail: (r) => (r ? (r >= 1 ? Math.floor(r) : "") + (r % 1 ? "½" : "") + "★" : "–"), head: (r) => (r ? stars(r) : "Unrated"), say: (r) => (r ? `${r} star${r === 1 ? "" : "s"}` : "unrated") },
 };
+// Cover Flow has the room for decades too.
+const decade = (f) => Math.floor(f.yearNum / 10) * 10, byDecade = { of: decade, rail: (d) => "’" + String(d).slice(2) };
+const FLOW_SECTIONS = { ...SECTIONS, newest: byDecade, oldest: byDecade };
+// The Library's views: id, name (also in Preferences), icon.
+export const LIBRARY_VIEWS = [["wall", "Poster wall", I.wall], ["list", "List", I.list], ["flow", "Cover Flow", I.flow]];
 // The sort menu, labelled with the order the list is in now (`shown`, when that isn't the one you chose).
 const SortPick = ({ value, shown = value, onChange }) => (
   <label className="sort">
@@ -167,6 +173,7 @@ export function Library({ films: allFilms, pins: allPins, onPin, onPinOrder, fee
   const sort = SORTS[sortPref] ? sortPref : "az";
   const [view, changeView] = usePref("shelf-libview", "wall");
   const [cols, setCols] = usePref("shelf-wallcols", 4);
+  const flowing = view === "flow";
   const changeCols = (n) => setCols(Math.max(2, Math.min(6, n)));
   const pinch = useRef(null);
   const onTouchStart = (e) => {
@@ -211,17 +218,23 @@ export function Library({ films: allFilms, pins: allPins, onPin, onPinOrder, fee
         <div className="page-head">
           <h1>Library</h1>
           <div style={{ display: "flex", gap: 4 }}>
-            <button className={"icon-btn fade-btn" + (seen ? " on" : "")} onClick={toggleFade} aria-pressed={!!seen}
-              aria-label={seen ? "Stop fading watched films" : "Fade watched films"}>
-              <Icon d={I.eye} size={22} sw={1.9} />
-            </button>
-            <button className="icon-btn" onClick={() => changeView(view === "wall" ? "list" : "wall")} aria-label={view === "wall" ? "Show as list" : "Show as poster wall"}>
-              <Icon d={view === "wall" ? I.list : I.wall} size={22} sw={1.9} />
-            </button>
+            {flowing
+              ? <button className="icon-btn" onClick={() => inputRef.current.focus()} aria-label="Search"><Icon d={I.search} size={22} sw={1.9} /></button>
+              : (
+                <button className={"icon-btn fade-btn" + (seen ? " on" : "")} onClick={toggleFade} aria-pressed={!!seen}
+                  aria-label={seen ? "Stop fading watched films" : "Fade watched films"}>
+                  <Icon d={I.eye} size={22} sw={1.9} />
+                </button>
+              )}
+            <span className="density views" role="group" aria-label="View">
+              {LIBRARY_VIEWS.map(([k, l, ic]) => (
+                <button key={k} className={view === k ? "on" : ""} aria-pressed={view === k} onClick={() => changeView(k)} aria-label={"Show as " + (k === "flow" ? l : l.toLowerCase())}><Icon d={ic} size={19} sw={1.9} /></button>
+              ))}
+            </span>
             <button className="icon-btn" onClick={onAdd} aria-label="Add a film"><Icon d={I.plus} size={24} sw={2.2} /></button>
           </div>
         </div>
-        <label className="search">
+        <label className={"search" + (flowing && !q ? " tucked" : "")}>
           <Icon d={I.search} size={16} sw={2.2} />
           <input ref={inputRef} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Title, year or anyone in the credits" aria-label="Search the library" />
           {q && <button onClick={() => setQ("")} aria-label="Clear search" style={{ color: "var(--label-2)", display: "grid" }}><Icon d={I.close} size={14} sw={2.4} /></button>}
@@ -248,7 +261,8 @@ export function Library({ films: allFilms, pins: allPins, onPin, onPinOrder, fee
         </div>
       </div>
 
-      <div ref={listTop} aria-hidden="true" style={{ height: 1, marginTop: 7 }} />
+      {flowing && list.length > 0 && <Flow films={list} split={byRecent ? null : FLOW_SECTIONS[sort]} onOpen={onOpen} reset={reset} />}
+      {!flowing && <div ref={listTop} aria-hidden="true" style={{ height: 1, marginTop: 7 }} />}
       <div>
         {list.length === 0 && (
           <div className="empty">
@@ -294,7 +308,7 @@ export function Library({ films: allFilms, pins: allPins, onPin, onPinOrder, fee
           onToggle={toggle} onReset={() => setSel({})} onClose={() => setFiltering(false)} pins={pinsFor(allPins, "library")} />
       )}
 
-      {split && list.length > 40 && sections.length > 1 && (
+      {split && !flowing && list.length > 40 && sections.length > 1 && (
         <JumpRail key={sort} split={split} sections={sections} listTop={listTop} />
       )}
     </>
