@@ -16,7 +16,8 @@ const svgR = (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', heade
     return p;
   };
   const tab = async (p, i, ms = 400) => { await p.locator('.tab').nth(i).click(); await p.waitForTimeout(ms); };
-  const search = async (p, q) => { await tab(p, 1); await p.locator('main:not([hidden]) input[type=search]').fill(q); await p.waitForTimeout(300); };
+  // Clearing a search brings back every poster, and the mock has to answer for each: give the box longer than the default.
+  const search = async (p, q) => { await tab(p, 1); await p.locator('main:not([hidden]) input[type=search]').fill(q, { timeout: 20000 }); await p.waitForTimeout(300); };
   const first = (p) => p.locator('main:not([hidden]) [data-key]').first();
   const openFirst = async (p, q) => { await search(p, q); await first(p).click(); await p.waitForTimeout(500); };
   const title = (p) => p.locator('.film-page').last().getAttribute('aria-label', { timeout: 800 }).catch(() => null);

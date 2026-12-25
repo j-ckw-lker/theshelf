@@ -13,8 +13,9 @@
     The two generators lost their unused branches; their output is the same.
   - Gone: 12 `@fontsource` packages nothing imports (`archive/looks/README.md` says how to get them back), two icons, unused exports, and one dead device cache (`shelf-colors`), cleared at launch.
 - Checked: `cover` + `logos` before (e93d529) and after, all six look configurations, byte for byte: 270 of 276 identical on the first run; the other six
-  (`film-lower`) were one sentence off by a hair, fixed and re-shot identical. `glow` identical. `npm test` 38 of 38. `flows.cjs` 46 checks: one timed out while three other
-  browser runs shared the machine and passed on its own. main's only app change since e93d529 (logos saved ahead) runs in the service worker, which the harness blocks, so the
+  (`film-lower`) were one sentence off by a hair, fixed and re-shot identical. `glow` identical. `npm test` 38 of 38. `flows.cjs` 46 of 46.
+  Two checks were broken on main as well, both in the harness: `glow` clicked "Off" when Poster tint has an "Off" too, and the search flow timed out while the mock answered
+  for 462 posters at once (the app itself takes about 60 ms there). Both fixed. main's only app change since e93d529 (logos saved ahead) runs in the service worker, which the harness blocks, so the
   before pictures still stand for cf6faf2. Not checked: a real iPhone, WebKit, scroll timing (the Library wall was not touched).
 - Found, NOT changed (it would change behavior): a film page forgets how far you scrolled when you switch tabs and come back. `App.jsx` restores it, then `Film.jsx`'s
   `scrollTo(0, 0)` on `film.key` runs after and undoes it. Same on main. The fix is to skip that effect on mount. Needs Jack's yes.
