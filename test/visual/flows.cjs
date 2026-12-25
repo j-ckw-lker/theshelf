@@ -1,6 +1,6 @@
 // Bugs from the Dec 22 2026 hunt that only show in a real browser, each done the way a person would hit it.
 // Everything is mocked, like shots.cjs. Serve a build, then: node test/visual/flows.cjs 4173   (exit 1 if any fails; ONLY="On deck" runs the matching ones; ENGINE=webkit: engine.cjs)
-const { launch, finger, webkit } = require('./engine.cjs');
+const { launch, finger, webkit, wheel } = require('./engine.cjs');
 const port = process.argv[2] || 4173;
 const svgR = (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', headers: { 'Access-Control-Allow-Origin': '*' }, body: '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="450"><rect width="300" height="450" fill="#456"/></svg>' });
 (async () => {
@@ -25,6 +25,10 @@ const svgR = (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', heade
   const t = async (name, fn) => { if (process.env.ONLY && !name.includes(process.env.ONLY)) return; try { const r = await fn(); if (!r.ok) bad++; console.log((r.ok ? 'PASS ' : 'FAIL ') + name + '  ' + JSON.stringify(r.got)); } catch (e) { bad++; console.log('ERR  ' + name + ' ' + e.message.split('\n').slice(0, 3).join(' | ')); } };
 
   await t('search: accents and curly apostrophe', async () => { const p = await open(); const n = []; for (const q of ['inarritu', 'rosemary’s', 'kieslowski', 'cuaron']) { await search(p, q); n.push(await p.locator('main:not([hidden]) [data-key]').count()); } return { ok: n.filter(Boolean).length >= 2, got: n }; });
+  await t('Top rated: the stars rail jumps to the first film with that rating', async () => { const p = await open({ 'shelf-sort': 'rating' }); await tab(p, 1); await wheel(p, 900); await p.waitForTimeout(500);
+    const stops = await p.locator('.rail button').allTextContents(); const at = []; for (const s of ['3½★', '–', '5★']) { await p.locator('.rail button').getByText(s, { exact: true }).click(); await p.waitForTimeout(300);
+      at.push(await p.evaluate(() => { const e = [...document.querySelectorAll('[id^="L-"]')].map((x) => [x.id, Math.abs(x.getBoundingClientRect().top)]).sort((a, b) => a[1] - b[1])[0]; return e[0]; })); }
+    return { ok: stops[0] === '5★' && stops[stops.length - 1] === '–' && at[0] === 'L-3.5' && at[2] === 'L-5', got: [stops.join(' '), at] }; });
   await t('back then tap another film mid-slide', async () => { const p = await open(); await openFirst(p, 'alien'); const before = await title(p);
     await p.locator('.film-page .back').last().click(); await p.waitForTimeout(40);
     await p.evaluate(() => [...document.querySelectorAll('main:not([hidden]) [data-key]')][1].click()); await p.waitForTimeout(700); return { ok: !!(await title(p)) && (await title(p)) !== before, got: [before, await title(p)] }; });
@@ -62,6 +66,34 @@ const svgR = (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', heade
     await openFirst(p, 'alien'); await p.getByText('Edit details').click(); await p.getByText('Wrong film?').click(); await p.waitForTimeout(900); await p.locator('.scrim').getByText('Other').first().click(); await p.waitForTimeout(500); const u = (await ud(p))['Alien|1979']; return { ok: u.match?.tmdb === 5 && !u.backdrop && !u.logo && !u.backdropPos && u.note === 'n', got: { b: u.backdrop, l: u.logo, pos: u.backdropPos, m: u.match?.tmdb } }; });
   await t('Library filter counts match the wall', async () => { const p = await open({ 'shelf-hide-sell': '1', 'shelf-userdata': { 'Alien|1979': { tags: ['sell'], copies: [{ id: 'a1', format: '4K UHD', package: [] }, { id: 'a2', format: '4K', package: [] }] } } }); await tab(p, 1); await p.getByRole('button', { name: /^Filter/ }).first().click(); await p.waitForTimeout(400);
     const chip = p.locator('.fchip', { hasText: /^4K/ }).first(); const n = +(await chip.locator('.n').textContent()); await chip.click(); await p.waitForTimeout(200); await p.locator('.scrim .btn-primary').click(); await p.waitForTimeout(500); const wall = await p.locator('main:not([hidden]) .lib-count').first().textContent(); return { ok: parseInt(wall) === n, got: { n, wall } }; });
+  // Scanning a disc, with a stand-in camera that shows a barcode (a canvas; p.cams holds what the app was given, `zoom` what it set).
+  const CODE = '715515159319', RETAIL = 'Zzyzx Road (Criterion Collection) (Blu-ray)  Criterion Collection  Mystery & Suspense';
+  const scanner = async ({ show = CODE, delay = 0, ls, upc = () => ({ json: { title: RETAIL } }), found = [{ id: 990001, title: 'Zzyzx Road', release_date: '2001-06-06', poster_path: '/m.jpg' }] } = {}) => {
+    const p = await open(ls, (x) => x === '/search/movie' ? { results: found } : null); p.asks = 0;
+    await p.route('**/api/upc*', async (r) => r.fulfill(await upc(++p.asks)));
+    await p.evaluate(([code, delay]) => {
+      const L = ['0001101', '0011001', '0010011', '0111101', '0100011', '0110001', '0101111', '0111011', '0110111', '0001011'], R = (d) => L[d].replace(/./g, (b) => 1 - b);
+      const bits = code && '101' + [...code.slice(0, 6)].map((d) => L[d]).join('') + '01010' + [...code.slice(6)].map(R).join('') + '101';
+      window.cams = []; window.zoom = null;
+      Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: async () => {
+        await new Promise((z) => setTimeout(z, delay));
+        const c = Object.assign(document.createElement('canvas'), { width: 1080, height: 1920 }), x = c.getContext('2d'); let n = 0;
+        const draw = () => { x.fillStyle = '#eee'; x.fillRect(0, 0, 1080, 1920); x.fillStyle = '#111'; x.fillRect(n++ % 50, 0, 20, 20); if (bits) [...bits].forEach((b, i) => { if (b === '1') x.fillRect(350 + i * 4, 830, 4, 260); }); };
+        draw(); setInterval(draw, 60); const s = c.captureStream(15), [t] = s.getVideoTracks(); t.getCapabilities = () => ({ zoom: { min: 1, max: 5 } }); t.applyConstraints = async (k) => { window.zoom = k.advanced[0].zoom; }; window.cams.push(t); return s; } } });
+    }, [show, delay]);
+    p.live = () => p.evaluate(() => window.cams.filter((t) => t.readyState === 'live').length); p.body = () => p.locator('.sheet-body').innerText();
+    p.scan = async () => { await p.getByRole('button', { name: 'Add a film' }).first().click(); await p.waitForTimeout(400); await p.locator('.add-scan').click(); };
+    await tab(p, 1); await p.scan(); return p; };
+  await t('scan: barcode to film, edition filled, camera off; a second scan needs no lookup', async () => { const p = await scanner(); await p.getByText('Scanned:').waitFor();
+    const got = [await p.locator('.result .t').textContent(), await p.locator('#edition').inputValue(), await p.live(), await p.evaluate(() => window.zoom)]; await p.locator('#edition').fill('Criterion 4K'); await p.locator('.sheet-foot .btn').click(); await p.locator('.sheet').waitFor({ state: 'detached' });
+    await p.scan(); await p.getByText('Already on your shelf').waitFor(); got.push(await p.locator('#edition').inputValue(), p.asks); return { ok: JSON.stringify(got) === '["Zzyzx Road","Criterion Blu-ray",0,2,"Criterion 4K",1]' && !p.errs.length, got: [got, p.errs] }; });
+  await t('scan: leaving early never leaves the camera on', async () => { const got = []; for (const [delay, wait] of [[600, 150], [0, 500]]) { const p = await scanner({ show: '', delay }); await p.waitForTimeout(wait); await p.getByText('Type a title instead').click(); await p.waitForTimeout(1000); got.push(await p.live(), await p.locator('#title').count(), /null|undefined/.test(await p.body())); } return { ok: got.join() === '0,1,false,0,1,false', got }; });
+  await t('scan: picks up again after the app was in the background', async () => { const p = await scanner({ show: '' }); await p.waitForTimeout(400); const hide = (h) => p.evaluate((h) => { Object.defineProperty(document, 'hidden', { value: h, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, h);
+    await hide(true); await p.waitForTimeout(200); const off = await p.live(); await hide(false); await p.waitForTimeout(400); const got = [off, await p.live(), await p.evaluate(() => window.cams.length)]; return { ok: got.join() === '0,1,2', got }; });
+  await t('scan: too many a minute waits and carries on; the wait can be left', async () => { const upc = (n) => n === 1 ? { status: 429, json: { error: 'busy', wait: 1 } } : { json: { title: RETAIL } }; const p = await scanner({ upc }); await p.getByText('Trying again in 1 second').waitFor(); await p.getByText('Scanned:').waitFor();
+    const q = await scanner({ upc }); await q.getByText('Trying again').waitFor(); await q.getByText('Type a title instead').click(); await q.waitForTimeout(1500); return { ok: p.asks === 2 && q.asks === 1 && (await q.locator('#title').count()) === 1 && !(await q.body()).includes('Scanned'), got: [p.asks, q.asks, await q.body()] }; });
+  await t('scan: unknown barcode says so, and remembers the film you type', async () => { const p = await scanner({ upc: () => ({ status: 404, json: { error: "That barcode isn't in the database. Type the title instead." } }) }); await p.getByText("isn't in the database").waitFor(); await p.waitForTimeout(500); const said = /isn't in the database/.test(await p.body());
+    await p.locator('#title').fill('Zzyzx'); await p.locator('.result').first().click(); await p.locator('.sheet-foot .btn').click(); await p.waitForTimeout(500); const got = [said, await p.evaluate(() => JSON.parse(localStorage.getItem('shelf-upc')))]; return { ok: said && got[1][CODE]?.title === 'Zzyzx Road', got }; });
   // On deck page: hold and drag with a real touch. `days` ago per film; the last day of the week puts one in Leaving soon.
   const iso = (ago) => { const d = new Date(Date.now() - ago * 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   const deckPage = async (n, old = []) => { const p = await open(); await tab(p, 1); const keys = await p.evaluate(() => [...new Set([...document.querySelectorAll('main:not([hidden]) .wall [data-key]')].map((e) => e.dataset.key))]);

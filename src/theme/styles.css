@@ -191,6 +191,8 @@ img { display: block; }
 .rail button { font-size: 10px; font-weight: 600; line-height: 1; color: var(--accent-text); padding: 2px 6px; background: rgba(var(--bg-rgb), 0.6); }
 .rail button:first-child { border-radius: 8px 8px 0 0; padding-top: 5px; }
 .rail button:last-child { border-radius: 0 0 8px 8px; padding-bottom: 5px; }
+.rail.roomy { align-items: stretch; }   /* few stops (stars): bigger targets, one even width */
+.rail.roomy button { font-size: 11px; padding: 8px 6px; }
 
 /* Gallery framing: gutters, each look's own poster radius, a soft lift (shows on light looks, vanishes on dark ones)
    and a hairline edge in the look's ink, so dark posters keep their outline on dark pages and pale ones on light. */
@@ -759,7 +761,8 @@ html:not([data-look="nowplaying"]) .reordering > [data-pin].lifted:not(.on) { ba
 .scan-cam { position: relative; aspect-ratio: 4 / 3; border-radius: 14px; overflow: hidden; background: #000; }
 .scan-cam video { width: 100%; height: 100%; object-fit: cover; display: block; }
 .scan-frame { position: absolute; left: 12%; right: 12%; top: 34%; bottom: 34%; border: 2px solid rgba(255, 255, 255, 0.85); border-radius: 10px; box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.35); }
-.scan-hint { position: absolute; left: 0; right: 0; bottom: 12px; text-align: center; font-size: 13px; color: rgba(255, 255, 255, 0.85); }
+.scan-hint { position: absolute; left: 0; right: 0; bottom: 0; padding: 8px 16px 10px; background: rgba(0, 0, 0, 0.6); text-align: center; font-size: 13px; line-height: 1.35; color: #fff; }
+.scan-cam.read .scan-frame { border: 4px solid #fff; }
 
 /* ─── Year in review ─── */
 .wrap-hero { display: flex; flex-direction: column; gap: 4px; }

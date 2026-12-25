@@ -1,10 +1,11 @@
 // Home: tonight's pick, its filters, and today's shelves.
 import { useEffect, useState, useRef, useLayoutEffect, useMemo, useCallback } from "react";
-import { todayISO, hashStr, rng, runtimeLabel, stars, peopleLabel, yearsSince } from "../lib.js";
+import { todayISO, hashStr, runtimeLabel, stars, peopleLabel, yearsSince } from "../lib.js";
 import { img } from "../services/tmdb.js";
 import { useStored, usePref } from "../data/prefs.js";
 import { filterTest, activeFilterLabels, dealShelves, filterPicks, toggleFilter } from "../data/shelves.js";
 import { pinsFor } from "../data/pins.js";
+import { pickFrom, markShown } from "../data/picks.js";
 import { useLongPress, useDragReorder } from "../hooks.js";
 import { seasonActive } from "../data/seasons.js";
 import { logImgProblem, preloadFilm, HERO_SIZES, heroSrcSet, warmHero, whenIdle, logoPng } from "../services/images.js";
@@ -26,18 +27,6 @@ export function useHomeState() {
   }, [home.date, setHome]);
   return [home, setHome];
 }
-// Shuffle bag: picks come from films not shown recently, so Pick another works through the whole eligible pool
-// before anything repeats (across days too). Seeded by date + n, so the day's pick stays put until you reroll.
-function pickFrom(list, date, n, recent) {
-  if (!list.length) return null;
-  const seen = new Set(recent || []);
-  const fresh = list.filter((f) => !seen.has(f.key));
-  const last = recent && recent[recent.length - 1];
-  // Whole pool shown: start a new round, but never hand back the film that was just on screen.
-  const pool = fresh.length ? fresh : list.length > 1 ? list.filter((f) => f.key !== last) : list;
-  return pool[Math.floor(rng(hashStr(date + ":pick") + n * 7919)() * pool.length)];
-}
-const RECENT_PICKS_MAX = 2000;
 // The line under a poster: what the shelf has to say (length, last watched, director), which is the year when it has nothing better.
 const tileLine = (shelf, f, look) => { const line = shelf.sub(f); return look.tileTitles && line === f.year ? f.name : line; };
 
@@ -161,31 +150,24 @@ export function Home({ films, defs, recipes, filters, setFilters, pins: allPins,
     onHold: (key) => onPin("tonight", key, pinOption(defs, key)[2]) });
 
 
-  // Remember what's been shown. When every eligible film has had its turn, start a fresh round (minus the current one).
+  // Remember what's been shown.
   useEffect(() => {
     if (!daily) return;
     if (home.key !== daily.key) setHome((h) => ({ ...h, key: daily.key }));
-    setRecent((r) => {
-      if (r[r.length - 1] === daily.key) return r;
-      const had = new Set(r);
-      const done = eligible.every((f) => f.key === daily.key || had.has(f.key));
-      // A finished round only forgets this pool's films, so a narrow filter doesn't wipe the rest of the history.
-      const pool = done && new Set(eligible.map((f) => f.key));
-      const next = [...r.filter((k) => k !== daily.key && !(pool && pool.has(k))), daily.key];
-      return next.length > RECENT_PICKS_MAX ? next.slice(-RECENT_PICKS_MAX) : next;
-    });
+    setRecent((r) => markShown(r, daily.key));
   }, [daily && daily.key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Quietly fetch the hero art for the next few "Pick another" films, one at a time while the phone is idle,
   // so the banner and title are already there when you tap.
-  const nextKey = !tonight && daily && eligible.length > 1 ? pickFrom(eligible, home.date, home.pick + 1, recent)?.key : null;
+  const nextKey = !tonight && daily && eligible.length > 1 ? pickFrom(eligible, home.date, home.pick + 1, markShown(recent, daily.key))?.key : null;
   useEffect(() => {
     if (!nextKey || !active) return;
-    let stop = false, n = 1;
+    let stop = false, n = 1, shown = markShown(recent, daily.key);
     const step = () => {
       if (stop || n > 5) return;
-      const f = pickFrom(eligible, home.date, home.pick + n++, recent);
-      if (f && f.key !== daily.key) { warmHero(f); if (look.filmColor === "band") warmFilmColor(f.backdrop); }
+      const f = pickFrom(eligible, home.date, home.pick + n++, shown);
+      shown = markShown(shown, f.key);
+      if (f.key !== daily.key) { warmHero(f); if (look.filmColor === "band") warmFilmColor(f.backdrop); }
       setTimeout(step, 700);
     };
     const cancel = whenIdle(step);

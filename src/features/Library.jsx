@@ -122,6 +122,11 @@ export const SORTS = {
   color: ["Color: warm to cool", byColor(1), "Warm to cool"],
   colorcool: ["Color: cool to warm", byColor(-1), "Cool to warm"],
 };
+// Sorts that split into sections, for the jump rail and the list's headings: a section's id, its name on the rail, its heading, and how it's read out.
+const SECTIONS = {
+  az: { of: (f) => f.letter, rail: (l) => l, head: (l) => l, say: (l) => l },
+  rating: { roomy: true, of: (f) => f.rating || 0, rail: (r) => (r ? (r >= 1 ? Math.floor(r) : "") + (r % 1 ? "½" : "") + "★" : "–"), head: (r) => (r ? stars(r) : "Unrated"), say: (r) => (r ? `${r} star${r === 1 ? "" : "s"}` : "unrated") },
+};
 const isColorSort = (k) => k === "color" || k === "colorcool";
 // Pinned filters: hold any Filter sheet option to pin it under the search as a one-tap chip, hold it there to unpin
 // ("group:option" keys, store in data/pins.js). Same chips as the sheet, so they toggle the same way. Pins whose option is gone just hide.
@@ -192,16 +197,16 @@ export function Library({ films: allFilms, customTags, pins: allPins, onPin, onP
       .filter((f) => !query || f.year === q.trim() || query(f.name, ...f.directors, ...f.cast, ...f.dop, ...f.music))
       .sort(SORTS[byRecent ? "recent" : sort][1]);
   }, [films, active, q, sort, byRecent, colorProgress]);
-  const grouped = sort === "az" && !byRecent;
-  const letters = useMemo(() => {
-    if (!grouped) return [{ letter: null, films: list }];
+  const split = byRecent ? null : SECTIONS[sort];
+  const sections = useMemo(() => {
+    if (!split) return [{ id: "all", films: list }];
     const out = [];
     list.forEach((f) => {
-      const g = out[out.length - 1];
-      if (g && g.letter === f.letter) g.films.push(f); else out.push({ letter: f.letter, films: [f] });
+      const id = split.of(f), g = out[out.length - 1];
+      if (g && g.id === id) g.films.push(f); else out.push({ id, films: [f] });
     });
     return out;
-  }, [list, grouped]);
+  }, [list, split]);
 
   return (
     <>
@@ -268,16 +273,16 @@ export function Library({ films: allFilms, customTags, pins: allPins, onPin, onP
         )}
         {view === "wall" && list.length > 0 && (
           <div className="wall" style={{ "--cols": cols }} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={onTouchEnd}>
-            {letters.flatMap((g) => g.films.map((f, i) => (
-              <button key={f.key} data-key={f.key} {...fadeProps(seen, f)} id={grouped && i === 0 ? "L-" + g.letter : undefined} onPointerDown={() => preloadFilm(f)} onClick={(e) => onOpen(f, e)} aria-label={`${f.name} (${f.year})`}>
+            {sections.flatMap((g) => g.films.map((f, i) => (
+              <button key={f.key} data-key={f.key} {...fadeProps(seen, f)} id={split && i === 0 ? "L-" + g.id : undefined} onPointerDown={() => preloadFilm(f)} onClick={(e) => onOpen(f, e)} aria-label={`${f.name} (${f.year})`}>
                 <Poster path={f.posterPath} title={f.name} size={cols >= 5 ? "w185" : "w342"} />
               </button>
             )))}
           </div>
         )}
-        {view === "list" && letters.map((g) => (
-          <div key={g.letter || "all"}>
-            {g.letter && <div className="letter" id={"L-" + g.letter}>{g.letter}</div>}
+        {view === "list" && sections.map((g) => (
+          <div key={g.id}>
+            {split && <div className="letter" id={"L-" + g.id}>{split.head(g.id)}</div>}
             {g.films.map((f) => (
               <button key={f.key} data-key={f.key} className={"film-row" + (seen && seen(f) != null ? " seen" : "")} style={seen && seen(f) != null ? { "--fade": Math.max(0.35, seen(f)) } : undefined} onPointerDown={() => preloadFilm(f)} onClick={(e) => onOpen(f, e)}>
                 <Poster path={f.posterPath} title={f.name} size="w92" className="thumb" />
@@ -301,15 +306,15 @@ export function Library({ films: allFilms, customTags, pins: allPins, onPin, onP
           onToggle={toggle} onReset={() => setSel({})} onClose={() => setFiltering(false)} pins={pins} />
       )}
 
-      {grouped && list.length > 40 && (
-        <LetterRail letters={letters} listTop={listTop} />
+      {split && list.length > 40 && sections.length > 1 && (
+        <JumpRail key={sort} split={split} sections={sections} listTop={listTop} />
       )}
     </>
   );
 }
-// The letter rail only appears once the header has scrolled away, so it never sits on the controls. It keeps that to itself:
-// in the Library's own state, crossing the header redrew the whole wall mid-scroll.
-function LetterRail({ letters, listTop }) {
+// The jump rail (letters, or stars in Top rated) only appears once the header has scrolled away, so it never sits
+// on the controls. It keeps that to itself: in the Library's own state, crossing the header redrew the whole wall mid-scroll.
+function JumpRail({ split, sections, listTop }) {
   const [on, setOn] = useState(false);
   useEffect(() => {
     const el = listTop.current;
@@ -318,10 +323,10 @@ function LetterRail({ letters, listTop }) {
     io.observe(el);
     return () => io.disconnect();
   }, []);
-  const jump = (letter) => document.getElementById("L-" + letter)?.scrollIntoView({ block: "start" });
+  const jump = (id) => document.getElementById("L-" + id)?.scrollIntoView({ block: "start" });
   return (
-    <nav className={"rail" + (on ? " on" : "")} aria-label="Jump to letter" aria-hidden={!on}>
-      {letters.map((g) => <button key={g.letter} onClick={() => jump(g.letter)} aria-label={"Jump to " + g.letter}>{g.letter}</button>)}
+    <nav className={"rail" + (split.roomy ? " roomy" : "") + (on ? " on" : "")} aria-label="Jump to" aria-hidden={!on}>
+      {sections.map((g) => <button key={g.id} onClick={() => jump(g.id)} aria-label={"Jump to " + split.say(g.id)}>{split.rail(g.id)}</button>)}
     </nav>
   );
 }
