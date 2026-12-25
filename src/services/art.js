@@ -1,6 +1,6 @@
 // Artwork looked up for films you don't own: diary watches and reviews.
 import { pool, readJSON, store } from "../lib.js";
-import { tmdb, findMovie } from "./tmdb.js";
+import { tmdb, findMovie, shapeTmdbMovie } from "./tmdb.js";
 import { useState, useEffect, useMemo } from "react";
 import { normTitle } from "../data/history.js";
 
@@ -41,28 +41,32 @@ export function useWatchBanner(w, poster) {
   return own || (w && known[watchId(w)]) || poster || null;
 }
 
-// Runtimes for watched films you don't own, for the year's total hours: TMDB search, then the film's details.
+// Length and directors of watched films you don't own, for the year in review: TMDB search, then the film's details.
 // The search tries the diary's year, then any year, and prefers a result whose title matches; miniseries and shorts
-// Letterboxd lists aren't TMDB movies, so those come back 0 ("not found") and the year page names them.
-// Remembered per title and year (v3: the earlier versions matched too loosely, so nothing is carried over).
-const WATCH_RUNTIME = "shelf-watch-runtime-v3";
-// Minutes for a diary title that isn't on the shelf. Same title (±1 year) as a film first, then as a miniseries
+// Letterboxd lists aren't TMDB movies, so those come back with 0 minutes ("not found") and the year page names them.
+// Remembered per title and year as { min, directors }.
+const WATCH_FACTS = "shelf-watch-facts";
+const movieFacts = async (id) => {
+  const d = await tmdb("/movie/" + id, { append_to_response: "credits" });
+  return { min: d.runtime || 0, directors: shapeTmdbMovie(d).directors || [] };
+};
+// The facts for a diary title that isn't on the shelf. Same title (±1 year) as a film first, then as a miniseries
 // (Letterboxd lists some, e.g. 11.22.63; counted as all its episodes), and only then any film from that year.
-async function findRuntime(title, year) {
+async function findFacts(title, year) {
   const same = (m) => [m.title, m.original_title, m.name, m.original_name].some((t) => t && normTitle(t) === normTitle(title));
   const near = (m) => Math.abs(parseInt(m.release_date || m.first_air_date) - parseInt(year)) <= 1;
   const search = async (params) => (await tmdb("/search/movie", params)).results || [];
   const byYear = year ? await search({ query: title, year }) : [];
   const film = byYear.find((m) => same(m) && near(m)) || byYear.find(same) || (year && (await search({ query: title })).find(same));
-  if (film) return (await tmdb("/movie/" + film.id)).runtime || 0;
+  if (film) return movieFacts(film.id);
   const shows = (await tmdb("/search/tv", { query: title })).results || [];
   const show = shows.find((m) => same(m) && (!year || near(m)));
   if (show) {
     const seasons = ((await tmdb("/tv/" + show.id)).seasons || []).filter((x) => x.season_number > 0);
     const eps = await Promise.all(seasons.map(async (x) => (await tmdb(`/tv/${show.id}/season/${x.season_number}`)).episodes || []));
-    return eps.flat().reduce((a, e) => a + (e.runtime || 0), 0);
+    return { min: eps.flat().reduce((a, e) => a + (e.runtime || 0), 0), directors: [] };
   }
   const loose = byYear.find(near);
-  return loose ? (await tmdb("/movie/" + loose.id)).runtime || 0 : 0;
+  return loose ? movieFacts(loose.id) : { min: 0, directors: [] };
 }
-export const useWatchRuntimes = (items) => useLookup(WATCH_RUNTIME, items, findRuntime);
+export const useWatchFacts = (items) => useLookup(WATCH_FACTS, items, findFacts);

@@ -60,23 +60,35 @@ export function filmsIn(marked, start, end) {
   return [...by.values()];
 }
 
-// Hours watched: shelf films know their runtime; `runtimes` (title|year -> minutes, looked up on TMDB) fills in the rest.
-export const watchHours = (watches, runtimes = {}) => Math.round(watches.reduce((n, e) => n + ((e.film ? e.film.runtime : runtimes[e.title + "|" + e.year]) || 0), 0) / 60);
+// What needs more than the diary knows: shelf films carry their length and directors; `facts` (title|year -> { min, directors },
+// looked up on TMDB) fills in the films you don't own.
+const factsOf = (e, facts) => facts[e.title + "|" + e.year];
+export const watchHours = (watches, facts = {}) => Math.round(watches.reduce((n, e) => n + ((e.film ? e.film.runtime : factsOf(e, facts)?.min) || 0), 0) / 60);
+// The directors whose films you saw most of, as { name, films, watches }: each film (an entry of filmsIn) counts once, owned or not,
+// for each of its directors. Total watches break a tie.
+export function topDirectors(films, facts = {}) {
+  const by = new Map();
+  films.forEach((f) => ((f.film ? f.film.directors : factsOf(f, facts)?.directors) || []).forEach((name) => {
+    const d = by.get(name) || { name, films: 0, watches: 0 };
+    d.films++; d.watches += f.n;
+    by.set(name, d);
+  }));
+  return [...by.values()].sort((a, b) => b.films - a.films || b.watches - a.watches || a.name.localeCompare(b.name));
+}
 
-// Everything you watched in a year, boiled down. Directors are only known for films on your shelf.
-// Hours are left to watchHours, once the runtimes of films you don't own have arrived.
+// Everything you watched in a year, boiled down. Hours and directors are left to watchHours and topDirectors, once the
+// facts about films you don't own have arrived.
 export function wrapStats(films, watchLog, yr) {
   const marked = withRewatches(allWatches(films, watchLog));
   const all = marked.filter((e) => e.date.startsWith(yr));
   if (!all.length) return null;
   const list = filmsIn(marked, yr + "-01-01", yr + "-12-31");
   const rated = all.filter((e) => e.rating != null);
-  const owned = all.filter((e) => e.film);
   const months = MONTHS.map((m, i) => ({ label: m, short: m[0], n: all.filter((e) => +e.date.slice(5, 7) === i + 1).length }));
-  const tally = (xs) => { const m = new Map(); xs.forEach((x) => x && m.set(x, (m.get(x) || 0) + 1)); return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])); };
-  const dirs = tally(owned.map((e) => e.film.directors[0]));
+  const perDay = {};
+  all.forEach((e) => { perDay[e.date] = (perDay[e.date] || 0) + 1; });
   // Longest run of days in a row with a film.
-  const days = [...new Set(all.map((e) => e.date))].sort();
+  const days = Object.keys(perDay).sort();
   let run = 1, best = 1;
   for (let i = 1; i < days.length; i++) { run = (Date.parse(days[i]) - Date.parse(days[i - 1])) / 864e5 === 1 ? run + 1 : 1; best = Math.max(best, run); }
   const bought = films.filter((f) => f.userAdded && (f.addedAt || "").startsWith(yr));
@@ -84,9 +96,9 @@ export function wrapStats(films, watchLog, yr) {
     all, films: list, watches: all.length, unique: list.length,
     rewatches: all.filter((e) => e.re).length, firsts: list.filter((f) => !f.re).length,
     avg: rated.length ? rated.reduce((n, e) => n + e.rating, 0) / rated.length : null,
-    shelfShare: Math.round((owned.length / all.length) * 100),
-    months, busiest: months.reduce((b, m) => (m.n > b.n ? m : b), months[0]), dirs: dirs.slice(0, 5),
-    streak: best, perDay: tally(all.map((e) => e.date))[0], fives: list.filter((f) => f.rating === 5),
+    shelfShare: Math.round((all.filter((e) => e.film).length / all.length) * 100),
+    months, busiest: months.reduce((b, m) => (m.n > b.n ? m : b), months[0]),
+    streak: best, perDay: Object.entries(perDay).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0], fives: list.filter((f) => f.rating === 5),
     first: all[0], last: all[all.length - 1],
     mostRe: list.filter((f) => f.n > 1).sort((a, b) => b.n - a.n)[0] || null, bought: bought.length,
   };

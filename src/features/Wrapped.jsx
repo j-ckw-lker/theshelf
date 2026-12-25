@@ -1,5 +1,5 @@
 // Year in review: the stats (wrapStats, in data/watches.js) and the shareable card.
-import { allWatches, wrapStats, watchHours } from "../data/watches.js";
+import { allWatches, wrapStats, watchHours, topDirectors } from "../data/watches.js";
 import { appLookId } from "../theme/registry.js";
 import { drawEach, useCardRender } from "../components/sharecard.js";
 import { LayoutPicker, LookPicker, SizePicker } from "../components/CardStudio.jsx";
@@ -7,7 +7,7 @@ import { drawYear, YEAR_LAYOUTS, SHEET_POSTERS } from "./cards.js";
 import { useState, useMemo } from "react";
 import { thisYear, dealt, dayDate } from "../lib.js";
 import { entriesOf } from "../data/merge.js";
-import { useWatchArt, useWatchRuntimes, watchPoster } from "../services/art.js";
+import { useWatchArt, useWatchFacts, watchPoster } from "../services/art.js";
 import { usePref } from "../data/prefs.js";
 import { Bars, RowButton, YearPick } from "../components/controls.jsx";
 
@@ -21,13 +21,13 @@ export function Wrapped({ films, watchLog, onOpen, onPerson, onBackup, onCollage
   }, [films, watchLog]);
   const years = useMemo(() => [...new Set(allWatches(films, watchLog).map((e) => e.date.slice(0, 4)))].sort().reverse(), [films, watchLog]);
   const [yr, setYr] = useState(() => (years.includes(String(thisYear())) ? String(thisYear()) : years[0] || String(thisYear())));
-  // Hours cover every watch: runtimes for the films you don't own come from TMDB, looked up once each.
+  // Hours and directors cover every watch: the films you don't own are looked up on TMDB, once each.
   const base = useMemo(() => wrapStats(films, watchLog, yr), [films, watchLog, yr]);
-  const runtimes = useWatchRuntimes(base ? base.films : []);
-  const st = useMemo(() => base && { ...base, hours: watchHours(base.all, runtimes) }, [base, runtimes]);
+  const facts = useWatchFacts(base ? base.films : []);
+  const st = useMemo(() => base && { ...base, hours: watchHours(base.all, facts), dirs: topDirectors(base.films, facts).slice(0, 5) }, [base, facts]);
   // Films the hours can't count yet: no runtime on TMDB (miniseries, shorts, odd titles), or still being looked up.
-  const noRuntime = useMemo(() => (base ? base.films.filter((f) => (f.film ? !f.film.runtime : runtimes[f.title + "|" + f.year] === 0)) : []), [base, runtimes]);
-  const lookingUp = base ? base.films.some((f) => !f.film && runtimes[f.title + "|" + f.year] === undefined) : false;
+  const noRuntime = useMemo(() => (base ? base.films.filter((f) => (f.film ? !f.film.runtime : facts[f.title + "|" + f.year]?.min === 0)) : []), [base, facts]);
+  const lookingUp = base ? base.films.some((f) => !f.film && facts[f.title + "|" + f.year] === undefined) : false;
   const [msg, setMsg] = useState("");
   const [sel, setSel] = useState(null);
   // The card: drawn up front so you see exactly what you're about to share.
@@ -88,7 +88,7 @@ export function Wrapped({ films, watchLog, onOpen, onPerson, onBackup, onCollage
           <p className="stat-lede">
             Busiest month: <b>{st.busiest.label}</b> ({st.busiest.n}).
             {st.perDay && st.perDay[1] > 1 ? <> Biggest day: <b>{fmt(st.perDay[0])}</b>, {st.perDay[1]} films.</> : null}
-            {st.hours ? <> About <b>{st.hours} hours</b> of films{lookingUp ? " so far (still looking up runtimes)" : ""}.</> : null}
+            {st.hours ? <> About <b>{st.hours} hours</b> of films{lookingUp ? " so far (still looking up films)" : ""}.</> : null}
             {st.mostRe ? <> Rewatched most: {st.mostRe.film ? <button className="link inline" onClick={() => onOpen(st.mostRe.film)}>{st.mostRe.title}</button> : <b>{st.mostRe.title}</b>} ({st.mostRe.n} times).</> : null}
             {st.bought ? <> You added <b>{st.bought}</b> films to the shelf.</> : null}
           </p>
@@ -104,8 +104,8 @@ export function Wrapped({ films, watchLog, onOpen, onPerson, onBackup, onCollage
           {st.dirs.length > 0 && (
             <section className="stat-section">
               <div className="stat-head"><h2>Directors you kept coming back to</h2></div>
-              {st.dirs.map(([n, k]) => <RowButton key={n} onClick={() => onPerson(n)}><span className="grow">{n}</span><span className="tnum muted">{k}</span></RowButton>)}
-              <span className="muted" style={{ fontSize: 13 }}>Counted from films on your shelf.</span>
+              {st.dirs.map((d) => <RowButton key={d.name} disabled={!films.some((f) => f.directors.includes(d.name))} onClick={() => onPerson(d.name)}><span className="grow">{d.name}</span><span className="tnum muted">{d.films} {d.films === 1 ? "film" : "films"}</span></RowButton>)}
+              {lookingUp && <span className="muted" style={{ fontSize: 13 }}>So far: still looking up the films you don't own.</span>}
             </section>
           )}
           <section className="stat-section">

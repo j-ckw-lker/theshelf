@@ -58,18 +58,18 @@ export async function drawYear(st, yr, { look, size = "post", layout = "onesheet
   K.center(yr, W / 2, y);
   y += 66;
   g.fillStyle = P.ink; g.font = `600 34px ${P.body}`; K.spaced("MY YEAR IN FILM", W / 2, y, 10, "center");
-  // The headline numbers: watches, films, hours, average.
+  // The headline numbers: watches, hours, average (Jack: no film count, watches is enough).
   y += story ? 150 : 120;
-  const big = [[String(st.watches), st.watches === 1 ? "WATCH" : "WATCHES"], [String(st.unique), st.unique === 1 ? "FILM" : "FILMS"],
+  const big = [[String(st.watches), st.watches === 1 ? "WATCH" : "WATCHES"],
     st.hours ? [String(st.hours), "HOURS"] : null,
     // With the wall filtered to 4★+ or 5★, an average beside it reads as the filter's: count the first-time watches instead.
     wall && min ? [String(st.firsts), "FIRST-TIME"] : [st.avg != null ? st.avg.toFixed(1) + "★" : "–", "AVERAGE"]].filter(Boolean);
-  const col = big.length === 4 ? 248 : 320;
+  const col = 320;
   big.forEach(([v, l], i) => {
     const cx = W / 2 + (i - (big.length - 1) / 2) * col;
-    g.fillStyle = P.ink; K.shrink(v, (z) => `800 ${z}px ${P.disp}`, big.length === 4 ? (story ? 92 : 82) : (story ? 104 : 92), col - 24);
+    g.fillStyle = P.ink; K.shrink(v, (z) => `800 ${z}px ${P.disp}`, story ? 104 : 92, col - 24);
     K.center(v, cx, y);
-    g.fillStyle = P.acc; g.font = `700 ${big.length === 4 ? 21 : 24}px ${P.body}`; K.spaced(l, cx, y + 44, big.length === 4 ? 4 : 5, "center");
+    g.fillStyle = P.acc; g.font = `700 24px ${P.body}`; K.spaced(l, cx, y + 44, 5, "center");
   });
   // Billing block.
   y += story ? 180 : 140;
@@ -77,7 +77,7 @@ export async function drawYear(st, yr, { look, size = "post", layout = "onesheet
   const dir = st.dirs[0];
   // First-time watches sit in the billing block, unless a filtered wall already shows them up top (Jack: no decade).
   const lines = [
-    [dir && `MOST WATCHED DIRECTOR ${dir[0].toUpperCase()}`, `BUSIEST MONTH ${st.busiest.label.toUpperCase()}`].filter(Boolean).join(" · "),
+    [dir && `MOST WATCHED DIRECTOR ${dir.name.toUpperCase()}`, `BUSIEST MONTH ${st.busiest.label.toUpperCase()}`].filter(Boolean).join(" · "),
     [st.streak > 1 && `${st.streak} DAYS IN A ROW`, `${st.rewatches} REWATCHES`].filter(Boolean).join(" · "),
     !(wall && min) && `${st.firsts} FIRST-TIME WATCHES`,
   ].filter(Boolean);

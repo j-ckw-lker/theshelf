@@ -12,7 +12,7 @@ import { pendingRenames } from "./renames.js";
 // Device keys nothing reads any more: the wishlist (binned and deleted Dec 2026), its October imports, the old streaming and
 // poster color caches, the one-time Gem tagging (done and synced; on a new phone it ran before sync and made an empty phone look used).
 const RETIRED_KEYS = ["shelf-stream-v1", "shelf-want", "shelf-want-art", "shelf-import-orbit-amazon-2026-10", "shelf-import-amazon-full-2026-10-12",
-  "shelf-gems-2026-12", "shelf-colors"];
+  "shelf-gems-2026-12", "shelf-colors", "shelf-watch-runtime-v3"];
 
 export function useBackgroundChores(D, films) {
   useEffect(() => { try { RETIRED_KEYS.forEach((k) => localStorage.removeItem(k)); } catch {} }, []);

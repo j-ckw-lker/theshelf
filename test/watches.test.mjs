@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { allWatches, withRewatches, wrapStats, watchHours } from "../src/data/watches.js";
+import { allWatches, withRewatches, wrapStats, watchHours, topDirectors } from "../src/data/watches.js";
 
 const film = (name, year, views, extra = {}) => ({ key: name + "|" + year, name, year, views, diary: [], directors: ["Someone"], rating: null, runtime: 100, ...extra });
 
@@ -34,6 +34,12 @@ assert.equal(w2.filter((x) => !x.film).length, 1);
 assert.deepEqual(withRewatches(allWatches([], { "Jaws|1975": [{ date: "2026-01-01", rewatch: true }, { date: "2026-02-01" }] })).map((x) => x.re), [true, true]);
 
 // Hours: shelf runtimes plus looked-up runtimes for films you don't own.
-assert.equal(watchHours(allWatches([alien], { "Tusk|2014": [{ date: "2026-04-04" }] }), { "Tusk|2014": 102 }), Math.round((100 * 2 + 102) / 60));
+assert.equal(watchHours(allWatches([alien], { "Tusk|2014": [{ date: "2026-04-04" }] }), { "Tusk|2014": { min: 102, directors: ["Kevin Smith"] } }), Math.round((100 * 2 + 102) / 60));
 
-console.log("\n14 watch provenance checks passed");
+// Directors: different films count, owned or not, for each co-director; a rewatch adds nothing but breaks a tie.
+const log3 = { "The Odyssey|2026": [{ date: "2026-07-16" }, { date: "2026-07-26" }], "Hail, Caesar!|2016": [{ date: "2026-05-01" }], "Unknown|1990": [{ date: "2026-05-02" }] };
+const facts = { "The Odyssey|2026": { min: 170, directors: ["Christopher Nolan"] }, "Hail, Caesar!|2016": { min: 106, directors: ["Ethan Coen", "Joel Coen"] } };
+st = wrapStats([film("Fargo", "1996", ["2026-01-01"], { directors: ["Joel Coen"] })], log3, "2026");
+assert.deepEqual(topDirectors(st.films, facts).map((d) => [d.name, d.films, d.watches]), [["Joel Coen", 2, 2], ["Christopher Nolan", 1, 2], ["Ethan Coen", 1, 1]]);
+
+console.log("\n15 watch provenance checks passed");

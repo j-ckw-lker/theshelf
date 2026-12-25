@@ -30,6 +30,11 @@ export function useDraft(value, onSave) {
   };
 }
 
+// Is the finger on a row that scrolls sideways (inside `page`)? Then a sideways swipe is the row's, all the way to its ends.
+const inSideScroller = (node, page) => {
+  for (let n = node; n && n !== page; n = n.parentElement) if (n.scrollWidth > n.clientWidth && /auto|scroll/.test(getComputedStyle(n).overflowX)) return true;
+  return false;
+};
 // Swipe-back for anything pushed on the navigation stack (film pages, people, labels, shelves).
 export function useSwipeBack(ref, onBack) {
   // Swipe right anywhere on the page to go back, like iOS. The listeners are attached once and read
@@ -89,7 +94,7 @@ export function useSwipeBack(ref, onBack) {
       unfollow(); mode = null; set(0, true); // a new first finger means any earlier swipe is long over
     };
     const start = (e) => {
-      if (e.touches.length !== 1 || e.target.closest(".shelf-row, input, textarea, select, .scrim")) { mode = "off"; return; }
+      if (e.touches.length !== 1 || e.target.closest("input, textarea, select, .scrim") || inSideScroller(e.target, el)) { mode = "off"; return; }
       sx = e.touches[0].clientX; sy = e.touches[0].clientY; t0 = Date.now(); mode = null; dx = 0;
       if (!leaving) uEl = null;
       // Follow the rest of this touch on the element it started on. iOS keeps sending a touch's events
