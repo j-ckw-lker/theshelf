@@ -1,50 +1,58 @@
-// Barcode scanning for Add a film: read a disc's barcode and turn its retail title into a film title and edition.
-import { LABEL_PATTERNS } from "../data/copies.js";
+// Reads a disc's barcode with the camera (Add a film). Loaded, with ZXing's EAN reader, only when you open the scanner.
+import EAN13Reader from "@zxing/library/esm/core/oned/EAN13Reader.js";
+import RGBLuminanceSource from "@zxing/library/esm/core/RGBLuminanceSource.js";
+import BinaryBitmap from "@zxing/library/esm/core/BinaryBitmap.js";
+import GlobalHistogramBinarizer from "@zxing/library/esm/core/common/GlobalHistogramBinarizer.js";
 
-// "Thief (The Criterion Collection) [4K UHD + Blu-ray]" -> { title: "Thief", format: "4K", label: "Criterion" }
-export function cleanRetailTitle(raw = "") {
-  const t = String(raw);
-  const low = t.toLowerCase();
-  const format = /\b4k\b|uhd|ultra hd/.test(low) ? "4K" : /blu.?ray|\bbd\b/.test(low) ? "Blu-ray" : /\bdvd\b/.test(low) ? "DVD" : "";
-  const lab = LABEL_PATTERNS.find(([re]) => re.test(low));
-  let title = t
-    .replace(/\[[^\]]*\]|\([^)]*\)|\{[^}]*\}/g, " ")                    // [Blu-ray], (Criterion Collection)
-    .replace(/\s[-–:|]\s.*$/, "")                                        // "Thief - Criterion 4K" -> "Thief"
-    .replace(/\b(4k|uhd|ultra hd|blu.?ray|dvd|digital|steelbook|limited edition|special edition|collector'?s edition|director'?s cut|widescreen|region (a|b|free)|\d+-?disc|combo pack)\b/gi, " ")
-    .replace(/\bthe criterion collection\b|\bcriterion\b|\barrow( video)?\b|\bvinegar syndrome\b|\bkino lorber\b|\bshout( factory)?\b|\bscream factory\b/gi, " ")
-    .replace(/[+&,/]+\s*$/, "").replace(/\s+/g, " ").trim();
-  // Any boutique or studio label name left in the title ("... Indicator", "... Eureka Masters of Cinema") comes out too.
-  LABEL_PATTERNS.forEach(([re]) => { title = title.replace(new RegExp(re.source, "gi"), " "); });
-  title = title.replace(/\s+/g, " ").replace(/[\s:-]+$/, "").trim() || t.trim();
-  const pkg = [/steel ?book/.test(low) && "steelbook", /limited|collector/.test(low) && "collector's"].filter(Boolean);
-  return { title, format, label: lab ? lab[1] : "", pkg };
+// Left to itself an iPhone hands over 640x480, where a barcode's bars are under a pixel wide until it's too close to focus.
+const CAMERA = { audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } } };
+const ZOOM = 2;          // where the camera can: hold the disc far enough away to focus and still fill the frame
+const REST = 40;         // ms between looks, so the screen stays smooth
+const FROZEN = 6000;     // a camera with no new picture for this long isn't coming back
+
+const reader = new EAN13Reader();
+// One look at a grey picture. Discs carry UPC-A (12 digits), which is EAN-13 with a leading zero.
+function decode(grey, w, h) {
+  try {
+    const code = reader.decode(new BinaryBitmap(new GlobalHistogramBinarizer(new RGBLuminanceSource(grey, w, h)))).getText();
+    return code.replace(/^0(?=\d{12}$)/, "");
+  } catch { return null; }   // ZXing throws when there's nothing to read
 }
-// An edition line the app's copy parser understands ("Criterion 4K steelbook"), so a scanned disc arrives with its copy filled in.
-export const editionFrom = ({ label = "", format = "", pkg = [] } = {}) => [label, format, ...pkg].filter(Boolean).join(" ");
 
-// Camera scanning. Uses the browser's own barcode reader where there is one (Chrome); otherwise loads ZXing
-// (only when you open the scanner). Returns a stop() function.
-export async function startScanner(video, onCode) {
-  const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
-  video.srcObject = stream;
-  video.setAttribute("playsinline", "");
-  await video.play().catch(() => {});
-  let stopped = false, raf = 0, controls = null;
-  const stop = () => { stopped = true; cancelAnimationFrame(raf); controls?.stop?.(); stream.getTracks().forEach((t) => t.stop()); };
-  const done = (code) => { if (stopped) return; stop(); onCode(code); };
-  if ("BarcodeDetector" in window) {
-    const det = new window.BarcodeDetector({ formats: ["upc_a", "upc_e", "ean_13", "ean_8"] });
-    const tick = async () => {
-      if (stopped) return;
-      try { const r = await det.detect(video); if (r[0]?.rawValue) return done(r[0].rawValue); } catch { /* not ready yet */ }
-      raf = requestAnimationFrame(tick);
-    };
-    tick();
-  } else {
-    const [{ BrowserMultiFormatReader }, { DecodeHintType, BarcodeFormat }] = await Promise.all([import("@zxing/browser"), import("@zxing/library")]);
-    const hints = new Map([[DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.UPC_A, BarcodeFormat.UPC_E, BarcodeFormat.EAN_13, BarcodeFormat.EAN_8]]]);
-    const reader = new BrowserMultiFormatReader(hints);
-    if (!stopped) controls = await reader.decodeFromVideoElement(video, (res) => { if (res) done(res.getText()); });
-  }
-  return stop;
+// The part of the video the viewfinder shows (object-fit: cover), as it is or `turned` a quarter, for a disc held sideways.
+function look(video, ctx, turned) {
+  const { videoWidth: vw, videoHeight: vh, clientWidth: cw, clientHeight: ch } = video;
+  if (!vw || !cw) return null;
+  const k = Math.min(vw / cw, vh / ch), w = Math.round(cw * k), h = Math.round(ch * k);
+  if (ctx.canvas.width !== w || ctx.canvas.height !== h) { ctx.canvas.width = w; ctx.canvas.height = h; }
+  ctx.drawImage(video, (vw - w) / 2, (vh - h) / 2, w, h, 0, 0, w, h);
+  const px = ctx.getImageData(0, 0, w, h).data, grey = new Uint8ClampedArray(w * h);
+  for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) grey[turned ? x * h + h - 1 - y : i] = (px[i * 4] + 2 * px[i * 4 + 1] + px[i * 4 + 2]) >> 2;
+  return turned ? decode(grey, h, w) : decode(grey, w, h);
+}
+
+// Resolves with the barcode once two looks agree on it (one blurry look can read a wrong number). The camera is off by the time
+// this settles, however it ends: read, failed, or called off through `signal` (then it resolves with null).
+export async function scanBarcode(video, signal) {
+  const stream = await navigator.mediaDevices.getUserMedia(CAMERA);
+  try {
+    if (signal.aborted) return null;
+    const [track] = stream.getVideoTracks(), zoom = track.getCapabilities?.().zoom;
+    if (zoom && zoom.min <= ZOOM && zoom.max >= ZOOM) await track.applyConstraints({ advanced: [{ zoom: ZOOM }] }).catch(() => {});
+    if (signal.aborted) return null;
+    video.srcObject = stream;
+    video.play().catch(() => {});   // called off by leaving, or late: the loop below waits for pictures either way
+    const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true }), seen = new Set();
+    let at = -1, since = performance.now(), turned = true;
+    while (!signal.aborted) {
+      if (video.currentTime !== at) {
+        at = video.currentTime; since = performance.now();
+        const code = look(video, ctx, turned = !turned);
+        if (code && seen.has(code)) { video.pause(); return code; }
+        if (code) seen.add(code);
+      } else if (performance.now() - since > FROZEN) throw new Error("The camera isn't sending a picture. Close The Shelf and open it again, or type the title.");
+      await new Promise((r) => setTimeout(r, REST));
+    }
+    return null;
+  } finally { stream.getTracks().forEach((t) => t.stop()); }
 }

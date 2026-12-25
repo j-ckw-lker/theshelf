@@ -77,6 +77,18 @@ test("barcode lookup distinguishes malformed data from a confirmed miss", async 
   }
 });
 
+test("barcode lookup tells the per-minute limit from the day's", async (t) => {
+  for (const [code, reset, wait] of [["TOO_FAST", 20, 21], ["TOO_FAST", 9000, 30], ["EXCEED_LIMIT", 9000, undefined]]) {
+    const fetch = t.mock.method(globalThis, "fetch", async () => Response.json({ code }, { status: 429, headers: { "x-ratelimit-reset": String(Math.floor(Date.now() / 1000) + reset) } }));
+    const res = response();
+    await upc(request({ code: "012345678905" }), res);
+    assert.equal(res.statusCode, 429);
+    assert.ok(res.body.wait === wait || Math.abs(res.body.wait - wait) <= 1, code);
+    assert.equal(res.headers["cache-control"], undefined);
+    fetch.mock.restore();
+  }
+});
+
 test("Letterboxd feed carries review text and the spoiler flag, but not the plain 'Watched on' line", async () => {
   const { default: handler } = await import("../api/letterboxd.js");
   const item = (n, desc) => `<item><link>https://letterboxd.com/j_ck/film/heat/</link><guid>letterboxd-review-${n}</guid>`

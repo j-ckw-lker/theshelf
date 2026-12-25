@@ -44,6 +44,8 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
 ## Data model
 - Film = bundled data + user overrides `u` (poster, backdrop, backdropPos, logo, tags, rating, copies, digital, …) + optional `u.match`
   (TMDB re-match). `u.logo`: chosen title logo path, or `"none"` for text only. Copies are physical; Digital is a film-level setting.
+- Scanning (Add a film): `services/scan.js` runs the camera and must always stop it; `services/upc.js` turns the shop's title into film + edition and waits out the database's 6-a-minute limit. A label only counts
+  by its full name ("Broken Arrow" is a film). Test with `ONLY=scan: node test/visual/flows.cjs`.
 - Prefs: `usePref(key, default)` stores scalar strings only (no function updaters). Arrays/objects → `useStored` (JSON, updaters).
 - Key prefs: `shelf-look` (theme id), `shelf-catalog-tone` (light/dark/auto, shared by all two-tone looks), `shelf-accents` (per-look accent map,
   Now Playing included; old `shelf-np-accent` is read as its fallback), `shelf-title-style` (logo/text), `shelf-pinned-shelves`.

@@ -44,13 +44,13 @@ export function parseEdition(text = "") {
   if (!t) return [];
   const out = [];
   t.split(/,|&|\band\b|\+|;/).map((s) => s.trim()).filter(Boolean).forEach((part) => {
-    const n = +(part.match(/^(\d+)\s+/) || [])[1] || 1;
+    const n = +(part.match(/^(\d+)\s+(?!films)/) || [])[1] || 1;   // "2 4K steelbooks", but 88 Films is a label
     const format = /\b4k\b|uhd/.test(part) ? "4K" : /blu.?ray|\bbd\b/.test(part) ? "Blu-ray" : /dvd/.test(part) ? "DVD" : "";
     const pkg = [/steel/.test(part) && "Steelbook", /limited|collector/.test(part) && "Collector's",
       /collection|box|trilogy/.test(part) && "Box set"].filter(Boolean);
     const lab = LABEL_PATTERNS.find(([re]) => re.test(part));
     const leftover = part
-      .replace(/^\d+\s+/, "").replace(/\b4k\b|uhd|blu.?rays?|\bbd\b|dvds?|steelbooks?|collector'?s?|edition|limited|ultra hd/g, "")
+      .replace(lab ? lab[1].toLowerCase() : "", "").replace(/^\d+\s+/, "").replace(/\b4k\b|uhd|blu.?rays?|\bbd\b|dvds?|steelbooks?|collector'?s?|edition|limited|ultra hd/g, "")
       .replace(lab ? lab[0] : /$^/, "").replace(/\bthe\b|\bw\/|\s+/g, " ").trim();
     const note = leftover.length > 2
       ? part.replace(/^\d+\s+/, "").replace("blackxchrome", "Black & Chrome").replace(/^\w/, (c) => c.toUpperCase()) : "";
