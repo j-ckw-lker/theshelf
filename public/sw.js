@@ -9,7 +9,7 @@
 //                  readable response: its status is checked, it satisfies both a plain <img> and a crossorigin one, and there is no
 //                  opaque copy that could later break a crossorigin request or hide a cached error. Offline, a missing size falls
 //                  back to the nearest size of the same picture we do have.
-//                  The app also tucks a small copy of every owned poster away once (see warmPosters in App.jsx).
+//                  The app also saves a small copy of every owned poster and every title logo ahead of time (src/data/chores.js).
 const V = "v1";
 const SHELL = "shell-" + V, ASSETS = "assets-" + V, API = "api-" + V, IMAGES = "images-v2";   // v2: v1 held opaque copies (unknown status, unusable for crossorigin <img>)
 const KEEP = [SHELL, ASSETS, API, IMAGES];
