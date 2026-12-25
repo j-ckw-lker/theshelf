@@ -153,7 +153,9 @@ export function FilmPage({ nav = "in", below = false, onPeek, deckItem, deckDays
   const [armRemove, setArmRemove] = useState(false); // removing takes two taps
   useEffect(() => { if (!armRemove) return; const t = setTimeout(() => setArmRemove(false), 4000); return () => clearTimeout(t); }, [armRemove]);
   const ref = useRef(null);
-  useEffect(() => { ref.current?.scrollTo(0, 0); }, [film.key]);
+  // Another film on the same page starts at the top. Not on mount: a page coming back with its tab has its scroll restored (App.jsx).
+  const shownKey = useRef(film.key);
+  useEffect(() => { if (shownKey.current !== film.key) { shownKey.current = film.key; ref.current?.scrollTo(0, 0); } }, [film.key]);
   const createTag = () => {
     const t = (newTag || "").trim().replace(/\s+/g, " ");
     if (t) { onAddTag(t); if (!film.rawTags.includes(t)) onUpdate(film.key, { tags: [...film.rawTags, t] }); }

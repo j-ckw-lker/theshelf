@@ -17,7 +17,8 @@
   Two checks were broken on main as well, both in the harness: `glow` clicked "Off" when Poster tint has an "Off" too, and the search flow timed out while the mock answered
   for 462 posters at once (the app itself takes about 60 ms there). Both fixed. main's only app change since e93d529 (logos saved ahead) runs in the service worker, which the harness blocks, so the
   before pictures still stand for cf6faf2. Not checked: a real iPhone, WebKit, scroll timing (the Library wall was not touched).
-- Found, NOT changed (it would change behavior): a film page forgets how far you scrolled when you switch tabs and come back. `App.jsx` restores it, then `Film.jsx`'s
-  `scrollTo(0, 0)` on `film.key` runs after and undoes it. Same on main. The fix is to skip that effect on mount. Needs Jack's yes.
+- Found, then fixed on the same branch after the deep clean shipped (Jack: "yep", then "push"): a film page forgot how far you had scrolled when you switched tabs and came
+  back. `App.jsx` restored it, then `Film.jsx`'s `scrollTo(0, 0)` ran on mount and undid it. It now runs only when the page changes film. A page coming back with its tab is also built whole at once
+  (`useSettled`), or a scroll near the bottom was cut short. New check in `flows.cjs`, which fails on main.
 - Left alone on purpose: LogoTitle's measuring, the intro, `sync.js`, swipe and drag code, iOS workarounds. They are odd because the phone is.
 - If text on a refactored screen differs by a hair in `same`: `text {value}` in JSX is two text nodes and is spaced differently from one string.
