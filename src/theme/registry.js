@@ -67,7 +67,7 @@ export function useLook() {
 // ─── THEME PAGE ─────────────────────────────────────────────────────────
 export const THEME_BLURBS = {
   colorfield: "Teal and coral", softfocus: "Indigo and lavender", nowplaying: "Streaming-app sleek", videoclub: "Parchment and bottle green",
-  matinee: "Ticket pink and red", drivein: "Dusk and tail-lights", badlands: "Golden hour and dust", outpost: "Aurora over ice", lagoon: "Darker the deeper you go", glasshouse: "Frosted glass, the film's light", reference: "Hi-fi black and ivory", nightcap: "Wine and blush", storyboard: "Pencil, or blueprint at night",
+  outpost: "Aurora over ice", drivein: "Dusk and tail-lights", glasshouse: "Frosted glass, lit by the film", reference: "Hi-fi black and ivory", nightcap: "Wine and blush",
 };
 // ─── SHARE CARD LOOKS ───────────────────────────────────────────────────
 // Every look a card can wear: the app's looks (and their dark tones), then the retired ones. "<look>-dark" is a dark tone.

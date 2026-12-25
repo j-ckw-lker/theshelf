@@ -29,7 +29,7 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
   - Rule: features import from components/data/services/theme and each other, never from App.jsx. No import cycles.
 - `src/theme/`: `looks.js` the look list + `DEFAULT_LOOK` (plain data, also read by vite.config.js for index.html's boot script), `registry.js` everything
   else about looks (useLook/useLookId, tones, accents, applyLook, card palettes), `styles.css` base styles (every look builds on them), `themes.css`
-  Now Playing, `looks.css` Video Club / Soft Focus / Colorfield — **generated**: edit `scripts/gen-looks.py` and run `python3 scripts/gen-looks.py`.
+  Now Playing, `looks.css` every other look — **generated**: edit `scripts/gen-looks.py` and run `python3 scripts/gen-looks.py`.
   Never hand-edit looks.css or accents.*. `card-looks.js` + `card-fonts.css`: retired looks that share cards can still wear.
 - `api/` Vercel functions: `tmdb.js` (TMDB proxy, param allowlist), `img.js` (TMDB image proxy w92/w185/w342, jpg/png only),
   `omdb.js` (critic scores), `letterboxd.js` (RSS diary sync), `sync.js` (cloud backup, Upstash/KV), `upc.js` (barcode lookup).
@@ -63,7 +63,7 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
   the cloud's newer copy. Bring copies in through `adopt` only. test/sync-client.test.mjs runs the real hooks against a stand-in cloud.
 
 ## Themes
-- Four looks: Colorfield (default + fallback), Soft Focus, Now Playing, Video Club. `LOOKS` in `src/theme/looks.js` (name, brand words,
+- Nine looks: Colorfield (default + fallback), Soft Focus, Now Playing, Video Club, and since Dec 25 Outpost, Drive-In, Glasshouse, Reference, Nightcap (dark only, no accent choices). `LOOKS` in `src/theme/looks.js` (name, brand words,
   "pick another" wording, status-bar colors). Two-tone looks: `TONED` (videoclub, colorfield) get `html[data-tone="dark"]`.
 - Cut looks live in `archive/looks/` (not bundled) with restore steps: Neon, Catalog, Giallo, Technicolor, Noir, After Hours (Dec 18) and Archive,
   Editorial, Gallery, Video store, Terminal, Grindhouse, Halation (Dec 20; still offered on share cards via `card-looks.js`).
@@ -75,8 +75,11 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
   on a dark page (`data-page="dark"`). `src/theme/glow.css` (loaded last): accent-colored rims + halo on film tiles (`.shelf-item`/`.wall` posters),
   chips, and the cold-start intro; scrolling rows get padding-block + negative margin so it isn't clipped. Never on banners (Jack).
   index.html's boot script moves old Halation wearers to Soft Focus + Glow Strong + their accent. `shots.cjs glow` tests that; `GLOW=strong` shoots with it.
+- The five of Dec 25, all in gen-looks.py: `LOOKS` tokens, `TYPE` (their headline sizes), then rules shared by group (PANED see-through panels, SKY a background that stands still, MELT a banner that
+  fades into the page) before each look's own block. `sel()` splits on commas, so never hand it an `:is(a, b)`. Glasshouse has no color of its own (the film's picture lights it) and its tab bar floats:
+  a sandbox browser draws a ghost of the page through that blur, so judge it on the iPhone. Mockups that lost (Matinee, Storyboard, Badlands, Lagoon) are only in `scripts/mock-looks.css` in git history (Dec 24).
 - The film's own color (`filmColor` in looks.js, drawn by `features/FilmColor.jsx`, read by `useFilmColor` in services/poster-colors.js): Colorfield's band under
-  the Home banner, Now Playing's film page (flat), Soft Focus's film page (blurred poster), and Home in both (blurred banner). Theme → Poster tint Off / Light / Strong
+  the Home banner, Now Playing's film page (flat), Soft Focus's and Glasshouse's film page (blurred poster), and Home in all three (blurred banner). Theme → Poster tint Off / Light / Strong
   (device pref `shelf-film-tint`) sets the strength of all of them.
   Grey pictures keep the look's own color. Film tile shadows are the `--tile-shadow` variable, so the "this film" and "tonight" rings always win.
 - While a page is open (`.under.parked`) the Library wall drops its shadows: Safari's engine redraws the wall as a film page slides, and shadows are most of that.

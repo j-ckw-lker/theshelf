@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Generates src/theme/looks.css: the handoff looks still in the app (Video Club, Soft Focus, Colorfield) from the Dec 2026 design handoff (The_Shelf_Claude_Design_Specs).
+"""Generates src/theme/looks.css: every look but Now Playing. Video Club, Soft Focus and Colorfield come from the Dec 2026 design handoff
+(The_Shelf_Claude_Design_Specs); Outpost, Drive-In, Glasshouse, Reference and Nightcap were designed here on Dec 24.
 Palettes are the handoff's semantic roles, mapped onto the app's existing variables so every screen inherits them.
 Edit the table below and re-run:  python3 scripts/gen-looks.py"""
 from pathlib import Path
@@ -26,43 +27,27 @@ LOOKS = {
     text3="#6A7D79", primary="#176960", onPrimary="#FFFFFF", accent="#A8432C", divider="#CCCEC3", control="#677F77", nav="#EAE4D9",
     danger="#A52A28", star="#A8432C", band="#163B3A", glyph="#D2593F",
     body='"DM Sans"', display='"Jost", system-ui, sans-serif', poster=7, btn=22, chip=19, card=15),
-  # Mockups, Dec 24: Matinee, Drive-In, Storyboard
-  "matinee": dict(light=True, bg="#F1C3B5", surface="#F8DACF", raised="#FFF4EA", selected="#FFE3D6", text="#2B1635", text2="#68475F",
-    text3="#8A6577", primary="#B3202C", onPrimary="#FFFFFF", accent="#A31525", divider="#D9A597", control="#A5706F", nav="#FFF4EA",
-    danger="#8E1020", star="#B3202C", band="#B3202C", glyph="#FFD9A8",
-    body='"Barlow"', display='"Barlow Condensed", "Oswald", sans-serif', poster=3, btn=6, chip=6, card=6),
-  "drivein": dict(light=False, bg="#17123A", surface="#3A2359", raised="#4A2A66", selected="#5C3170", text="#FFF3E6", text2="#DDC3D6",
-    text3="#B095B8", primary="#FFB45C", onPrimary="#2A1033", accent="#FFC27A", divider="#6B4478", control="#B98BB0", nav="#130B26",
-    danger="#FF9B92", star="#FFC27A", band="#17123A", glyph="#FFB45C",
-    body='"Outfit"', display='"Shrikhand", Georgia, serif', poster=10, btn=25, chip=20, card=18),
-  "badlands": dict(light=False, bg="#3A1C22", surface="#4E2722", raised="#5E3024", selected="#7A4326", text="#FFF0D6", text2="#E3C3A2",
-    text3="#BE9A80", primary="#F6B84A", onPrimary="#34160F", accent="#FFCB6B", divider="#7B4A34", control="#C08E66", nav="#22100F",
-    danger="#FF9C8A", star="#FFCB6B", band="#3A1C22", glyph="#F6B84A",
-    body='"Instrument Sans"', display='"Caprasimo", Georgia, serif', poster=6, btn=12, chip=10, card=12),
+  # Added Dec 24 2026 (Jack), dark only
   "outpost": dict(light=False, bg="#050B16", surface="#0E1B2A", raised="#142536", selected="#18383F", text="#EAF6F7", text2="#A3BBC4",
     text3="#7B949F", primary="#8FF2C8", onPrimary="#04201A", accent="#8FF2C8", divider="#22384A", control="#5E8290", nav="#040912",
     danger="#FF9B92", star="#8FF2C8", band="#050B16", glyph="#8FF2C8",
     body='"Sora"', display='"Michroma", "Sora", sans-serif', poster=2, btn=3, chip=3, card=4),
-  "lagoon": dict(light=False, bg="#0C6379", surface="#0B4E66", raised="#0D5A73", selected="#12708A", text="#F2FCF8", text2="#BFE0E2",
-    text3="#93BFC6", primary="#FFE27A", onPrimary="#07303F", accent="#FFE27A", divider="#2C7F92", control="#7DBAC4", nav="#03172B",
-    danger="#FFB0A2", star="#FFE27A", band="#0C6379", glyph="#FFE27A",
-    body='"Nunito Sans"', display='"Bagel Fat One", "Nunito Sans", sans-serif', poster=16, btn=26, chip=20, card=22),
+  "drivein": dict(light=False, bg="#17123A", surface="#2C1A50", raised="#4A2A66", selected="#5C3170", text="#FFF3E6", text2="#DDC3D6",
+    text3="#B095B8", primary="#FFB45C", onPrimary="#2A1033", accent="#FFC27A", divider="#6B4478", control="#B98BB0", nav="#130B26",
+    danger="#FF9B92", star="#FFC27A", band="#17123A", glyph="#FFB45C",
+    body='"Outfit"', display='"Shrikhand", Georgia, serif', poster=8, btn=25, chip=20, card=18),
   "glasshouse": dict(light=False, bg="#0E0F12", surface="#1B1D22", raised="#25282E", selected="#33373F", text="#F7F8FA", text2="#B4B8C0",
     text3="#8A8F99", primary="#F7F8FA", onPrimary="#111317", accent="#F7F8FA", divider="#33363D", control="#6D727C", nav="#1B1D22",
     danger="#FF8F86", star="#FFD479", band="#0E0F12", glyph="#F7F8FA",
-    body='"Inter"', display='"Inter", system-ui, sans-serif', poster=12, btn=26, chip=18, card=22),
+    body='"Inter"', display='"Inter", system-ui, sans-serif', poster=9, btn=26, chip=18, card=22),
   "reference": dict(light=False, bg="#0B0C0D", surface="#141618", raised="#1C1F21", selected="#24282A", text="#EFECE4", text2="#A5A39C",
-    text3="#7C7A74", primary="#EFECE4", onPrimary="#0B0C0D", accent="#FF7A45", divider="#2A2D2F", control="#5C5E5E", nav="#0B0C0D",
+    text3="#7C7A74", primary="#EFECE4", onPrimary="#0B0C0D", accent="#FF7A45", divider="#2F3234", control="#5C5E5E", nav="#0B0C0D",
     danger="#FF6B6B", star="#FF7A45", band="#0B0C0D", glyph="#FF7A45",
-    body='"Geist"', display='"Geist", system-ui, sans-serif', poster=2, btn=2, chip=2, card=2),
+    body='"Geist"', display='"Geist", system-ui, sans-serif', poster=0, btn=2, chip=2, card=2),
   "nightcap": dict(light=False, bg="#170A10", surface="#27131C", raised="#331A25", selected="#46222F", text="#FBEFEC", text2="#CBA9AC",
     text3="#A08086", primary="#F3BBA9", onPrimary="#2A0F17", accent="#F3BBA9", divider="#40232E", control="#8C6069", nav="#1D0D14",
     danger="#FF9387", star="#F3BBA9", band="#170A10", glyph="#F3BBA9",
-    body='"Plus Jakarta Sans"', display='"Plus Jakarta Sans", system-ui, sans-serif', poster=10, btn=26, chip=20, card=24),
-  "storyboard": dict(light=True, bg="#E9E8E1", surface="#DEDDD5", raised="#F5F4EE", selected="#D3DCE8", text="#2B2D33", text2="#5B5E68",
-    text3="#7C7F88", primary="#2B2D33", onPrimary="#F5F4EE", accent="#1F5FA8", divider="#C4C4BC", control="#6B6E78", nav="#E9E8E1",
-    danger="#B3261E", star="#C0392B", band="#2B2D33", glyph="#F5F4EE",
-    body='"Karla"', display='"Architects Daughter", "Comic Sans MS", cursive', poster=2, btn=4, chip=4, card=4),
+    body='"Plus Jakarta Sans"', display='"Plus Jakarta Sans", system-ui, sans-serif', poster=9, btn=26, chip=20, card=24),
 }
 # Dark tones for the light looks Jack wanted at night. Extrapolated from each identity (the handoff boards are light only):
 # Colorfield = black page and charcoal cards, dark teal only on the banner strip and tab pill, bright teal fill, warm coral (Jack, Dec 18).
@@ -74,12 +59,6 @@ DARKS = {
   "colorfield": dict(light=False, bg="#000000", surface="#121615", raised="#1A1F1E", selected="#183331", text="#EEF3EF", text2="#A6BBB6",
     text3="#849994", primary="#3DB6A2", onPrimary="#06201C", accent="#F28C70", divider="#222A28", control="#6F8E87", nav="#000000",
     danger="#FF8F86", star="#F28C70", band="#000000", glyph="#F28C70"),
-  "matinee": dict(light=False, bg="#170C20", surface="#28172F", raised="#33203A", selected="#4A2540", text="#FBE3D8", text2="#C9A5AE",
-    text3="#A08090", primary="#E2414B", onPrimary="#FFFFFF", accent="#FF9C8C", divider="#432A4A", control="#8D6A80", nav="#1D1027",
-    danger="#FF8F86", star="#FF9C8C", band="#170C20", glyph="#FF9C8C"),
-  "storyboard": dict(light=False, bg="#0F3266", surface="#1A4079", raised="#1E4785", selected="#2A5798", text="#F0F6FF", text2="#B3CBEB",
-    text3="#8FAFD8", primary="#F0F6FF", onPrimary="#0F3266", accent="#FFD166", divider="#3A66A3", control="#8FB4E3", nav="#0C2A58",
-    danger="#FFB0A6", star="#FFD166", band="#0F3266", glyph="#FFD166"),
 }
 ALL = list(LOOKS)
 LIGHT = [k for k, v in LOOKS.items() if v["light"]]
@@ -93,16 +72,14 @@ def sel(keys, tail, light_only=False, plus_dark=False):
     return ",\n".join(f"{pre} {t.strip()}" for t in tail.split(","))
 
 out = ["/* GENERATED by scripts/gen-looks.py — edit the script, not this file.",
-       "   Three looks from the Dec 2026 design handoff: Video Club, Soft Focus, Colorfield (Editorial and Gallery: archive/looks/).",
+       "   Video Club, Soft Focus and Colorfield from the Dec 2026 design handoff (Editorial and Gallery: archive/looks/), then Dec 24's five.",
        "   The Home banner stays full-bleed in all of them (Jack's call); everything under it follows the handoff boards. */"]
 for f in ["manrope/latin-400", "manrope/latin-500", "manrope/latin-600", "manrope/latin-700", "manrope/latin-800",
           "fraunces/latin-600", "fraunces/latin-700",
           "dm-sans/latin-400", "dm-sans/latin-500", "dm-sans/latin-600", "dm-sans/latin-700", "jost/latin-500", "jost/latin-600", "jost/latin-700",
-          "barlow/latin-400", "barlow/latin-500", "barlow/latin-600", "barlow/latin-700", "barlow-condensed/latin-600", "barlow-condensed/latin-700", "barlow-condensed/latin-800",
-          "shrikhand/latin-400", "outfit/latin-400", "outfit/latin-500", "outfit/latin-600", "outfit/latin-700", "architects-daughter/latin-400", "karla/latin-400", "karla/latin-500", "karla/latin-600", "karla/latin-700",
-          "caprasimo/latin-400", "michroma/latin-400", "bagel-fat-one/latin-400", "instrument-sans/latin-400", "instrument-sans/latin-500", "instrument-sans/latin-600", "instrument-sans/latin-700",
-          "sora/latin-400", "sora/latin-500", "sora/latin-600", "nunito-sans/latin-400", "nunito-sans/latin-600", "nunito-sans/latin-700", "inter/latin-400", "inter/latin-500", "inter/latin-600", "inter/latin-700",
-          "geist/latin-300", "geist/latin-400", "geist/latin-500", "geist/latin-600", "plus-jakarta-sans/latin-400", "plus-jakarta-sans/latin-500", "plus-jakarta-sans/latin-600", "plus-jakarta-sans/latin-700"]:
+          "michroma/latin-400", "sora/latin-400", "sora/latin-500", "sora/latin-600", "shrikhand/latin-400", "outfit/latin-400", "outfit/latin-500", "outfit/latin-600",
+          "inter/latin-400", "inter/latin-500", "inter/latin-600", "inter/latin-700", "geist/latin-400", "geist/latin-500", "geist/latin-600",
+          "plus-jakarta-sans/latin-400", "plus-jakarta-sans/latin-500", "plus-jakarta-sans/latin-600", "plus-jakarta-sans/latin-700"]:
     out.append(f'@import "@fontsource/{f}.css";')
 
 out.append("\n/* ---------- tokens ---------- */")
@@ -194,7 +171,7 @@ out.append("\n/* ---------- dark looks ---------- */")
 out.append(sel(DARK, ".hero::after", plus_dark=True) + " { height: 190px; background: linear-gradient(to bottom, rgba(var(--bg-rgb), 0), rgba(var(--bg-rgb), 0.92)); }")
 
 # Looks where Pick another is the dominant action (spec: prefer it unless the product prioritises Details; boards 4-6 show it)
-SWAP = ["softfocus", "colorfield", "videoclub", "matinee", "drivein", "badlands", "outpost", "lagoon", "glasshouse", "reference", "nightcap", "storyboard"]
+SWAP = ["softfocus", "colorfield", "videoclub", "outpost", "drivein", "glasshouse", "reference", "nightcap"]
 out.append(sel(SWAP, ".btn-row:has(> .btn-another) .btn-another") + " { order: -1; flex: 1.7; background: var(--primary); color: var(--on-primary); border: 0; }")
 out.append(sel(SWAP, ".btn-row:has(> .btn-another) .btn-primary") + " { background: var(--surface); color: var(--label); border: 1px solid var(--control); }")  # Details is outlined in every look (Jack, Dec 20)
 # Red-family link accents (Video Club brick, Colorfield coral) sit too close to danger red:
@@ -257,6 +234,162 @@ html[data-look="colorfield"] .deal-head { border-top: 0; margin-top: 20px; paddi
 html[data-look="colorfield"] .tab.on { color: var(--primary); }
 html[data-look="colorfield"] .tab.on svg { background: var(--selected); border-radius: 14px; padding: 4px 14px; margin: -4px 0 -1px; box-sizing: content-box; }
 ''')
-out.append(Path(__file__).resolve().parent.joinpath("mock-looks.css").read_text())
+# ---------- Dec 24's five ----------
+# Headline type: weight, then (size, letter-spacing) for the brand, Home's title, a page title, a shelf's name and the first shelf's name.
+# long: Home's size for a long film name. film: letter-spacing of the film page's title (its size, where the face runs wide or fat).
+TYPE = {
+  "outpost":    dict(weight=400, brand=(17, 1.6), hero=(27, 0.4), page=(23, 1.4), shelf=(14.5, 1), lead=(19, 1), long=19, film=0.3, film_size=19),
+  "drivein":    dict(weight=400, brand=(27, 0), hero=(44, -0.3), page=(34, 0.2), shelf=(23, 0), lead=(30, 0), long=27, film=0, film_size=29),
+  "glasshouse": dict(weight=700, brand=(25, -0.9), hero=(44, -1.8), page=(34, -1.2), shelf=(21, -0.6), lead=(26, -0.9), long=34, film=-0.9),
+  "reference":  dict(weight=400, brand=(21, -0.5), hero=(42, -1.9), page=(34, -1.4), shelf=(20, -0.5), lead=(26, -1), long=34, film=-0.9),
+  "nightcap":   dict(weight=700, brand=(26, -0.9), hero=(43, -1.6), page=(34, -1.1), shelf=(20, -0.5), lead=(26, -0.9), long=34, film=-0.8),
+}
+NEW = list(TYPE)
+out.append("\n/* ---------- Dec 24's five: headline type ---------- */")
+for k, t in TYPE.items():
+    size = lambda part: f"font-size: {t[part][0]}px; letter-spacing: {t[part][1]}px;"
+    out.append(sel([k], ".hero-top .brand, .intro .brand, .hero-title span, .film-title span, .page-head h1, .shelf-head h2, .film-h2, .dir-name strong, .list-title h1, .you-who h1") + f" {{ font-weight: {t['weight']}; }}")
+    out.append(sel([k], "") .rstrip() + f" {{ --long-title: {t['long']}px; }}")
+    out.append(sel([k], ".hero-top .brand, .intro .brand") + f" {{ {size('brand')} }}")
+    out.append(sel([k], ".hero-title span") + f" {{ {size('hero')} line-height: 1; }}")
+    out.append(sel([k], ".film-title span") + f" {{ letter-spacing: {t['film']}px;{' font-size: %spx;' % t['film_size'] if 'film_size' in t else ''} }}")
+    out.append(sel([k], ".page-head h1") + f" {{ {size('page')} }}")
+    out.append(sel([k], ".shelf-head h2") + f" {{ {size('shelf')} }}")
+    out.append(sel([k], ".shelf.lead .shelf-head h2") + f" {{ {size('lead')} }}")
+
+# --pane: the see-through panel these looks lay over their backgrounds (Reference, a flat page, has none)
+PANED = ["outpost", "drivein", "glasshouse", "nightcap"]
+out.append("\n/* ---------- Dec 24's five: shared shapes ---------- */")
+out.append(sel(NEW, ".deal-head") + " { border-top: 0; }")
+out.append(sel(PANED, ".dl, .you-group") + " { background: var(--pane); border: 0; border-radius: var(--r-card); }")
+out.append(sel(PANED, ".dl") + " { padding: 4px 16px; }")
+out.append(sel(PANED, ".dl > div:last-child") + " { border-bottom: 0; }")
+out.append(sel(PANED, ".deck-shelf, .chip:not(.on)") + " { background: var(--pane); }")
+# Pages painted with a sky that stands still while they scroll; the banners melt into it
+SKY = ["outpost", "drivein"]
+out.append(sel(SKY, "body, #root, .hero, .hero-bg, .film-hero") + " { background: none; }")
+out.append(sel(SKY, "body::before") + ' { content: ""; position: fixed; z-index: -1; inset: 0 0 var(--tabbar); background: var(--sky); }')
+out.append(sel(SKY, ".film-page") + " { background: var(--sky); }")
+MELT = SKY + ["nightcap"]
+out.append(sel(MELT, ".hero, .hero-bg, .film-hero") + " { background: none; }")
+out.append(sel(MELT, ".hero::after, .film-hero::after") + " { display: none; }")
+out.append(sel(MELT, ".hero-bg, .film-hero") + " { -webkit-mask-image: linear-gradient(#000 45%, transparent 96%); mask-image: linear-gradient(#000 45%, transparent 96%); }")
+# Faces with one weight: never let the browser fake a bold, and set a review's quote in the text face
+out.append(sel(SKY, "").rstrip() + " { font-synthesis-weight: none; }")
+out.append(sel(SKY, ".lead-text") + " { font-family: var(--font); }")
+
+out.append(r'''
+/* ---------- Outpost: polar night. An aurora over every page; tonight's controls on a slab of ice ---------- */
+html[data-look="outpost"] { --pane: rgba(150, 214, 224, 0.09); --surface: rgba(150, 214, 224, 0.09); --fill: rgba(150, 214, 224, 0.1);
+  --rule: rgba(178, 226, 232, 0.2); --tile-shadow: 0 0 0 1px rgba(178, 236, 232, 0.2), 0 0 22px rgba(110, 230, 200, 0.1);
+  --sky: radial-gradient(ellipse 46% 30% at 12% 30%, rgba(62, 224, 164, 0.42), transparent), radial-gradient(ellipse 60% 22% at 58% 22%, rgba(48, 196, 176, 0.36), transparent),
+    radial-gradient(ellipse 34% 34% at 96% 38%, rgba(118, 96, 214, 0.4), transparent), radial-gradient(ellipse 90% 26% at 50% 104%, rgba(126, 178, 200, 0.34), transparent), linear-gradient(#050B16, #08182A 45%, #0D2438); }
+html[data-look="outpost"] :is(.brand, .hero-title span, .film-title span, .page-head h1, .shelf-head h2, .film-h2, .dir-name strong, .list-title h1) { text-transform: uppercase; }
+html[data-look="outpost"] :is(.film-h2, .dir-name strong, .list-title h1) { font-size: 15px; line-height: 1.35; letter-spacing: 0.8px; }
+html[data-look="outpost"] :is(.hero-title span, .film-title span) { line-height: 1.2; }
+html[data-look="outpost"] .shelf-head h2 { line-height: 1.35; }
+html[data-look="outpost"] :is(body, .btn, .chip, .seg button) { letter-spacing: -0.3px; }
+html[data-look="outpost"] .hero:not(.you-hero) + div { margin: 6px 14px 0; padding: 16px !important; background: linear-gradient(160deg, rgba(190, 240, 240, 0.2), rgba(120, 190, 210, 0.07) 60%);
+  box-shadow: inset 0 0 0 1px rgba(196, 240, 240, 0.24), inset 0 1px 0 rgba(235, 255, 255, 0.5); clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px)); }
+html[data-look="outpost"] .hero:not(.you-hero) + div .fmt-pills { margin: 0 -16px; padding-inline: 16px; }
+html[data-look="outpost"] .btn-row:has(> .btn-another) .btn-another { background: linear-gradient(#B4FBDD, #74E6BC); }
+html[data-look="outpost"] .tabbar { border-top-color: rgba(143, 242, 200, 0.35); }
+html[data-look="outpost"] .tab.on { color: var(--primary); }
+
+/* ---------- Drive-In: the sky after sunset, with the last light along the tab bar ---------- */
+html[data-look="drivein"] { --pane: rgba(24, 12, 46, 0.36); --surface: var(--pane); --fill: var(--pane); --control: rgba(255, 226, 206, 0.34);
+  --label-2: rgba(255, 238, 226, 0.8); --label-3: rgba(255, 238, 226, 0.62); --rule: rgba(255, 226, 206, 0.24);
+  --tile-shadow: 0 0 0 1px rgba(255, 214, 170, 0.16), 0 0 26px rgba(255, 190, 120, 0.16), 0 10px 22px rgba(20, 6, 34, 0.45);
+  --sky: linear-gradient(#17123A, #2C1A50 26%, #56265F 52%, #7D3258 76%, #8E3A39); }
+html[data-look="drivein"] .hero:not(.you-hero) { height: calc(var(--top) + 390px); margin-bottom: -76px; }
+html[data-look="drivein"] .hero:not(.you-hero) .hero-bg { -webkit-mask-image: linear-gradient(#000 46%, transparent 86%); mask-image: linear-gradient(#000 46%, transparent 86%); }
+html[data-look="drivein"] .hero:not(.you-hero) .hero-bottom { bottom: 84px; }
+html[data-look="drivein"] .hero:not(.you-hero) + div { position: relative; z-index: 2; }
+html[data-look="drivein"] .btn { height: 52px; font-size: 16px; }
+html[data-look="drivein"] .btn-row:has(> .btn-another) .btn-another { background: linear-gradient(#FFC56E, #FF9A56); box-shadow: 0 0 28px rgba(255, 166, 88, 0.38); }
+html[data-look="drivein"] .shelf-row { padding-block: 12px 20px; margin-block: -12px -20px; }
+html[data-look="drivein"] .wall { gap: 9px; padding: 0 14px; }
+html[data-look="drivein"] .tabbar { border-top: 0; }
+html[data-look="drivein"] .tabbar::before { content: ""; position: absolute; left: 0; right: 0; top: -2px; height: 2px; background: linear-gradient(to right, #C8553D, #FFB45C 50%, #C8553D); box-shadow: 0 -4px 18px rgba(255, 160, 84, 0.5); pointer-events: none; }
+html[data-look="drivein"] .tab.on { color: var(--primary); }
+
+/* ---------- Glasshouse: no color of its own. The film lights the page, controls are frosted glass, the tab bar floats ---------- */
+html[data-look="glasshouse"] { --pane: rgba(255, 255, 255, 0.1); --surface: var(--pane); --fill: var(--pane); --control: rgba(255, 255, 255, 0.26);
+  --label-2: rgba(247, 248, 250, 0.76); --label-3: rgba(247, 248, 250, 0.56); --rule: rgba(255, 255, 255, 0.14);
+  --edge: inset 0 0 0 0.5px rgba(255, 255, 255, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.16); --tile-shadow: 0 10px 24px rgba(0, 0, 0, 0.36);
+  --bar-gap: max(10px, calc(var(--bottom) - 8px)); --tabbar: calc(66px + var(--bar-gap)); }
+html[data-look="glasshouse"] .film-wash { height: 1300px; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
+html[data-look="glasshouse"] .film-wash img { height: 142px; }
+html[data-look="glasshouse"] .hero:not(.you-hero) { height: calc(var(--top) + 392px); }
+html[data-look="glasshouse"] .hero:not(.you-hero) .hero-bottom { bottom: 22px; }
+html[data-look="glasshouse"] .hero:not(.you-hero) + div { position: relative; margin: 0 12px; padding: 16px !important; border-radius: 28px; background: linear-gradient(rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.05)), rgba(16, 18, 23, 0.4); box-shadow: var(--edge), 0 14px 34px rgba(0, 0, 0, 0.22); }
+html[data-look="glasshouse"] .hero:not(.you-hero) + div .fmt-pills { margin: 0 -16px; padding-inline: 16px; }
+html[data-look="glasshouse"] .pick-meta { font-weight: 500; color: var(--label); }
+html[data-look="glasshouse"] .pick-why { color: var(--label-2); }
+html[data-look="glasshouse"] .btn { height: 52px; font-size: 16px; }
+html[data-look="glasshouse"] :is(.chip:not(.on), .btn-row:has(> .btn-another) .btn-primary) { border-color: transparent; box-shadow: var(--edge); }
+html[data-look="glasshouse"] .chip-more { border-color: var(--control); box-shadow: none; }
+html[data-look="glasshouse"] :is(.dl, .you-group) { box-shadow: var(--edge); }
+html[data-look="glasshouse"] .shelf-head .link { color: var(--label-2); font-weight: 500; font-size: 14px; }
+html[data-look="glasshouse"] .shelf-row { padding-block: 4px 26px; margin-block: -4px -26px; }
+html[data-look="glasshouse"] .film-head .poster { border-radius: 14px; }
+html[data-look="glasshouse"] .wall { gap: 8px; }
+/* Pages run to the bottom edge, under the bar, and leave room for it at their end */
+html[data-look="glasshouse"] :is(.film-page, .nav-dim) { bottom: calc(0px - var(--drift, 0px)); }
+html[data-look="glasshouse"] .film-inner { padding-bottom: calc(var(--tabbar) + 24px); }
+html[data-look="glasshouse"] .tabbar { left: 50%; right: auto; bottom: var(--bar-gap); width: min(calc(100% - 56px), 420px); height: 62px; padding: 0 6px; border: 0; border-radius: 31px; transform: translate(-50%, var(--drift, 0px));
+  background: rgba(36, 38, 44, 0.78); box-shadow: var(--edge), 0 12px 32px rgba(0, 0, 0, 0.45); }
+html[data-look="glasshouse"] .tabbar-inner { height: 62px; align-items: center; }
+html[data-look="glasshouse"] .tab { height: 50px; border-radius: 25px; }
+html[data-look="glasshouse"] .tab.on { background: rgba(255, 255, 255, 0.16); font-weight: 600; }
+
+/* ---------- Reference: a hi-fi faceplate. Hairlines, square corners, light type, one signal light ---------- */
+html[data-look="reference"] { --tile-shadow: 0 0 0 1px rgba(239, 236, 228, 0.09); --edge: #3C3F41; }
+html[data-look="reference"] body { letter-spacing: -0.1px; }
+html[data-look="reference"] :is(.film-title span, .shelf:not(.lead) h2, .film-h2, .dir-name strong, .list-title h1, .you-who h1, .brand) { font-weight: 500; }
+html[data-look="reference"] :is(.hero-top, .intro) .brand::before { width: 20px; height: 20px; }
+html[data-look="reference"] .hero { border-bottom: 1px solid var(--rule); }
+html[data-look="reference"] .hero:not(.you-hero) { height: calc(var(--top) + 350px); }
+/* the film's numbers, laid out like a spec plate */
+html[data-look="reference"] .hero:not(.you-hero) + div { padding-top: 0 !important; }
+html[data-look="reference"] .hero:not(.you-hero) + div .pick-info { margin: 0 -20px 2px; gap: 0; }
+html[data-look="reference"] .pick-meta { gap: 0; border-bottom: 1px solid var(--rule); color: var(--label); font-size: 15px; }
+html[data-look="reference"] .pick-meta > span { padding: 13px 18px; border-left: 1px solid var(--rule); }
+html[data-look="reference"] .pick-meta > span:first-child { padding-left: 20px; border-left: 0; }
+html[data-look="reference"] .pick-meta > .dir { flex: 1; }
+html[data-look="reference"] .pick-meta span + span::before { content: none; }
+html[data-look="reference"] .pick-why { padding: 12px 20px 0; color: var(--label-2); }
+html[data-look="reference"] .pick-why::before { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 9px 2px 0; border-radius: 50%; background: var(--accent-text); box-shadow: 0 0 8px rgba(var(--accent-rgb), 0.8); }
+html[data-look="reference"] .btn { height: 50px; font-weight: 500; }
+html[data-look="reference"] .btn-row:has(> .btn-another) { gap: 0; }
+html[data-look="reference"] .btn-row:has(> .btn-another) .btn-another { border-radius: 2px 0 0 2px; }
+html[data-look="reference"] .btn-row:has(> .btn-another) .btn-primary { background: transparent; border-left: 0; border-radius: 0 2px 2px 0; }
+html[data-look="reference"] .chip:not(.on) { border-color: var(--edge); }
+html[data-look="reference"] .search { background: transparent; border: 1px solid var(--edge); height: 42px; }
+html[data-look="reference"] :is(.shelf-head .link, .deal-head .filter-btn) { color: var(--label-2); font-weight: 400; font-size: 14px; }
+html[data-look="reference"] .shelf:not(.deck-shelf) { padding-top: 16px; border-top: 1px solid var(--rule); }
+html[data-look="reference"] .deal-head + .shelf { margin-top: 14px; }
+html[data-look="reference"] .wall { gap: 1px; padding: 0; }
+html[data-look="reference"] .wall .poster { box-shadow: none; }
+html[data-look="reference"] .you-group { background: transparent; border-block: 1px solid var(--rule); border-radius: 0; }
+html[data-look="reference"] .tab.on { color: var(--label); font-weight: 500; }
+html[data-look="reference"] .tab.on::before { content: ""; position: absolute; top: -1px; left: calc(50% - 17px); width: 34px; height: 2px; background: var(--accent-text); box-shadow: 0 0 10px rgba(var(--accent-rgb), 0.7); }
+
+/* ---------- Nightcap: a wine-dark room, every shelf on its own soft card ---------- */
+html[data-look="nightcap"] { --pane: linear-gradient(170deg, #331924, #24111A); --edge: inset 0 0 0 1px rgba(243, 187, 169, 0.1); --tile-shadow: 0 6px 16px rgba(10, 2, 6, 0.45); }
+html[data-look="nightcap"] :is(#root, .film-page) { background: radial-gradient(ellipse 120% 520px at 50% 420px, #3B1826, rgba(59, 24, 38, 0)) no-repeat, var(--bg); }
+html[data-look="nightcap"] .hero:not(.you-hero) { height: calc(var(--top) + 352px); }
+html[data-look="nightcap"] .btn { height: 52px; font-weight: 700; }
+html[data-look="nightcap"] .chip:not(.on) { background: rgba(251, 239, 236, 0.07); border-color: rgba(243, 187, 169, 0.24); }
+html[data-look="nightcap"] .shelf:not(.deck-shelf) { margin: 14px 12px 0; padding: 18px 0 14px; border-radius: 26px; overflow: hidden; background: var(--pane); box-shadow: var(--edge), inset 0 1px 0 rgba(255, 224, 214, 0.1); }
+html[data-look="nightcap"] .shelf:not(.deck-shelf) .shelf-head { padding-inline: 18px; }
+html[data-look="nightcap"] .shelf:not(.deck-shelf) .shelf-row { padding: 20px 18px; margin-block: -18px -14px; scroll-padding-inline: 18px; }   /* room for the tile shadows, and the Glow setting's */
+html[data-look="nightcap"] :is(.dl, .you-group) { box-shadow: var(--edge); }
+html[data-look="nightcap"] .film-head .poster { border-radius: 12px; }
+html[data-look="nightcap"] .wall { gap: 8px; }
+html[data-look="nightcap"] .tab.on { color: var(--primary); }
+html[data-look="nightcap"] .tab.on svg { background: rgba(243, 187, 169, 0.16); border-radius: 14px; padding: 4px 14px; margin: -4px 0 -1px; box-sizing: content-box; }
+''')
+
 Path(__file__).resolve().parent.parent.joinpath("src/theme/looks.css").write_text("\n".join(out) + "\n")
 print("wrote src/theme/looks.css")
