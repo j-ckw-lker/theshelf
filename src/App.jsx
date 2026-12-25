@@ -34,6 +34,7 @@ import { NO_REVIEWS, ReviewSheet, reviewFilm, ReviewsPage } from "./features/Rev
 import { FilmPage, LogSheet, PosterPicker, CopySheet, DetailsSheet } from "./features/Film.jsx";
 import { AddSheet, PeekSheet } from "./features/Add.jsx";
 import { Library, ListPage } from "./features/Library.jsx";
+import { rewindFlow } from "./features/Flow.jsx";
 import { Diary } from "./features/Diary.jsx";
 import { UpdateBar, Prefs } from "./features/Prefs.jsx";
 import { GroupPick, GroupsView, TagsView } from "./features/Tags.jsx";
@@ -294,9 +295,10 @@ export default function App() {
   const goTab = (t) => {
     if (t === tab) {
       // The tab you're on: the first tap closes every open page, animated like iOS, and leaves you exactly where you were
-      // (in the Library, same spot, search and filters). Then a tap scrolls to the top, and in the Library one more at
+      // (in the Library, same spot, search and filters). Then a tap scrolls to the top (in Cover Flow, to the first film), and in the Library one more at
       // the top is the full reset (no search, no filters).
       if (stack.length) { if (!leaving) slideOut(() => [], "all"); }
+      else if (t === "library" && rewindFlow()) return;
       else if (t !== "library" || window.scrollY > 4) window.scrollTo({ top: 0, behavior: "smooth" });
       else { forgetScroll(); setLibReset((n) => n + 1); }
       return;

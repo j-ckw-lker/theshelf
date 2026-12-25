@@ -210,6 +210,10 @@ const svgR = (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', heade
   await t('Cover Flow: Library tapped again goes to the first film; the letters reach the last', async () => { const p = await open({ 'shelf-libview': 'flow' }); await flow(p); await at(p, 30); await p.locator('.tab').nth(1).click(); await p.waitForTimeout(1800); const top = await p.evaluate(() => document.querySelector('.flow-scroller').scrollLeft);
     const r = await p.locator('.flow-rail').boundingBox(); await p.mouse.click(r.x + r.width - 1, r.y + 20); await p.waitForTimeout(900); const end = await p.evaluate(() => [Math.round(document.querySelector('.flow-scroller').scrollLeft / 92), document.querySelectorAll('.flow-track i').length]);
     return { ok: top === 0 && end[0] > end[1] - 4 && !p.errs.length, got: [top, end, p.errs] }; });
+  await t('Cover Flow: First and the Library tab go back to the first film with the filters kept; the next tap clears them', async () => { const p = await open({ 'shelf-libview': 'flow' }); await flow(p); await p.locator('main:not([hidden]) input[type=search]').fill('the'); await p.waitForTimeout(600);
+    const n = () => p.evaluate(() => [Math.round(document.querySelector('.flow-scroller').scrollLeft), document.querySelectorAll('.flow-track i').length]), got = [], first = p.locator('.to-first'); got.push(await first.getAttribute('aria-hidden'));
+    await at(p, 60); await first.click(); await p.waitForTimeout(1500); got.push(await n()); await at(p, 60); await p.locator('.tab').nth(1).click(); await p.waitForTimeout(1500); got.push(await n()); await p.locator('.tab').nth(1).click(); await p.waitForTimeout(900); got.push(await n());
+    return { ok: got[0] === 'true' && got.slice(1).every((g) => g[0] === 0) && got[1][1] === got[2][1] && got[1][1] > 60 && got[3][1] > got[2][1] && !p.errs.length, got: [got, p.errs] }; });
   await b.close();
   process.exit(bad ? 1 : 0);
 })();

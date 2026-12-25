@@ -769,6 +769,8 @@ html:not([data-look="nowplaying"]) .reordering > [data-pin].lifted:not(.on) { ba
 .tabbar { transform: translateY(var(--drift, 0px)); }
 .film-page { bottom: calc(var(--tabbar) - var(--drift, 0px)); }
 .to-top { bottom: calc(var(--tabbar) + 14px - var(--drift, 0px)); }
+.to-top.to-first { position: absolute; z-index: 2; left: 12px; bottom: 46px; height: 32px; transform: translateY(8px); }   /* Cover Flow's: over the letters, on the side the first film is */
+.to-top.to-first.on { transform: none; }
 .toast { bottom: calc(var(--tabbar) + 16px - var(--drift, 0px)); }
 .scrim { bottom: calc(0px - var(--drift, 0px)); }
 

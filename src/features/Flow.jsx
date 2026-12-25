@@ -9,6 +9,7 @@ import { useFilmColor } from "../services/poster-colors.js";
 import { useEvent, reduceMotion } from "../hooks.js";
 import { stars, fmtDate, runtimeLabel, peopleLabel } from "../lib.js";
 import { lookOf, useLookId } from "../theme/registry.js";
+import { Icon, I } from "../components/Icon.jsx";
 import { FilmWash } from "./FilmColor.jsx";
 
 const STEP = 92;                  // how far a finger travels per film
@@ -17,6 +18,7 @@ const KEEP = 44;                  // posters held ready
 const REST_MS = 160;              // still for this long: the film you stopped on
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), mix = (a, b, t) => a + (b - a) * t;
 const make = (tag, cls) => Object.assign(document.createElement(tag), { className: cls });
+let live = null;                  // the engine on screen, for the tab bar
 let lastKey = null;               // where you were, for when the Library comes back to this view
 
 // A poster ready to show, its reflection drawn once so nothing is masked or blurred while it moves.
@@ -39,6 +41,9 @@ function colorsOf(im) {
   const x = cv.getContext("2d"); x.fillStyle = "rgba(0, 0, 0, 0.38)"; x.fillRect(0, 0, 5, 7);
   return cv;
 }
+
+// Back to the first film; false if you're there already (or in another view). Tapping the Library tab does this before it clears anything.
+export const rewindFlow = () => !!live?.rewind();
 
 function flowEngine({ root, stage, scroller, wash, back }, { onAt, onRest, onFlip }) {
   const calm = reduceMotion();
@@ -148,6 +153,12 @@ function flowEngine({ root, stage, scroller, wash, back }, { onAt, onRest, onFli
   return {
     goTo, turnOver,
     step: (by) => goTo(at + by, true),
+    rewind() {
+      if (!at || !scroller.clientWidth) return false;
+      if (at > REACH) goTo(REACH);   // from far off, only the last stretch glides: hundreds of posters flying by is a strobe
+      goTo(0, true);
+      return true;
+    },
     // A new list keeps you on the film you were on, if it's still there.
     setFilms(list) {
       const i = list.findIndex((f) => f.key === lastKey);
@@ -193,12 +204,12 @@ export function Flow({ films, split, onOpen, reset }) {
   const [rested, setRested] = useState(null);
   const [turned, setTurned] = useState(false);
   useLayoutEffect(() => {
-    engine.current = flowEngine({ root: root.current, stage: stage.current, scroller: scroller.current, wash, back }, { onAt: setAt, onRest: setRested, onFlip: setTurned });
-    return () => engine.current.stop();
+    engine.current = live = flowEngine({ root: root.current, stage: stage.current, scroller: scroller.current, wash, back }, { onAt: setAt, onRest: setRested, onFlip: setTurned });
+    return () => { engine.current.stop(); live = null; };
   }, []);
   useLayoutEffect(() => { engine.current.setFilms(films); }, [films]);
   const fresh = useRef(true);
-  useEffect(() => { if (fresh.current) fresh.current = false; else engine.current.goTo(0, true); }, [reset]);   // Library tab tapped again
+  useEffect(() => { if (fresh.current) fresh.current = false; else { lastKey = null; engine.current.rewind(); } }, [reset]);   // the untouched Library starts at its first film
 
   const film = films[Math.min(at, films.length - 1)], kind = lookOf(useLookId()[0]).filmColor;
   const color = useFilmColor(kind === "band" ? rested?.posterPath : null);
@@ -236,6 +247,9 @@ export function Flow({ films, split, onOpen, reset }) {
             {marks.map((m) => <span key={m.i} className={m === here ? "on" : undefined}>{split.rail(m.id)}</span>)}
           </div>
         )}
+        <button className={"to-top to-first" + (at > 2 && !turned ? " on" : "")} aria-label="Back to the first film" aria-hidden={at <= 2 || turned} tabIndex={at > 2 && !turned ? 0 : -1} onClick={rewindFlow}>
+          <Icon d={I.back} size={15} sw={2.6} />First
+        </button>
         {turned && <CaseBack film={film} innerRef={back} onClose={() => engine.current.turnOver(false)} onOpen={onOpen} />}
       </div>
     </>
