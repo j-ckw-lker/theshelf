@@ -9,6 +9,9 @@ export const LOOKS = {
   videoclub:   { name: "Video Club", brand: ["the", "shelf"], another: "Pick another", bar: "#22382b", darkBar: "#000000", tileTitles: true },
   matinee:     { name: "Matinee", brand: ["The", "Shelf"], another: "Pick another", bar: "#b3202c", darkBar: "#170c20", tileTitles: true },
   drivein:     { name: "Drive-In", brand: ["The", "Shelf"], another: "Pick another", bar: "#17123a" },
+  badlands:    { name: "Badlands", brand: ["The", "Shelf"], another: "Pick another", bar: "#3a1c22" },
+  outpost:     { name: "Outpost", brand: ["The", "Shelf"], another: "Pick another", bar: "#050b16" },
+  lagoon:      { name: "Lagoon", brand: ["The", "Shelf"], another: "Pick another", bar: "#0c6379" },
   storyboard:  { name: "Storyboard", brand: ["The", "Shelf"], another: "Pick another", bar: "#2b2d33", darkBar: "#0f3266", tileTitles: true },
 };
 // filmColor: where a look wears the film's own color (features/FilmColor.jsx): the band under Home's banner, or the film page, either flat

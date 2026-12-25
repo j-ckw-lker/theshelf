@@ -11,3 +11,10 @@ Pictures: project files `new-looks/`.
 
 If one is picked: move its rules into gen-looks.py, drop the others and their fonts, add accents, run the full harness (cover, logos, all looks before/after),
 time scrolling (Matinee masks every shelf tile), check sheets, Theme tile, share cards and the intro. Tried and dropped: stars and a treeline in Drive-In (looked like dust and grass over posters).
+
+## Round two (same night)
+Jack pinned **Drive-In** (backlog, not approved to build) and asked for three more in its realm. Also CSS only, dark only:
+- **Badlands**: rust sky, low sun and mesas fixed behind the page, Home centered. Caprasimo + Instrument Sans.
+- **Outpost**: polar night with an aurora, Home's controls on a cut slab of ice. Michroma + Sora.
+- **Lagoon**: banner sits on a waterline, the page gets darker the further you scroll. Bagel Fat One + Nunito Sans.
+Badlands' sun had to go dim: at full brightness it swallowed links and captions. Its yellow links over the sun are still only 3.8:1.

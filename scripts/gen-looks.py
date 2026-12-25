@@ -35,6 +35,18 @@ LOOKS = {
     text3="#B095B8", primary="#FFB45C", onPrimary="#2A1033", accent="#FFC27A", divider="#6B4478", control="#B98BB0", nav="#130B26",
     danger="#FF9B92", star="#FFC27A", band="#17123A", glyph="#FFB45C",
     body='"Outfit"', display='"Shrikhand", Georgia, serif', poster=10, btn=25, chip=20, card=18),
+  "badlands": dict(light=False, bg="#3A1C22", surface="#4E2722", raised="#5E3024", selected="#7A4326", text="#FFF0D6", text2="#E3C3A2",
+    text3="#BE9A80", primary="#F6B84A", onPrimary="#34160F", accent="#FFCB6B", divider="#7B4A34", control="#C08E66", nav="#22100F",
+    danger="#FF9C8A", star="#FFCB6B", band="#3A1C22", glyph="#F6B84A",
+    body='"Instrument Sans"', display='"Caprasimo", Georgia, serif', poster=6, btn=12, chip=10, card=12),
+  "outpost": dict(light=False, bg="#050B16", surface="#0E1B2A", raised="#142536", selected="#18383F", text="#EAF6F7", text2="#A3BBC4",
+    text3="#7B949F", primary="#8FF2C8", onPrimary="#04201A", accent="#8FF2C8", divider="#22384A", control="#5E8290", nav="#040912",
+    danger="#FF9B92", star="#8FF2C8", band="#050B16", glyph="#8FF2C8",
+    body='"Sora"', display='"Michroma", "Sora", sans-serif', poster=2, btn=3, chip=3, card=4),
+  "lagoon": dict(light=False, bg="#0C6379", surface="#0B4E66", raised="#0D5A73", selected="#12708A", text="#F2FCF8", text2="#BFE0E2",
+    text3="#93BFC6", primary="#FFE27A", onPrimary="#07303F", accent="#FFE27A", divider="#2C7F92", control="#7DBAC4", nav="#03172B",
+    danger="#FFB0A2", star="#FFE27A", band="#0C6379", glyph="#FFE27A",
+    body='"Nunito Sans"', display='"Bagel Fat One", "Nunito Sans", sans-serif', poster=16, btn=26, chip=20, card=22),
   "storyboard": dict(light=True, bg="#E9E8E1", surface="#DEDDD5", raised="#F5F4EE", selected="#D3DCE8", text="#2B2D33", text2="#5B5E68",
     text3="#7C7F88", primary="#2B2D33", onPrimary="#F5F4EE", accent="#1F5FA8", divider="#C4C4BC", control="#6B6E78", nav="#E9E8E1",
     danger="#B3261E", star="#C0392B", band="#2B2D33", glyph="#F5F4EE",
@@ -75,7 +87,9 @@ for f in ["manrope/latin-400", "manrope/latin-500", "manrope/latin-600", "manrop
           "fraunces/latin-600", "fraunces/latin-700",
           "dm-sans/latin-400", "dm-sans/latin-500", "dm-sans/latin-600", "dm-sans/latin-700", "jost/latin-500", "jost/latin-600", "jost/latin-700",
           "barlow/latin-400", "barlow/latin-500", "barlow/latin-600", "barlow/latin-700", "barlow-condensed/latin-600", "barlow-condensed/latin-700", "barlow-condensed/latin-800",
-          "shrikhand/latin-400", "outfit/latin-400", "outfit/latin-500", "outfit/latin-600", "outfit/latin-700", "architects-daughter/latin-400", "karla/latin-400", "karla/latin-500", "karla/latin-600", "karla/latin-700"]:
+          "shrikhand/latin-400", "outfit/latin-400", "outfit/latin-500", "outfit/latin-600", "outfit/latin-700", "architects-daughter/latin-400", "karla/latin-400", "karla/latin-500", "karla/latin-600", "karla/latin-700",
+          "caprasimo/latin-400", "michroma/latin-400", "bagel-fat-one/latin-400", "instrument-sans/latin-400", "instrument-sans/latin-500", "instrument-sans/latin-600", "instrument-sans/latin-700",
+          "sora/latin-400", "sora/latin-500", "sora/latin-600", "nunito-sans/latin-400", "nunito-sans/latin-600", "nunito-sans/latin-700"]:
     out.append(f'@import "@fontsource/{f}.css";')
 
 out.append("\n/* ---------- tokens ---------- */")
@@ -167,7 +181,7 @@ out.append("\n/* ---------- dark looks ---------- */")
 out.append(sel(DARK, ".hero::after", plus_dark=True) + " { height: 190px; background: linear-gradient(to bottom, rgba(var(--bg-rgb), 0), rgba(var(--bg-rgb), 0.92)); }")
 
 # Looks where Pick another is the dominant action (spec: prefer it unless the product prioritises Details; boards 4-6 show it)
-SWAP = ["softfocus", "colorfield", "videoclub", "matinee", "drivein", "storyboard"]
+SWAP = ["softfocus", "colorfield", "videoclub", "matinee", "drivein", "badlands", "outpost", "lagoon", "storyboard"]
 out.append(sel(SWAP, ".btn-row:has(> .btn-another) .btn-another") + " { order: -1; flex: 1.7; background: var(--primary); color: var(--on-primary); border: 0; }")
 out.append(sel(SWAP, ".btn-row:has(> .btn-another) .btn-primary") + " { background: var(--surface); color: var(--label); border: 1px solid var(--control); }")  # Details is outlined in every look (Jack, Dec 20)
 # Red-family link accents (Video Club brick, Colorfield coral) sit too close to danger red:
