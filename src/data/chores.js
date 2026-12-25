@@ -2,8 +2,9 @@
 import { useEffect, useMemo, useRef } from "react";
 import { fkey } from "../lib.js";
 import { isDigital } from "./copies.js";
-import { tmdb, shapeTmdbMovie } from "../services/tmdb.js";
-import { warmPosterCache } from "../services/offline.js";
+import { img, tmdb, shapeTmdbMovie } from "../services/tmdb.js";
+import { warmImageCache } from "../services/offline.js";
+import { logoPng } from "../services/images.js";
 import { bestDigital } from "./film.js";
 import { loadHistory, findHistory } from "./history.js";
 import { pendingRenames } from "./renames.js";
@@ -44,9 +45,10 @@ export function useBackgroundChores(D, films) {
     })).catch(() => {});
   }, [D.added]);
 
-  // Offline: once the service worker is running, quietly save a small copy of every owned poster (about 3 MB),
-  // so the Library still has pictures with no signal. Cache Storage, not a fulfilled fetch, is truth.
-  const offlinePosterKey = useMemo(() => films.map((f) => f.posterPath || "").join("\n"), [films]);
+  // Once the service worker is running, quietly save a small copy of every owned poster (about 3 MB), so the Library still has
+  // pictures with no signal, then every title logo at the size the pages show (about 32 MB), so a film's title is there the first
+  // time it comes up. Cache Storage, not a fulfilled fetch, is truth.
+  const savedArt = useMemo(() => [...films.map((f) => f.posterPath && img(f.posterPath, "w92")), ...films.map((f) => f.logo && img(logoPng(f.logo), "w500"))].filter(Boolean).join("\n"), [films]);
   useEffect(() => {
     if (!("serviceWorker" in navigator) || !("caches" in window)) return;
     let t, running;
@@ -55,7 +57,7 @@ export function useBackgroundChores(D, films) {
       clearTimeout(t);
       t = setTimeout(async () => {
         running = new AbortController();
-        try { await warmPosterCache(films.map((f) => f.posterPath), { signal: running.signal }); }
+        try { await warmImageCache(savedArt.split("\n"), { signal: running.signal }); }
         finally { running = null; }
       }, 12000);
     };
@@ -67,7 +69,7 @@ export function useBackgroundChores(D, films) {
       navigator.serviceWorker.removeEventListener("controllerchange", schedule);
       window.removeEventListener("online", schedule);
     };
-  }, [offlinePosterKey]);
+  }, [savedArt]);
 
   // Films with no TMDB data yet: added by hand, or added when TMDB didn't answer (an id and a poster, no credits). Tried once per launch.
   const tried = useRef(new Set());
