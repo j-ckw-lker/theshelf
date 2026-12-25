@@ -19,7 +19,7 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
   - `src/components/` shared UI: MovieSearch (TMDB search-as-you-type + result row: Add, fix match, challenge swap), sharecard (one canvas kit + useCardRender + shareImage for every share image; CardStudio = its pickers), Icon, Poster/Banner, Sheet (+ body scroll lock), StackPage, LogoTitle (logo measuring + cache live here, with the
     title, on purpose), controls (Switch, rows, stars, DateField, bars, toast, press menu).
   - `src/data/` stored data and derivation: `useData` (all stored data), `collection` (useCollection: films, removed, shelf films), `chores`
-    (background upkeep: digital fold, Letterboxd backfill, TMDB lookup, offline posters), `sync` + `sync-data` + `merge` (cloud sync, three-way merge),
+    (background upkeep: digital fold, Letterboxd backfill, TMDB lookup, posters and title logos saved ahead), `sync` + `sync-data` + `merge` (cloud sync, three-way merge),
     `backup-data`, `prefs` (usePref/useStored), `saves` (every save of data or settings; a failed one stays in memory and UpdateBar says so), `film` (deriveFilm), `copies` (formats, packaging, labels, edition notes), `history` (Letterboxd export,
     normTitle, shelfKeyResolver), `watches` (allWatches, rewatch provenance, wrapStats), `reviews` (useReviews), `diary`, `pins`, `deck` (On deck: when a film leaves), `picks` (Tonight's pick + what's been shown), `shelves` (Home recipes),
     `pairs` (double features), `seasons`. Bundled JSON (collection, history, reviews export, seasons, curated…) in `src/data/bundled/`.
