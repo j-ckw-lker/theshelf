@@ -24,9 +24,10 @@ Every entry includes:
 
 **Public repository:** no secrets, passphrases, credentials, exported user data, private diagnostics, or personal details in handoff entries. Keep entries factual and brief. User data and app settings must never be changed to make an audit easier.
 
-## Where things stand (Dec 23, 2026)
+## Where things stand (Dec 25, 2026)
 
-- Everything built so far is on `main` and live. No agent branch is waiting for approval.
+- Everything built so far is on `main` and live, the Dec 25 deep clean included.
+- `claude/project-thread-6eks3k`: five new looks Jack approved Dec 24 (Outpost, Drive-In, Glasshouse, Reference, Nightcap), being built on top of the deep clean.
 - Four looks: Colorfield (default), Soft Focus, Now Playing, Video Club. Retired ones are in `archive/looks/`.
 - Cut or binned by Jack, don't bring back: Wishlist, Store mode, "Limited" packaging, a landscape mode, the Log a watch button on film pages, drafts on the Reviews page.
 - Speed and bugs were last checked on Dec 23, over everything shipped up to then.
@@ -39,6 +40,7 @@ Update this section when a session changes any of it.
 
 All entries live in `docs/handoffs/`, named by date, agent and topic; read the newest ones first. One line per day:
 
+- **2026-12-25:** [deep clean](docs/handoffs/2026-12-25-claude-deep-clean.md)
 - **2026-12-24:** [tonight bias](docs/handoffs/2026-12-24-claude-tonight-bias.md), [stars rail](docs/handoffs/2026-12-24-claude-stars-rail.md), [scanner](docs/handoffs/2026-12-24-claude-scanner.md)
 - **2026-12-23:** [speed and bug hunt 3](docs/handoffs/2026-12-23-claude-speed-and-bug-hunt-3.md), [first open stutter](docs/handoffs/2026-12-23-claude-first-open-stutter.md), [synopsis ready](docs/handoffs/2026-12-23-claude-synopsis-ready.md), [launch tab bar](docs/handoffs/2026-12-23-claude-launch-tab-bar.md), [launch black, measured](docs/handoffs/2026-12-24-claude-launch-black.md), [launch from the saved copy](docs/handoffs/2026-12-24-claude-launch-saved-first.md), [launch tab bar, second try](docs/handoffs/2026-12-24-claude-launch-tab-bar-2.md), [title logos saved ahead](docs/handoffs/2026-12-24-claude-logos-ahead.md)
 - **2026-12-22:** [bug hunt](docs/handoffs/2026-12-22-claude-bug-hunt.md), [deck page reorder](docs/handoffs/2026-12-22-claude-deck-page-reorder.md), [deck watched](docs/handoffs/2026-12-22-claude-deck-watched.md), [faster taps](docs/handoffs/2026-12-22-claude-faster-taps.md), [film data](docs/handoffs/2026-12-22-claude-film-data.md), [person pages](docs/handoffs/2026-12-22-claude-person-pages.md), [polish cleanup](docs/handoffs/2026-12-22-claude-polish-cleanup.md), [small fixes](docs/handoffs/2026-12-22-claude-small-fixes.md), [smooth loading](docs/handoffs/2026-12-22-claude-smooth-loading.md), [speed and bug hunt 2](docs/handoffs/2026-12-22-claude-speed-and-bug-hunt-2.md), [speed](docs/handoffs/2026-12-22-claude-speed.md), [sync lost edits](docs/handoffs/2026-12-22-claude-sync-lost-edits.md), [theme polish](docs/handoffs/2026-12-22-claude-theme-polish.md), [unlogged watches](docs/handoffs/2026-12-22-claude-unlogged-watches.md), [webkit](docs/handoffs/2026-12-22-claude-webkit.md)

@@ -17,11 +17,11 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
   - `src/features/` one file per screen family: Home, Library (+ person/label lists), Film (+ log, artwork, copy, details sheets), Add, Doubles,
     Deck, Diary, Reviews, Challenge (Cult of Personality 2027), Stats, Wrapped (year in review), Collage, cards (share card designs: year, double features), Backup (sync + imports), Theme, Prefs, Tags, You.
   - `src/components/` shared UI: MovieSearch (TMDB search-as-you-type + result row: Add, fix match, challenge swap), sharecard (one canvas kit + useCardRender + shareImage for every share image; CardStudio = its pickers), Icon, Poster/Banner, Sheet (+ body scroll lock), StackPage, LogoTitle (logo measuring + cache live here, with the
-    title, on purpose), controls (Switch, rows, stars, DateField, bars, toast, press menu).
+    title, on purpose), controls (Switch, rows, stars, DateField, YearPick, JumpNav, bars, toast, press menu), PinRow (the pinned filter row on Home and in the Library).
   - `src/data/` stored data and derivation: `useData` (all stored data), `collection` (useCollection: films, removed, shelf films), `chores`
     (background upkeep: digital fold, Letterboxd backfill, TMDB lookup, posters and title logos saved ahead), `sync` + `sync-data` + `merge` (cloud sync, three-way merge),
     `backup-data`, `prefs` (usePref/useStored), `saves` (every save of data or settings; a failed one stays in memory and UpdateBar says so), `film` (deriveFilm), `copies` (formats, packaging, labels, edition notes), `history` (Letterboxd export,
-    normTitle, shelfKeyResolver), `watches` (allWatches, rewatch provenance, wrapStats), `reviews` (useReviews), `diary`, `pins`, `deck` (On deck: when a film leaves), `picks` (Tonight's pick + what's been shown), `shelves` (Home recipes),
+    normTitle, shelfKeyResolver), `watches` (allWatches, rewatch provenance, wrapStats), `reviews` (useReviews), `diary`, `pins`, `groups` (Feels and Seasons: one set of add/rename/hide/remove), `deck` (On deck: when a film leaves), `picks` (Tonight's pick + what's been shown), `shelves` (Home recipes),
     `pairs` (double features), `seasons`. Bundled JSON (collection, history, reviews export, seasons, curated…) in `src/data/bundled/`.
   - `src/services/` client fetch + cache: tmdb (proxy fetch, img URLs, shapeTmdbMovie), images, scores (OMDb), film-info (synopsis, trailer, director),
     art, poster-colors, upc, scan, streaming, offline, letterboxd feed. `src/lib.js` small generic helpers only (storage, dates incl. dayDate, formatting, RNG).
@@ -33,7 +33,7 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
   Never hand-edit looks.css or accents.*. `card-looks.js` + `card-fonts.css`: retired looks that share cards can still wear.
 - `api/` Vercel functions: `tmdb.js` (TMDB proxy, param allowlist), `img.js` (TMDB image proxy w92/w185/w342, jpg/png only),
   `omdb.js` (critic scores), `letterboxd.js` (RSS diary sync), `sync.js` (cloud backup, Upstash/KV), `upc.js` (barcode lookup).
-  Shared helpers in `api/_lib/` (underscore: not deployed as endpoints).
+  Shared helpers in `api/_lib/` (underscore: not deployed as endpoints): `origin.js`, `tmdb.js` (the one place that calls TMDB with the key).
   Env var names: TMDB_API_KEY, OMDB_API_KEY, KV_REST_API_URL/TOKEN or UPSTASH_REDIS_REST_URL/TOKEN.
 - `public/sw.js` service worker: TMDB images cache-first. On launch the saved build opens at once (Dec 24: waiting for the server was up to 1s of black screen);
   the new one downloads behind it, and UpdateBar offers Reload (`reloadToNew`, which waits for it; the crash page uses it too). So the first launch after a deploy shows the old build. version.json lists the build's scripts so lazy screens get saved too.

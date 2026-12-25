@@ -130,7 +130,7 @@ function GroupChips({ title, what, defs, on, onToggle, onAdd, use }) {
               <input className="field" style={{ height: 34, fontSize: 15, width: 150 }} value={name} onChange={(e) => setName(e.target.value)} autoFocus maxLength={32}
                 placeholder={what[0].toUpperCase() + what.slice(1) + " name"} aria-label={`New ${what} name`} onBlur={create} />
             </form>)}
-        {!editing && !picked.length && <span className="muted" style={{ fontSize: 14 }}>None yet. {use}</span>}
+        {!editing && !picked.length && <span className="muted" style={{ fontSize: 14 }}>{`None yet. ${use}`}</span>}
       </div>
     </div>
   );
