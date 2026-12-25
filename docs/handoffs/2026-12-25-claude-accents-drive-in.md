@@ -12,3 +12,5 @@
 - Checked: `cover` on the four original looks before and after: 222 of 228 byte-identical, the rest are the Theme page. After the two quick fixes, `themes` again on all six configurations: identical.
   `cover`, `logos`, `intro` on Drive-In; accents shot in all five looks; Safari's engine on Drive-In, Glasshouse (film color) and Outpost (Rose); `flows.cjs` 48 of 48 (one new); `npm test`.
 - Parked by Jack: other ways to bring poster color to the bottom of Glasshouse's film page, where the tint has faded out.
+- Follow-up (Jack's screenshot, 11:54 PM): with Glow on, the filter chips on Glasshouse's and Outpost's Home sat in 26px gaps instead of 14. Glow pads the row and takes it back with a negative margin; those looks'
+  `margin: 0 -16px` wiped the second half. They set `margin-inline` now. **On `.fmt-pills` and `.shelf-row`, never use the `margin` shorthand in a look.** Measured in all nine looks, Glow off and Strong, both engines.

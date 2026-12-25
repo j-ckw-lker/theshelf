@@ -496,7 +496,7 @@ html[data-look="outpost"] .shelf-head h2 { line-height: 1.35; }
 html[data-look="outpost"] :is(body, .btn, .chip, .seg button) { letter-spacing: -0.3px; }
 html[data-look="outpost"] .hero:not(.you-hero) + div { margin: 6px 14px 0; padding: 16px !important; background: linear-gradient(160deg, rgba(190, 240, 240, 0.2), rgba(120, 190, 210, 0.07) 60%);
   box-shadow: inset 0 0 0 1px rgba(196, 240, 240, 0.24), inset 0 1px 0 rgba(235, 255, 255, 0.5); clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px)); }
-html[data-look="outpost"] .hero:not(.you-hero) + div .fmt-pills { margin: 0 -16px; padding-inline: 16px; }
+html[data-look="outpost"] .hero:not(.you-hero) + div .fmt-pills { margin-inline: -16px; padding-inline: 16px; }
 html[data-look="outpost"] .btn-row:has(> .btn-another) .btn-another { background: linear-gradient(rgba(255, 255, 255, 0.32), transparent 60%, rgba(0, 40, 40, 0.1)), var(--primary); }
 html[data-look="outpost"] .tabbar { border-top-color: rgba(var(--accent-rgb), 0.35); }
 html[data-look="outpost"] .tab.on { color: var(--primary); }
@@ -526,7 +526,7 @@ html[data-look="glasshouse"] .film-wash img { height: 142px; }
 html[data-look="glasshouse"] .hero:not(.you-hero) { height: calc(var(--top) + 392px); }
 html[data-look="glasshouse"] .hero:not(.you-hero) .hero-bottom { bottom: 22px; }
 html[data-look="glasshouse"] .hero:not(.you-hero) + div { position: relative; margin: 0 12px; padding: 16px !important; border-radius: 28px; background: linear-gradient(rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.05)), rgba(16, 18, 23, 0.4); box-shadow: var(--edge), 0 14px 34px rgba(0, 0, 0, 0.22); }
-html[data-look="glasshouse"] .hero:not(.you-hero) + div .fmt-pills { margin: 0 -16px; padding-inline: 16px; }
+html[data-look="glasshouse"] .hero:not(.you-hero) + div .fmt-pills { margin-inline: -16px; padding-inline: 16px; }
 html[data-look="glasshouse"] .pick-meta { font-weight: 500; color: var(--label); }
 html[data-look="glasshouse"] .pick-why { color: var(--label-2); }
 html[data-look="glasshouse"] .btn { height: 52px; font-size: 16px; }
