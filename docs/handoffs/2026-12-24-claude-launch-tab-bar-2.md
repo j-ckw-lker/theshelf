@@ -7,4 +7,11 @@
   is nothing to show, whatever iOS does. It gets 300 ms to draw before the intro fades. The box-shadow is gone.
 - `shots.cjs intro`: `--intro-under` (replaces `--intro-short`) takes the intro away in its first frame. Live build: the whole Home screen. This one: one flat color.
 - Checked: `intro` in all 6 look/tone combinations, the 42 ordinary frames byte-identical to live; Glow Strong; Safari's engine in two looks; tap to skip; `npm test`; `flows.cjs`.
-- SHIPPED Dec 24 at Jack's "push": main be6b3c2, live per version.json. Not yet confirmed on his iPhone.
+- SHIPPED Dec 24 at Jack's "push": main be6b3c2, live per version.json. Confirmed by his recording that night, see the follow-up.
+
+## Follow-up (Dec 24, 10:13 PM): Jack's 33 s recording on the iPhone (launch, Shuffle, Library, film pages), read as stills
+- Tab bar flash: gone in every launch frame. Confirmed fixed.
+- This launch was slow again: 2.05 s of black, 2.3 s to the mark (that morning 0.7 and 0.8). Low Power Mode was on (yellow battery). Cause not established.
+- Titles arrive late the first time a film is shown: "When Harry Met Sally" had no title for about 0.6 s after Shuffle, then its name, then the logo; MaXXXine's page the same.
+  Posters are saved ahead (data/chores.js), logos and banners aren't. All 560 logos at w500 are about 32 MB (sample of 60). Proposed to Jack, nothing built.
+- A hard fling in the Library leaves the wall blank for 0.18 and 0.27 s: iOS scrolls faster than it draws. Low Power Mode may add to it.
