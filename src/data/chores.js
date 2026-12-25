@@ -1,6 +1,7 @@
 // Background upkeep of your data, run from the app shell. Each job is idempotent: it does nothing once its work is done.
 import { useEffect, useMemo, useRef } from "react";
 import { fkey } from "../lib.js";
+import { isDigital, digitalQuality } from "./copies.js";
 import { img, fetchFilm, findMovie } from "../services/tmdb.js";
 import { warmImageCache } from "../services/offline.js";
 import { logoPng } from "../services/images.js";
@@ -9,8 +10,7 @@ import { loadHistory, findHistory } from "./history.js";
 import { pendingRenames } from "./renames.js";
 
 // Device keys nothing reads any more: the wishlist (binned and deleted Dec 2026), its October imports, the old streaming and
-// poster color caches,
-// the one-time Gem tagging (done and synced; on a new phone it ran before sync and made an empty phone look used).
+// poster color caches, the one-time Gem tagging (done and synced; on a new phone it ran before sync and made an empty phone look used).
 const RETIRED_KEYS = ["shelf-stream-v1", "shelf-want", "shelf-want-art", "shelf-import-orbit-amazon-2026-10", "shelf-import-amazon-full-2026-10-12",
   "shelf-gems-2026-12", "shelf-colors"];
 
