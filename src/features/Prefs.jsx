@@ -88,8 +88,26 @@ export function UpdateBar() {
   if (!stale) return null;
   return <div className="update-bar" role="status"><span>A new version is ready.</span><button className="link" onClick={reloadToNew}>Reload</button></div>;
 }
-export function Prefs({ finish, setFinish, removed = [], onRestore }) {
-  const [showRemoved, setShowRemoved] = useState(false);
+// A row that opens into a list of films, each with one thing to do to it.
+function FilmsCell({ label, films, action, onAction }) {
+  const [open, setOpen] = useState(false);
+  const count = films.length + (films.length === 1 ? " film" : " films");
+  return (
+    <>
+      <button className="pref-cell" onClick={() => setOpen(!open)} aria-expanded={open}>
+        <span className="grow">{label || count}</span>
+        <span className="pref-val">{label ? count : open ? "Hide" : "Show"}<Icon d={I.down} size={12} sw={2.6} /></span>
+      </button>
+      {open && films.map((f) => (
+        <div className="pref-cell" key={f.key}>
+          <span className="grow">{f.name} <span className="muted tnum">{f.year}</span></span>
+          <button className="link" onClick={() => onAction(f.key)}>{action}</button>
+        </div>
+      ))}
+    </>
+  );
+}
+export function Prefs({ finish, setFinish, removed = [], onRestore, blocked = [], onUnblock }) {
   const [view, setView] = usePref("shelf-libview", "wall");
   const [sort, setSort] = usePref("shelf-sort", "az");
   const [cols, setCols] = usePref("shelf-wallcols", 4);
@@ -121,8 +139,9 @@ export function Prefs({ finish, setFinish, removed = [], onRestore }) {
         <div className="you-group">
           <Switch label="New pick every time you open the app" on={randomPick} onChange={setRandomPick} />
           <PickRow label="Shelves per deal" value={deal} options={[[3, "3"], [6, "6"], [9, "9"]]} onChange={setDeal} />
+          {blocked.length > 0 && <FilmsCell label="Blocked from shelves" films={blocked} action="Unblock" onAction={onUnblock} />}
         </div>
-        <p className="foot pref-foot">Off: Home keeps the same pick all day until you tap Pick another.</p>
+        <p className="foot pref-foot">Off: Home keeps the same pick all day until you tap Pick another. To block a film from Home's shelves, hold its poster.</p>
       </section>
       <section>
         <div className="section-label caps pref-sec">On deck</div>
@@ -156,16 +175,7 @@ export function Prefs({ finish, setFinish, removed = [], onRestore }) {
         <section>
           <div className="section-label caps pref-sec">Removed from collection</div>
           <div className="you-group">
-            <button className="pref-cell" onClick={() => setShowRemoved(!showRemoved)} aria-expanded={showRemoved}>
-              <span className="grow">{removed.length} {removed.length === 1 ? "film" : "films"}</span>
-              <span className="pref-val">{showRemoved ? "Hide" : "Show"}<Icon d={I.down} size={12} sw={2.6} /></span>
-            </button>
-            {showRemoved && removed.map((r) => (
-              <div className="pref-cell" key={r.key}>
-                <span className="grow">{r.name} <span className="muted tnum">{r.year}</span></span>
-                <button className="link" onClick={() => onRestore(r.key)}>Restore</button>
-              </div>
-            ))}
+            <FilmsCell films={removed} action="Restore" onAction={onRestore} />
           </div>
           <p className="foot pref-foot">Restoring brings a film back with its copies, tags and notes. Watch history was never touched.</p>
         </section>

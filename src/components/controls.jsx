@@ -109,7 +109,7 @@ export function Bars({ data, height, sel, setSel, label }) {
   );
 }
 // Long-press any poster: the film lifts out with a short menu, like iOS.
-export function PressMenu({ f, inDeck, onDeck, onLog, onDouble, onOpen, onClose }) {
+export function PressMenu({ f, inDeck, onDeck, onLog, onDouble, onBlock, onOpen, onClose }) {
   useEffect(() => {
     const k = (e) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", k);
@@ -126,6 +126,7 @@ export function PressMenu({ f, inDeck, onDeck, onLog, onDouble, onOpen, onClose 
           {item(inDeck ? "Remove from On deck" : "Add to On deck", inDeck ? I.close : I.plus, onDeck, "lead")}
           {item("Log a watch", I.calendar, onLog)}
           {item("Double it up", I.doubles, onDouble)}
+          {item(f.offShelves ? "Unblock from shelves" : "Block from shelves", f.offShelves ? I.eye : I.block, onBlock)}
           {item("Open", I.chev, onOpen)}
         </div>
       </div>

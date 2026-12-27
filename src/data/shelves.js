@@ -277,13 +277,17 @@ export function buildRecipes(films, customTags = [], feelCfg = NO_GROUP_CFG, sea
 // later appends without disturbing what's already on screen. People shelves: 2 in the first six, +1 per three after.
 // Pinned shelves (by id) come first, every day, and don't count toward `count`; a pinned shelf that can't be built
 // today (a season that ended, a tag with too few films) just sits out until it can.
+// Films you've blocked (f.offShelves) are dropped from the row only: a shelf's count, See all and its Tonight filter still have them.
+// They come out after every random draw, so blocking one closes the gap and moves nothing else. A shelf down to one film sits out.
 export function dealShelves(recipes, seed, count = 6, pinned = []) {
   const rand = rng(seed);
-  const pins = pinned.map((id) => recipes.find((r) => r.id === id)).filter(Boolean);
+  const allowed = (films) => films.filter((f) => !f.offShelves);
+  const fits = (r) => allowed(r.films).length > 1;   // not the shelf's usual minimum: blocking one film shouldn't take its shelf away
+  const pins = pinned.map((id) => recipes.find((r) => r.id === id)).filter((r) => r && fits(r));
   // Every recipe draws its number, pinned or not, so pinning one doesn't reshuffle the rest of today's shelves.
   const rest = recipes
     .map((r) => ({ r, k: Math.pow(rand(), 1 / (r.weight || 1)) }))
-    .filter((x) => !pinned.includes(x.r.id))
+    .filter((x) => !pinned.includes(x.r.id) && fits(x.r))
     .sort((a, b) => b.k - a.k)
     .map((x) => x.r);
   const picked = [];
@@ -296,7 +300,7 @@ export function dealShelves(recipes, seed, count = 6, pinned = []) {
   }
   const dealOne = (r, pinned) => {   // each shelf shuffles on its own seed, so its films don't move when another shelf comes or goes
     let h = seed | 0; for (const ch of r.id) h = (Math.imul(h, 31) + ch.charCodeAt(0)) | 0;
-    return { ...r, pinned, deal: shuffled(r.films, rng(h >>> 0)).slice(0, 15) };
+    return { ...r, pinned, deal: allowed(shuffled(r.films, rng(h >>> 0))).slice(0, 15) };
   };
   return [...pins.map((r) => dealOne(r, true)), ...picked.map((r) => dealOne(r, false))];
 }

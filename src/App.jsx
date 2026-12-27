@@ -206,6 +206,13 @@ export default function App() {
     } });
   };
   const restoreFilm = (key) => D.updateFilm(key, { removed: undefined });
+  // Blocked from Home's shelves: still in the Library, search and Tonight. Undone here, from the same menu, or in Preferences.
+  const setBlocked = (key, on) => D.updateFilm(key, { offShelves: on || undefined });
+  const toggleBlocked = (f) => {
+    const on = !f.offShelves;
+    setBlocked(f.key, on);
+    showToast({ text: f.name + (on ? " won't show on Home's shelves" : " can show on Home's shelves again"), action: "Undo", run: () => setBlocked(f.key, !on) });
+  };
   // A few words typed while logging start a review draft for that watch.
   const logFilm = (key, date, rating, words) => {
     D.logWatch(key, date, rating);
@@ -357,7 +364,8 @@ export default function App() {
     cop: () => <ChallengePage cop={D.cop} films={films} onUpdate={D.updateCop} onOpen={openFilm} />,
     diary: () => <Diary films={films} watchLog={D.watchLog} onOpen={openFilm} />,
     stats: () => <Stats films={shelfFilms} onPerson={onPerson} onLabel={onLabel} onOpen={openFilm} onPeek={setPeek} onCollage={openCollage} />,
-    prefs: () => <Prefs finish={finish} setFinish={setFinish} removed={removedFilms} onRestore={restoreFilm} />,
+    prefs: () => <Prefs finish={finish} setFinish={setFinish} removed={removedFilms} onRestore={restoreFilm}
+      blocked={films.filter((f) => f.offShelves)} onUnblock={(key) => setBlocked(key, false)} />,
     themes: () => <ThemePage />,
     tags: () => <TagsView films={films} D={D} />,
     feels: () => <GroupsView kind="feel" films={films} D={D} onPush={onPushE} />,
@@ -447,7 +455,7 @@ export default function App() {
       {logFor && byKey.get(logFor) && <LogSheet film={byKey.get(logFor)} onLog={logFilm} onUnlog={D.unlogWatch} onClose={() => setLogFor(null)} />}
       {pressed && (
         <PressMenu f={pressed} inDeck={deckKeys.has(press)} onClose={() => setPress(null)} onDeck={() => toggleDeck(pressed)}
-          onLog={() => setLogFor(press)} onDouble={() => buildAround(pressed)} onOpen={() => openFilm(pressed)} />
+          onLog={() => setLogFor(press)} onDouble={() => buildAround(pressed)} onBlock={() => toggleBlocked(pressed)} onOpen={() => openFilm(pressed)} />
       )}
       <UpdateBar />
       <Toast toast={toast} onAction={() => { const t = toast; setToast(null); t?.run?.(); if (t?.go === "deck" && top?.kind !== "deck") openDeck(); }} />
