@@ -94,6 +94,7 @@ const SCREENS = {
   'review-draft': async (p) => { await p.click('.hero-title'); await p.waitForTimeout(800); await B(p, 'Write a review').click(); await p.waitForTimeout(600); await p.click('.review-input'); await p.keyboard.type('Tense, cold, gorgeous. The <i>heat</i> of the title is all in the score.'); },
   collage: async (p) => { await you(/^Stats/)(p); await p.waitForTimeout(500); await p.getByText('Make a collage').first().click(); },
   'year-card': async (p) => { await you(/in review/)(p); await p.waitForTimeout(2500); await p.evaluate(() => document.querySelector('.wrapped .collage-preview').scrollIntoView({ block: 'start' })); },
+  'collage-firsts': async (p) => { await SCREENS.collage(p); await p.getByRole('tab', { name: 'Year' }).click(); await p.getByRole('button', { name: 'First watches' }).click(); await p.waitForTimeout(4000); },
   // Cult of Personality 2027: two slots ticked (one rated), the list, grouped by credit, and a slot's sheet.
   cop: async (p) => { await copTicked(p); }, 'cop-grouped': async (p) => { await copTicked(p); await B(p, 'By credit').click(); await p.waitForTimeout(400); await p.evaluate(() => document.querySelectorAll('.cop-group')[1].scrollIntoView({ block: 'center' })); },
   'cop-slot': async (p) => { await copTicked(p); await p.click('.cop-body'); },

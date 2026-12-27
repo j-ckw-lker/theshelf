@@ -30,6 +30,14 @@ const svgR = (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', heade
     const stops = await p.locator('.rail button').allTextContents(); const at = []; for (const s of ['3½★', '–', '5★']) { await p.locator('.rail button').getByText(s, { exact: true }).click(); await p.waitForTimeout(300);
       at.push(await p.evaluate(() => { const e = [...document.querySelectorAll('[id^="L-"]')].map((x) => [x.id, Math.abs(x.getBoundingClientRect().top)]).sort((a, b) => a[1] - b[1])[0]; return e[0]; })); }
     return { ok: stops[0] === '5★' && stops[stops.length - 1] === '–' && at[0] === 'L-3.5' && at[2] === 'L-5', got: [stops.join(' '), at] }; });
+  await t('Home: Deal three more keeps the page still', async () => { const p = await open(); const more = p.getByText('Deal three more'), got = [];
+    for (let i = 0; i < 2; i++) { await more.scrollIntoViewIfNeeded(); await p.waitForTimeout(300); const at = () => p.evaluate(() => [Math.round(window.scrollY), document.querySelectorAll('.shelf').length]);
+      const a = await at(); await more.click(); await p.waitForTimeout(500); got.push([a, await at()]); }
+    return { ok: got.every(([a, z]) => a[0] > 0 && a[0] === z[0] && z[1] > a[1]), got }; });
+  await t('Collage: First watches leaves rewatches out', async () => { const y = new Date().getFullYear(), d = (md) => `${y - 1}-${md}`; const p = await open({ 'shelf-watchlog': { 'Zzyzx|2001': [{ date: d('02-01'), rating: 4 }, { date: d('03-01'), rating: 5 }], 'Yyzzy|2002': [{ date: d('02-02'), rating: 5, rewatch: true }] } });
+    await tab(p, 2); await p.getByText('Stats', { exact: false }).first().click(); await p.waitForTimeout(500); await p.getByText('Make a collage').click(); await p.getByRole('tab', { name: 'Year' }).click(); await p.getByRole('button', { name: 'Any rating' }).click(); await p.getByRole('button', { name: 'Earlier' }).click();
+    const n = async () => { await p.waitForTimeout(5000); return +(await p.locator('.collage-preview img').getAttribute('alt')).match(/\d+/)[0]; };
+    const every = await n(); await p.getByRole('button', { name: 'First watches' }).click(); const first = await n(); return { ok: first > 0 && first < every, got: [every, first] }; });
   await t('back then tap another film mid-slide', async () => { const p = await open(); await openFirst(p, 'alien'); const before = await title(p);
     await p.locator('.film-page .back').last().click(); await p.waitForTimeout(40);
     await p.evaluate(() => [...document.querySelectorAll('main:not([hidden]) [data-key]')][1].click()); await p.waitForTimeout(700); return { ok: !!(await title(p)) && (await title(p)) !== before, got: [before, await title(p)] }; });

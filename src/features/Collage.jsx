@@ -1,5 +1,6 @@
 // Poster collages of what you watched in a week, month or year, drawn onto a 1080x1350 canvas in any look.
 // One tile per film (a rewatch inside the range counts the film once and says x2); a corner mark for films on your shelf.
+// Filters: your rating, and first watches only (rewatches left out, so a film seen new and again in the range shows once, as the first).
 import { MONTHS, DOW, allWatches, withRewatches, filmsIn } from "../data/watches.js";
 import { stars, dayDate } from "../lib.js";
 import { appLookId } from "../theme/registry.js";
@@ -30,7 +31,7 @@ function collageRange(range, off) {
 const COLLAGE_LAYOUTS = [["grid", "Grid"], ["calendar", "Calendar"], ["contact", "Contact sheet"], ["billing", "Top billing"]];
 const layoutFits = (layout, kind) => layout !== "calendar" || kind !== "year";
 // Draws at 1080x1350 (sc scales it down for the picker thumbnails). `items` is one per film, `raw` one per watch.
-async function drawCollage({ items, raw, rg, opt, art, layout, look, min = 0, sc = 1 }) {
+async function drawCollage({ items, raw, rg, opt, art, layout, look, min = 0, firsts = false, sc = 1 }) {
   const W = 1080, H = 1350, M = 60, top = 232, foot = 118;
   const K = await cardCanvas(look, W, H, sc), { g, P, rr } = K;
   const id = P.id;
@@ -39,9 +40,10 @@ async function drawCollage({ items, raw, rg, opt, art, layout, look, min = 0, sc
   if (id === "grindhouse") { g.fillStyle = "#b02616"; g.fillRect(0, 210, W, 6); g.fillStyle = P.accBg; g.fillRect(0, 216, W, 4); }
   const caps = ["terminal", "grindhouse"].includes(id);
   const title = caps ? rg.label.toUpperCase() : rg.label;
-  g.fillStyle = P.acc; g.font = `600 30px ${P.body}`;
   // Say when it's filtered, so a 5★-only year doesn't pass for the whole year.
-  g.fillText("THE SHELF · " + rg.eyebrow + (min === 5 ? " · 5★ ONLY" : min ? " · " + min + "★ AND UP" : ""), M, 100);
+  const eyebrow = ["THE SHELF", rg.eyebrow, firsts && "FIRST WATCHES", min === 5 ? "5★ ONLY" : min && min + "★ AND UP"].filter(Boolean).join(" · ");
+  g.fillStyle = P.acc; K.shrink(eyebrow, (s) => `600 ${s}px ${P.body}`, 30, W - 2 * M);
+  g.fillText(eyebrow, M, 100);
   let fs = 84; do { g.font = `800 ${fs}px ${P.disp}`; fs -= 2; } while (g.measureText(title).width > W - 2 * M && fs > 30);
   if (id === "terminal") { g.shadowColor = "rgba(255,176,0,0.6)"; g.shadowBlur = 16; }
   if (id === "grindhouse") { g.fillStyle = "#b02616"; g.fillText(title, M + 4, 194); }
@@ -74,7 +76,7 @@ async function drawCollage({ items, raw, rg, opt, art, layout, look, min = 0, sc
   };
 
   const shown = layout === "calendar" ? raw : items;
-  if (!shown.length) { g.fillStyle = P.dim; g.font = `500 40px ${P.body}`; g.fillText("Nothing watched yet.", M, top + 80); }
+  if (!shown.length) { g.fillStyle = P.dim; g.font = `500 40px ${P.body}`; g.fillText(min || firsts ? "Nothing fits these filters." : "Nothing watched yet.", M, top + 80); }
   else if (layout === "calendar") {
     const day0 = dayDate(rg.start), dEnd = dayDate(rg.end);
     const days = []; for (let d = new Date(day0); d <= dEnd; d.setDate(d.getDate() + 1)) days.push(isoDay(d));
@@ -168,10 +170,11 @@ async function drawCollage({ items, raw, rg, opt, art, layout, look, min = 0, sc
   return K.blob();
 }
 export function Collage({ films, watchLog, init }) {
-  const all = useMemo(() => withRewatches(allWatches(films, watchLog)), [films, watchLog]);
+  const marked = useMemo(() => withRewatches(allWatches(films, watchLog)), [films, watchLog]);
   const [range, setRange] = useState(init?.range || "month");
   const [off, setOff] = useState(init?.off || 0);
   const [min, setMin] = useState(init?.range === "year" ? 4 : 0);
+  const [firsts, setFirsts] = useState(false);
   const [opt, setOpt] = useState({ stars: true, dates: init?.range !== "year", shelf: true });
   const [layoutPref, setLayout] = usePref("shelf-collage-layout", "grid");
   const [lookPref, setLook] = usePref("shelf-collage-look", "");   // "" = match the app
@@ -179,6 +182,7 @@ export function Collage({ films, watchLog, init }) {
   const rg = useMemo(() => ({ ...collageRange(range, off), kind: range }), [range, off]);
   const layout = layoutFits(layoutPref, range) ? layoutPref : "grid";
   const look = lookPref || appLookId();
+  const all = useMemo(() => (firsts ? marked.filter((w) => !w.re) : marked), [marked, firsts]);
   const items = useMemo(() => filmsIn(all, rg.start, rg.end).filter((it) => !min || (it.rating ?? 0) >= min), [all, rg, min]);
   const raw = useMemo(() => all.filter((w) => w.date >= rg.start && w.date <= rg.end && (!min || (w.rating ?? 0) >= min)), [all, rg, min]);
   const art = useWatchArt(items);
@@ -187,11 +191,11 @@ export function Collage({ films, watchLog, init }) {
   const [waited, setWaited] = useState(false);   // wait for poster lookups, but never more than a few seconds
   useEffect(() => { const t = setTimeout(() => setWaited(true), 3500); return () => clearTimeout(t); }, []);
   const ready = !missingArt || waited;
-  const card = useCardRender(() => drawCollage({ items, raw, rg, opt, art, layout, look, min }), [items, raw, rg, opt, art, layout, look, min], { enabled: ready });
+  const card = useCardRender(() => drawCollage({ items, raw, rg, opt, art, layout, look, min, firsts }), [items, raw, rg, opt, art, layout, look, min, firsts], { enabled: ready });
   const { url, busy } = card;
   // Small live previews of each layout, so you're choosing between pictures, not names.
   const usable = COLLAGE_LAYOUTS.filter(([k]) => layoutFits(k, range));
-  const thumbs = useCardRender(() => drawEach(usable, (k) => drawCollage({ items, raw, rg, opt, art, layout: k, look, min, sc: 0.3 })), [items, raw, rg, opt, art, look, range, min], { delay: 400, enabled: ready }).url || {};
+  const thumbs = useCardRender(() => drawEach(usable, (k) => drawCollage({ items, raw, rg, opt, art, layout: k, look, min, firsts, sc: 0.3 })), [items, raw, rg, opt, art, look, range, min, firsts], { delay: 400, enabled: ready }).url || {};
   const setR = (r) => { setRange(r); setOff(0); setMin(r === "year" ? 4 : 0); setOpt((o) => ({ ...o, dates: r !== "year" })); };
   const swipe = useRef(null);
   const onDown = (e) => { swipe.current = { x: e.clientX, y: e.clientY }; };
@@ -216,7 +220,8 @@ export function Collage({ films, watchLog, init }) {
         <button className="icon-btn" onClick={() => setOff(off + 1)} disabled={off >= 0} aria-label="Later" style={{ transform: "scaleX(-1)" }}><Icon d={I.back} size={18} sw={2.4} /></button>
       </div>
       <div className="chips collage-chips">
-        {[[0, "Everything"], [4, "4★ and up"], [5, "5★ only"]].map(([m, l]) => <button key={m} className={"chip" + (min === m ? " on" : "")} onClick={() => setMin(m)}>{l}</button>)}
+        {[[0, "Any rating"], [4, "4★ and up"], [5, "5★ only"]].map(([m, l]) => <button key={m} className={"chip" + (min === m ? " on" : "")} onClick={() => setMin(m)}>{l}</button>)}
+        <button className={"chip" + (firsts ? " on" : "")} aria-pressed={firsts} onClick={() => setFirsts(!firsts)}>First watches</button>
         <button className={"chip" + (showOpts ? " on" : "")} aria-expanded={showOpts} onClick={() => setShowOpts(!showOpts)}>Options</button>
       </div>
       {showOpts && (
