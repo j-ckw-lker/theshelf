@@ -4,6 +4,7 @@ import { createServer } from "vite";
 
 const v = await createServer({ server: { middlewareMode: true }, appType: "custom", logLevel: "silent" });
 const { deriveFilm, copiesUpdate } = await v.ssrLoadModule("/src/data/film.js");
+const { countriesUpdate, countryName, allCountries } = await v.ssrLoadModule("/src/data/countries.js");
 const { textMatch } = await v.ssrLoadModule("/src/lib.js");
 const { movieId } = await v.ssrLoadModule("/src/services/tmdb.js");
 
@@ -18,6 +19,20 @@ assert.equal(film({}, [{ date: "2026-12-20", rating: 4 }, { date: "2026-12-21" }
 assert.equal(film({}, [{ date: "2020-01-01", rating: 2 }], { rating: 3 }).rating, 3, "an older watch");
 assert.equal(film({ rating: 5 }, [{ date: "2026-12-20", rating: 4 }]).rating, 5, "set here");
 assert.equal(film({ rating: null }, [{ date: "2026-12-20", rating: 4 }]).rating, null, "set here to not rated");
+
+// Countries: yours replace TMDB's, an emptied list stays empty, and picking TMDB's own again stores nothing.
+const tmdbC = { countries: ["US", "JP"] };
+assert.deepEqual(film({}, [], tmdbC).countries, ["US", "JP"]);
+const inJapan = film({ countries: ["JP"] }, [], tmdbC);
+assert.deepEqual([inJapan.countries, inJapan.countriesSet, inJapan.tmdbCountries], [["JP"], true, ["US", "JP"]]);
+assert.deepEqual(film({ countries: [] }, [], tmdbC).countries, []);
+assert.deepEqual(film({ countries: ["JP"], match: { countries: ["FR"] } }, [], tmdbC).countries, ["JP"], "a re-match keeps the country you set");
+assert.deepEqual(countriesUpdate(inJapan, ["JP", "US"]), { countries: undefined });
+assert.deepEqual(countriesUpdate(inJapan, []), { countries: [] });
+assert.equal(countriesUpdate(film(), []).countries, undefined);
+assert.deepEqual(["SU", "HK", "KR", "GB"].map(countryName), ["Soviet Union", "Hong Kong", "South Korea", "UK"]);
+const every = allCountries();
+assert.ok(every.every(([c, name]) => name !== c || c === "US") && new Set(every.map((x) => x[1])).size === every.length, "each has a name of its own");
 
 // Copies: a code you redeem turns Digital on, saving anything else leaves it as it reads, and only placeholder ids are replaced.
 const code = { id: "s9k2x1", format: "4K UHD", package: [], code: "4K" };

@@ -52,11 +52,12 @@ export function deriveFilm(raw, userData, watchLog, hiddenTags = [], customFeels
     backdropPos: u.backdropPos || "center",
     posterPath: u.poster || f.poster || null,
     genres: f.genres || [], directors: f.directors || [], dop: f.dop || [], music: f.music || [],
-    cast: f.cast || [], countries: f.countries || [], keywords: f.keywords || [],
+    cast: f.cast || [], countries: u.countries || f.countries || [], tmdbCountries: f.countries || [], keywords: f.keywords || [],
     edition: f.edition || "",
     rating: u.rating !== undefined ? u.rating : lbRating,
     lbRating,
     ratingSet: u.rating !== undefined,
+    countriesSet: u.countries !== undefined,   // yours, in place of TMDB's (tmdbCountries)
     matched: !!u.match,
     copies,
     copiesSuggested: !u.copies && copies.length > 0,

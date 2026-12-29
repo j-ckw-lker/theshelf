@@ -16,6 +16,7 @@ assert.deepEqual(validateBackup(full), full);
 assert.deepEqual(backupSummary(full), { films: 2, watches: 2, deck: 1, programs: 1, reviews: 1 });
 assert.throws(() => validateBackup({}), /doesn't contain/);
 assert.throws(() => validateBackup({ reviews: [{ id: "d:1", key: "Heat|1995", date: "2026-12-19", text: "x", status: "maybe" }] }), /invalid reviews/);
+assert.throws(() => validateBackup({ userData: { "Heat|1995": { countries: "US" } } }), /invalid userData/);
 assert.throws(() => validateBackup([]), /JSON object/);
 assert.throws(() => validateBackup({ added: { invalid: true } }), /invalid added/);
 assert.throws(() => validateBackup({ watchLog: { "Heat|1995": [{ rating: 5 }] } }), /invalid watchLog/);

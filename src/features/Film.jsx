@@ -12,6 +12,7 @@ import COLLECTIONS from "../data/bundled/collections.json";
 import { TAGS, THEMES } from "../data/shelves.js";
 import { partnersFor, reasonLine } from "../data/pairs.js";
 import { DIGITAL_QUALITIES, copiesUpdate } from "../data/film.js";
+import { countryName, allCountries, countriesUpdate } from "../data/countries.js";
 import { useSwipeBack, useDraft } from "../hooks.js";
 import { stillMount, Sheet } from "../components/Sheet.jsx";
 import { stackClass, SettledProvider, useSettled, useHeld } from "../components/StackPage.jsx";
@@ -267,6 +268,7 @@ export function FilmPage({ nav = "in", below = false, onPeek, deckItem, deckDays
             {film.dop[0] && <div><dt>Cinematography</dt><dd><button onClick={() => onPerson(film.dop[0])}>{film.dop[0]}</button></dd></div>}
             {film.music.length > 0 && <div><dt>Music</dt><dd><button onClick={() => onPerson(film.music[0])}>{peopleLabel(film.music)}</button></dd></div>}
             {film.cast.length > 0 && <div><dt>Starring</dt><dd>{film.cast.join(", ")}</dd></div>}
+            <div><dt>{film.countries.length > 1 ? "Countries" : "Country"}</dt><dd><button onClick={onEditDetails} aria-label="Edit country">{film.countries.map(countryName).join(", ") || "Not set"}</button></dd></div>
             {coll && coll.parts.length > 1 && <div><dt>Series</dt><dd>{coll.name.replace(/ Collection$/, "")} · {collOwned} of {coll.parts.length} owned</dd></div>}
           </dl>
 
@@ -597,6 +599,8 @@ export function DetailsSheet({ film, onUpdate, onClose }) {
   const { results, error: searchError } = useMovieSearch(q, searching);
   const error = pickError || searchError;
 
+  const countries = useMemo(allCountries, []);
+  const saveCountries = (list) => onUpdate(film.key, countriesUpdate(film, list));
   const saveRating = (v) => {
     setRating(v);
     onUpdate(film.key, { rating: v === "lb" ? undefined : v === "none" ? null : parseFloat(v) });
@@ -621,6 +625,25 @@ export function DetailsSheet({ film, onUpdate, onClose }) {
         </select>
       </div>
       <div>
+        <div className="stat-head">
+          <label className="field-label" htmlFor="country-sel">Country</label>
+          {film.countriesSet && <button className="link" style={{ fontSize: 14 }} onClick={() => saveCountries(film.tmdbCountries)}>Back to TMDB's</button>}
+        </div>
+        {film.countries.length > 0 && (
+          <div className="tag-row" style={{ marginBottom: 10 }}>
+            {film.countries.map((c) => (
+              <button key={c} className="chip chip-x" aria-label={`Remove ${countryName(c)}`} onClick={() => saveCountries(film.countries.filter((x) => x !== c))}>
+                {countryName(c)}<Icon d={I.close} size={12} sw={2.6} />
+              </button>
+            ))}
+          </div>
+        )}
+        <select id="country-sel" className="field" value="" onChange={(e) => saveCountries([...film.countries, e.target.value])}>
+          <option value="" disabled>Add a country</option>
+          {countries.filter(([c]) => !film.countries.includes(c)).map(([c, name]) => <option key={c} value={c}>{name}</option>)}
+        </select>
+      </div>
+      <div>
         <span className="field-label">Film data</span>
         <div className="list-row" style={{ borderTop: "0.5px solid var(--rule)" }}>
           <span className="grow" style={{ whiteSpace: "normal" }}>
@@ -640,7 +663,7 @@ export function DetailsSheet({ film, onUpdate, onClose }) {
         </div>
       )}
       {error && <div style={{ color: "var(--danger)", fontSize: 14 }}>{error}</div>}
-      <p className="foot">Your title, year, copies, tags and notes stay as they are. Only the poster, credits and other TMDB data change.</p>
+      <p className="foot">Fixing the match keeps your title, year, copies, tags, notes and any country you set. Only the poster, credits and other TMDB data change.</p>
     </Sheet>
   );
 }

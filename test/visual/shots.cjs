@@ -85,6 +85,8 @@ const SCREENS = {
   person: async (p) => { await p.click('.hero-title'); await p.waitForTimeout(800); await p.click('.film-head .who'); },
   'log-sheet': async (p) => { await p.click('.hero-title'); await p.waitForTimeout(800); await B(p, 'Log or remove a watch').click(); },
   'copy-sheet': async (p) => { await p.click('.hero-title'); await p.waitForTimeout(800); await p.getByText('Add a copy', { exact: true }).first().click(); },
+  'film-facts': async (p) => { await p.click('.hero-title'); await p.waitForTimeout(1500); await p.evaluate(() => document.querySelector('.film-page .dl').scrollIntoView({ block: 'center' })); },
+  'details-sheet': async (p) => { await SCREENS['film-facts'](p); await B(p, 'Edit country').click(); await p.waitForTimeout(700); await p.selectOption('#country-sel', 'JP'); },
   'artwork-sheet': async (p) => { await p.click('.hero-title'); await p.waitForTimeout(800); await p.click('button[aria-label="Change banner"]'); },
   deck: async (p) => { await tab(p, 2); await p.click('.deck-shelf .shelf-links .link'); },
   you: async (p) => tab(p, 2), 'you-lower': async (p) => { await tab(p, 2); await wheel(p, 900); },

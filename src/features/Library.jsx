@@ -3,6 +3,7 @@ import { yearsSince, thisYear, dayDiff, stars, store, textMatch } from "../lib.j
 import { FORMATS, PACKAGES, pkgsOf } from "../data/copies.js";
 import { seasonOptions } from "../data/seasons.js";
 import { THEMES, feelOptions } from "../data/shelves.js";
+import { countryName } from "../data/countries.js";
 import { usePref, useHiddenTags } from "../data/prefs.js";
 import { useShelfTest } from "../data/collection.js";
 import { pinsFor, pinKey, pinnedOptions } from "../data/pins.js";
@@ -28,12 +29,6 @@ const byCount = (lists) => {
 const GENRE_NAMES = { "Science Fiction": "Sci-fi" };
 // Groups that get long show their biggest few, with an "All N" to open the rest.
 const GROUP_CAP = { label: 10, genre: 12, theme: 10, feel: 8, season: 8, country: 8, director: 10 };
-let regionNames = null;
-const countryName = (code) => {
-  if (code === "US") return "US";
-  if (code === "GB") return "UK";
-  try { regionNames ||= new Intl.DisplayNames(["en"], { type: "region" }); return regionNames.of(code) || code; } catch { return code; }
-};
 const libGroups = (films, hiddenTags, feels, seasons) => {
   const has = (fn) => (f) => f.copies.some(fn);
   const formats = FORMATS.filter((x) => films.some(has((c) => c.format === x)));

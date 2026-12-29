@@ -69,7 +69,7 @@ const svgR = (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', heade
   await t('copy date: says so when empty, then shows the date', async () => { const p = await open(); await openFirst(p, 'heat'); await p.locator('.film-page button', { hasText: 'Add a copy' }).click(); await p.waitForTimeout(300);
     const box = p.locator('.date-field'), before = await box.textContent(); await p.locator('#copy-date').fill('2026-12-05'); return { ok: before === 'Pick a date' && /Dec 5, 2026/.test(await box.textContent()), got: [before, await box.textContent()] }; });
   await t('corrected film keeps its copies, watches and On deck spot', async () => { const [a, b] = ['Dawn of the Dead|1978', 'Dawn of the Dead|2004'];
-    const p = await open({ 'shelf-userdata': { [a]: { copies: [{ id: 'k1', format: '4K UHD', package: [] }], tags: ['comfort'] } }, 'shelf-watchlog': { [a]: [{ date: '2026-12-20' }] }, 'shelf-deck': [{ key: a, added: '2026-12-21' }] });
+    const p = await open({ 'shelf-userdata': { [a]: { copies: [{ id: 'k1', format: '4K UHD', package: [] }], tags: ['comfort'] } }, 'shelf-watchlog': { [a]: [{ date: '2026-12-20' }] }, 'shelf-deck': [{ key: a, added: new Date().toISOString().slice(0, 10) }] });
     const got = await p.evaluate(() => ['userdata', 'watchlog', 'deck'].map((k) => localStorage.getItem('shelf-' + k)).join()); await openFirst(p, 'dawn of the dead');
     const page = await p.locator('.film-page').last().innerText(); return { ok: !got.includes(a) && got.split(b).length === 4 && got.includes('k1') && /Zack Snyder/.test(page) && /2004/.test(page) && !p.errs.length, got: [got, p.errs] }; });
   await t('film removed on another device while its page is open', async () => { let doc = { version: 1, updatedAt: 1, data: { userData: { 'Heat|1995': { note: 'x' } } } };
@@ -228,6 +228,12 @@ const svgR = (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', heade
     const n = () => p.evaluate(() => [Math.round(document.querySelector('.flow-scroller').scrollLeft), document.querySelectorAll('.flow-track i').length]), got = [], first = p.locator('.to-first'); got.push(await first.getAttribute('aria-hidden'));
     await at(p, 60); await first.click(); await p.waitForTimeout(1500); got.push(await n()); await at(p, 60); await p.locator('.tab').nth(1).click(); await p.waitForTimeout(1500); got.push(await n()); await p.locator('.tab').nth(1).click(); await p.waitForTimeout(900); got.push(await n());
     return { ok: got[0] === 'true' && got.slice(1).every((g) => g[0] === 0) && got[1][1] === got[2][1] && got[1][1] > 60 && got[3][1] > got[2][1] && !p.errs.length, got: [got, p.errs] }; });
+  await t('film page: a country added or removed shows there and in the Library filter, survives a restart, and goes back to TMDB\'s', async () => { const p = await open(); await openFirst(p, 'jaws'); await p.waitForTimeout(1500);
+    const row = p.locator('.film-page').last().getByRole('button', { name: 'Edit country' }), stored = () => p.evaluate(() => Object.values(JSON.parse(localStorage.getItem('shelf-userdata') || '{}')).map((u) => u.countries).filter(Boolean)[0]);
+    const got = [await row.textContent()]; await row.click(); await p.waitForTimeout(600); await p.selectOption('#country-sel', 'JP'); await p.getByRole('button', { name: 'Remove US' }).click(); got.push(await row.textContent(), (await stored() || []).join());
+    await p.reload({ waitUntil: 'networkidle' }); await p.waitForTimeout(900); await search(p, 'jaws'); await p.locator('main:not([hidden])').getByRole('button', { name: 'Filter' }).first().click(); await p.waitForTimeout(500);
+    await p.getByRole('button', { name: /^Japan/ }).first().click(); await p.getByRole('button', { name: /^Show \d/ }).click(); await p.waitForTimeout(600); await first(p).click(); await p.waitForTimeout(2000); got.push(await row.textContent()); await row.click(); await p.waitForTimeout(600);
+    await p.getByRole('button', { name: "Back to TMDB's" }).click(); got.push(await row.textContent(), String(await stored())); return { ok: got.join('|') === 'US|Japan|JP|Japan|US|undefined' && !p.errs.length, got: [got, p.errs] }; });
   await b.close();
   process.exit(bad ? 1 : 0);
 })();
