@@ -60,24 +60,27 @@ export function filmsIn(marked, start, end) {
   return [...by.values()];
 }
 
-// What needs more than the diary knows: shelf films carry their length and directors; `facts` (title|year -> { min, directors },
-// looked up on TMDB) fills in the films you don't own.
-const factsOf = (e, facts) => facts[e.title + "|" + e.year];
+// What needs more than the diary knows: `facts` (factKey -> { min, directors, cast }, looked up on TMDB). Shelf films carry their own
+// length and directors, but only their top three names, so everyone's cast comes from the facts.
+export const factKey = (e) => (e.film?.tmdb ? (e.film.tmdbType === "tv" ? "tv/" : "movie/") + e.film.tmdb : e.title + "|" + e.year);
+const factsOf = (e, facts) => facts[factKey(e)];
 export const watchHours = (watches, facts = {}) => Math.round(watches.reduce((n, e) => n + ((e.film ? e.film.runtime : factsOf(e, facts)?.min) || 0), 0) / 60);
-// The directors whose films you saw most of, as { name, films, watches }: each film (an entry of filmsIn) counts once, owned or not,
-// for each of its directors. Total watches break a tie.
-export function topDirectors(films, facts = {}) {
+// The people whose films you saw most of, as { name, films, watches }: each film (an entry of filmsIn) counts once, owned or not,
+// for each of the people `namesOf` gives it. Total watches break a tie.
+function topPeople(films, namesOf) {
   const by = new Map();
-  films.forEach((f) => ((f.film ? f.film.directors : factsOf(f, facts)?.directors) || []).forEach((name) => {
+  films.forEach((f) => (namesOf(f) || []).forEach((name) => {
     const d = by.get(name) || { name, films: 0, watches: 0 };
     d.films++; d.watches += f.n;
     by.set(name, d);
   }));
   return [...by.values()].sort((a, b) => b.films - a.films || b.watches - a.watches || a.name.localeCompare(b.name));
 }
+export const topDirectors = (films, facts = {}) => topPeople(films, (f) => (f.film ? f.film.directors : factsOf(f, facts)?.directors));
+export const topActors = (films, facts = {}) => topPeople(films, (f) => factsOf(f, facts)?.cast || f.film?.cast);
 
-// Everything you watched in a year, boiled down. Hours and directors are left to watchHours and topDirectors, once the
-// facts about films you don't own have arrived.
+// Everything you watched in a year, boiled down. Hours, directors and actors are left to watchHours, topDirectors and topActors,
+// once the facts have arrived.
 export function wrapStats(films, watchLog, yr) {
   const marked = withRewatches(allWatches(films, watchLog));
   const all = marked.filter((e) => e.date.startsWith(yr));

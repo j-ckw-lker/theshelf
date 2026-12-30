@@ -9,18 +9,27 @@ import { lookPalette } from "../theme/registry.js";
 export const CARD_SIZES = [["post", "Post", 1350], ["story", "Story", 1920]];
 export const cardHeight = (size) => (CARD_SIZES.find((s) => s[0] === size) || CARD_SIZES[0])[2];
 
+// The heaviest weight the display face really has. Asked for more, a browser fakes a bold by fattening the outline, and on an
+// iPhone that puts teeth on every corner at this size (Drive-In and Outpost have one weight; CSS can forbid it, a canvas can't).
+function heaviest(family) {
+  const name = (f) => f.split(",")[0].replace(/["']/g, "").trim();
+  const own = [...document.fonts].filter((f) => name(f.family) === name(family)).map((f) => parseInt(f.weight.split(" ").pop()) || 400);
+  return own.length ? Math.max(...own) : 900;
+}
+
 // A canvas in a look: palette, fonts loaded, background painted, plus the drawing helpers every card uses.
 // sc scales the whole card down (picker thumbnails draw at 0.3).
 export async function cardCanvas(look, W, H, sc = 1) {
-  const P = lookPalette(look);
-  try { await Promise.all([document.fonts.load(`800 100px ${P.disp}`), document.fonts.load(`600 30px ${P.body}`), document.fonts.load(`italic 600 30px ${P.disp}`)]); } catch {}
+  const P = lookPalette(look), most = heaviest(P.disp);
+  const disp = (size, weight = 800, style = "") => `${style} ${Math.min(weight, most)} ${size}px ${P.disp}`.trim();
+  try { await Promise.all([document.fonts.load(disp(100), "Aa0"), document.fonts.load(`600 30px ${P.body}`), document.fonts.load(disp(30, 600, "italic"), "Aa0")]); } catch {}
   const c = document.createElement("canvas");
   c.width = Math.round(W * sc); c.height = Math.round(H * sc);
   const g = c.getContext("2d"); g.scale(sc, sc);
   g.fillStyle = P.bg; g.fillRect(0, 0, W, H);
   g.textBaseline = "alphabetic";
   const k = {
-    c, g, P, W, H,
+    c, g, P, W, H, disp,
     rr(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); },
     // Cut a line down to a width, with an ellipsis.
     fit(t, max) { let s = String(t); if (g.measureText(s).width <= max) return s; while (g.measureText(s + "…").width > max && s.length > 1) s = s.slice(0, -1); return s.trimEnd() + "…"; },

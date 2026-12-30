@@ -52,9 +52,8 @@ export async function drawYear(st, yr, { look, size = "post", layout = "onesheet
   }
   // Title block (on the wall it sits in the middle of the card).
   let y = wall ? (story ? 470 : 330) : band - (story ? 40 : 110);
-  g.fillStyle = P.acc; g.font = `700 30px ${P.body}`; K.spaced("THE SHELF PRESENTS", W / 2, y, 8, "center");
   y += story ? 250 : 230;
-  g.fillStyle = P.ink; K.shrink(yr, (s) => `800 ${s}px ${P.disp}`, story ? 300 : 270, W - 120);
+  g.fillStyle = P.ink; K.shrink(yr, (s) => K.disp(s), story ? 300 : 270, W - 120);
   K.center(yr, W / 2, y);
   y += 66;
   g.fillStyle = P.ink; g.font = `600 34px ${P.body}`; K.spaced("MY YEAR IN FILM", W / 2, y, 10, "center");
@@ -67,20 +66,20 @@ export async function drawYear(st, yr, { look, size = "post", layout = "onesheet
   const col = 320;
   big.forEach(([v, l], i) => {
     const cx = W / 2 + (i - (big.length - 1) / 2) * col;
-    g.fillStyle = P.ink; K.shrink(v, (z) => `800 ${z}px ${P.disp}`, story ? 104 : 92, col - 24);
+    g.fillStyle = P.ink; K.shrink(v, (z) => K.disp(z), story ? 104 : 92, col - 24);
     K.center(v, cx, y);
     g.fillStyle = P.acc; g.font = `700 24px ${P.body}`; K.spaced(l, cx, y + 44, 5, "center");
   });
   // Billing block.
   y += story ? 180 : 140;
   g.fillStyle = P.rule; g.fillRect(140, y - 70, W - 280, 2);
-  const dir = st.dirs[0];
-  // First-time watches sit in the billing block, unless a filtered wall already shows them up top (Jack: no decade).
+  // What the watches were (new or again), the film seen again most, who was in them, and when; the story's months follow on from the last.
+  // First-time watches sit here unless a filtered wall already shows them up top. Jack: no decade, no streak, an actor rather than a director.
   const lines = [
-    [dir && `MOST WATCHED DIRECTOR ${dir.name.toUpperCase()}`, `BUSIEST MONTH ${st.busiest.label.toUpperCase()}`].filter(Boolean).join(" · "),
-    [st.streak > 1 && `${st.streak} DAYS IN A ROW`, `${st.rewatches} REWATCHES`].filter(Boolean).join(" · "),
-    !(wall && min) && `${st.firsts} FIRST-TIME WATCHES`,
-  ].filter(Boolean);
+    [!(wall && min) && `${st.firsts} FIRST-TIME WATCHES`, `${st.rewatches} REWATCHES`],
+    [st.mostRe && `MOST REWATCHED FILM ${st.mostRe.title.toUpperCase()}`],
+    [st.actor && `MOST WATCHED ACTOR ${st.actor.name.toUpperCase()}`, `BUSIEST MONTH ${st.busiest.label.toUpperCase()}`],
+  ].map((l) => l.filter(Boolean).join(" · ")).filter(Boolean);
   billing(K, lines, W / 2, y, { size: story ? 34 : 30, lh: story ? 50 : 44, max: W - 160 });
   if (story) {   // the year month by month, as a row of bars
     y += 170;
@@ -91,8 +90,7 @@ export async function drawYear(st, yr, { look, size = "post", layout = "onesheet
       g.fillStyle = P.dim; g.font = `700 22px ${P.body}`; K.center(m.label[0], x + bw / 2, y + hMax + 36);
     });
   }
-  const foot = "THE SHELF" + (wall && min ? " · POSTERS " + (min === 5 ? "5★ ONLY" : min + "★ AND UP") : "");
-  g.fillStyle = P.dim; g.font = `600 22px ${P.body}`; K.spaced(foot, W / 2, H - 60, 8, "center");
+  if (wall && min) { g.fillStyle = P.dim; g.font = `600 22px ${P.body}`; K.spaced("POSTERS " + (min === 5 ? "5★ ONLY" : min + "★ AND UP"), W / 2, H - 60, 8, "center"); }
   return K.blob();
 }
 
@@ -121,18 +119,18 @@ export async function drawDouble(night, { look, size = "post", layout = "bill", 
     g.fillStyle = P.accBg; g.font = `700 30px ${P.body}`; K.spaced(story ? "TONIGHT · DOUBLE FEATURE" : "TONIGHT ONLY", W / 2, my + 108, 10, "center");
     g.restore();
     // White letterboard rows.
-    const board = (t, y, s) => { g.fillStyle = "#f4efe6"; const sz = K.shrink(t, (z) => `800 ${z}px ${P.disp}`, s, mw - 150); K.center(t, W / 2, y); return sz; };
+    const board = (t, y, s) => { g.fillStyle = "#f4efe6"; const sz = K.shrink(t, (z) => K.disp(z), s, mw - 150); K.center(t, W / 2, y); return sz; };
     const rowH = story ? 170 : 140;
     let y = my + (story ? 290 : 250);
     g.strokeStyle = "rgba(255,255,255,0.12)"; g.lineWidth = 2;
     for (let i = 0; i < 4; i++) { const ly = y + 30 + i * rowH - rowH; g.beginPath(); g.moveTo(mx + 70, ly); g.lineTo(mx + mw - 70, ly); g.stroke(); }
     board(a.name.toUpperCase(), y, story ? 120 : 104);
-    g.fillStyle = P.accBg; g.font = `italic 700 ${story ? 64 : 56}px ${P.disp}`; K.center("plus", W / 2, y + rowH * 0.78);
+    g.fillStyle = P.accBg; g.font = K.disp(story ? 64 : 56, 700, "italic"); K.center("plus", W / 2, y + rowH * 0.78);
     board(b.name.toUpperCase(), y + rowH * 1.62, story ? 120 : 104);
     g.fillStyle = "rgba(244,239,230,0.7)"; g.font = `600 26px ${P.body}`;
     const yrs = `${a.year}${a.runtime ? " · " + runtimeLabel(a.runtime) : ""}   /   ${b.year}${b.runtime ? " · " + runtimeLabel(b.runtime) : ""}`;
     K.spaced(yrs, W / 2, y + rowH * 1.62 + 70, 3, "center");
-    if (night.title) { g.fillStyle = P.accBg; g.font = `italic 600 44px ${P.disp}`; K.center(K.fit(night.title, mw - 160), W / 2, my + mh - 150); }
+    if (night.title) { g.fillStyle = P.accBg; g.font = K.disp(44, 600, "italic"); K.center(K.fit(night.title, mw - 160), W / 2, my + mh - 150); }
     g.fillStyle = "rgba(244,239,230,0.75)"; g.font = `600 24px ${P.body}`; K.spaced(K.fit(when, mw - 160), W / 2, my + mh - 80, 3, "center");
     g.fillStyle = P.ink; g.font = `600 22px ${P.body}`; K.spaced("THE SHELF", W / 2, H - 56, 8, "center");
     return K.blob();
@@ -143,7 +141,7 @@ export async function drawDouble(night, { look, size = "post", layout = "bill", 
   let y = story ? Math.round((H - blockH) / 2) : 110;
   g.fillStyle = P.acc; g.font = `700 28px ${P.body}`; K.spaced("A DOUBLE FEATURE", W / 2, y, 9, "center");
   y += 100;
-  g.fillStyle = P.ink; K.shrink(name, (s) => `800 ${s}px ${P.disp}`, story ? 110 : 92, W - 140);
+  g.fillStyle = P.ink; K.shrink(name, (s) => K.disp(s), story ? 110 : 92, W - 140);
   K.center(name, W / 2, y);
   const py = y + 70;
   [[a, ia], [b, ib]].forEach(([f, im], i) => {
@@ -153,17 +151,17 @@ export async function drawDouble(night, { look, size = "post", layout = "bill", 
     // Running order.
     g.fillStyle = P.accBg; g.beginPath(); g.arc(x + 44, py + 44, 28, 0, Math.PI * 2); g.fill();
     g.fillStyle = P.bg; g.font = `800 32px ${P.body}`; K.center(String(i + 1), x + 44, py + 56);
-    g.fillStyle = P.ink; g.font = `700 40px ${P.disp}`;
+    g.fillStyle = P.ink; g.font = K.disp(40, 700);
     const lines = K.wrap(f.name, x, py + ph + 64, pw, 46, 2);
     g.fillStyle = P.dim; g.font = `500 28px ${P.body}`; g.fillText([f.year, runtimeLabel(f.runtime)].filter(Boolean).join(" · "), x, py + ph + 64 + lines * 46 + 4);
   });
   // The ampersand between them.
   const ay = py + ph / 2;
   g.fillStyle = P.bg; g.beginPath(); g.arc(W / 2, ay, 50, 0, Math.PI * 2); g.fill();
-  g.fillStyle = P.acc; g.font = `italic 700 72px ${P.disp}`; K.center("&", W / 2, ay + 25);
+  g.fillStyle = P.acc; g.font = K.disp(72, 700, "italic"); K.center("&", W / 2, ay + 25);
   let fy = py + ph + 190;
   if (night.reasons?.length) {
-    g.fillStyle = P.ink; g.font = `italic 500 36px ${P.disp}`;
+    g.fillStyle = P.ink; g.font = K.disp(36, 500, "italic");
     K.center(K.fit(night.reasons.slice(0, 2).join(" · ").replace(/^\w/, (c) => c.toUpperCase()), W - 160), W / 2, fy);
     fy += 70;
   }

@@ -303,6 +303,9 @@ html[data-look="drivein"] { --pane: rgba(255, 236, 226, 0.07); --surface: var(--
   --label-2: rgba(250, 240, 236, 0.74); --label-3: rgba(250, 240, 236, 0.56); --rule: rgba(255, 232, 220, 0.13);
   --tile-shadow: 0 0 0 1px rgba(255, 232, 220, 0.08), 0 10px 22px rgba(6, 3, 14, 0.45);
   --sky: linear-gradient(#0E0D19, #151228 36%, #211731 62%, #33203A 84%, #472A38); }
+/* Share cards: figures that stand on the line (gen-lining-figures.py) */
+@font-face { font-family: "Young Serif Lining"; src: url("./fonts/young-serif-lining.woff2") format("woff2"); font-weight: 400; unicode-range: U+30-39; }
+html[data-look="drivein"] { --card-display: "Young Serif Lining", "Young Serif", Georgia, serif; }
 html[data-look="drivein"] .hero:not(.you-hero) { height: calc(var(--top) + 390px); margin-bottom: -76px; }
 html[data-look="drivein"] .hero:not(.you-hero) .hero-bg { -webkit-mask-image: linear-gradient(#000 46%, transparent 86%); mask-image: linear-gradient(#000 46%, transparent 86%); }
 html[data-look="drivein"] .hero:not(.you-hero) .hero-bottom { bottom: 84px; }

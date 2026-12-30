@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { allWatches, withRewatches, wrapStats, watchHours, topDirectors } from "../src/data/watches.js";
+import { allWatches, withRewatches, wrapStats, watchHours, topDirectors, topActors, factKey } from "../src/data/watches.js";
 
 const film = (name, year, views, extra = {}) => ({ key: name + "|" + year, name, year, views, diary: [], directors: ["Someone"], rating: null, runtime: 100, ...extra });
 
@@ -42,4 +42,13 @@ const facts = { "The Odyssey|2026": { min: 170, directors: ["Christopher Nolan"]
 st = wrapStats([film("Fargo", "1996", ["2026-01-01"], { directors: ["Joel Coen"] })], log3, "2026");
 assert.deepEqual(topDirectors(st.films, facts).map((d) => [d.name, d.films, d.watches]), [["Joel Coen", 2, 2], ["Christopher Nolan", 1, 2], ["Ethan Coen", 1, 1]]);
 
-console.log("\n15 watch provenance checks passed");
+// Actors: the looked-up cast wins over a shelf film's three names, which stand in until it arrives. Shelf films are looked up by TMDB number.
+const eleven = film("Ocean's Eleven", "2001", ["2026-01-01"], { tmdb: 161, cast: ["George Clooney", "Brad Pitt", "Andy Garcia"] });
+const show = film("Shogun", "1980", ["2026-01-02"], { tmdb: 161, tmdbType: "tv", cast: ["Richard Chamberlain"] });
+st = wrapStats([eleven, show], { "The Odyssey|2026": log3["The Odyssey|2026"] }, "2026");
+assert.deepEqual(st.films.map(factKey).sort(), ["The Odyssey|2026", "movie/161", "tv/161"]);
+assert.equal(topActors(st.films)[0].name, "Andy Garcia");
+const casts = { "The Odyssey|2026": { cast: ["Matt Damon"] }, "movie/161": { cast: ["George Clooney", "Brad Pitt", "Andy Garcia", "Matt Damon"] } };
+assert.deepEqual(topActors(st.films, casts)[0], { name: "Matt Damon", films: 2, watches: 3 });
+
+console.log("\n18 watch provenance checks passed");

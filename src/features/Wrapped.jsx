@@ -1,5 +1,5 @@
 // Year in review: the stats (wrapStats, in data/watches.js) and the shareable card.
-import { allWatches, wrapStats, watchHours, topDirectors } from "../data/watches.js";
+import { allWatches, wrapStats, watchHours, topDirectors, topActors, factKey } from "../data/watches.js";
 import { appLookId } from "../theme/registry.js";
 import { drawEach, useCardRender } from "../components/sharecard.js";
 import { LayoutPicker, LookPicker, SizePicker } from "../components/CardStudio.jsx";
@@ -21,13 +21,14 @@ export function Wrapped({ films, watchLog, onOpen, onPerson, onBackup, onCollage
   }, [films, watchLog]);
   const years = useMemo(() => [...new Set(allWatches(films, watchLog).map((e) => e.date.slice(0, 4)))].sort().reverse(), [films, watchLog]);
   const [yr, setYr] = useState(() => (years.includes(String(thisYear())) ? String(thisYear()) : years[0] || String(thisYear())));
-  // Hours and directors cover every watch: the films you don't own are looked up on TMDB, once each.
+  // Hours, directors and actors cover every watch: what the shelf doesn't know is looked up on TMDB, once per film.
   const base = useMemo(() => wrapStats(films, watchLog, yr), [films, watchLog, yr]);
   const facts = useWatchFacts(base ? base.films : []);
-  const st = useMemo(() => base && { ...base, hours: watchHours(base.all, facts), dirs: topDirectors(base.films, facts).slice(0, 5) }, [base, facts]);
+  const st = useMemo(() => base && { ...base, hours: watchHours(base.all, facts), dirs: topDirectors(base.films, facts).slice(0, 5), actor: topActors(base.films, facts)[0] }, [base, facts]);
   // Films the hours can't count yet: no runtime on TMDB (miniseries, shorts, odd titles), or still being looked up.
-  const noRuntime = useMemo(() => (base ? base.films.filter((f) => (f.film ? !f.film.runtime : facts[f.title + "|" + f.year]?.min === 0)) : []), [base, facts]);
-  const lookingUp = base ? base.films.some((f) => !f.film && facts[f.title + "|" + f.year] === undefined) : false;
+  const noRuntime = useMemo(() => (base ? base.films.filter((f) => (f.film ? !f.film.runtime : facts[factKey(f)]?.min === 0)) : []), [base, facts]);
+  const missing = (f) => facts[factKey(f)] === undefined;
+  const lookingUp = base ? base.films.some((f) => !f.film && missing(f)) : false, castsDue = base ? base.films.some(missing) : false;
   const [msg, setMsg] = useState("");
   const [sel, setSel] = useState(null);
   // The card: drawn up front so you see exactly what you're about to share.
@@ -131,7 +132,7 @@ export function Wrapped({ films, watchLog, onOpen, onPerson, onBackup, onCollage
             <LookPicker look={cardLookPref || appLookId()} onChange={setCardLook} label="Card look" />
             <button className="btn btn-primary" style={{ height: 48 }} onClick={share}>Share your {yr}</button>
             <button className="btn btn-outline" style={{ height: 48 }} onClick={() => onCollage({ range: "year", off: +yr - thisYear() })}>Make a poster collage</button>
-            {msg && <span className="muted" style={{ fontSize: 13 }}>{msg}</span>}
+            {(msg || castsDue) && <span className="muted" style={{ fontSize: 13 }}>{msg || "Still looking up casts, so the most watched actor can change."}</span>}
           </section>
         </div>
       )}

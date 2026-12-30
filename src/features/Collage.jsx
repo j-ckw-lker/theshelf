@@ -44,7 +44,7 @@ async function drawCollage({ items, raw, rg, opt, art, layout, look, min = 0, fi
   const eyebrow = ["THE SHELF", rg.eyebrow, firsts && "FIRST WATCHES", min === 5 ? "5★ ONLY" : min && min + "★ AND UP"].filter(Boolean).join(" · ");
   g.fillStyle = P.acc; K.shrink(eyebrow, (s) => `600 ${s}px ${P.body}`, 30, W - 2 * M);
   g.fillText(eyebrow, M, 100);
-  let fs = 84; do { g.font = `800 ${fs}px ${P.disp}`; fs -= 2; } while (g.measureText(title).width > W - 2 * M && fs > 30);
+  let fs = 84; do { g.font = K.disp(fs); fs -= 2; } while (g.measureText(title).width > W - 2 * M && fs > 30);
   if (id === "terminal") { g.shadowColor = "rgba(255,176,0,0.6)"; g.shadowBlur = 16; }
   if (id === "grindhouse") { g.fillStyle = "#b02616"; g.fillText(title, M + 4, 194); }
   g.fillStyle = id === "grindhouse" ? P.accBg : P.ink; g.fillText(title, M, 190); g.shadowBlur = 0;

@@ -93,7 +93,7 @@ export function lookPalette(id) {
   const p = {
     id: id || look, bg: v("--bg", "#0a0a0b"), bg2: v("--bg-2", "#1a1a1c"), ink: v("--label", "#f6f4f0"), dim: v("--label-2", "#aaa"),
     acc: v("--accent-text", "#e6c98a"), accBg: v("--accent", "#e6c98a"), rule: v("--rule", "rgba(255,255,255,0.2)"),
-    disp: v("--font-display", "") || v("--font", "system-ui"), body: v("--font", "system-ui"),
+    disp: v("--card-display", "") || v("--font-display", "") || v("--font", "system-ui"), body: v("--font", "system-ui"),
   };
   ["look", "tone", "accent"].forEach((k) => { if (was[k]) root.dataset[k] = was[k]; else delete root.dataset[k]; });
   return p;
