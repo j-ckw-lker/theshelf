@@ -215,6 +215,7 @@ html[data-page="light"] .flow:not(.band) .flow-floor { filter: opacity(0.5); }  
 .flow-back .btn { flex: none; height: 44px; }
 /* A look with a band of the film's color (Colorfield) stands the posters on it */
 .flow.band::before { content: ""; position: absolute; inset: calc(var(--flow-y) + var(--flow-h) + 1px) calc(50% - 50vw) 0; max-width: 560px; margin: auto; background: hsl(var(--film-color, 0 0%) 25%); transition: background-color 0.35s; }
+.page:has(~ .film-wash.live:not(.flat)) .lib-count, .film-wash.live:not(.flat) ~ .flow :is(.flow-words, .flow-rail) span:not(.on) { color: rgba(255, 255, 255, 0.86); }
 .flow.band .flow-words strong, .flow.band .flow-words em, .flow.band .flow-rail .on { color: #fff; }
 .flow.band :is(.flow-words, .flow-rail) span:not(.on) { color: rgba(255, 255, 255, 0.8); }
 
@@ -286,30 +287,31 @@ html:not([data-glow]) :is(.under.parked, .film-page.below) .wall .poster, html:n
 .film-head .poster { width: 108px; border-radius: 5px; box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55); }
 .film-h2 { margin: 0; font-family: var(--font-display); font-size: 20px; font-weight: 600; }
 /* The film's own color behind its page (features/FilmColor.jsx). The banner fades out into it instead of into the page color. */
-.film-wash { position: absolute; z-index: -1; inset: 0 0 auto; height: 900px; overflow: hidden; pointer-events: none; -webkit-mask-image: linear-gradient(#000 40%, transparent); mask-image: linear-gradient(#000 40%, transparent); }
+/* A tint sets the most of it a page takes; --dim (useFilmDim) holds pale pictures back, never below the least, so the text on them still reads. */
+.film-wash { --dim: 1; opacity: max(var(--least), var(--most) * var(--dim)); transition: opacity 0.35s; position: absolute; z-index: -1; inset: 0 0 auto; height: 900px; overflow: hidden; pointer-events: none; -webkit-mask-image: linear-gradient(#000 40%, transparent); mask-image: linear-gradient(#000 40%, transparent); }
 .film-wash ~ .film-hero { background: none; -webkit-mask-image: linear-gradient(#000 45%, transparent 98%); mask-image: linear-gradient(#000 45%, transparent 98%); }
 .film-wash ~ .film-hero::after { display: none; }
 /* A 60px blur, made at a tenth of the size and scaled up: it looks the same, and Safari's engine redoes it on every frame of a scroll. */
-.film-wash :is(img, canvas) { position: absolute; left: -60px; top: -60px; width: calc((100% + 120px) / 10); height: 102px; transform: scale(10); transform-origin: 0 0; object-fit: cover; filter: blur(6px) saturate(1.3) brightness(0.62); }
-.film-wash.light { opacity: 0.34; }
-.film-wash.strong { opacity: 0.6; }
+.film-wash :is(img, canvas) { position: absolute; left: -60px; top: -60px; width: calc((100% + 120px) / 10); height: 102px; transform: scale(10); transform-origin: 0 0; object-fit: cover; filter: blur(6px) saturate(var(--rich, 1.5)) brightness(0.62); }
+.film-wash.light { --least: 0.34; --most: 0.5; }
+.film-wash.strong { --least: 0.6; --most: 0.85; }
 .film-wash.home { height: 1000px; }
-.film-wash.home.light { opacity: 0.5; }
-.film-wash.home.strong { opacity: 0.8; }
+.film-wash.home.light { --least: 0.5; --most: 0.66; }
+.film-wash.home.strong { --least: 0.8; --most: 0.95; }
 .film-wash.home ~ .hero .hero-bg { background: none; -webkit-mask-image: linear-gradient(#000 40%, transparent 97%); mask-image: linear-gradient(#000 40%, transparent 97%); }
 html[data-look] .film-wash.home ~ .hero.hero { border-radius: 0; }
 html[data-look] .film-wash.home ~ .hero.hero::after { height: 170px; background: linear-gradient(to bottom, transparent, rgba(var(--bg-rgb), 0.5) 60%, transparent); }
 html[data-look] .film-wash.live { z-index: 0; height: 100vh; height: 100dvh; -webkit-mask-image: none; mask-image: none; }   /* no taller than the screen, or the page would scroll */
 .page:has(~ .film-wash.live) { position: relative; z-index: 1; }   /* not isolated like Home's: the Filter sheet lives in the same screen and must cover the tab bar */
-.film-wash.live canvas { height: calc((100% + 120px) / 10); filter: saturate(1.3); }   /* Flow.jsx draws it already soft and dark */
-.film-wash.live.light { opacity: 0.6; }
-.film-wash.live.strong { opacity: 1; }
+.film-wash.live canvas { height: calc((100% + 120px) / 10); filter: saturate(var(--rich, 1.5)); }   /* Flow.jsx draws it already soft and dark */
+html[data-look] .film-wash.live.light { --least: 0.7; --most: 0.7; }
+html[data-look] .film-wash.live.strong { --least: 1; --most: 1; }
 html[data-look] .film-wash.live.flat { -webkit-mask-image: linear-gradient(#000, transparent 92%); mask-image: linear-gradient(#000, transparent 92%); }
-.film-wash.flat { transition: background-color 0.35s; }
-.film-wash.flat.colored { background-color: hsl(var(--film-color) 18%); }
-.film-wash.flat.grey { background-color: #2b2b2b; }
-.film-wash.flat.light { opacity: 0.55; }
-.film-wash.flat.strong { opacity: 1; }
+.film-wash.flat { transition: background-color 0.35s, opacity 0.35s; }
+.film-wash.flat.colored { background-color: hsl(var(--film-color) 23%); }
+.film-wash.flat.grey { background-color: #363636; }
+html[data-look] .film-wash.flat.light { --least: 0.55; --most: 0.55; }
+html[data-look] .film-wash.flat.strong { --least: 1; --most: 1; }
 .film-title { margin: 0 0 8px; }
 .film-title img { display: block; height: 76px; width: auto; max-width: 100%; object-fit: contain; object-position: left bottom; filter: drop-shadow(0 2px 12px rgba(0, 0, 0, 0.5)); }
 .film-title span { display: block; font-family: var(--font-display); font-size: 26px; line-height: 1.08; font-weight: 800; letter-spacing: 0.2px; text-shadow: 0 2px 16px rgba(0, 0, 0, 0.6); overflow-wrap: anywhere; }

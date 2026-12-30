@@ -1,6 +1,6 @@
 # 2026-12-30, Claude: double-feature card layouts
 
-Branch `claude/project-thread-wky7o4`, on main bfffcf1. Not merged: waits for Jack's "push".
+Branch `claude/project-thread-wky7o4`, on main bfffcf1. Merged to main at Jack's "push everything".
 
 - Jack's screenshots: Double bill's "why they pair" line printed over a film's year when its title wrapped; Marquee's start line ran into the bulbs
   and its rules sat at fixed heights with a dead gap. Causes: fixed offsets whatever the text did, and `K.fit` ignoring letter spacing.

@@ -1,7 +1,7 @@
 // Theme page (You → Theme): look tiles, appearance, accents.
 import { Fragment, useMemo } from "react";
 import { usePref } from "../data/prefs.js";
-import { LOOKS, accentOf, withAccent, TONES, GLOWS, FILM_TINTS, TONED, THEME_BLURBS, ACCENTS, lookPalette, useLookId } from "../theme/registry.js";
+import { LOOKS, accentOf, flowColorOf, withAccent, TONES, GLOWS, FILM_TINTS, TONED, THEME_BLURBS, ACCENTS, lookPalette, useLookId } from "../theme/registry.js";
 import { Icon, I } from "../components/Icon.jsx";
 import { SegRow } from "../components/controls.jsx";
 
@@ -80,11 +80,11 @@ export function ThemePage() {
               </span>
             </div>
           )}
-          {["blur", "flat"].includes(LOOKS[current].filmColor) && <SegRow label="Poster tint" value={tint} options={FILM_TINTS.options} onChange={setTint} />}
+          {["blur", "flat"].includes(flowColorOf(LOOKS[current])) && <SegRow label="Poster tint" value={tint} options={FILM_TINTS.options} onChange={setTint} />}
           {darkable && <SegRow label="Glow" value={GLOWS.some((g) => g[0] === glow) ? glow : "off"} options={GLOWS} onChange={setGlow} />}
           <SegRow label="Film titles" value={titles === "text" ? "text" : "logo"} options={[["logo", "Logo"], ["text", "Type"]]} onChange={setTitles} />
         </div>
-        <p className="foot pref-foot">{TONED.has(current) ? "Match phone follows your phone's dark mode. " : ""}{darkable ? "Glow lights the edges of posters and chips in the accent color, on dark pages only. " : ""}{LOOKS[current].filmColor === "blur" ? "Poster tint washes a film's page in its poster's colors. " : ""}{ACCENTS[current]?.some((a) => a[0] === "film") ? "The rainbow accent takes its color from the film on screen. " : ""}Type sets every film's name in the theme's own font instead of the studio logo. You can also pick a single film's title from its artwork sheet.</p>
+        <p className="foot pref-foot">{TONED.has(current) ? "Match phone follows your phone's dark mode. " : ""}{darkable ? "Glow lights the edges of posters and chips in the accent color, on dark pages only. " : ""}{["blur", "flat"].includes(flowColorOf(LOOKS[current])) ? (LOOKS[current].filmColor ? "Poster tint washes Home, film pages and Cover Flow in the film's colors. " : "Poster tint washes Cover Flow in each film's colors. ") : ""}{ACCENTS[current]?.some((a) => a[0] === "film") ? "The rainbow accent takes its color from the film on screen. " : ""}Type sets every film's name in the theme's own font instead of the studio logo. You can also pick a single film's title from its artwork sheet.</p>
       </section>
     </div>
   );
