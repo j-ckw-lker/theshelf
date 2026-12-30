@@ -39,7 +39,7 @@ Update this section when a session changes any of it.
 
 All entries live in `docs/handoffs/`, named by date, agent and topic; read the newest ones first. One line per day:
 
-- **2026-12-30:** [deck: no day limit](docs/handoffs/2026-12-30-claude-deck-no-limit.md)
+- **2026-12-30:** [double feature layouts](docs/handoffs/2026-12-30-claude-double-feature-layouts.md), [deck: no day limit](docs/handoffs/2026-12-30-claude-deck-no-limit.md)
 - **2026-12-28:** [edit a film's country](docs/handoffs/2026-12-28-claude-edit-country.md)
 - **2026-12-27:** [Home stays still, first watches](docs/handoffs/2026-12-27-claude-home-still-first-watches.md), [block from shelves](docs/handoffs/2026-12-27-claude-block-from-shelves.md)
 - **2026-12-25:** [deep clean](docs/handoffs/2026-12-25-claude-deep-clean.md), [five new looks](docs/handoffs/2026-12-25-claude-five-new-looks.md), [accents and a calmer Drive-In](docs/handoffs/2026-12-25-claude-accents-drive-in.md), [Cover Flow](docs/handoffs/2026-12-25-claude-cover-flow.md), [year card](docs/handoffs/2026-12-25-claude-year-card.md), [Glasshouse second light](docs/handoffs/2026-12-25-claude-glasshouse-second-light.md)
