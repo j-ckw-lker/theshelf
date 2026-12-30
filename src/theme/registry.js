@@ -5,6 +5,7 @@ import { LOOK_ACCENTS } from "./accents.js";
 import { getPref, usePref } from "../data/prefs.js";
 import { LOOKS, TONED, DEFAULT_LOOK } from "./looks.js";
 import { RETIRED_LOOKS } from "./card-looks.js";
+import { cardAccent } from "./card-accents.js";
 
 export { LOOKS, TONED, DEFAULT_LOOK };
 
@@ -97,4 +98,9 @@ export function lookPalette(id) {
   };
   ["look", "tone", "accent"].forEach((k) => { if (was[k]) root.dataset[k] = was[k]; else delete root.dataset[k]; });
   return p;
+}
+// What a share card wears: a look's palette, with one of the card accents (card-accents.js) in place of the look's own.
+export function cardPalette({ look, accent }) {
+  const p = lookPalette(look), c = cardAccent(accent, p.bg);
+  return c ? { ...p, acc: c, accBg: c } : p;
 }

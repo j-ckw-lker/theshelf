@@ -1,8 +1,7 @@
 // Year in review: the stats (wrapStats, in data/watches.js) and the shareable card.
 import { allWatches, wrapStats, watchHours, topDirectors, topActors, factKey } from "../data/watches.js";
-import { appLookId } from "../theme/registry.js";
 import { drawEach, useCardRender } from "../components/sharecard.js";
-import { LayoutPicker, LookPicker, SizePicker } from "../components/CardStudio.jsx";
+import { LayoutPicker, SizePicker, StylePicker, useCardStyle } from "../components/CardStudio.jsx";
 import { drawYear, YEAR_LAYOUTS, SHEET_POSTERS } from "./cards.js";
 import { useState, useMemo } from "react";
 import { thisYear, dealt, dayDate } from "../lib.js";
@@ -35,9 +34,8 @@ export function Wrapped({ films, watchLog, onOpen, onPerson, onBackup, onCollage
   const [layoutPref, setCardLayout] = usePref("shelf-card-layout", "onesheet");
   const cardLayout = YEAR_LAYOUTS.some(([k]) => k === layoutPref) ? layoutPref : "onesheet";   // older builds stored numbers/fives
   const [cardSize, setCardSize] = usePref("shelf-card-size", "post");
-  const [cardLookPref, setCardLook] = usePref("shelf-card-look", "");   // "" = match the app
+  const [style, setStyle] = useCardStyle("shelf-card-look");
   const [cardMin, setCardMin] = useState(0);
-  const cardLook = cardLookPref || appLookId();
   // The posters' order, on both layouts: most watched, top rated, latest, or shuffled (each tap of Shuffle deals the next
   // films, through the whole year before any repeat, from a new deck each visit). The one sheet shows the first 15; the wall shows every film, or only the 4★+ / 5★ ones.
   const [order, setOrder] = usePref("shelf-card-order", "most");
@@ -54,9 +52,9 @@ export function Wrapped({ films, watchLog, onOpen, onPerson, onBackup, onCollage
   const sheetArt = useWatchArt(sheetFilms), wallArt = useWatchArt(wallFilms);
   const postersFor = (list, art) => list.map((f) => ({ path: watchPoster(f, art) || null }));
   const opts = useMemo(() => ({
-    look: cardLook, size: cardSize, min: cardMin,
+    style, size: cardSize, min: cardMin,
     posters: { onesheet: postersFor(sheetFilms, sheetArt), wall: postersFor(wallFilms, wallArt) },
-  }), [cardLook, cardSize, cardMin, sheetFilms, sheetArt, wallFilms, wallArt]);
+  }), [style, cardSize, cardMin, sheetFilms, sheetArt, wallFilms, wallArt]);
   const card = useCardRender(() => drawYear(st, yr, { ...opts, layout: cardLayout, posters: opts.posters[cardLayout] }), [st, yr, opts, cardLayout], { enabled: !!st });
   const thumbs = useCardRender(() => drawEach(YEAR_LAYOUTS, (k) => drawYear(st, yr, { ...opts, layout: k, posters: opts.posters[k], sc: 0.3 })), [st, yr, opts], { delay: 500, enabled: !!st }).url || {};
   const share = async () => {
@@ -129,7 +127,7 @@ export function Wrapped({ films, watchLog, onOpen, onPerson, onBackup, onCollage
               </div>
             )}
             <LayoutPicker layouts={YEAR_LAYOUTS} value={cardLayout} onChange={setCardLayout} thumbs={thumbs} label="Card layout" size={cardSize} />
-            <LookPicker look={cardLookPref || appLookId()} onChange={setCardLook} label="Card look" />
+            <StylePicker style={style} {...setStyle} />
             <button className="btn btn-primary" style={{ height: 48 }} onClick={share}>Share your {yr}</button>
             <button className="btn btn-outline" style={{ height: 48 }} onClick={() => onCollage({ range: "year", off: +yr - thisYear() })}>Make a poster collage</button>
             {(msg || castsDue) && <span className="muted" style={{ fontSize: 13 }}>{msg || "Still looking up casts, so the most watched actor can change."}</span>}

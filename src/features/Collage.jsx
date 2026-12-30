@@ -3,8 +3,7 @@
 // Filters: your rating, and first watches only (rewatches left out, so a film seen new and again in the range shows once, as the first).
 import { MONTHS, DOW, allWatches, withRewatches, filmsIn } from "../data/watches.js";
 import { stars, dayDate } from "../lib.js";
-import { appLookId } from "../theme/registry.js";
-import { LayoutPicker, LookPicker } from "../components/CardStudio.jsx";
+import { LayoutPicker, StylePicker, useCardStyle } from "../components/CardStudio.jsx";
 import { cardCanvas, gridCells, drawEach, useCardRender, fileName } from "../components/sharecard.js";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { useWatchArt, watchPoster } from "../services/art.js";
@@ -31,9 +30,9 @@ function collageRange(range, off) {
 const COLLAGE_LAYOUTS = [["grid", "Grid"], ["calendar", "Calendar"], ["contact", "Contact sheet"], ["billing", "Top billing"]];
 const layoutFits = (layout, kind) => layout !== "calendar" || kind !== "year";
 // Draws at 1080x1350 (sc scales it down for the picker thumbnails). `items` is one per film, `raw` one per watch.
-async function drawCollage({ items, raw, rg, opt, art, layout, look, min = 0, firsts = false, sc = 1 }) {
+async function drawCollage({ items, raw, rg, opt, art, layout, style, min = 0, firsts = false, sc = 1 }) {
   const W = 1080, H = 1350, M = 60, top = 232, foot = 118;
-  const K = await cardCanvas(look, W, H, sc), { g, P, rr } = K;
+  const K = await cardCanvas(style, W, H, sc), { g, P, rr } = K;
   const id = P.id;
   // A little of each look's personality behind the posters.
   if (id === "videostore") { g.fillStyle = "#1fa39a"; g.fillRect(0, 214, W, 8); }
@@ -177,11 +176,10 @@ export function Collage({ films, watchLog, init }) {
   const [firsts, setFirsts] = useState(false);
   const [opt, setOpt] = useState({ stars: true, dates: init?.range !== "year", shelf: true });
   const [layoutPref, setLayout] = usePref("shelf-collage-layout", "grid");
-  const [lookPref, setLook] = usePref("shelf-collage-look", "");   // "" = match the app
+  const [style, setStyle] = useCardStyle("shelf-collage-look");
   const [showOpts, setShowOpts] = useState(false);
   const rg = useMemo(() => ({ ...collageRange(range, off), kind: range }), [range, off]);
   const layout = layoutFits(layoutPref, range) ? layoutPref : "grid";
-  const look = lookPref || appLookId();
   const all = useMemo(() => (firsts ? marked.filter((w) => !w.re) : marked), [marked, firsts]);
   const items = useMemo(() => filmsIn(all, rg.start, rg.end).filter((it) => !min || (it.rating ?? 0) >= min), [all, rg, min]);
   const raw = useMemo(() => all.filter((w) => w.date >= rg.start && w.date <= rg.end && (!min || (w.rating ?? 0) >= min)), [all, rg, min]);
@@ -191,11 +189,11 @@ export function Collage({ films, watchLog, init }) {
   const [waited, setWaited] = useState(false);   // wait for poster lookups, but never more than a few seconds
   useEffect(() => { const t = setTimeout(() => setWaited(true), 3500); return () => clearTimeout(t); }, []);
   const ready = !missingArt || waited;
-  const card = useCardRender(() => drawCollage({ items, raw, rg, opt, art, layout, look, min, firsts }), [items, raw, rg, opt, art, layout, look, min, firsts], { enabled: ready });
+  const card = useCardRender(() => drawCollage({ items, raw, rg, opt, art, layout, style, min, firsts }), [items, raw, rg, opt, art, layout, style, min, firsts], { enabled: ready });
   const { url, busy } = card;
   // Small live previews of each layout, so you're choosing between pictures, not names.
   const usable = COLLAGE_LAYOUTS.filter(([k]) => layoutFits(k, range));
-  const thumbs = useCardRender(() => drawEach(usable, (k) => drawCollage({ items, raw, rg, opt, art, layout: k, look, min, firsts, sc: 0.3 })), [items, raw, rg, opt, art, look, range, min, firsts], { delay: 400, enabled: ready }).url || {};
+  const thumbs = useCardRender(() => drawEach(usable, (k) => drawCollage({ items, raw, rg, opt, art, layout: k, style, min, firsts, sc: 0.3 })), [items, raw, rg, opt, art, style, range, min, firsts], { delay: 400, enabled: ready }).url || {};
   const setR = (r) => { setRange(r); setOff(0); setMin(r === "year" ? 4 : 0); setOpt((o) => ({ ...o, dates: r !== "year" })); };
   const swipe = useRef(null);
   const onDown = (e) => { swipe.current = { x: e.clientX, y: e.clientY }; };
@@ -235,7 +233,7 @@ export function Collage({ films, watchLog, init }) {
       </div>
       {many && min < 5 && layout !== "calendar" && <p className="muted" style={{ fontSize: 13, margin: 0 }}>{items.length} films is a lot of confetti at phone size. {min ? "“5★ only”" : "“4★ and up”"} makes a better picture.</p>}
       <LayoutPicker layouts={COLLAGE_LAYOUTS} value={layout} onChange={setLayout} thumbs={thumbs} fits={(k) => layoutFits(k, range)} unfit="Week & month" />
-      <LookPicker look={look} onChange={setLook} />
+      <StylePicker style={style} {...setStyle} />
       <button className="btn btn-primary" style={{ height: 48 }} disabled={!url || busy || !items.length} onClick={share}>Share collage</button>
       {(msg || card.error) && <span className="muted" style={{ fontSize: 13 }}>{msg || "Couldn't draw the collage."}</span>}
     </div>

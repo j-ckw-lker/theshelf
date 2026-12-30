@@ -10,9 +10,8 @@ import { usePref, useServices } from "../data/prefs.js";
 import { yearOf } from "../components/MovieSearch.jsx";
 import { Poster } from "../components/Poster.jsx";
 import { ServicesSheet } from "./Prefs.jsx";
-import { appLookId } from "../theme/registry.js";
 import { drawEach, useCardRender, fileName } from "../components/sharecard.js";
-import { LayoutPicker, LookPicker, SizePicker } from "../components/CardStudio.jsx";
+import { LayoutPicker, SizePicker, StylePicker, useCardStyle } from "../components/CardStudio.jsx";
 import { drawDouble, DOUBLE_LAYOUTS } from "./cards.js";
 
 const useBreak = () => usePref("shelf-break-min", 15)[0];   // minutes between the two films
@@ -440,12 +439,11 @@ export function NightSheet({ pair, programs, finish, setFinish, onSave, onDelete
 function DoubleShare({ night }) {
   const [layout, setLayout] = usePref("shelf-double-card", "bill");
   const [size, setSize] = usePref("shelf-card-size", "post");
-  const [lookPref, setLook] = usePref("shelf-double-look", "");   // "" = match the app
-  const look = lookPref || appLookId();
+  const [style, setStyle] = useCardStyle("shelf-double-look");
   const [msg, setMsg] = useState("");
-  const key = [night.a.key, night.b.key, night.title, night.start, look, size].join("|");
-  const card = useCardRender(() => drawDouble(night, { look, size, layout }), [key, layout]);
-  const thumbs = useCardRender(() => drawEach(DOUBLE_LAYOUTS, (k) => drawDouble(night, { look, size, layout: k, sc: 0.3 })), [key], { delay: 400 }).url || {};
+  const key = [night.a.key, night.b.key, night.title, night.start, size].join("|");
+  const card = useCardRender(() => drawDouble(night, { style, size, layout }), [key, style, layout]);
+  const thumbs = useCardRender(() => drawEach(DOUBLE_LAYOUTS, (k) => drawDouble(night, { style, size, layout: k, sc: 0.3 })), [key, style], { delay: 400 }).url || {};
   const name = night.title || night.a.name + " and " + night.b.name;
   const share = async () => setMsg(await card.share(fileName(name), name));
   return (
@@ -455,7 +453,7 @@ function DoubleShare({ night }) {
       </div>
       <SizePicker value={size} onChange={setSize} />
       <LayoutPicker layouts={DOUBLE_LAYOUTS} value={layout} onChange={setLayout} thumbs={thumbs} label="Card layout" size={size} />
-      <LookPicker look={look} onChange={setLook} label="Card look" />
+      <StylePicker style={style} {...setStyle} />
       <button className="btn btn-primary" style={{ height: 48 }} disabled={!card.url} onClick={share}>Share</button>
       {(msg || card.error) && <span className="muted" style={{ fontSize: 13 }}>{msg || "Couldn't draw the card."}</span>}
     </div>

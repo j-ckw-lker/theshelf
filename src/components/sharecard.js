@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { downloadBlob, pool } from "../lib.js";
 import { withImg } from "../services/images.js";
-import { lookPalette } from "../theme/registry.js";
+import { cardPalette } from "../theme/registry.js";
 
 // Card sizes: a portrait post (4:5) and a story (9:16), both 1080 wide.
 export const CARD_SIZES = [["post", "Post", 1350], ["story", "Story", 1920]];
@@ -17,10 +17,10 @@ function heaviest(family) {
   return own.length ? Math.max(...own) : 900;
 }
 
-// A canvas in a look: palette, fonts loaded, background painted, plus the drawing helpers every card uses.
+// A canvas in a card style ({ look, accent }, from useCardStyle): palette, fonts loaded, background painted, plus the drawing helpers every card uses.
 // sc scales the whole card down (picker thumbnails draw at 0.3).
-export async function cardCanvas(look, W, H, sc = 1) {
-  const P = lookPalette(look), most = heaviest(P.disp);
+export async function cardCanvas(style, W, H, sc = 1) {
+  const P = cardPalette(style), most = heaviest(P.disp);
   const disp = (size, weight = 800, style = "") => `${style} ${Math.min(weight, most)} ${size}px ${P.disp}`.trim();
   try { await Promise.all([document.fonts.load(disp(100), "Aa0"), document.fonts.load(`600 30px ${P.body}`), document.fonts.load(disp(30, 600, "italic"), "Aa0")]); } catch {}
   const c = document.createElement("canvas");

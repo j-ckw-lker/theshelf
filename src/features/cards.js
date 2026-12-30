@@ -25,9 +25,9 @@ function billing(K, lines, cx, y, { size = 30, lh = 40, squeeze = 0.74, max = 90
 const SHEET_COLS = 5, SHEET_ROWS = 3;
 export const SHEET_POSTERS = SHEET_COLS * SHEET_ROWS;   // how many films the one sheet shows
 export const YEAR_LAYOUTS = [["onesheet", "One sheet"], ["wall", "Poster wall"]];
-export async function drawYear(st, yr, { look, size = "post", layout = "onesheet", posters = [], min = 0, sc = 1 }) {
+export async function drawYear(st, yr, { style, size = "post", layout = "onesheet", posters = [], min = 0, sc = 1 }) {
   const W = 1080, H = cardHeight(size);
-  const K = await cardCanvas(look, W, H, sc), { g, P } = K;
+  const K = await cardCanvas(style, W, H, sc), { g, P } = K;
   const story = size === "story", wall = layout === "wall", band = story ? 820 : 700;
   if (wall) {
     if (posters.length) {
@@ -56,7 +56,7 @@ export async function drawYear(st, yr, { look, size = "post", layout = "onesheet
   g.fillStyle = P.ink; K.shrink(yr, (s) => K.disp(s), story ? 300 : 270, W - 120);
   K.center(yr, W / 2, y);
   y += 66;
-  g.fillStyle = P.ink; g.font = `600 34px ${P.body}`; K.spaced("MY YEAR IN FILM", W / 2, y, 10, "center");
+  g.fillStyle = P.acc; g.font = `600 34px ${P.body}`; K.spaced("MY YEAR IN FILM", W / 2, y, 10, "center");
   // The headline numbers: watches, hours, average (Jack: no film count, watches is enough).
   y += story ? 150 : 120;
   const big = [[String(st.watches), st.watches === 1 ? "WATCH" : "WATCHES"],
@@ -67,8 +67,10 @@ export async function drawYear(st, yr, { look, size = "post", layout = "onesheet
   big.forEach(([v, l], i) => {
     const cx = W / 2 + (i - (big.length - 1) / 2) * col;
     g.fillStyle = P.ink; K.shrink(v, (z) => K.disp(z), story ? 104 : 92, col - 24);
-    K.center(v, cx, y);
-    g.fillStyle = P.acc; g.font = `700 24px ${P.body}`; K.spaced(l, cx, y + 44, 5, "center");
+    const digits = v.replace("★", ""), x = cx - g.measureText(v).width / 2;   // the average's star takes the accent
+    g.fillText(digits, x, y);
+    g.fillStyle = P.acc; if (digits !== v) g.fillText("★", x + g.measureText(digits).width, y);
+    g.font = `700 24px ${P.body}`; K.spaced(l, cx, y + 44, 5, "center");
   });
   // Billing block.
   y += story ? 180 : 140;
@@ -97,9 +99,9 @@ export async function drawYear(st, yr, { look, size = "post", layout = "onesheet
 // ── Double features ─────────────────────────────────────────────────────────
 // night: { a, b, title, reasons: [text], start: "7:40 PM", total: minutes, brk: minutes }
 export const DOUBLE_LAYOUTS = [["bill", "Double bill"], ["marquee", "Marquee"]];
-export async function drawDouble(night, { look, size = "post", layout = "bill", sc = 1 }) {
+export async function drawDouble(night, { style, size = "post", layout = "bill", sc = 1 }) {
   const W = 1080, H = cardHeight(size), story = size === "story";
-  const K = await cardCanvas(look, W, H, sc), { g, P } = K;
+  const K = await cardCanvas(style, W, H, sc), { g, P } = K;
   const { a, b } = night;
   const [ia, ib] = await Promise.all([a, b].map((f) => (f.posterPath ? cardPoster(f.posterPath, 500) : null)));
   const name = night.title || "Double feature";
