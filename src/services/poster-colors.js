@@ -65,9 +65,14 @@ export function useFilmColor(path) {
   return c ? (c[1] < NEUTRAL ? null : `${c[0]} ${Math.min(60, 32 + c[1])}%`) : undefined;
 }
 // How much of its full strength a picture's light may keep behind text: pale posters wash the text out, so the paler, the less (0 to 1).
-export function useFilmDim(path) {
+const dimOf = ([, , light]) => Math.min(1, 35 / Math.max(light, 1));
+// And how far to calm its color, for a look that turns the color up (Glasshouse): a poster that's red from edge to edge shouts where one with a
+// splash of red glows. Tuned over all 579 posters: about 6 in 10 keep everything, and the loudest end up near what the look wore before it was turned up.
+export const calmOf = (c) => Math.min(1, Math.max(0.65, 3.4 / (Math.max(0.64, dimOf(c)) * Math.sqrt(Math.max(c[1], 1)))));
+// Both, for the style of whatever wears the light. Unread, it waits a little below full strength.
+export function useFilmTint(path) {
   const c = useReading(path);
-  return c ? Math.min(1, 35 / Math.max(c[2], 1)).toFixed(2) : 0.5;
+  return { "--dim": c ? dimOf(c).toFixed(2) : 0.5, "--calm": c ? calmOf(c).toFixed(2) : 0.8 };
 }
 // The same color as a light: "r, g, b" at one fixed brightness, so whatever the film, dark type on it and its own type on a dark page both read.
 const LIT = 0.55;   // relative luminance (WCAG)

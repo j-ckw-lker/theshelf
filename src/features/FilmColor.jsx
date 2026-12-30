@@ -1,6 +1,6 @@
 // The film's own color, worn by the looks that ask for it (`filmColor` in theme/looks.js).
 import { img } from "../services/tmdb.js";
-import { useFilmColor, useFilmDim, filmLight } from "../services/poster-colors.js";
+import { useFilmColor, useFilmTint, filmLight } from "../services/poster-colors.js";
 import { usePref } from "../data/prefs.js";
 import { accentOf, flowColorOf, lookOf, useLookId, FILM_TINTS } from "../theme/registry.js";
 
@@ -23,9 +23,9 @@ export function PickInfo({ backdrop, children }) {
 export function HomeWash({ film }) {
   const kind = lookOf(useLookId()[0]).filmColor;
   const [tint] = usePref("shelf-film-tint", FILM_TINTS.default);
-  const dim = useFilmDim(kind === "blur" || kind === "flat" ? film?.backdrop : null);
+  const light = useFilmTint(kind === "blur" || kind === "flat" ? film?.backdrop : null);
   if (!film?.backdrop || !(kind === "blur" || kind === "flat") || tint === "off") return null;
-  return <div className={"film-wash home " + tint} style={{ "--dim": dim }} aria-hidden="true"><img key={film.backdrop} src={img(film.backdrop, "w780")} alt="" /></div>;
+  return <div className={"film-wash home " + tint} style={light} aria-hidden="true"><img key={film.backdrop} src={img(film.backdrop, "w780")} alt="" /></div>;
 }
 // The film page's background, behind everything and scrolling with it. "blur" is the poster out of focus (Theme > Poster tint),
 // "flat" its main color. The banner fades into it (.film-wash ~ in styles.css). In the Library's Cover Flow the blur changes with every film,
@@ -33,11 +33,11 @@ export function HomeWash({ film }) {
 export function FilmWash({ film, live }) {
   const look = lookOf(useLookId()[0]), kind = live ? flowColorOf(look) : look.filmColor;
   const [tint] = usePref("shelf-film-tint", FILM_TINTS.default);
-  const color = useFilmColor(kind === "flat" ? film.posterPath : null), dim = useFilmDim(kind === "blur" ? film.posterPath : null);
+  const color = useFilmColor(kind === "flat" ? film.posterPath : null), light = useFilmTint(kind === "blur" ? film.posterPath : null);
   if (!(film.posterPath || live) || !(kind === "flat" || kind === "blur") || tint === "off") return null;
   return (
     <div className={"film-wash " + (live ? "live " : "") + (kind === "flat" ? "flat " + tint + (color === undefined ? "" : color ? " colored" : " grey") : tint)}
-      style={{ "--film-color": color || undefined, "--dim": dim }} aria-hidden="true">
+      style={{ "--film-color": color || undefined, ...light }} aria-hidden="true">
       {kind === "blur" && (live ? <canvas ref={live} width="40" height="60" /> : <img src={img(film.posterPath, "w92")} alt="" />)}
     </div>
   );
@@ -47,7 +47,7 @@ export function FilmFoot({ film }) {
   const look = lookOf(useLookId()[0]);
   const [tint] = usePref("shelf-film-tint", FILM_TINTS.default);
   const path = look.filmFoot && tint !== "off" ? film.posterPath : null;
-  const dim = useFilmDim(path);
+  const light = useFilmTint(path);
   if (!path) return null;
-  return <div className={"film-wash film-foot " + tint} style={{ "--dim": dim }} aria-hidden="true"><img src={img(path, "w92")} alt="" /></div>;
+  return <div className={"film-wash film-foot " + tint} style={light} aria-hidden="true"><img src={img(path, "w92")} alt="" /></div>;
 }
