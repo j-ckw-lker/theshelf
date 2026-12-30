@@ -9,12 +9,14 @@
 //                  readable response: its status is checked, it satisfies both a plain <img> and a crossorigin one, and there is no
 //                  opaque copy that could later break a crossorigin request or hide a cached error. Offline, a missing size falls
 //                  back to the nearest size of the same picture we do have.
-//                  The app also saves a small copy of every owned poster and every title logo ahead of time (src/data/chores.js).
+//                  The app also saves small copies of every owned poster and every title logo ahead of time (src/data/chores.js).
 const V = "v1";
 const SHELL = "shell-" + V, ASSETS = "assets-" + V, API = "api-" + V, IMAGES = "images-v2";   // v2: v1 held opaque copies (unknown status, unusable for crossorigin <img>)
 const KEEP = [SHELL, ASSETS, API, IMAGES];
 const BUILDS = "/saved-builds";   // in SHELL: [{ id, files }], newest first
-const MAX_IMAGES = 2500, MAX_API = 1500;
+// Room for everything one collection asks for: each poster at four sizes, its logo and its banners come to about 4,000 pictures. The cap drops
+// the oldest first, and those are the Library's own posters, so a tight one leaves the wall blank until they download again.
+const MAX_IMAGES = 6000, MAX_API = 1500;
 
 const entryFiles = (html) => [...new Set([...html.matchAll(/(?:src|href)=["']([^"']+)["']/g)].map((m) => m[1]).filter((path) => path.startsWith("/assets/")))];
 async function saveShell(response) {

@@ -44,10 +44,10 @@ export function useBackgroundChores(D, films) {
     })).catch(() => {});
   }, [D.added]);
 
-  // Once the service worker is running, quietly save a small copy of every owned poster (about 3 MB), so the Library still has
-  // pictures with no signal, then every title logo at the size the pages show (about 32 MB), so a film's title is there the first
+  // Once the service worker is running, quietly save every owned poster at the two small sizes (about 14 MB; w185 is the five-across
+  // wall and Home's shelves), so the Library has its pictures at once and with no signal, then every title logo at the size the pages show (about 32 MB), so a film's title is there the first
   // time it comes up. Cache Storage, not a fulfilled fetch, is truth.
-  const savedArt = useMemo(() => [...films.map((f) => f.posterPath && img(f.posterPath, "w92")), ...films.map((f) => f.logo && img(logoPng(f.logo), "w500"))].filter(Boolean).join("\n"), [films]);
+  const savedArt = useMemo(() => [...["w92", "w185"].flatMap((size) => films.map((f) => f.posterPath && img(f.posterPath, size))), ...films.map((f) => f.logo && img(logoPng(f.logo), "w500"))].filter(Boolean).join("\n"), [films]);
   useEffect(() => {
     if (!("serviceWorker" in navigator) || !("caches" in window)) return;
     let t, running;
