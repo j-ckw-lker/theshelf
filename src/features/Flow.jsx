@@ -8,7 +8,7 @@ import { useOverview } from "../services/film-info.js";
 import { useFilmColor } from "../services/poster-colors.js";
 import { useEvent, reduceMotion } from "../hooks.js";
 import { stars, fmtDate, runtimeLabel, peopleLabel } from "../lib.js";
-import { lookOf, useLookId } from "../theme/registry.js";
+import { flowColorOf, lookOf, useLookId } from "../theme/registry.js";
 import { Icon, I } from "../components/Icon.jsx";
 import { FilmWash } from "./FilmColor.jsx";
 
@@ -211,7 +211,7 @@ export function Flow({ films, split, onOpen, reset }) {
   const fresh = useRef(true);
   useEffect(() => { if (fresh.current) fresh.current = false; else { lastKey = null; engine.current.rewind(); } }, [reset]);   // the untouched Library starts at its first film
 
-  const film = films[Math.min(at, films.length - 1)], kind = lookOf(useLookId()[0]).filmColor;
+  const film = films[Math.min(at, films.length - 1)], kind = flowColorOf(lookOf(useLookId()[0]));
   const color = useFilmColor(kind === "band" ? rested?.posterPath : null);
   const marks = [];
   if (split && films.length >= 20) films.forEach((f, i) => { const id = split.of(f); if (marks[marks.length - 1]?.id !== id) marks.push({ id, i }); });

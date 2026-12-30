@@ -149,7 +149,7 @@ export function Home({ films, defs, recipes, filters, setFilters, pins: allPins,
       if (stop || n > 5) return;
       const f = pickFrom(eligible, home.date, home.pick + n++, shown);
       shown = markShown(shown, f.key);
-      if (f.key !== daily.key) { warmHero(f); if (look.filmColor === "band" || accentOf(lookId) === "film") warmFilmColor(f.backdrop); }
+      if (f.key !== daily.key) { warmHero(f); if (look.filmColor || accentOf(lookId) === "film") warmFilmColor(f.backdrop); }
       setTimeout(step, 700);
     };
     const cancel = whenIdle(step);

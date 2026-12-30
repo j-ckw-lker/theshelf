@@ -30,7 +30,9 @@ export const withAccent = (raw, look, v) => Object.entries({ ...accentMapOf(raw)
 // Glow (Theme > Adjust): the light of the retired Halation look as a setting, on dark pages only (glow.css). Device pref "shelf-glow".
 export const GLOWS = [["off", "Off"], ["subtle", "Subtle"], ["strong", "Strong"]];
 const applyGlow = (g) => { const r = document.documentElement; if (g === "subtle" || g === "strong") r.dataset.glow = g; else delete r.dataset.glow; };
-// Poster tint (Theme > Adjust, for a look with filmColor "blur" or "flat"): how much of the film's color its page and Home take. Device pref "shelf-film-tint".
+// What Cover Flow wears of the film on screen: "blur", "flat", "band" or nothing (looks.js).
+export const flowColorOf = (look) => look.flowColor || look.filmColor;
+// Poster tint (Theme > Adjust, for a look that wears "blur" or "flat" somewhere): how much of the film's color its page, Home and Cover Flow take. Device pref "shelf-film-tint".
 export const FILM_TINTS = { default: "strong", options: [["off", "Off"], ["light", "Light"], ["strong", "Strong"]] };
 // Two-tone looks come light or dark: "light", "dark", or "auto" (follows the phone's appearance).
 export const TONES = [["light", "Light"], ["dark", "Dark"], ["auto", "Match phone"]];
