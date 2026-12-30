@@ -5,10 +5,8 @@ import { useState, useEffect, useLayoutEffect, useRef, memo } from "react";
 import { img } from "../services/tmdb.js";
 import { preloadFilm } from "../services/images.js";
 import { useOverview } from "../services/film-info.js";
-import { useFilmColor } from "../services/poster-colors.js";
 import { useEvent, reduceMotion } from "../hooks.js";
 import { stars, fmtDate, runtimeLabel, peopleLabel } from "../lib.js";
-import { flowColorOf, lookOf, useLookId } from "../theme/registry.js";
 import { Icon, I } from "../components/Icon.jsx";
 import { FilmWash } from "./FilmColor.jsx";
 
@@ -211,8 +209,7 @@ export function Flow({ films, split, onOpen, reset }) {
   const fresh = useRef(true);
   useEffect(() => { if (fresh.current) fresh.current = false; else { lastKey = null; engine.current.rewind(); } }, [reset]);   // the untouched Library starts at its first film
 
-  const film = films[Math.min(at, films.length - 1)], kind = flowColorOf(lookOf(useLookId()[0]));
-  const color = useFilmColor(kind === "band" ? rested?.posterPath : null);
+  const film = films[Math.min(at, films.length - 1)];
   const marks = [];
   if (split && films.length >= 20) films.forEach((f, i) => { const id = split.of(f); if (marks[marks.length - 1]?.id !== id) marks.push({ id, i }); });
   const here = marks.filter((m) => m.i <= at).pop();
@@ -233,7 +230,7 @@ export function Flow({ films, split, onOpen, reset }) {
   return (
     <>
       <FilmWash film={rested || film} live={wash} />
-      <div className={"flow" + (kind === "band" ? " band" : "")} ref={root} style={color ? { "--film-color": color } : undefined}>
+      <div className="flow" ref={root}>
         <div className="flow-stage" ref={stage} aria-hidden="true" />
         <div className="flow-scroller" ref={scroller} data-key={film.key} tabIndex={0} role="group" aria-label={`${film.name} (${film.year}), ${at + 1} of ${films.length}. Swipe for more, tap to turn over`}
           onPointerDown={() => preloadFilm(film)} onClick={tap} onKeyDown={onKey}><Track n={films.length} /></div>

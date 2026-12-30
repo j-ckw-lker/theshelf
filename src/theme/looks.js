@@ -3,19 +3,19 @@
 // Looks: whole visual identities (color, type, shape, a little copy), applied as html[data-look]: Now Playing in themes.css,
 // the handoff looks generated into looks.css. Retired looks live in archive/looks/ and, for share cards only, theme/card-looks.js.
 export const LOOKS = {
-  colorfield:  { name: "Colorfield", brand: ["The", "Shelf"], another: "Pick another", bar: "#174a3e", darkBar: "#000000", filmColor: "band" },
+  colorfield:  { name: "Colorfield", brand: ["The", "Shelf"], another: "Pick another", bar: "#174a3e", darkBar: "#000000", filmColor: "band", flowColor: "blur" },
   softfocus:   { name: "Soft Focus", brand: ["The", "Shelf"], another: "Pick another", bar: "#14141f", filmColor: "blur" },
   nowplaying:  { name: "Now Playing", brand: ["The", "Shelf"], another: "Shuffle", bar: "#121212", filmColor: "flat" },
   glasshouse:  { name: "Glasshouse", brand: ["The", "Shelf"], another: "Pick another", bar: "#0e0f12", filmColor: "blur", filmFoot: true },
   nightcap:    { name: "Nightcap", brand: ["The", "Shelf"], another: "Pick another", bar: "#170a10", flowColor: "blur" },
   drivein:     { name: "Drive-In", brand: ["The", "Shelf"], another: "Pick another", bar: "#0e0d19", flowColor: "blur" },
-  videoclub:   { name: "Video Club", brand: ["the", "shelf"], another: "Pick another", bar: "#22382b", darkBar: "#000000", tileTitles: true, flowColor: "band" },
+  videoclub:   { name: "Video Club", brand: ["the", "shelf"], another: "Pick another", bar: "#22382b", darkBar: "#000000", tileTitles: true, flowColor: "blur" },
   outpost:     { name: "Outpost", brand: ["The", "Shelf"], another: "Pick another", bar: "#050b16", sharp: true },
   reference:   { name: "Reference", brand: ["The", "Shelf"], another: "Pick another", bar: "#0b0c0d", sharp: true, flowColor: "flat" },
 };
 // filmColor: where a look wears the film's own color (features/FilmColor.jsx): the band under Home's banner, or the film page, either flat
 // or as a blur of the poster.
-// flowColor: the same for the Library's Cover Flow alone, in looks that keep their own color everywhere else. Outpost has neither: its aurora is its light.
+// flowColor: the same for the Library's Cover Flow alone, where it differs. Outpost has neither: its aurora is its light.
 // filmFoot: that light goes out partway down the film page and comes back at its foot.
 // tileTitles: Home's shelves name each film where the others give its year.
 // sharp: square corners; the Theme page lists these looks after the round ones.

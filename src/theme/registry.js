@@ -30,7 +30,7 @@ export const withAccent = (raw, look, v) => Object.entries({ ...accentMapOf(raw)
 // Glow (Theme > Adjust): the light of the retired Halation look as a setting, on dark pages only (glow.css). Device pref "shelf-glow".
 export const GLOWS = [["off", "Off"], ["subtle", "Subtle"], ["strong", "Strong"]];
 const applyGlow = (g) => { const r = document.documentElement; if (g === "subtle" || g === "strong") r.dataset.glow = g; else delete r.dataset.glow; };
-// What Cover Flow wears of the film on screen: "blur", "flat", "band" or nothing (looks.js).
+// What Cover Flow wears of the film on screen: "blur", "flat" or nothing (looks.js).
 export const flowColorOf = (look) => look.flowColor || look.filmColor;
 // Poster tint (Theme > Adjust, for a look that wears "blur" or "flat" somewhere): how much of the film's color its page, Home and Cover Flow take. Device pref "shelf-film-tint".
 export const FILM_TINTS = { default: "strong", options: [["off", "Off"], ["light", "Light"], ["strong", "Strong"]] };

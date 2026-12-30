@@ -193,7 +193,7 @@ img { display: block; }
 .flow-veil { background: #000; }
 html[data-page="light"] .flow-veil { background: var(--bg); }
 .flow-floor { position: absolute; left: 0; top: calc(100% + 3px); width: 100%; height: 26%; border-radius: var(--radius-poster) var(--radius-poster) 0 0; }
-html[data-page="light"] .flow:not(.band) .flow-floor { filter: opacity(0.5); }   /* dark type sits on it */
+html[data-page="light"] .flow-floor { filter: opacity(0.5); }   /* dark type sits on it */
 .flow-words { position: absolute; left: 24px; right: 24px; top: calc(var(--flow-y) + var(--flow-h) + 22px); display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; pointer-events: none; transition: opacity 0.2s; }
 .flow-words > * { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .flow-words strong { font-family: var(--font-display); font-size: 22px; line-height: 27px; }
@@ -213,11 +213,7 @@ html[data-page="light"] .flow:not(.band) .flow-floor { filter: opacity(0.5); }  
 .flow-back dt { flex: none; color: var(--label-2); }
 .flow-back dd { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .flow-back .btn { flex: none; height: 44px; }
-/* A look with a band of the film's color (Colorfield) stands the posters on it */
-.flow.band::before { content: ""; position: absolute; inset: calc(var(--flow-y) + var(--flow-h) + 1px) calc(50% - 50vw) 0; max-width: 560px; margin: auto; background: hsl(var(--film-color, 0 0%) 25%); transition: background-color 0.35s; }
-.page:has(~ .film-wash.live:not(.flat)) .lib-count, .film-wash.live:not(.flat) ~ .flow :is(.flow-words, .flow-rail) span:not(.on) { color: rgba(255, 255, 255, 0.86); }
-.flow.band .flow-words strong, .flow.band .flow-words em, .flow.band .flow-rail .on { color: #fff; }
-.flow.band :is(.flow-words, .flow-rail) span:not(.on) { color: rgba(255, 255, 255, 0.8); }
+html[data-page="dark"] .page:has(~ .film-wash.live:not(.flat)) .lib-count, html[data-page="dark"] .film-wash.live:not(.flat) ~ .flow :is(.flow-words, .flow-rail) span:not(.on) { color: rgba(255, 255, 255, 0.86); }
 
 .rail { position: fixed; z-index: 5; right: max(4px, calc(50% - 276px)); top: calc(var(--top) + 12px); bottom: calc(var(--tabbar) + 12px); display: flex; flex-direction: column; justify-content: center; align-items: center; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
 .rail.on { opacity: 1; }
@@ -306,6 +302,11 @@ html[data-look] .film-wash.live { z-index: 0; height: 100vh; height: 100dvh; -we
 .film-wash.live canvas { height: calc((100% + 120px) / 10); filter: saturate(var(--rich, 1.5)); }   /* Flow.jsx draws it already soft and dark */
 html[data-look] .film-wash.live.light { --least: 0.7; --most: 0.7; }
 html[data-look] .film-wash.live.strong { --least: 1; --most: 1; }
+/* On a light page it's a pale wash instead: the darks are lifted, so the page stays light and its dark type reads. */
+html[data-page="light"] .film-wash.live canvas { filter: brightness(1.6) saturate(2.6) contrast(0.42) brightness(1.75); }
+html[data-page="light"] :is(.page:has(~ .film-wash.live), .film-wash.live ~ .flow) { --label-2: var(--label); --accent-text: color-mix(in srgb, var(--accent) 60%, #000); --star: var(--accent-text); }
+html[data-page="light"] .film-wash.live.light { --least: 0.38; --most: 0.38; }
+html[data-page="light"] .film-wash.live.strong { --least: 0.6; --most: 0.6; }
 html[data-look] .film-wash.live.flat { -webkit-mask-image: linear-gradient(#000, transparent 92%); mask-image: linear-gradient(#000, transparent 92%); }
 .film-wash.flat { transition: background-color 0.35s, opacity 0.35s; }
 .film-wash.flat.colored { background-color: hsl(var(--film-color) 23%); }

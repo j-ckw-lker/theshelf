@@ -88,8 +88,8 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
 - The film's own color (`filmColor` in looks.js, drawn by `features/FilmColor.jsx`, read by `useFilmColor` in services/poster-colors.js): Colorfield's band under
   the Home banner, Now Playing's film page (flat), Soft Focus's and Glasshouse's film page (blurred poster), and Home in all three (blurred banner). Theme → Poster tint Off / Light / Strong
   (device pref `shelf-film-tint`) sets the strength of all of them.
-  Each strength is a `--most` and a `--least` (styles.css, Glasshouse's own in gen-looks.py): `useFilmDim` holds pale pictures back toward the least, so text stays readable. Cover Flow reads `flowColor` first (looks.js): Nightcap and Drive-In blur,
-  Reference flat, Video Club band, there only. Outpost has none, its aurora is its light.
+  Each strength is a `--most` and a `--least` (styles.css, Glasshouse's own in gen-looks.py): `useFilmDim` holds pale pictures back toward the least, so text stays readable. Cover Flow reads `flowColor` first (looks.js): Colorfield, Video Club, Nightcap and Drive-In blur,
+  Reference flat, there only; on a light page it's a pale wash (`data-page="light"` rules in styles.css). Outpost has none, its aurora is its light.
   Glasshouse's comes back at the foot of the film page (`FilmFoot`, `filmFoot` in looks.js), dimmed for pale posters (`useFilmDim`) so the text there stays readable.
   Grey pictures keep the look's own color. Film tile shadows are the `--tile-shadow` variable, so the "this film" and "tonight" rings always win.
 - While a page is open (`.under.parked`) the Library wall drops its shadows: Safari's engine redraws the wall as a film page slides, and shadows are most of that.
