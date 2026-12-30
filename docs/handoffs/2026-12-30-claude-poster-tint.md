@@ -10,9 +10,9 @@ Branch `claude/project-thread-wb5bs6`, on top of bfffcf1. Jack asked for a stron
 
 Checked: unit tests, flows.cjs, before/after shots of all looks, and real posters (Alien, Suspiria, Fargo, Vertigo, Audition). Not checked on Jack's iPhone.
 
-## Follow-up the same day (Jack: "dont like the sharp cuttof", "same with video club", Glasshouse "too far")
+## Follow-up the same day (Jack: "dont like the sharp cuttof", "same with video club")
 
 - Colorfield and Video Club: Cover Flow's solid band is gone, both wear the blurred poster like the others. The band code is out of Flow.jsx (Home's band under Colorfield's banner stays).
 - Light pages get a pale wash (darks lifted with a filter) with dark type, stars and links; on dark pages pale posters are held back. Both looks now have the Poster tint row.
-- Glasshouse's strengths are halfway between the old ones and that morning's.
+- Glasshouse is unchanged here; evening it out between films is separate work.
 - Checked: unit tests, flows.cjs, before/after shots of all looks, real posters. Not on Jack's iPhone.
