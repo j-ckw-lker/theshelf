@@ -67,8 +67,8 @@ export function useFilmColor(path) {
 // How much of its full strength a picture's light may keep behind text: pale posters wash the text out, so the paler, the less (0 to 1).
 const dimOf = ([, , light]) => Math.min(1, 35 / Math.max(light, 1));
 // And how far to calm its color, for a look that turns the color up (Glasshouse): a poster that's red from edge to edge shouts where one with a
-// splash of red glows. Tuned over all 579 posters: about 6 in 10 keep everything, and the loudest end up near what the look wore before it was turned up.
-export const calmOf = (c) => Math.min(1, Math.max(0.65, 3.4 / (Math.max(0.64, dimOf(c)) * Math.sqrt(Math.max(c[1], 1)))));
+// splash of red glows. Tuned over all 579 posters: about half keep everything, and the loudest end up near what the look wore before it was turned up.
+export const calmOf = (c) => Math.min(1, Math.max(0.65, 3.1 / (Math.max(0.64, dimOf(c)) * Math.sqrt(Math.max(c[1], 1)))));
 // Both, for the style of whatever wears the light. Unread, it waits a little below full strength.
 export function useFilmTint(path) {
   const c = useReading(path);

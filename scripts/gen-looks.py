@@ -337,13 +337,13 @@ html[data-look="glasshouse"] .film-wash.live canvas { transition: filter 0.35s; 
 /* The poster's light again at the foot of a film's page: laid after the page's content and pulled up behind it, so it adds no length */
 html[data-look="glasshouse"] .film-wash.film-foot { position: relative; height: 760px; margin-top: -760px; -webkit-mask-image: linear-gradient(transparent, #000 72%); mask-image: linear-gradient(transparent, #000 72%); }
 html[data-look="glasshouse"] .film-wash.film-foot img { top: auto; bottom: -60px; height: 88px; transform-origin: 0 100%; filter: blur(6px) saturate(var(--rich)) brightness(0.72); }
-html[data-look="glasshouse"] .film-wash.light { --least: max(0.34, 0.4 * var(--calm)); --most: calc(0.64 * var(--calm)); }
-/* --calm (useFilmTint) eases loud posters back, no further than the strength before this look's was turned up */
-html[data-look="glasshouse"] .film-wash.strong { --least: max(0.6, 0.64 * var(--calm)); --most: var(--calm); }
-html[data-look="glasshouse"] .film-wash.live.light { --least: max(0.56, 0.7 * var(--calm)); --most: 0; }
-html[data-look="glasshouse"] .film-wash.live.strong { --least: max(0.8, var(--calm)); --most: 0; }
-html[data-look="glasshouse"] .film-wash.home.light { --least: max(0.5, 0.54 * var(--calm)); --most: calc(0.76 * var(--calm)); }
-html[data-look="glasshouse"] .film-wash.home.strong { --least: max(0.8, 0.82 * var(--calm)); --most: var(--calm); }
+html[data-look="glasshouse"] .film-wash.light { --least: calc(0.4 * var(--calm)); --most: calc(0.64 * var(--calm)); }
+/* --calm (useFilmTint) eases loud posters back, in strength here and in color through --rich */
+html[data-look="glasshouse"] .film-wash.strong { --least: calc(0.64 * var(--calm)); --most: var(--calm); }
+html[data-look="glasshouse"] .film-wash.live.light { --least: calc(0.7 * var(--calm)); --most: 0; }
+html[data-look="glasshouse"] .film-wash.live.strong { --least: var(--calm); --most: 0; }
+html[data-look="glasshouse"] .film-wash.home.light { --least: calc(0.54 * var(--calm)); --most: calc(0.76 * var(--calm)); }
+html[data-look="glasshouse"] .film-wash.home.strong { --least: calc(0.82 * var(--calm)); --most: var(--calm); }
 html[data-look="glasshouse"] .film-wash.film-foot { --least: 0; }
 html[data-look="glasshouse"] .hero:not(.you-hero) { height: calc(var(--top) + 392px); }
 html[data-look="glasshouse"] .hero:not(.you-hero) .hero-bottom { bottom: 22px; }
