@@ -1,12 +1,39 @@
 // Share card designs drawn with the canvas kit (components/sharecard.js): the year's one-sheet and double-feature bills.
 import { cardCanvas, cardHeight, cardPoster, alpha, gridCells } from "../components/sharecard.js";
+import { readable } from "../theme/card-accents.js";
 import { runtimeLabel } from "../lib.js";
 
-// A poster blurred the way every browser can (Safari's canvas has no filter): drawn tiny, then stretched back up.
-function soft(im, w, h, k = 24) {
-  const t = document.createElement("canvas"); t.width = Math.max(2, Math.round(w / k)); t.height = Math.max(2, Math.round(h / k));
-  const tg = t.getContext("2d"); tg.drawImage(im, 0, 0, t.width, t.height);
-  return t;
+// A poster filling a box (cropped, never stretched), blurred the way every browser can (Safari's canvas has no filter): shrunk to
+// a few pixels, then doubled back up, each pass smoothing the last. One big stretch would leave the pixels showing as squares.
+function drawSoft(g, im, x, y, w, h) {
+  const canvas = (cw, ch, src, ...crop) => { const c = document.createElement("canvas"); c.width = cw; c.height = ch; const cg = c.getContext("2d"); cg.imageSmoothingQuality = "high"; cg.drawImage(src, ...crop, 0, 0, cw, ch); return c; };
+  const iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, k = Math.min(iw / w, ih / h), sw = w * k, sh = h * k;
+  let c = canvas(Math.round(w / 4), Math.round(h / 4), im, (iw - sw) / 2, (ih - sh) / 2, sw, sh);
+  const step = (f) => canvas(Math.max(2, Math.round(c.width * f)), Math.max(2, Math.round(c.height * f)), c, 0, 0, c.width, c.height);
+  while (c.width > 16) c = step(0.5);
+  while (c.width < w / 2) c = step(2);
+  g.drawImage(c, x, y, w, h);
+}
+// A column of centered rows: each is measured as it's added, so the whole block's height is known before anything is drawn.
+function column(K, cx) {
+  const { g } = K, rows = []; let h = 0;
+  const col = {
+    get h() { return h; },
+    gap(n) { h += n; return col; },
+    add(n, draw) { const at = h; rows.push((y) => draw(y + at)); h += n; return col; },
+    // A line of type, as tall as its capitals. sp: letter spacing. glow: a color to light it with.
+    text(t, font, color, { sp = 0, glow } = {}) {
+      g.font = font; const cap = g.measureText("H").actualBoundingBoxAscent;
+      return col.add(cap, (y) => {
+        g.save(); g.font = font; g.fillStyle = color; if (glow) { g.shadowColor = glow; g.shadowBlur = 22; }
+        if (sp) K.spaced(t, cx, y + cap, sp, "center"); else K.center(t, cx, y + cap);
+        g.restore();
+      });
+    },
+    rule(w, color) { return col.add(2, (y) => { g.fillStyle = color; g.fillRect(cx - w / 2, y, w, 2); }); },
+    draw(y) { rows.forEach((r) => r(y)); },
+  };
+  return col;
 }
 // Condensed caps, the way a poster's billing block is set: the look's body type squeezed horizontally.
 function billing(K, lines, cx, y, { size = 30, lh = 40, squeeze = 0.74, max = 900, color } = {}) {
@@ -98,77 +125,93 @@ export async function drawYear(st, yr, { style, size = "post", layout = "oneshee
 
 // ── Double features ─────────────────────────────────────────────────────────
 // night: { a, b, title, reasons: [text], start: "7:40 PM", total: minutes, brk: minutes }
+// Both cards are columns measured before they're drawn, so a long title makes the block taller instead of running into the next line.
 export const DOUBLE_LAYOUTS = [["bill", "Double bill"], ["marquee", "Marquee"]];
+const SIGN = "#0d0c0b", LETTERS = "#f4efe6";   // the marquee's board and letters, the same in every look
 export async function drawDouble(night, { style, size = "post", layout = "bill", sc = 1 }) {
   const W = 1080, H = cardHeight(size), story = size === "story";
-  const K = await cardCanvas(style, W, H, sc), { g, P } = K;
-  const { a, b } = night;
-  const [ia, ib] = await Promise.all([a, b].map((f) => (f.posterPath ? cardPoster(f.posterPath, 500) : null)));
-  const name = night.title || "Double feature";
-  const when = [night.start && "STARTS " + night.start, night.total && runtimeLabel(night.total).toUpperCase() + (night.brk ? " WITH A " + night.brk + "-MINUTE INTERMISSION" : " BACK TO BACK")].filter(Boolean).join(" · ");
-  if (layout === "marquee") {
-    // Both posters, softened, behind a lit marquee sign with the titles in letterboard type.
-    [ia, ib].forEach((im, i) => { if (im) { g.save(); g.globalAlpha = 0.9; g.drawImage(soft(im, W / 2, H), i * W / 2, 0, W / 2, H); g.restore(); } });
-    g.fillStyle = alpha(P.bg, 0.55); g.fillRect(0, 0, W, H);
-    const mx = 70, mw = W - 140, mh = story ? 980 : 820, my = (H - mh) / 2 - (story ? 60 : 20);
-    g.fillStyle = "#0d0c0b"; K.rr(mx, my, mw, mh, 26); g.fill();
-    // Bulbs round the edge.
-    g.fillStyle = P.accBg;
-    const bulb = (x, y) => { g.beginPath(); g.arc(x, y, 9, 0, Math.PI * 2); g.fill(); };
-    for (let x = mx + 34; x <= mx + mw - 30; x += 46) { bulb(x, my + 28); bulb(x, my + mh - 28); }
-    for (let y = my + 74; y <= my + mh - 70; y += 46) { bulb(mx + 28, y); bulb(mx + mw - 28, y); }
-    g.save(); g.shadowColor = alpha(P.accBg, 0.7); g.shadowBlur = 22;
-    g.fillStyle = P.accBg; g.font = `700 30px ${P.body}`; K.spaced(story ? "TONIGHT · DOUBLE FEATURE" : "TONIGHT ONLY", W / 2, my + 108, 10, "center");
-    g.restore();
-    // White letterboard rows.
-    const board = (t, y, s) => { g.fillStyle = "#f4efe6"; const sz = K.shrink(t, (z) => K.disp(z), s, mw - 150); K.center(t, W / 2, y); return sz; };
-    const rowH = story ? 170 : 140;
-    let y = my + (story ? 290 : 250);
-    g.strokeStyle = "rgba(255,255,255,0.12)"; g.lineWidth = 2;
-    for (let i = 0; i < 4; i++) { const ly = y + 30 + i * rowH - rowH; g.beginPath(); g.moveTo(mx + 70, ly); g.lineTo(mx + mw - 70, ly); g.stroke(); }
-    board(a.name.toUpperCase(), y, story ? 120 : 104);
-    g.fillStyle = P.accBg; g.font = K.disp(story ? 64 : 56, 700, "italic"); K.center("plus", W / 2, y + rowH * 0.78);
-    board(b.name.toUpperCase(), y + rowH * 1.62, story ? 120 : 104);
-    g.fillStyle = "rgba(244,239,230,0.7)"; g.font = `600 26px ${P.body}`;
-    const yrs = `${a.year}${a.runtime ? " · " + runtimeLabel(a.runtime) : ""}   /   ${b.year}${b.runtime ? " · " + runtimeLabel(b.runtime) : ""}`;
-    K.spaced(yrs, W / 2, y + rowH * 1.62 + 70, 3, "center");
-    if (night.title) { g.fillStyle = P.accBg; g.font = K.disp(44, 600, "italic"); K.center(K.fit(night.title, mw - 160), W / 2, my + mh - 150); }
-    g.fillStyle = "rgba(244,239,230,0.75)"; g.font = `600 24px ${P.body}`; K.spaced(K.fit(when, mw - 160), W / 2, my + mh - 80, 3, "center");
-    g.fillStyle = P.ink; g.font = `600 22px ${P.body}`; K.spaced("THE SHELF", W / 2, H - 56, 8, "center");
-    return K.blob();
-  }
-  // Double bill: the two one-sheets side by side, numbered, with the program's name above and the night below.
-  const pw = story ? 460 : 440, ph = pw * 1.5, gap = 60, x0 = (W - 2 * pw - gap) / 2;
-  const blockH = 100 + 70 + ph + 190 + (night.reasons?.length ? 70 : 0) + 10;   // eyebrow to the night line
-  let y = story ? Math.round((H - blockH) / 2) : 110;
-  g.fillStyle = P.acc; g.font = `700 28px ${P.body}`; K.spaced("A DOUBLE FEATURE", W / 2, y, 9, "center");
-  y += 100;
-  g.fillStyle = P.ink; K.shrink(name, (s) => K.disp(s), story ? 110 : 92, W - 140);
-  K.center(name, W / 2, y);
-  const py = y + 70;
-  [[a, ia], [b, ib]].forEach(([f, im], i) => {
-    const x = x0 + i * (pw + gap);
-    g.save(); g.shadowColor = "rgba(0,0,0,0.35)"; g.shadowBlur = 40; g.shadowOffsetY = 16; g.fillStyle = P.bg2; K.rr(x, py, pw, ph, 14); g.fill(); g.restore();
-    K.poster(im, x, py, pw, ph, 14, f.name);
-    // Running order.
-    g.fillStyle = P.accBg; g.beginPath(); g.arc(x + 44, py + 44, 28, 0, Math.PI * 2); g.fill();
-    g.fillStyle = P.bg; g.font = `800 32px ${P.body}`; K.center(String(i + 1), x + 44, py + 56);
-    g.fillStyle = P.ink; g.font = K.disp(40, 700);
-    const lines = K.wrap(f.name, x, py + ph + 64, pw, 46, 2);
-    g.fillStyle = P.dim; g.font = `500 28px ${P.body}`; g.fillText([f.year, runtimeLabel(f.runtime)].filter(Boolean).join(" · "), x, py + ph + 64 + lines * 46 + 4);
-  });
-  // The ampersand between them.
-  const ay = py + ph / 2;
-  g.fillStyle = P.bg; g.beginPath(); g.arc(W / 2, ay, 50, 0, Math.PI * 2); g.fill();
-  g.fillStyle = P.acc; g.font = K.disp(72, 700, "italic"); K.center("&", W / 2, ay + 25);
-  let fy = py + ph + 190;
-  if (night.reasons?.length) {
-    g.fillStyle = P.ink; g.font = K.disp(36, 500, "italic");
-    K.center(K.fit(night.reasons.slice(0, 2).join(" · ").replace(/^\w/, (c) => c.toUpperCase()), W - 160), W / 2, fy);
-    fy += 70;
-  }
-  g.fillStyle = P.rule; g.fillRect(140, fy - 36, W - 280, 2);
-  g.fillStyle = P.acc; g.font = `700 24px ${P.body}`; K.spaced(K.fit(when, W - 160), W / 2, fy + 10, 4, "center");
-  g.fillStyle = P.dim; g.font = `600 22px ${P.body}`; K.spaced("THE SHELF", W / 2, H - 56, 8, "center");
+  const K = await cardCanvas(style, W, H, sc);
+  const films = [night.a, night.b];
+  const ims = await Promise.all(films.map((f) => (f.posterPath ? cardPoster(f.posterPath, 500) : null)));
+  const facts = films.map((f) => [f.year, f.runtime && runtimeLabel(f.runtime)].filter(Boolean).join(" · "));
+  const start = night.start && "STARTS " + night.start;
+  const length = night.total && runtimeLabel(night.total).toUpperCase() + (night.brk ? " WITH A " + night.brk + "-MINUTE INTERMISSION" : " BACK TO BACK");
+  (layout === "marquee" ? drawMarquee : drawBill)(K, { night, ims, facts, start, length, story });
   return K.blob();
+}
+
+// Marquee: both posters, softened, behind a lit sign with the titles in letterboard type.
+function drawMarquee(K, { night, ims, facts, start, length, story }) {
+  const { g, P, W, H } = K, cx = W / 2;
+  ims.forEach((im, i) => im && drawSoft(g, im, i * cx, 0, cx, H));
+  g.fillStyle = alpha(P.bg, 0.55); g.fillRect(0, 0, W, H);
+  const mw = W - 140, mx = 70, inner = mw - 170, lit = readable(P.accBg, SIGN), quiet = alpha(LETTERS, 0.72), line = alpha(LETTERS, 0.16);
+  const body = (weight) => (s) => `${weight} ${s}px ${P.body}`;
+  const type = K.titles([night.a, night.b].map((f) => f.name.toUpperCase()), (s) => K.disp(s), inner, story ? [[1, 120, 76], [2, 104, 60], [3, 72, 32]] : [[1, 104, 68], [2, 88, 54], [3, 60, 30]]);
+  const col = column(K, cx), small = story ? 30 : 26, air = story ? 1.35 : 1;
+  const film = (i) => {
+    type.lines[i].forEach((t, n) => { if (n) col.gap(type.size * 0.36); col.text(t, K.disp(type.size), LETTERS); });
+    if (facts[i]) col.gap(30 * air).text(facts[i], body(600)(small), quiet, { sp: 3 });
+  };
+  col.text(story ? "TONIGHT · DOUBLE FEATURE" : "TONIGHT ONLY", body(700)(30), lit, { sp: 10, glow: alpha(lit, 0.7) }).gap(34 * air).rule(inner, line).gap(56 * air);
+  film(0);
+  // "plus", with a rule running out to either side.
+  const plus = K.disp(story ? 60 : 52, 700, "italic");
+  col.gap(46 * air).add(40, (y) => {
+    g.font = plus; g.fillStyle = lit; K.center("plus", cx, y + 32);
+    const half = g.measureText("plus").width / 2 + 34; g.fillStyle = line;
+    g.fillRect(cx - inner / 2, y + 20, inner / 2 - half, 2); g.fillRect(cx + half, y + 20, inner / 2 - half, 2);
+  }).gap(46 * air);
+  film(1);
+  const foot = [start, length].filter(Boolean);
+  if (night.title || foot.length) col.gap(56 * air).rule(inner, line).gap(40 * air);
+  if (night.title) { const s = K.shrink(night.title, (z) => K.disp(z, 600, "italic"), story ? 52 : 44, inner); col.text(night.title, K.disp(s, 600, "italic"), lit).gap(foot.length ? 34 * air : 0); }
+  foot.forEach((t, i) => { const s = K.shrink(t, body(600), small, inner, 18, 3); col.gap(i ? 22 * air : 0).text(t, body(600)(s), i || !start ? quiet : LETTERS, { sp: 3 }); });
+  // The sign is as tall as what's on it.
+  const pad = 96 * air, mh = col.h + pad * 2, my = (H - mh) / 2;
+  g.fillStyle = SIGN; K.rr(mx, my, mw, mh, 26); g.fill();
+  // Bulbs evenly round the edge, one on every corner.
+  const inset = 30, bw = mw - inset * 2, bh = mh - inset * 2, across = Math.round(bw / 46), down = Math.round(bh / 46);
+  const bulb = (x, y) => { g.beginPath(); g.arc(mx + inset + x, my + inset + y, 9, 0, Math.PI * 2); g.fill(); };
+  g.fillStyle = lit;
+  for (let i = 0; i <= across; i++) { bulb((i / across) * bw, 0); bulb((i / across) * bw, bh); }
+  for (let i = 1; i < down; i++) { bulb(0, (i / down) * bh); bulb(bw, (i / down) * bh); }
+  col.draw(my + pad);
+}
+
+// Double bill: the two one-sheets side by side in running order, the night's name and what links them above, the plan below.
+function drawBill(K, { night, ims, facts, start, length, story }) {
+  const { g, P, W, H } = K, cx = W / 2, pw = story ? 470 : 440, ph = pw * 1.5, gap = story ? 40 : 60, x0 = (W - 2 * pw - gap) / 2, wide = 2 * pw + gap;
+  const air = story ? 1.4 : 1, films = [night.a, night.b];
+  const col = column(K, cx);
+  // With no name of its own the card's heading already says "Double feature", so the label over it would only repeat it.
+  if (night.title) col.text("A DOUBLE FEATURE", `700 28px ${P.body}`, P.acc, { sp: 9 }).gap(34 * air);
+  const name = night.title || "Double feature";
+  const head = K.titles([name], (s) => K.disp(s), wide, story ? [[1, 116, 72], [2, 84, 40]] : [[1, 96, 64], [2, 68, 40]]);
+  head.lines[0].forEach((t, n) => col.gap(n ? head.size * 0.36 : 0).text(t, K.disp(head.size), P.ink));
+  if (night.reasons?.length) {
+    const why = night.reasons.slice(0, 2).join(" · ").replace(/^\w/, (c) => c.toUpperCase());
+    col.gap(38 * air).text(why, K.disp(K.shrink(why, (s) => K.disp(s, 500, "italic"), story ? 42 : 38, wide, 24), 500, "italic"), P.acc);
+  }
+  col.gap(56 * air).add(ph, (y) => {
+    films.forEach((f, i) => {
+      const x = x0 + i * (pw + gap);
+      g.save(); g.shadowColor = "rgba(0,0,0,0.35)"; g.shadowBlur = 40; g.shadowOffsetY = 16; g.fillStyle = P.bg2; K.rr(x, y, pw, ph, 14); g.fill(); g.restore();
+      K.poster(ims[i], x, y, pw, ph, 14, f.name);
+    });
+    // The ampersand between them.
+    g.fillStyle = P.bg; g.beginPath(); g.arc(cx, y + ph / 2, 50, 0, Math.PI * 2); g.fill();
+    g.fillStyle = P.acc; g.font = K.disp(72, 700, "italic"); K.center("&", cx, y + ph / 2 + 25);
+  });
+  // Each film's title and facts, centered under its poster. The taller of the two sets the height.
+  const type = K.titles(films.map((f) => f.name), (s) => K.disp(s, 700), pw, story ? [[1, 46, 36], [2, 42, 34], [3, 34, 26]] : [[1, 40, 34], [2, 38, 32], [3, 32, 24]]);
+  const captions = films.map((f, i) => {
+    const c = column(K, x0 + i * (pw + gap) + pw / 2);
+    type.lines[i].forEach((t, n) => c.gap(n ? type.size * 0.5 : 0).text(t, K.disp(type.size, 700), P.ink));
+    return facts[i] ? c.gap(24).text(facts[i], `500 28px ${P.body}`, P.dim) : c;
+  });
+  col.gap(44).add(Math.max(...captions.map((c) => c.h)), (y) => captions.forEach((c) => c.draw(y)));
+  const when = [start, length].filter(Boolean).join(" · ");
+  if (when) col.gap(50 * air).rule(wide, P.rule).gap(38 * air).text(when, `700 ${K.shrink(when, (s) => `700 ${s}px ${P.body}`, story ? 28 : 26, wide, 16, 3)}px ${P.body}`, P.acc, { sp: 3 });
+  col.draw((H - col.h) / 2);
 }

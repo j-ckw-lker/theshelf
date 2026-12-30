@@ -33,8 +33,8 @@ export async function cardCanvas(style, W, H, sc = 1) {
     rr(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); },
     // Cut a line down to a width, with an ellipsis.
     fit(t, max) { let s = String(t); if (g.measureText(s).width <= max) return s; while (g.measureText(s + "…").width > max && s.length > 1) s = s.slice(0, -1); return s.trimEnd() + "…"; },
-    // The biggest font size (down to min) that fits the text in a width. font is a function of the size.
-    shrink(t, font, size, max, min = 18) { do { g.font = font(size); size -= 2; } while (g.measureText(t).width > max && size > min); return size + 2; },
+    // The biggest font size (down to min) that fits the text in a width. font is a function of the size, sp the letter spacing it will be drawn with.
+    shrink(t, font, size, max, min = 18, sp = 0) { const extra = sp * ([...t].length - 1); do { g.font = font(size); size -= 2; } while (g.measureText(t).width + extra > max && size > min); return size + 2; },
     wrap(text, x, y, max, lh, maxLines = 99) {
       const words = String(text).split(/\s+/); let line = "", n = 0;
       for (const w of words) {
@@ -43,6 +43,34 @@ export async function cardCanvas(style, W, H, sc = 1) {
       }
       if (line) { g.fillText(line, x, y + n * lh); n++; }
       return n;
+    },
+    // Titles set as one family: every one at the same size, on as few lines as that allows, its lines about equally long.
+    // steps: [lines allowed, biggest size, smallest size], tried in order; past the last one the final line is cut short.
+    // Returns { size, lines: [[line, …] per title] } and leaves the font set.
+    titles(names, font, max, steps) {
+      const flow = (words, width) => {   // greedy lines, or null when one word alone is too wide
+        const lines = [];
+        for (const w of words) {
+          const t = lines.length ? lines[lines.length - 1] + " " + w : w;
+          if (lines.length && g.measureText(t).width <= width) lines[lines.length - 1] = t;
+          else if (g.measureText(w).width <= width) lines.push(w);
+          else return null;
+        }
+        return lines;
+      };
+      const words = names.map((t) => String(t).split(/\s+/).filter(Boolean));
+      const even = (ws) => {   // narrow the column until it would take another line
+        let best = flow(ws, max);
+        for (let w = max - 10, next; best?.length > 1 && (next = flow(ws, w)) && next.length === best.length; w -= 10) best = next;
+        return best;
+      };
+      for (const [most, big, small] of steps) for (let size = big; size >= small; size -= 2) {
+        g.font = font(size);
+        const lines = words.map(even);
+        if (lines.every((l) => l && l.length <= most)) return { size, lines };
+      }
+      const [most, , size] = steps[steps.length - 1];
+      return { size, lines: words.map((ws) => { const l = even(ws) || [ws.join(" ")]; return [...l.slice(0, most - 1), k.fit(l.slice(most - 1).join(" "), max)].filter(Boolean); }) };
     },
     // Text with letter spacing (canvas letterSpacing where it exists, else drawn a letter at a time). align: left/center/right.
     spaced(t, x, y, sp, align = "left") {
