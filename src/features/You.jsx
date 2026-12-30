@@ -22,7 +22,7 @@ const YouRow = ({ icon, label, value, dot, onClick, plain }) => (
     </span>
   </button>
 );
-export function You({ films, watchLog = {}, programs, sync, onOpen, onPush, reviewCount = 0, copDone = 0, deck = [], deckDays = 7, onDeckRemove, onDeckAll, onDeckOrder }) {
+export function You({ films, watchLog = {}, programs, sync, onOpen, onPush, reviewCount = 0, copDone = 0, deck = [], onDeckRemove, onDeckAll, onDeckOrder }) {
   const yr = String(thisYear());
   // Same source as the Diary: your shelf's history plus every logged or Letterboxd-synced watch, owned or not.
   const watches = useMemo(() => allWatches(films, watchLog), [films, watchLog]);
@@ -59,7 +59,7 @@ export function You({ films, watchLog = {}, programs, sync, onOpen, onPush, revi
           </div>
         </PickInfo>
       </header>
-      <DeckShelf deck={deck} days={deckDays} onOpen={onOpen} onRemove={onDeckRemove} onSeeAll={onDeckAll} onReorder={onDeckOrder} />
+      <DeckShelf deck={deck} onOpen={onOpen} onRemove={onDeckRemove} onSeeAll={onDeckAll} onReorder={onDeckOrder} />
       {recent.length > 0 && (
         <section className="you-recent">
           <div className="dir-sub">

@@ -16,7 +16,6 @@ import { countryName, allCountries, countriesUpdate } from "../data/countries.js
 import { useSwipeBack, useDraft } from "../hooks.js";
 import { stillMount, Sheet } from "../components/Sheet.jsx";
 import { stackClass, SettledProvider, useSettled, useHeld } from "../components/StackPage.jsx";
-import { deckUntil } from "./Deck.jsx";
 import { FilmFoot, FilmWash, useFilmLit } from "./FilmColor.jsx";
 import { FilmReviews } from "./Reviews.jsx";
 import { DateField, StarPicker } from "../components/controls.jsx";
@@ -144,7 +143,7 @@ function FilmTitle({ film }) {
     </h1>
   );
 }
-export function FilmPage({ nav = "in", below = false, onPeek, deckItem, deckDays = 7, onDeckToggle, film, films, watchLog, ix, onNight, onBuildAround, allTags, backLabel, onBack, onOpen, onPerson, onUpdate, onLog, onUnlog, onRemove, onPicker, onAddTag, onRemoveTag, onEditCopy, onEditDetails, feelDefs, onAddFeel, seasonDefs, onAddSeason, reviews = [], onReview }) {
+export function FilmPage({ nav = "in", below = false, onPeek, deckItem, onDeckToggle, film, films, watchLog, ix, onNight, onBuildAround, allTags, backLabel, onBack, onOpen, onPerson, onUpdate, onLog, onUnlog, onRemove, onPicker, onAddTag, onRemoveTag, onEditCopy, onEditDetails, feelDefs, onAddFeel, seasonDefs, onAddSeason, reviews = [], onReview }) {
   const note = useDraft(film.note, (t) => onUpdate(film.key, { note: t }));
   const [newTag, setNewTag] = useState(null);
   const [editTags, setEditTags] = useState(false);
@@ -214,7 +213,7 @@ export function FilmPage({ nav = "in", below = false, onPeek, deckItem, deckDays
         </div>
 
         <div className="film-body">
-          {deckItem && <div className="deck-hint">{deckItem.tonight ? "Pinned for tonight. " : `On deck until ${deckUntil(deckItem, deckDays)}. `}Tap again to take it off.</div>}
+          {deckItem && <div className="deck-hint">{deckItem.tonight ? "Pinned for tonight. " : "On deck until you watch it. "}Tap again to take it off.</div>}
 
           <Synopsis film={film} onUpdate={onUpdate} />
 

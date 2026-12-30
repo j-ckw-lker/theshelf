@@ -117,7 +117,6 @@ export function Prefs({ finish, setFinish, removed = [], onRestore, blocked = []
   const [brk, setBrk] = usePref("shelf-break-min", 15);
   const [countDigital, setCountDigital] = usePref("shelf-count-digital", false);
   const [hideSell, setHideSell] = usePref("shelf-hide-sell", false);
-  const [deckDays, setDeckDays] = usePref("shelf-deck-days", 7);
   const sellRemoved = useHiddenTags()[0].includes("sell");
   const [services] = useServices();
   const [servicesOpen, setServicesOpen] = useState(false);
@@ -142,13 +141,6 @@ export function Prefs({ finish, setFinish, removed = [], onRestore, blocked = []
           {blocked.length > 0 && <FilmsCell label="Blocked from shelves" films={blocked} action="Unblock" onAction={onUnblock} />}
         </div>
         <p className="foot pref-foot">Off: Home keeps the same pick all day until you tap Pick another. To block a film from Home's shelves, hold its poster.</p>
-      </section>
-      <section>
-        <div className="section-label caps pref-sec">On deck</div>
-        <div className="you-group">
-          <PickRow label="Films stay on deck" value={deckDays} options={[[3, "3 days"], [5, "5 days"], [7, "7 days"], [10, "10 days"], [14, "14 days"]]} onChange={setDeckDays} />
-        </div>
-        <p className="foot pref-foot">A film also leaves the moment you log a watch of it.</p>
       </section>
       <section>
         <div className="section-label caps pref-sec">Double features</div>

@@ -686,8 +686,7 @@ html[data-look] .film-wash.live.flat { -webkit-mask-image: linear-gradient(#000,
 .deck-shelf .deck-pair { background: var(--bg); }
 .deck-shelf + .deal-head { margin-top: 26px; padding-top: 0; border-top: 0; }
 .deck-shelf + .deal-head > span:first-child { font-size: 12px; font-weight: 600; letter-spacing: 0.9px; text-transform: uppercase; color: var(--label-2); }
-.deck-tile { position: relative; flex-shrink: 0; scroll-snap-align: start; transition: opacity 0.2s; }
-.deck-tile.fading { opacity: 0.5; }
+.deck-tile { position: relative; flex-shrink: 0; scroll-snap-align: start; }
 .deck-tile .shelf-item .poster { transition: box-shadow 0.2s, transform 0.15s; }
 .deck-tile.tonight .shelf-item .poster { box-shadow: 0 0 0 2px var(--accent); }
 .deck-tile.tonight .shelf-item span { color: var(--accent-text); font-weight: 600; }
@@ -719,19 +718,16 @@ html:not([data-look="nowplaying"]) .reordering > [data-pin].lifted:not(.on) { ba
 .deck-tonight { padding: 10px 14px; border-radius: 12px; background: var(--accent-soft); border: 0.5px solid rgba(var(--accent-rgb), 0.45); display: flex; align-items: center; gap: 10px; }
 .deck-tonight .grow { flex: 1; min-width: 0; font-size: 16px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .deck-row { position: relative; display: flex; align-items: center; margin: 0 -20px; padding-right: 12px; }
-.deck-row.fading .deck-row-main { opacity: 0.6; }
 .deck-row-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 0 0 0 20px; text-align: left; }
 .deck-row-main .body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 11px 0; border-bottom: 0.5px solid var(--rule-soft); }
 .deck-row-main .title { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .deck-row-main .meta { font-size: 13px; color: var(--label-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .deck-row-main .meta.small { font-size: 12px; }
-.deck-row-main .meta.accent { color: var(--accent-text); }
 .deck-thumb { flex-shrink: 0; border-radius: 4px; }
 .deck-thumb .poster.thumb { width: 44px; }
 .deck-thumb.on .poster { box-shadow: 0 0 0 2px var(--accent); }
 .deck-ib { width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center; color: var(--label-3); flex-shrink: 0; }
 .deck-ib.on { color: var(--accent); }
-.deck-keep { height: 32px; padding: 0 12px; border-radius: 16px; border: 0.5px solid rgba(var(--accent-rgb), 0.6); color: var(--accent-text); font-size: 14px; font-weight: 500; flex-shrink: 0; }
 .deck-hint { margin-top: -6px; font-size: 13px; color: var(--label-2); }
 .deck-add-list { margin: 0 -20px; }
 .deck-add-list .film-row { padding-right: 16px; }

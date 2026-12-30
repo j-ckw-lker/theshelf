@@ -163,14 +163,13 @@ export default function App() {
   const [copyEdit, setCopyEdit] = useState(null);
   const [detailsFor, setDetailsFor] = useState(null);
 
-  // On deck: what's still in the running this week. Films drop off once watched, or after the chosen number of days.
-  const [deckDays] = usePref("shelf-deck-days", 7);
+  // On deck: what you might watch next. A film stays until you take it off or watch it (deck.js).
   const lastWatch = useMemo(() => lastWatchOf(D.cop), [D.cop]);
   const deck = useMemo(() => {
     const today = todayISO();
-    return liveDeck(D.deck, byKey, deckDays, lastWatch)
+    return liveDeck(D.deck, byKey, lastWatch)
       .map((x) => ({ ...x, tonight: x.tonight === today, f: byKey.get(x.key) }));
-  }, [D.deck, byKey, deckDays, lastWatch, home.date]);
+  }, [D.deck, byKey, lastWatch, home.date]);
   useEffect(() => {
     const live = new Set(deck.map((x) => x.key));
     const gone = new Set(D.deck.map((x) => x.key).filter((k) => !live.has(k))); // only these: a film that just changed key is new to the list
@@ -194,7 +193,7 @@ export default function App() {
     D.toggleDeck(f.key, lastWatch(f));
     if (quiet) return;
     if (on) showToast({ text: f.name + " is off deck" });
-    else showToast({ text: `${f.name} is on deck · ${filmsWord(deck.length + 1)} this week`, action: "View", go: "deck" });
+    else showToast({ text: `${f.name} is on deck · ${filmsWord(deck.length + 1)} up next`, action: "View", go: "deck" });
   };
   const pinDeck = (x) => D.pinTonight(x.tonight ? null : x.key);
   const removeFilm = (f) => {
@@ -356,8 +355,8 @@ export default function App() {
 
   // The pages the stack can hold, by kind, each given its stack entry. Any other kind is a list of films (ListPage).
   const PAGES = {
-    deck: () => <DeckPage deck={deck} days={deckDays} pair={deckPair} finish={finish} onOpen={openFilm} onPin={pinDeck} onRemove={onDeckRemoveE}
-      onKeep={(x) => D.keepDeck(x.key)} onReorder={onDeckOrderE} onMenu={setPress} onAdd={() => setDeckAdd(true)} onPair={setNight} />,
+    deck: () => <DeckPage deck={deck} pair={deckPair} finish={finish} onOpen={openFilm} onPin={pinDeck} onRemove={onDeckRemoveE}
+      onReorder={onDeckOrderE} onMenu={setPress} onAdd={() => setDeckAdd(true)} onPair={setNight} />,
     wrapped: () => <Wrapped films={films} watchLog={D.watchLog} onOpen={openFilm} onPerson={onPerson} onBackup={() => pushList({ kind: "backup", label: "Backup & sync" })} onCollage={openCollage} />,
     collage: (e) => <Collage films={films} watchLog={D.watchLog} init={e.init} />,
     reviews: () => <ReviewsPage reviews={reviews} byKey={byKey} onOpenFilm={openFilm} onOpenReview={(r) => setReviewing({ key: r.key, id: r.id })} />,
@@ -388,7 +387,7 @@ export default function App() {
       </main>
       <main hidden={tab !== "library"}>{built("library") && <LibraryTab films={films} pins={D.pins} onPin={onPinE} onPinOrder={onPinOrderE} feels={feels} seasons={seasons} onOpen={openFilmE} onAdd={onAddE} searchFocus={searchFocus} onFocused={onFocusedE} reset={libReset} />}</main>
       <main hidden={tab !== "you"}>{built("you") && <YouTab films={shelfFilms} watchLog={D.watchLog} programs={D.programs} sync={sync} onOpen={openFilmE} onPush={onPushE} reviewCount={postedCount} copDone={copDone(D.cop)}
-        deck={deck} deckDays={deckDays} onDeckRemove={onDeckRemoveE} onDeckAll={onDeckAllE} onDeckOrder={onDeckOrderE} />}</main>
+        deck={deck} onDeckRemove={onDeckRemoveE} onDeckAll={onDeckAllE} onDeckOrder={onDeckOrderE} />}</main>
       </div>
       <div className={"nav-dim" + (covered ? " on" : "")} aria-hidden="true" />
       {tab === "library" && !top && <BackToTop key={tab} />}
@@ -409,7 +408,7 @@ export default function App() {
         if (!f) return null;
         return (
           <FilmPage key={depth + ":" + e} nav={nav} below={below} onPeek={setPeek}
-            deckItem={deck.find((x) => x.key === f.key)} deckDays={deckDays} onDeckToggle={toggleDeck} film={f} films={films} watchLog={D.watchLog} ix={ix} onNight={setNight} onBuildAround={buildAround}
+            deckItem={deck.find((x) => x.key === f.key)} onDeckToggle={toggleDeck} film={f} films={films} watchLog={D.watchLog} ix={ix} onNight={setNight} onBuildAround={buildAround}
             allTags={allTags} onAddTag={D.addTag} onRemoveTag={D.removeTag} feelDefs={feels} onAddFeel={D.feels.add} seasonDefs={seasons} onAddSeason={D.seasons.add}
             onEditCopy={(c) => setCopyEdit({ key: f.key, copy: c })} onEditDetails={() => setDetailsFor(f.key)} backLabel={label} onBack={back} onOpen={openFilm} onPerson={onPerson}
             onUpdate={D.updateFilm} onLog={logFilm} onUnlog={D.unlogWatch} onRemove={removeFilm} onPicker={(t) => setPicking({ key: f.key, tab: t })}

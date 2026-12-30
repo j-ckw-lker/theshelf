@@ -10,19 +10,12 @@ import { Poster } from "../components/Poster.jsx";
 import { Sheet } from "../components/Sheet.jsx";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-// On its last day. Decks of a day or two never say so: every film would.
-const leavingSoon = (it, days) => days > 2 && dayDiff(it.added) >= days - 1;
-const deckAge = (it, days, long) => {
+const deckAge = (it, long) => {
   const d = dayDiff(it.added);
-  if (leavingSoon(it, days)) return "Leaves tomorrow";
   if (d <= 0) return long ? "Added today" : "Today";
   if (d === 1) return long ? "Added yesterday" : "Yesterday";
   if (d < 7) { const w = WEEKDAYS[dayDate(it.added).getDay()]; return long ? "Added " + w : w; }
   return long ? `Added ${d} days ago` : d + " days";
-};
-export const deckUntil = (it, days) => {
-  const d = dayDate(it.added); d.setDate(d.getDate() + days - 1);
-  return d.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
 };
 const totalRuntime = (list) => { const m = list.reduce((n, x) => n + (x.f.runtime || 0), 0); return m ? runtimeLabel(m) : null; };
 // The strongest double feature hiding in the deck, if there is one worth suggesting.
@@ -49,7 +42,7 @@ function DeckPairCard({ pair, finish, onPair }) {
   );
 }
 // On Home the deck's own pair suggestion stays on the On deck page; Double features is right below.
-export function DeckShelf({ deck, days, onOpen, onRemove, onSeeAll, onReorder }) {
+export function DeckShelf({ deck, onOpen, onRemove, onSeeAll, onReorder }) {
   const [row, setRow] = useState(null);   // the row only exists while the deck has films
   useDragReorder(row, { item: ".deck-tile", skip: ".deck-x", keys: deck.map((x) => x.key), onReorder });
   return (
@@ -57,7 +50,7 @@ export function DeckShelf({ deck, days, onOpen, onRemove, onSeeAll, onReorder })
       <div className="shelf-head">
         <div>
           <h2>On deck</h2>
-          <p className="tnum">{deck.length ? `${filmsWord(deck.length)} · this week` : "Nothing yet"}</p>
+          <p className="tnum">{deck.length ? filmsWord(deck.length) : "Nothing yet"}</p>
         </div>
         <span className="shelf-links">
           <button className="link" onClick={onSeeAll}>See all</button>
@@ -65,19 +58,16 @@ export function DeckShelf({ deck, days, onOpen, onRemove, onSeeAll, onReorder })
       </div>
       {deck.length ? (
         <div className="shelf-row" data-reorder ref={setRow}>
-          {deck.map((x) => {
-            const fading = leavingSoon(x, days);
-            return (
-              <div key={x.key} className={"deck-tile" + (fading ? " fading" : "") + (x.tonight ? " tonight" : "")}>
-                <button className="shelf-item" data-key={x.key} onClick={() => onOpen(x.f)} onPointerDown={() => preloadFilm(x.f)}
-                  aria-label={x.f.name + (x.tonight ? ", picked for tonight" : "")}>
-                  <Poster path={x.f.posterPath} title={x.f.name} size="w185" />
-                  <span className={fading ? "accent" : ""}>{x.tonight ? "Tonight" : deckAge(x, days)}</span>
-                </button>
-                <button className="deck-x" onClick={() => onRemove(x)} aria-label={"Remove " + x.f.name + " from On deck"}><Icon d={I.close} size={12} sw={3} /></button>
-              </div>
-            );
-          })}
+          {deck.map((x) => (
+            <div key={x.key} className={"deck-tile" + (x.tonight ? " tonight" : "")}>
+              <button className="shelf-item" data-key={x.key} onClick={() => onOpen(x.f)} onPointerDown={() => preloadFilm(x.f)}
+                aria-label={x.f.name + (x.tonight ? ", picked for tonight" : "")}>
+                <Poster path={x.f.posterPath} title={x.f.name} size="w185" />
+                <span>{x.tonight ? "Tonight" : deckAge(x)}</span>
+              </button>
+              <button className="deck-x" onClick={() => onRemove(x)} aria-label={"Remove " + x.f.name + " from On deck"}><Icon d={I.close} size={12} sw={3} /></button>
+            </div>
+          ))}
         </div>
       ) : (
         <p className="deck-empty">Empty. Toss films in from any film page, or long-press a poster.</p>
@@ -85,43 +75,34 @@ export function DeckShelf({ deck, days, onOpen, onRemove, onSeeAll, onReorder })
     </section>
   );
 }
-// One section of the On deck page. Hold a film and drag to reorder it within its section; hold and let go for its menu.
-function DeckRows({ title, list, days, leaving, onOpen, onPin, onRemove, onKeep, onReorder, onMenu }) {
+// The On deck page's list. Hold a film and drag to reorder it; hold and let go for its menu.
+function DeckRows({ list, onOpen, onPin, onRemove, onReorder, onMenu }) {
   const [rows, setRows] = useState(null);
-  useDragReorder(rows, { item: ".deck-row", skip: ".deck-ib, .deck-keep", keys: list.map((x) => x.key), onReorder, onHold: onMenu, vertical: true });
+  useDragReorder(rows, { item: ".deck-row", skip: ".deck-ib", keys: list.map((x) => x.key), onReorder, onHold: onMenu, vertical: true });
   return (
     <div data-reorder ref={setRows}>
-      <div className="section-label caps deck-sec">{title}</div>
       {list.map((x) => (
-        <div key={x.key} className={"deck-row" + (leaving ? " fading" : "")}>
+        <div key={x.key} className="deck-row">
           <button className="deck-row-main" data-key={x.key} onClick={() => onOpen(x.f)} onPointerDown={() => preloadFilm(x.f)}>
             <span className={"deck-thumb" + (x.tonight ? " on" : "")}><Poster path={x.f.posterPath} title={x.f.name} size="w92" className="thumb" /></span>
             <span className="body">
               <span className="title">{x.f.name} <span className="muted tnum">{x.f.year}</span></span>
               <span className="meta">{[peopleLabel(x.f.directors), runtimeLabel(x.f.runtime)].filter(Boolean).join(" · ")}</span>
-              <span className={"meta small" + (leaving ? " accent" : "")}>{deckAge(x, days, true)}</span>
+              <span className="meta small">{deckAge(x, true)}</span>
             </span>
           </button>
-          {leaving
-            ? <button className="deck-keep" onClick={() => onKeep(x)}>Keep</button>
-            : <button className={"deck-ib" + (x.tonight ? " on" : "")} onClick={() => onPin(x)} aria-pressed={!!x.tonight} aria-label={(x.tonight ? "Unpin " : "Watch tonight: ") + x.f.name}>
-                <Icon d={I.moon} size={20} sw={2} fill={x.tonight ? "currentColor" : "none"} />
-              </button>}
+          <button className={"deck-ib" + (x.tonight ? " on" : "")} onClick={() => onPin(x)} aria-pressed={!!x.tonight} aria-label={(x.tonight ? "Unpin " : "Watch tonight: ") + x.f.name}>
+            <Icon d={I.moon} size={20} sw={2} fill={x.tonight ? "currentColor" : "none"} />
+          </button>
           <button className="deck-ib" onClick={() => onRemove(x)} aria-label={"Remove " + x.f.name}><Icon d={I.close} size={16} sw={2.6} /></button>
         </div>
       ))}
     </div>
   );
 }
-export function DeckPage({ deck, days, pair, finish, onOpen, onPin, onRemove, onKeep, onReorder, onMenu, onAdd, onPair }) {
+export function DeckPage({ deck, pair, finish, onOpen, onPin, onRemove, onReorder, onMenu, onAdd, onPair }) {
   const tonight = deck.find((x) => x.tonight);
-  const fresh = deck.filter((x) => !leavingSoon(x, days)), fading = deck.filter((x) => leavingSoon(x, days));
   const total = totalRuntime(deck);
-  // A section's new order goes back into the places its films hold in the whole deck; the other section's films stay put.
-  const section = (title, list, leaving) => list.length > 0 && (
-    <DeckRows {...{ title, list, days, leaving, onOpen, onPin, onRemove, onKeep, onMenu }}
-      onReorder={(keys) => { const next = [...keys]; onReorder(deck.map((x) => (list.includes(x) ? next.shift() : x.key))); }} />
-  );
   return (
     <div className="page deck-page">
       <div className="page-head" style={{ flexDirection: "column", alignItems: "flex-start", gap: 4 }}>
@@ -138,11 +119,10 @@ export function DeckPage({ deck, days, pair, finish, onOpen, onPin, onRemove, on
           <button className="link" onClick={() => onPin(tonight)}>Change</button>
         </div>
       )}
-      {deck.length === 0 && <div className="empty">Toss films in from any film page, or long-press a poster anywhere. They leave on their own after {days} days, or the moment you log a watch.</div>}
-      {section("This week", fresh, false)}
-      {section("Leaving soon", fading, true)}
+      {deck.length === 0 && <div className="empty">Toss films in from any film page, or long-press a poster anywhere. They stay until you watch them or take them off.</div>}
+      {deck.length > 0 && <DeckRows {...{ list: deck, onOpen, onPin, onRemove, onReorder, onMenu }} />}
       {pair && <div><div className="section-label caps deck-sec">Makes a night</div><DeckPairCard pair={pair} finish={finish} onPair={onPair} /></div>}
-      {deck.length > 0 && <p className="foot">{deck.length > 1 ? "Hold a film and drag to reorder. " : ""}Films leave on their own after {days} days, or the moment you log a watch. Change that in Preferences.</p>}
+      {deck.length > 0 && <p className="foot">{deck.length > 1 ? "Hold a film and drag to reorder. " : ""}A film stays until you watch it or take it off.</p>}
     </div>
   );
 }

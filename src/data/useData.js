@@ -75,7 +75,6 @@ export function useData() {
       const at = new Map(keys.map((k, i) => [k, i]));
       return [...d].sort((a, b) => (at.get(a.key) ?? keys.length) - (at.get(b.key) ?? keys.length));
     }),
-    keepDeck: (k) => setDeck((d) => d.map((x) => (x.key === k ? { ...x, added: todayISO() } : x))),
     // Only one film is "tonight" at a time; pinning another unpins the first.
     pinTonight: (k) => setDeck((d) => d.map((x) => {
       const { tonight, ...rest } = x;

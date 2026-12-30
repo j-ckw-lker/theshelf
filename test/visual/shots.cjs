@@ -89,6 +89,11 @@ const SCREENS = {
   'details-sheet': async (p) => { await SCREENS['film-facts'](p); await B(p, 'Edit country').click(); await p.waitForTimeout(700); await p.selectOption('#country-sel', 'JP'); },
   'artwork-sheet': async (p) => { await p.click('.hero-title'); await p.waitForTimeout(800); await p.click('button[aria-label="Change banner"]'); },
   deck: async (p) => { await tab(p, 2); await p.click('.deck-shelf .shelf-links .link'); },
+  // Three films on deck: added today, days ago and weeks ago.
+  'deck-shelf': async (p) => { await p.evaluate(() => localStorage.setItem('shelf-deck', JSON.stringify([['Alien|1979', '2026-12-19'], ['12 Angry Men|1957', '2026-12-15'], ['1917|2019', '2026-11-20']].map(([key, added]) => ({ key, added, seen: '9999-12-31' })))));
+    await p.reload({ waitUntil: 'networkidle' }); await tab(p, 2); await p.evaluate(() => document.querySelector('.deck-shelf').scrollIntoView({ block: 'center' })); },
+  'deck-full': async (p) => { await SCREENS['deck-shelf'](p); await p.click('.deck-shelf .shelf-links .link'); },
+  'film-deck': async (p) => { await SCREENS['deck-shelf'](p); await p.click('.deck-tile .shelf-item'); },
   you: async (p) => tab(p, 2), 'you-lower': async (p) => { await tab(p, 2); await wheel(p, 900); },
   theme: you(/^Theme/), preferences: you(/^Preferences/), diary: you(/this year/), stats: you(/^Stats/),
   'year-review': you(/in review/), feels: you(/^Feels/), tags: you(/^Tags & labels/),
