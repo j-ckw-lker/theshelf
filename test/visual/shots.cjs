@@ -2,8 +2,8 @@
 // Every TMDB image and /api call is mocked with generated SVGs, so runs are offline, repeatable and copyright-free.
 //
 //   npx vite build && npx vite preview --port 4173 &          (serve the build you want to test)
-//   node test/visual/shots.cjs themes 4173 out/new colorfield softfocus videoclub:dark ...   Home, shelves, film page, Library per look
-//   node test/visual/shots.cjs cover  4173 out/cov colorfield videoclub:dark ...          ~24 screens per look (sheets, You, Stats...); ONLY=you,film limits it
+//   node test/visual/shots.cjs themes 4173 out/new colorfield softfocus colorfield:dark ...   Home, shelves, film page, Library per look
+//   node test/visual/shots.cjs cover  4173 out/cov colorfield colorfield:dark ...          ~24 screens per look (sheets, You, Stats...); ONLY=you,film limits it
 //   node test/visual/shots.cjs logos  4173 out/logos softfocus colorfield ...            white/black/red/tall logos, banner + film page
 //   node test/visual/shots.cjs intro  4173 out/intro softfocus nowplaying ...           the cold-start intro (every other mode skips it)
 //   GLOW=strong node test/visual/shots.cjs ...   turns on Theme > Glow (subtle|strong); it shows on dark pages only
@@ -11,7 +11,7 @@
 //   node test/visual/shots.cjs glow   4173 out/glow                                     old Halation wearers move to Soft Focus + glow; the Glow row persists
 //   EXTRAS='serif liquid' node test/visual/shots.cjs ...   turns on the look's switches (LOOK_SWITCHES in registry.js)
 //   ENGINE=webkit node test/visual/shots.cjs ...   Safari's engine instead of Chromium (engine.cjs). Compare its shots only with its own
-//   WIDE=1 node test/visual/shots.cjs ...    a laptop window (1440 by 860); only the looks marked `wide` in looks.js show there
+//   WIDE=1 node test/visual/shots.cjs ...    a laptop window (1440 by 860)
 //   TOP=59 node test/visual/shots.cjs ...    fakes the iPhone status-bar inset (--top), which is 0 in Playwright
 //   REAL=1 node test/visual/shots.cjs ...   lets real TMDB art through (needs image.tmdb.org reachable) to judge a look with real posters
 //   node test/visual/shots.cjs diff   out/base out/new                                   pixel diff of same-named PNGs (exit 1 if any differ)
@@ -25,7 +25,7 @@
 const { launch, wheel } = require('./engine.cjs');
 const fs = require('fs'), path = require('path');
 const [, , mode, a1, a2, ...rest] = process.argv;
-const LOOKS_ALL = ['colorfield', 'colorfield:dark', 'softfocus', 'nowplaying', 'videoclub', 'videoclub:dark', 'outpost', 'drivein', 'glasshouse', 'reference', 'nightcap'];
+const LOOKS_ALL = ['colorfield', 'colorfield:dark', 'softfocus', 'nowplaying', 'glasshouse'];
 const FIXED_NOW = Date.UTC(2026, 11, 19, 20, 0, 0); // a Saturday evening: Tonight's pick, shelves and "days ago" never drift
 const hash = (s) => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 const posterSvg = (u) => { const h = hash(u) % 360; return `<svg xmlns="http://www.w3.org/2000/svg" width="342" height="513" viewBox="0 0 342 513"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="hsl(${h},55%,45%)"/><stop offset="1" stop-color="hsl(${(h + 40) % 360},60%,15%)"/></linearGradient></defs><rect width="342" height="513" fill="url(#g)"/><circle cx="171" cy="210" r="90" fill="hsl(${(h + 180) % 360},70%,60%)" opacity=".55"/><text x="24" y="470" font-family="Georgia" font-size="40" fill="#fff">FILM ${hash(u) % 97}</text></svg>`; };
@@ -148,10 +148,10 @@ const SCREENS = {
     const assert = require('node:assert/strict');
     const p = await open(b, port, 'halation');   // a saved look that no longer exists
     try {
-      await p.evaluate(() => { localStorage.setItem('shelf-accents', 'halation:mint,videoclub:teal'); localStorage.removeItem('shelf-glow'); localStorage.setItem('shelf-look', 'halation'); });
+      await p.evaluate(() => { localStorage.setItem('shelf-accents', 'halation:mint,glasshouse:champagne'); localStorage.removeItem('shelf-glow'); localStorage.setItem('shelf-look', 'halation'); });
       await p.reload({ waitUntil: 'networkidle' });
       const st = await p.evaluate(() => [document.documentElement.dataset.look, document.documentElement.dataset.glow, localStorage.getItem('shelf-look'), localStorage.getItem('shelf-accents')]);
-      assert.deepEqual(st, ['softfocus', 'strong', 'softfocus', 'videoclub:teal,softfocus:mint']);
+      assert.deepEqual(st, ['softfocus', 'strong', 'softfocus', 'glasshouse:champagne,softfocus:mint']);
       await shot(p, 'glow--migrated');
       await SCREENS.theme(p);
       await p.getByRole('button', { name: 'Subtle' }).click();

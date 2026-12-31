@@ -851,7 +851,7 @@ html:not([data-look="nowplaying"]) .reordering > [data-pin].lifted:not(.on) { ba
    black lettering white but keeps any banner, outline or second color as its own shape (a flat white silhouette melted Sunset
    Boulevard's banner into a blob). */
 .hero-title img.logo-dark, .film-title img.logo-dark { filter: invert(1) hue-rotate(180deg) drop-shadow(0 2px 12px rgba(0, 0, 0, 0.6)); }
-/* Film page on paper (html[data-page="light"]: the light tone of Video Club and Colorfield): always the real logo art.
+/* Film page on paper (html[data-page="light"]: Colorfield's light tone): always the real logo art.
    Dark enough (ink): as drawn. Middling or pale (white, gold, yellow): its own colors with a dark outline so it holds on paper. Never a silhouette,
    never the name swapped in. */
 html[data-page="light"][data-look] .film-title img.logo-in { filter: drop-shadow(1.5px 0 0 #1b1b1b) drop-shadow(-1.5px 0 0 #1b1b1b) drop-shadow(0 1.5px 0 #1b1b1b) drop-shadow(0 -1.5px 0 #1b1b1b) drop-shadow(0 1px 3px rgba(0, 0, 0, 0.45)); }
@@ -877,8 +877,6 @@ img.logo-in { animation: logo-in 0.35s ease-out; }
 /* Theme page: tiles with a live swatch of each look (light/dark looks split diagonally) */
 .theme-page section + section { margin-top: 10px; }
 .theme-blurb { margin: -4px 4px 12px; font-size: 13px; }
-.theme-shape { margin: 0 4px 10px; font-size: 15px; font-weight: 600; }
-.theme-grid + .theme-shape { margin-top: 24px; }
 .theme-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
 .theme-tile { display: flex; flex-direction: column; gap: 3px; text-align: left; color: var(--label); }
 .tt-frame { position: relative; display: block; aspect-ratio: 16 / 10; border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px rgba(var(--hi-rgb), 0.12); margin-bottom: 6px; transition: box-shadow 0.15s; }

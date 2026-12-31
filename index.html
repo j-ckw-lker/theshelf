@@ -29,7 +29,7 @@
         if (gl === "subtle" || gl === "strong") d.dataset.glow = gl;
         d.dataset.extras = localStorage.getItem("shelf-extras") || "";
         var wide = !!(window.matchMedia && matchMedia("(min-width: 1000px)").matches);
-        var look = lk && Object.prototype.hasOwnProperty.call(L.looks, lk) && (!wide || L.looks[lk][2]) ? lk : L.def, toned = L.toned.indexOf(look) >= 0;
+        var look = lk && Object.prototype.hasOwnProperty.call(L.looks, lk) ? lk : L.def, toned = L.toned.indexOf(look) >= 0;
         var dark = toned && (tn === "dark" || (tn === "auto" && !!(window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches)));
         d.dataset.look = look;
         if (dark) d.dataset.tone = "dark";

@@ -1,0 +1,20 @@
+Cut Dec 31 2026. LOOKS entries (src/theme/looks.js), TONED had videoclub:
+  nightcap:    { name: "Nightcap", brand: ["The", "Shelf"], another: "Pick another", bar: "#170a10", flowColor: "blur" },
+  drivein:     { name: "Drive-In", brand: ["The", "Shelf"], another: "Pick another", bar: "#0e0d19", flowColor: "blur" },
+  videoclub:   { name: "Video Club", brand: ["the", "shelf"], another: "Pick another", bar: "#22382b", darkBar: "#000000", tileTitles: true, flowColor: "blur" },
+  outpost:     { name: "Outpost", brand: ["The", "Shelf"], another: "Pick another", bar: "#050b16", sharp: true },
+  reference:   { name: "Reference", brand: ["The", "Shelf"], another: "Pick another", bar: "#0b0c0d", sharp: true, flowColor: "flat" },
+
+What only these looks used went with them (git show b6bf1de:<file> has it all in place):
+  sharp       square corners. Theme.jsx listed the looks in two groups, "Rounded" and "Squared off".
+  tileTitles  Video Club's shelves named each film where the others give its year. Home.jsx: tileLine(shelf, f, look).
+  wide        looks also offered on a laptop. The five weren't, and a laptop showed Colorfield instead (lookIdOf in registry.js, the third value in
+              vite.config.js's lookBoot, index.html's boot script). A look brought back needs checking in wide.css, or this put back.
+  --card-display  Drive-In's face on share cards (lookPalette). Its stored card palette has it.
+
+THEME_BLURBS (src/theme/registry.js):
+  videoclub: "Parchment and bottle green", outpost: "Aurora over ice", drivein: "Last light, warm amber", reference: "Hi-fi black and ivory", nightcap: "Wine and blush",
+
+src/theme/glow.css, after the --glow rule:
+/* Video Club's --accent is its cream button color; the accent you pick for it is --accent-text. */
+html[data-page="dark"][data-glow][data-look="videoclub"] { --glow: var(--accent-text); }
