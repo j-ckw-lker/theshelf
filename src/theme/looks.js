@@ -7,6 +7,7 @@ export const LOOKS = {
   softfocus:   { name: "Soft Focus", brand: ["The", "Shelf"], another: "Pick another", bar: "#14141f", filmColor: "blur", wide: true },
   nowplaying:  { name: "Now Playing", brand: ["The", "Shelf"], another: "Shuffle", bar: "#121212", filmColor: "flat", wide: true },
   glasshouse:  { name: "Glasshouse", brand: ["The", "Shelf"], another: "Pick another", bar: "#0e0f12", filmColor: "blur", filmFoot: true, wide: true },
+  royale:      { name: "Royale", brand: ["The", "Shelf"], another: "Pick another", bar: "#0a1530", filmColor: "blur" },
   nightcap:    { name: "Nightcap", brand: ["The", "Shelf"], another: "Pick another", bar: "#170a10", flowColor: "blur" },
   drivein:     { name: "Drive-In", brand: ["The", "Shelf"], another: "Pick another", bar: "#0e0d19", flowColor: "blur" },
   videoclub:   { name: "Video Club", brand: ["the", "shelf"], another: "Pick another", bar: "#22382b", darkBar: "#000000", tileTitles: true, flowColor: "blur" },

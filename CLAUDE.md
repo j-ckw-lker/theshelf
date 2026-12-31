@@ -68,7 +68,7 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
   the cloud's newer copy. Bring copies in through `adopt` only. test/sync-client.test.mjs runs the real hooks against a stand-in cloud.
 
 ## Themes
-- Nine looks: Colorfield (default + fallback), Soft Focus, Now Playing, Video Club, and since Dec 25 Outpost, Drive-In, Glasshouse, Reference, Nightcap (dark only). `LOOKS` in `src/theme/looks.js` (name, brand words,
+- Ten looks: Colorfield (default + fallback), Soft Focus, Now Playing, Video Club, since Dec 25 Outpost, Drive-In, Glasshouse, Reference, Nightcap, and since Dec 31 Royale (these six dark only). `LOOKS` in `src/theme/looks.js` (name, brand words,
   "pick another" wording, status-bar colors). Two-tone looks: `TONED` (videoclub, colorfield) get `html[data-tone="dark"]`.
 - Cut looks live in `archive/looks/` (not bundled) with restore steps: Neon, Catalog, Giallo, Technicolor, Noir, After Hours (Dec 18) and Archive,
   Editorial, Gallery, Video store, Terminal, Grindhouse, Halation (Dec 20; still offered on share cards via `card-looks.js`).
@@ -85,6 +85,8 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
 - The five of Dec 25, all in gen-looks.py: `LOOKS` tokens, `TYPE` (their headline sizes), then rules shared by group (PANED see-through panels, SKY a background that stands still, MELT a banner that
   fades into the page) before each look's own block. `sel()` splits on commas, so never hand it an `:is(a, b)`. Glasshouse has no color of its own (the film's picture lights it) and its tab bar floats:
   a sandbox browser draws a ghost of the page through that blur, so judge it on the iPhone. Mockups that lost (Matinee, Storyboard, Badlands, Lagoon) are only in `scripts/mock-looks.css` in git history (Dec 24).
+- Royale (phone only): navy glass, copper lines, maroon velvet. Maroon is 2:1 on navy, so it only ever fills (`--velvet`, cream on it); text, rings and switches are copper. Its page stays navy: the film's light stops partway down.
+  Floating tab bars (Glasshouse, Royale) share the FLOAT rules in gen-looks.py. Its digits come from `fonts/playfair-display-lining.woff2` (gen-lining-figures.py), because the face's own hang below the line.
 - Laptop layout (Dec 31): a window 1000px or wider. `useWide()` / `isWide()` in hooks.js for what is built, `src/theme/wide.css` (loaded last) for how it looks: all of it sits inside one media query, so it can't reach the phone.
   The width is written in three places (hooks.js, wide.css, index.html's boot script). Only looks marked `wide` in looks.js (Colorfield, Soft Focus, Now Playing, Glasshouse) show there; any other saved look shows as Colorfield, and `shelf-look` is left alone.
   Sidebar.jsx replaces the tab bar; the Library puts its search and filters in it through portals. A film opened from the Library sits in a panel beside a wall that stays live (`beside` in App.jsx), `holdWall` keeps the clicked film in place when the columns change, and `roomy` pages have two columns.
