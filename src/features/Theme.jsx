@@ -1,5 +1,6 @@
 // Theme page (You → Theme): look tiles, appearance, accents.
 import { Fragment, useMemo } from "react";
+import { useWide } from "../hooks.js";
 import { usePref } from "../data/prefs.js";
 import { LOOKS, accentOf, flowColorOf, withAccent, TONES, GLOWS, FILM_TINTS, TONED, THEME_BLURBS, ACCENTS, lookPalette, useLookId } from "../theme/registry.js";
 import { Icon, I } from "../components/Icon.jsx";
@@ -30,17 +31,19 @@ export function ThemePage() {
     return out;
   }, [accents]);
   const name = (k) => LOOKS[k].name;
+  const wide = useWide(), system = wide ? "computer" : "phone";
+  const shapes = [["Rounded", false], ["Squared off", true]].map(([label, sharp]) => [label, Object.keys(LOOKS).filter((k) => !!LOOKS[k].sharp === sharp && (LOOKS[k].wide || !wide))]).filter(([, looks]) => looks.length);
   return (
     <div className="page theme-page">
       <div className="page-head"><h1>Theme</h1></div>
       <section>
         <div className="section-label caps pref-sec">Looks</div>
-        <p className="muted theme-blurb">Collage and year-in-review cards can also wear the retired looks.</p>
-        {[["Rounded", false], ["Squared off", true]].map(([label, sharp]) => (
+        <p className="muted theme-blurb">Collage and year-in-review cards can also wear the retired looks.{wide && " Your phone has more themes, and keeps its own choice."}</p>
+        {shapes.map(([label, looks]) => (
           <Fragment key={label}>
-            <h3 className="theme-shape">{label}</h3>
+            {shapes.length > 1 && <h3 className="theme-shape">{label}</h3>}
             <div className="theme-grid">
-              {Object.keys(LOOKS).filter((k) => !!LOOKS[k].sharp === sharp).map((k) => {
+              {looks.map((k) => {
                 const on = current === k;
                 return (
                   <button key={k} className={"theme-tile" + (on ? " on" : "")} aria-pressed={on} onClick={() => setLook(k)}>
@@ -65,7 +68,7 @@ export function ThemePage() {
             <div className="pref-cell pref-stack">
               <span>Appearance</span>
               <div className="seg" role="group" aria-label="Appearance">
-                {TONES.map(([v, l]) => <button key={v} className={(TONES.some((t) => t[0] === tone) ? tone : "light") === v ? "on" : ""} aria-pressed={tone === v} onClick={() => setTone(v)}>{l}</button>)}
+                {TONES.map(([v, l]) => <button key={v} className={(TONES.some((t) => t[0] === tone) ? tone : "light") === v ? "on" : ""} aria-pressed={tone === v} onClick={() => setTone(v)}>{v === "auto" ? "Match " + system : l}</button>)}
               </div>
             </div>
           )}
@@ -84,7 +87,7 @@ export function ThemePage() {
           {darkable && <SegRow label="Glow" value={GLOWS.some((g) => g[0] === glow) ? glow : "off"} options={GLOWS} onChange={setGlow} />}
           <SegRow label="Film titles" value={titles === "text" ? "text" : "logo"} options={[["logo", "Logo"], ["text", "Type"]]} onChange={setTitles} />
         </div>
-        <p className="foot pref-foot">{TONED.has(current) ? "Match phone follows your phone's dark mode. " : ""}{darkable ? "Glow lights the edges of posters and chips in the accent color, on dark pages only. " : ""}{["blur", "flat"].includes(flowColorOf(LOOKS[current])) ? (LOOKS[current].filmColor ? "Poster tint washes Home, film pages and Cover Flow in the film's colors. " : "Poster tint washes Cover Flow in each film's colors. ") : ""}{ACCENTS[current]?.some((a) => a[0] === "film") ? "The rainbow accent takes its color from the film on screen. " : ""}Type sets every film's name in the theme's own font instead of the studio logo. You can also pick a single film's title from its artwork sheet.</p>
+        <p className="foot pref-foot">{TONED.has(current) ? `Match ${system} follows your ${system}'s dark mode. ` : ""}{darkable ? "Glow lights the edges of posters and chips in the accent color, on dark pages only. " : ""}{["blur", "flat"].includes(flowColorOf(LOOKS[current])) ? (LOOKS[current].filmColor ? "Poster tint washes Home, film pages and Cover Flow in the film's colors. " : "Poster tint washes Cover Flow in each film's colors. ") : ""}{ACCENTS[current]?.some((a) => a[0] === "film") ? "The rainbow accent takes its color from the film on screen. " : ""}Type sets every film's name in the theme's own font instead of the studio logo. You can also pick a single film's title from its artwork sheet.</p>
       </section>
     </div>
   );

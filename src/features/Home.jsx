@@ -7,8 +7,9 @@ import { filterTest, activeFilterLabels, dealShelves, filterPicks, toggleFilter 
 import { pinsFor, pinData, pinKey, pinnedOptions } from "../data/pins.js";
 import { pickFrom, markShown } from "../data/picks.js";
 import { seasonActive } from "../data/seasons.js";
-import { logImgProblem, preloadFilm, HERO_SIZES, heroSrcSet, warmHero, whenIdle, logoPng } from "../services/images.js";
+import { logImgProblem, preloadFilm, heroSizes, heroSrcSet, warmHero, whenIdle, logoPng } from "../services/images.js";
 import { warmFilmColor } from "../services/poster-colors.js";
+import { useWide } from "../hooks.js";
 import { accentOf, lookOf, useLookId } from "../theme/registry.js";
 import { Icon, I } from "../components/Icon.jsx";
 import { Poster } from "../components/Poster.jsx";
@@ -168,6 +169,7 @@ export function Home({ films, defs, recipes, filters, setFilters, pins: allPins,
   const refresh = useCallback(() => {
     setHome((h) => ({ ...h, seed: h.seed + 1, more: 0 }));
   }, [setHome]);
+  const wide = useWide();
   const { pull, refreshing, dragging } = usePullToRefresh(refresh, active);
   const lit = useFilmLit(pick?.backdrop);
 
@@ -191,7 +193,7 @@ export function Home({ films, defs, recipes, filters, setFilters, pins: allPins,
               <img key={pick.backdrop + heroRetry} className="hero-img" style={{ objectPosition: "center " + pick.backdropPos }}
                 {...(heroRetry
                   ? { src: img(pick.backdrop, "w780") + "?r=" + heroRetry }   // after a failure: one plain request under a new address, so nothing stale can answer it
-                  : { src: img(pick.backdrop, "w780"), srcSet: heroSrcSet(pick.backdrop), sizes: HERO_SIZES, fetchPriority: "high", decoding: "async" })}
+                  : { src: img(pick.backdrop, "w780"), srcSet: heroSrcSet(pick.backdrop), sizes: heroSizes(), fetchPriority: "high", decoding: "async" })}
                 onError={(e) => { logImgProblem(e.currentTarget.currentSrc || e.currentTarget.src, heroRetry ? "hero retry failed" : "hero"); if (!heroRetry) setFailedHero(pick.backdrop); }} alt="" />
             )}
           </div>
@@ -214,7 +216,7 @@ export function Home({ films, defs, recipes, filters, setFilters, pins: allPins,
           </div>
         </div>
 
-        <div style={{ padding: "6px 20px 0", display: "flex", flexDirection: "column", gap: 14 }}>
+        <div className="tonight">
           {pick && (
             <PickInfo backdrop={pick.backdrop}>
               <div className="pick-meta tnum">
@@ -266,7 +268,7 @@ export function Home({ films, defs, recipes, filters, setFilters, pins: allPins,
             <div className="shelf-row">
               {s.deal.map((f) => (
                 <button key={f.key} data-key={f.key} className="shelf-item" onPointerDown={() => preloadFilm(f)} onClick={(e) => onOpen(f, e)}>
-                  <Poster path={f.posterPath} title={f.name} size={!i ? "w342" : "w185"} />
+                  <Poster path={f.posterPath} title={f.name} size={!i || wide ? "w342" : "w185"} />
                   <span>{tileLine(s, f, look)}</span>
                 </button>
               ))}

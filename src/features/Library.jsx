@@ -4,7 +4,7 @@ import { FORMATS, PACKAGES, pkgsOf } from "../data/copies.js";
 import { seasonOptions } from "../data/seasons.js";
 import { THEMES, feelOptions } from "../data/shelves.js";
 import { countryName } from "../data/countries.js";
-import { usePref, useHiddenTags } from "../data/prefs.js";
+import { usePref, useStored, useHiddenTags } from "../data/prefs.js";
 import { useShelfTest } from "../data/collection.js";
 import { pinsFor, pinKey, pinnedOptions } from "../data/pins.js";
 import { byColor, usePosterColors } from "../services/poster-colors.js";
@@ -17,7 +17,9 @@ import { JumpNav } from "../components/controls.jsx";
 import { useBodyLock, Sheet, stillMount } from "../components/Sheet.jsx";
 import { peopleCache } from "../services/film-info.js";
 import { Flow } from "./Flow.jsx";
-import { useSwipeBack } from "../hooks.js";
+import { createPortal } from "react-dom";
+import { FilmTable } from "./FilmTable.jsx";
+import { useSwipeBack, useWide } from "../hooks.js";
 import { stackClass, BackBar } from "../components/StackPage.jsx";
 
 // One filter model: OR within a group (except Feel, which is AND), AND across groups. The chip row only shows shortcuts into it.
@@ -140,7 +142,8 @@ const SortPick = ({ value, shown = value, onChange }) => (
   </label>
 );
 const isColorSort = (k) => k === "color" || k === "colorcool";
-export function Library({ films: allFilms, pins: allPins, onPin, onPinOrder, feels, seasons, onOpen, onAdd, searchFocus, onFocused, reset }) {
+export function Library({ films: allFilms, pins: allPins, onPin, onPinOrder, feels, seasons, onOpen, onAdd, searchFocus, onFocused, reset, searchSlot, filterSlot, onTyping }) {
+  const wide = useWide();
   // Preferences: digital-only films and films tagged Sell can stay out of the Library unless you go looking.
   const counts = useShelfTest();
   const [sel, setSel] = useState({});
@@ -184,6 +187,13 @@ export function Library({ films: allFilms, pins: allPins, onPin, onPinOrder, fee
   const listTop = useRef(null);
   const inputRef = useRef(null);
   useEffect(() => { if (searchFocus) { inputRef.current?.focus(); onFocused(); } }, [searchFocus]);
+  // On a laptop "/" goes to the search box, from any tab.
+  useEffect(() => {
+    if (!wide) return;
+    const on = (e) => { if (e.key === "/" && !e.target.closest("input, textarea, select") && !document.querySelector(".scrim, .press-scrim")) { e.preventDefault(); inputRef.current?.select(); } };
+    document.addEventListener("keydown", on);
+    return () => document.removeEventListener("keydown", on);
+  }, [wide]);
   // Library tab tapped while open: back to the untouched Library.
   useEffect(() => { if (reset) { setQ(""); setSel({}); setFiltering(false); inputRef.current?.blur(); } }, [reset]);
 
@@ -207,14 +217,24 @@ export function Library({ films: allFilms, pins: allPins, onPin, onPinOrder, fee
     return out;
   }, [list, split]);
 
+  const search = (
+    <label className={"search" + (!wide && flowing && !q ? " tucked" : "")}>
+      <Icon d={I.search} size={16} sw={2.2} />
+      <input ref={inputRef} type="search" value={q} onChange={(e) => { setQ(e.target.value); if (wide) onTyping(); }} placeholder={wide ? "Search the library" : "Title, year or anyone in the credits"} aria-label="Search the library" />
+      {q && <button onClick={() => setQ("")} aria-label="Clear search" style={{ color: "var(--label-2)", display: "grid" }}><Icon d={I.close} size={14} sw={2.4} /></button>}
+      {wide && !q && <kbd>/</kbd>}
+    </label>
+  );
   return (
     <>
-      <div className="page">
+      {searchSlot && createPortal(search, searchSlot)}
+      {filterSlot && createPortal(<SideFilters films={films} withOption={withOption} groups={groups} isOn={isOn} active={active} onToggle={toggle} onReset={() => setSel({})} />, filterSlot)}
+      <div className="page lib-page">
         <div className="page-head">
           <h1>Library</h1>
           <div style={{ display: "flex", gap: 4 }}>
             {flowing
-              ? <button className="icon-btn" onClick={() => inputRef.current.focus()} aria-label="Search"><Icon d={I.search} size={22} sw={1.9} /></button>
+              ? !wide && <button className="icon-btn" onClick={() => inputRef.current.focus()} aria-label="Search"><Icon d={I.search} size={22} sw={1.9} /></button>
               : (
                 <button className={"icon-btn fade-btn" + (seen ? " on" : "")} onClick={toggleFade} aria-pressed={!!seen}
                   aria-label={seen ? "Stop fading watched films" : "Fade watched films"}>
@@ -229,21 +249,17 @@ export function Library({ films: allFilms, pins: allPins, onPin, onPinOrder, fee
             <button className="icon-btn" onClick={onAdd} aria-label="Add a film"><Icon d={I.plus} size={24} sw={2.2} /></button>
           </div>
         </div>
-        <label className={"search" + (flowing && !q ? " tucked" : "")}>
-          <Icon d={I.search} size={16} sw={2.2} />
-          <input ref={inputRef} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Title, year or anyone in the credits" aria-label="Search the library" />
-          {q && <button onClick={() => setQ("")} aria-label="Clear search" style={{ color: "var(--label-2)", display: "grid" }}><Icon d={I.close} size={14} sw={2.4} /></button>}
-        </label>
-        <PinRow surface="library" label="Pinned filters" groups={groups} pinned={pinned} isOn={isOn} onToggle={toggle} onPin={onPin} onPinOrder={onPinOrder} />
+        {!wide && search}
+        {!wide && <PinRow surface="library" label="Pinned filters" groups={groups} pinned={pinned} isOn={isOn} onToggle={toggle} onPin={onPin} onPinOrder={onPinOrder} />}
         <div className="lib-bar">
-          <button className={"chip chip-x filter-btn" + (nActive ? " active" : "")} onClick={() => setFiltering(true)} aria-label={nActive ? `Filter, ${nActive} on` : "Filter"}>
+          {!wide && <button className={"chip chip-x filter-btn" + (nActive ? " active" : "")} onClick={() => setFiltering(true)} aria-label={nActive ? `Filter, ${nActive} on` : "Filter"}>
             <Icon d={I.sliders} size={15} sw={2} />Filter{nActive > 0 && <span className="count tnum">{nActive}</span>}
-          </button>
+          </button>}
           <span className="lib-count tnum">
             {colorProgress ? `Colors ${colorProgress.done}/${colorProgress.of}` : seen ? `${list.filter((f) => seen(f) == null).length} ${due}` : list.length === films.length ? `${list.length} films` : `${list.length} of ${films.length}`}
             {nActive > 0 && <button className="link" onClick={() => setSel({})}>Clear</button>}
           </span>
-          {view === "wall" && nActive === 0 && (
+          {view === "wall" && (wide || nActive === 0) && (
             <span className="density" role="group" aria-label="Poster size">
               {[["Large", 3], ["Medium", 4], ["Small", 5]].map(([l, n]) => (
                 <button key={n} className={cols === n ? "on" : ""} aria-pressed={cols === n} onClick={() => changeCols(n)} aria-label={l + " posters"}>
@@ -272,12 +288,13 @@ export function Library({ films: allFilms, pins: allPins, onPin, onPinOrder, fee
           <div className="wall" style={{ "--cols": cols }} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={onTouchEnd}>
             {sections.flatMap((g) => g.films.map((f, i) => (
               <button key={f.key} data-key={f.key} {...fadeProps(seen, f)} id={split && i === 0 ? "L-" + g.id : undefined} onPointerDown={() => preloadFilm(f)} onClick={(e) => onOpen(f, e)} aria-label={`${f.name} (${f.year})`}>
-                <Poster path={f.posterPath} title={f.name} size={cols >= 5 ? "w185" : "w342"} />
+                <Poster path={f.posterPath} title={f.name} size={cols >= 5 && !wide ? "w185" : "w342"} />
               </button>
             )))}
           </div>
         )}
-        {view === "list" && sections.map((g) => (
+        {view === "list" && wide && list.length > 0 && <FilmTable sections={sections} split={split} sort={byRecent ? "recent" : sort} onSort={setSort} seen={seen} onOpen={onOpen} />}
+        {view === "list" && !wide && sections.map((g) => (
           <div key={g.id}>
             {split && <div className="letter" id={"L-" + g.id}>{split.head(g.id)}</div>}
             {g.films.map((f) => (
@@ -327,16 +344,55 @@ function JumpRail({ split, sections, listTop }) {
     </nav>
   );
 }
-// Everything you can narrow the Library by, in one sheet. Counts are live: each one says
+// Everything you can narrow the Library by: a sheet on a phone, the sidebar on a laptop. Counts are live: each one says
 // how many films you'd see if you tapped it, given everything else that's on.
-function LibraryFilter({ films, withOption, groups, isOn, active, onToggle, onReset, onClose, pins }) {
-  const [more, setMore] = useState({});
-  const shown = films.filter(selTest(active)).length;
-  const counts = useMemo(() => Object.fromEntries(groups.map(([g, , opts]) => {
+const useCounts = ({ films, withOption, groups, active }) => useMemo(() => Object.fromEntries(groups.map(([g, , opts]) => {
     const others = selTest(active, g === "feel" ? null : g); // feel counts include the feels already picked, since each pick narrows
     const base = films.filter(others);
     return [g, Object.fromEntries(opts.map(([k, , t]) => { const list = withOption(g, k); return [k, (list === films ? base : list.filter(others)).filter(t).length]; }))];
   })), [films, withOption, groups, active]);
+// One group's chips, its biggest few until you ask for all of them.
+function FilterChips({ group: [g, , opts], counts, isOn, onToggle, pins }) {
+  const [all, setAll] = useState(false);
+  const cap = all ? Infinity : GROUP_CAP[g] || Infinity;
+  const visible = opts.filter((o, i) => i < cap || isOn(g, o[0]));
+  return (
+    <div className="fchips">
+      {visible.map(([k, l]) => {
+        const n = counts[g][k];
+        return (
+          <button key={k} data-pin={pins && pinKey(g, k)} className={"chip fchip" + (isOn(g, k) ? " on" : "")} aria-pressed={isOn(g, k)} disabled={!n && !isOn(g, k)} onClick={() => onToggle(g, k)}>
+            {pins?.includes(pinKey(g, k)) && <Icon d={I.pin} size={12} sw={2.2} />}{l}<span className="n tnum">{n}</span>
+          </button>
+        );
+      })}
+      {opts.length > visible.length && <button className="chip fchip more" onClick={() => setAll(true)}>All {opts.length}</button>}
+    </div>
+  );
+}
+function SideFilters({ groups, isOn, active, onToggle, onReset, ...rest }) {
+  const counts = useCounts({ groups, active, ...rest });
+  const [open, setOpen] = useStored("shelf-side-filters", ["format", "decade", "genre"]);   // the groups left unfolded, on this device
+  return (
+    <>
+      <div className="side-top"><span>Filters</span>{active.length > 0 && <button className="link" onClick={onReset}>Clear</button>}</div>
+      {groups.map((group) => {
+        const [g, name, opts] = group, on = open.includes(g), n = opts.filter((o) => isOn(g, o[0])).length;
+        return (
+          <section key={g} className="fgroup">
+            <button className="fgroup-head" aria-expanded={on} onClick={() => setOpen(on ? open.filter((x) => x !== g) : [...open, g])}>
+              <h3>{name}</h3>{n > 0 && <span className="accent tnum">{n} on</span>}<Icon d={on ? I.down : I.chev} size={12} sw={2.6} />
+            </button>
+            {on && <FilterChips group={group} counts={counts} isOn={isOn} onToggle={onToggle} />}
+          </section>
+        );
+      })}
+    </>
+  );
+}
+function LibraryFilter({ films, withOption, groups, isOn, active, onToggle, onReset, onClose, pins }) {
+  const shown = films.filter(selTest(active)).length;
+  const counts = useCounts({ films, withOption, groups, active });
   const picked = (g, opts) => opts.filter((o) => isOn(g, o[0])).length;
   return (
     <Sheet title="Filter" onClose={onClose} tall
@@ -344,27 +400,15 @@ function LibraryFilter({ films, withOption, groups, isOn, active, onToggle, onRe
       sub={<JumpNav sections={groups.map(([g, name, opts]) => ["fg-" + g, name, picked(g, opts)])} />}
       foot={<button className="btn btn-primary" onClick={onClose}>{shown ? `Show ${shown} film${shown === 1 ? "" : "s"}` : "No films match"}</button>}>
       <p className="muted pin-hint">Hold a filter to pin it under the search.</p>
-      {groups.map(([g, name, opts]) => {
-        const cap = more[g] ? Infinity : GROUP_CAP[g] || Infinity;
-        const visible = opts.filter((o, i) => i < cap || isOn(g, o[0]));
-        const n = picked(g, opts);
+      {groups.map((group) => {
+        const [g, name, opts] = group, n = picked(g, opts);
         return (
           <section key={g} id={"fg-" + g} className="fgroup">
             <div className="fgroup-head">
               <h3>{name}</h3>
               {n > 1 && <span className="muted">Any of {n}</span>}
             </div>
-            <div className="fchips">
-              {visible.map(([k, l]) => {
-                const n = counts[g][k];
-                return (
-                  <button key={k} data-pin={pinKey(g, k)} className={"chip fchip" + (isOn(g, k) ? " on" : "")} aria-pressed={isOn(g, k)} disabled={!n && !isOn(g, k)} onClick={() => onToggle(g, k)}>
-                    {pins.includes(pinKey(g, k)) && <Icon d={I.pin} size={12} sw={2.2} />}{l}<span className="n tnum">{n}</span>
-                  </button>
-                );
-              })}
-              {opts.length > visible.length && <button className="chip fchip more" onClick={() => setMore((m) => ({ ...m, [g]: true }))}>All {opts.length}</button>}
-            </div>
+            <FilterChips group={group} counts={counts} isOn={isOn} onToggle={onToggle} pins={pins} />
           </section>
         );
       })}
@@ -393,7 +437,7 @@ export function ListPage({ nav = "in", below = false, entry, films, backLabel, o
   const favorite = useMemo(() => (person ? favoriteOf(list) : null), [person, list]);
   const [cols] = useState(() => Math.max(3, Math.min(5, +store.get("shelf-wallcols") || 4)));
   return (
-    <div className={stackClass(nav, below, mountedBelow, " list-page" + (favorite ? " pictured" : ""))} ref={ref} role="dialog" aria-label={entry.label} aria-hidden={below || undefined}>
+    <div className={stackClass(nav, below, mountedBelow, " list-page wall-page" + (favorite ? " pictured" : ""))} ref={ref} role="dialog" aria-label={entry.label} aria-hidden={below || undefined}>
       <div className="film-inner">
         <BackBar label={backLabel} onBack={onBack} />
         {favorite && (

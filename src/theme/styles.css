@@ -127,6 +127,7 @@ img { display: block; }
 .hero-title span { display: block; font-family: var(--font-display); font-size: 32px; line-height: 1.08; font-weight: 800; letter-spacing: 0.2px; text-shadow: 0 2px 16px rgba(0, 0, 0, 0.6); }
 .filter-btn { display: inline-flex; align-items: center; gap: 7px; color: var(--accent-text); font-size: 13px; font-weight: 600; white-space: nowrap; }
 /* One line, always: year, runtime and stars keep their width and the director gives way (ellipsis) when the line is full. */
+.tonight { padding: 6px 20px 0; display: flex; flex-direction: column; gap: 14px; }
 .pick-meta { display: flex; gap: 12px; font-size: 14px; color: var(--label-2); white-space: nowrap; }
 .pick-meta > span { flex: none; }
 .pick-meta > .dir { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }

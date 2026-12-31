@@ -4,8 +4,8 @@ import { useMemo } from "react";
 import { thisYear, fmtDate, stars } from "../lib.js";
 import { preloadFilm } from "../services/images.js";
 import { useWatchArt, useWatchBanner, watchPoster } from "../services/art.js";
-import { getPref } from "../data/prefs.js";
-import { lookOf } from "../theme/registry.js";
+import { useWide } from "../hooks.js";
+import { lookOf, useLookId } from "../theme/registry.js";
 import { Poster, Banner } from "../components/Poster.jsx";
 import { allWatches } from "../data/watches.js";
 import { PickInfo } from "./FilmColor.jsx";
@@ -29,7 +29,8 @@ export function You({ films, watchLog = {}, programs, sync, onOpen, onPush, revi
   const watchedThisYear = useMemo(() => new Set(watches.filter((w) => w.date.startsWith(yr)).map((w) => w.title + "|" + w.year)).size, [watches, yr]);
   const rated = films.filter((f) => f.rating != null);
   const avg = rated.length ? rated.reduce((n, f) => n + f.rating, 0) / rated.length : null;
-  const recent = useMemo(() => watches.slice(0, 4), [watches]);
+  const [look] = useLookId(), wide = useWide();
+  const recent = useMemo(() => watches.slice(0, wide ? 8 : 4), [watches, wide]);
   const art = useWatchArt(recent);   // posters for films that aren't on the shelf
   const go = (kind, label, more) => () => onPush({ kind, label, ...more });
   const openWatch = (w) => (w.film ? onOpen(w.film) : go("diary", "Diary")());
@@ -71,7 +72,7 @@ export function You({ films, watchLog = {}, programs, sync, onOpen, onPush, revi
               <button key={w.id} className="you-recent-item" onPointerDown={() => w.film && preloadFilm(w.film)}
                 onClick={() => openWatch(w)}
                 aria-label={`${w.title}, watched ${fmtDate(w.date)}${w.film ? "" : ", not on your shelf"}`}>
-                <Poster path={watchPoster(w, art)} title={w.title} size="w185" />
+                <Poster path={watchPoster(w, art)} title={w.title} size={wide ? "w342" : "w185"} />
                 <span className="tnum">{fmtDate(w.date).replace(/, \d{4}$/, "")}</span>
                 {w.rating != null && <span className="accent stars-sm rating">{stars(w.rating)}</span>}
               </button>
@@ -90,7 +91,7 @@ export function You({ films, watchLog = {}, programs, sync, onOpen, onPush, revi
       <div>
         <div className="section-label caps" style={{ padding: "0 4px 8px" }}>Settings</div>
         <div className="you-group">
-          <YouRow plain icon={I.palette} label="Theme" value={lookOf(getPref("shelf-look", "")).name} onClick={go("themes", "Theme")} />
+          <YouRow plain icon={I.palette} label="Theme" value={lookOf(look).name} onClick={go("themes", "Theme")} />
           <YouRow plain icon={I.sliders} label="Preferences" onClick={go("prefs", "Preferences")} />
           <YouRow plain icon={I.heart} label="Feels" onClick={go("feels", "Feels")} />
           <YouRow plain icon={I.leaf} label="Seasons" onClick={go("seasons", "Seasons")} />

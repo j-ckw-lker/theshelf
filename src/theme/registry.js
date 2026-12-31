@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { LOOK_ACCENTS } from "./accents.js";
 import { getPref, usePref } from "../data/prefs.js";
+import { isWide, useWide } from "../hooks.js";
 import { LOOKS, TONED, DEFAULT_LOOK } from "./looks.js";
 import { RETIRED_LOOKS } from "./card-looks.js";
 import { cardAccent } from "./card-accents.js";
@@ -10,9 +11,10 @@ import { cardAccent } from "./card-accents.js";
 export { LOOKS, TONED, DEFAULT_LOOK };
 
 export const lookOf = (id) => LOOKS[id] || LOOKS[DEFAULT_LOOK];
-const lookIdOf = (id) => (LOOKS[id] ? id : DEFAULT_LOOK);
-// The saved look, or the default when it was never set or has been retired.
+const lookIdOf = (id) => (LOOKS[id] && (LOOKS[id].wide || !isWide()) ? id : DEFAULT_LOOK);
+// The saved look, or the default when it was never set, has been retired, or isn't one of a laptop's.
 export function useLookId() {
+  useWide();
   const [look, setLook] = usePref("shelf-look", DEFAULT_LOOK);
   return [lookIdOf(look), setLook];
 }
@@ -87,7 +89,7 @@ export function appLookId() {
 export function lookPalette(id) {
   if (RETIRED_LOOKS[id]) return { id, ...RETIRED_LOOKS[id][1] };
   const root = document.documentElement, was = { look: root.dataset.look, tone: root.dataset.tone, accent: root.dataset.accent };
-  const [look, tone] = /-dark$/.test(id || "") ? [id.slice(0, -5), "dark"] : [lookIdOf(id), null];
+  const [look, tone] = /-dark$/.test(id || "") ? [id.slice(0, -5), "dark"] : [LOOKS[id] ? id : DEFAULT_LOOK, null];
   root.dataset.look = look;
   if (tone) root.dataset.tone = tone; else delete root.dataset.tone;
   const acc = accentOf(look);

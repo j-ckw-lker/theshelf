@@ -1,8 +1,14 @@
 // Small React hooks shared across the app.
-import { lazy, useEffect, useRef, useState, useCallback } from "react";
+import { lazy, useEffect, useRef, useState, useCallback, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 
 export const reduceMotion = () => !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+// A laptop-sized window gets the wide layout (theme/wide.css has the same number, and so does index.html). No phone is this wide, even on its side.
+const wideMQ = typeof window !== "undefined" ? window.matchMedia?.("(min-width: 1000px)") : null;
+export const isWide = () => !!wideMQ?.matches;
+const onWide = (fn) => { wideMQ?.addEventListener?.("change", fn); return () => wideMQ?.removeEventListener?.("change", fn); };
+export const useWide = () => useSyncExternalStore(onWide, isWide);
 
 // A callback whose identity never changes but always runs the latest code, so memoized tabs
 // don't re-render just because the parent made a new function.

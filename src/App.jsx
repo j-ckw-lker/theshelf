@@ -11,13 +11,14 @@ import "./theme/themes.css";
 import "./theme/looks.css";
 import "./theme/accents.css";
 import "./theme/glow.css";
+import "./theme/wide.css";
 import { useCollection, isSeedFilm } from "./data/collection.js";
 import { useBackgroundChores } from "./data/chores.js";
 import { useReviews } from "./data/reviews.js";
 import { copDone } from "./data/challenge.js";
 import { lastWatchOf, liveDeck } from "./data/deck.js";
 import { useLetterboxdFeed } from "./services/letterboxd.js";
-import { useEvent, useLongPress, lazyScreen, reduceMotion } from "./hooks.js";
+import { useEvent, useLongPress, lazyScreen, reduceMotion, useWide } from "./hooks.js";
 import { whenIdle } from "./services/images.js";
 import { loadOverviews } from "./services/film-info.js";
 import { pinsFor } from "./data/pins.js";
@@ -28,6 +29,7 @@ import { useLook } from "./theme/registry.js";
 import { Icon, I } from "./components/Icon.jsx";
 import { useBodyLock, lockedY, forgetScroll, setStillMount, setLockedY } from "./components/Sheet.jsx";
 import { BackToTop, PressMenu, Toast } from "./components/controls.jsx";
+import { Sidebar } from "./components/Sidebar.jsx";
 import { StackPage } from "./components/StackPage.jsx";
 import { deckPairOf, DeckPage, DeckAddSheet } from "./features/Deck.jsx";
 import { NO_REVIEWS, ReviewSheet, reviewFilm, ReviewsPage } from "./features/Reviews.jsx";
@@ -235,7 +237,26 @@ export default function App() {
   const top = stack.length ? stack[stack.length - 1] : null;
   const entryName = (e) => (typeof e === "string" ? byKey.get(e)?.name || "Back" : e.label);
   const listSeq = useRef(0);
-  useBodyLock(!!top || !!peek || !!adding || !!picking || showFilters || !!copyEdit || !!detailsFor || !!night || !!press || !!logFor || deckAdd);
+  // A laptop has a sidebar instead of the tab bar, and opens films from the Library in a panel beside the wall, which stays live.
+  // Everywhere else, and once a panel is expanded, a page takes the whole window (`roomy`).
+  const wide = useWide();
+  const [searchSlot, setSearchSlot] = useState(null), [filterSlot, setFilterSlot] = useState(null);
+  const [expanded, setExpanded] = useState(false);
+  const panel = wide && tab === "library" && stack.length > 0, beside = panel && !expanded, roomy = wide && !beside;
+  useEffect(() => { if (!panel) setExpanded(false); }, [panel]);
+  // The wall has fewer columns with the panel open. Keep the film you clicked (or the first one in view) where it was on screen.
+  const held = useRef(null);
+  const holdWall = (key) => {
+    if (!wide || tab !== "library") return;
+    const seen = [...document.querySelectorAll(".under main:not([hidden]) [data-key]")].map((el) => [el, el.getBoundingClientRect()]).filter(([, b]) => b.bottom > 80 && b.top < window.innerHeight);
+    const at = seen.find(([el]) => el.dataset.key === key) || seen[0];
+    held.current = at ? { el: at[0], top: at[1].top } : null;
+  };
+  useLayoutEffect(() => {
+    const h = held.current; held.current = null;
+    if (h?.el.isConnected) window.scrollBy(0, h.el.getBoundingClientRect().top - h.top);
+  }, [panel]);
+  useBodyLock((!!top && !beside) || !!peek || !!adding || !!picking || showFilters || !!copyEdit || !!detailsFor || !!night || !!press || !!logFor || deckAdd);
 
   // Film pages use a plain iOS-style push: the page slides in the instant you tap (no screen snapshot
   // to wait for, unlike a view transition) and slides back out to the right.
@@ -246,8 +267,8 @@ export default function App() {
   const sliding = useRef(null);
   const settle = () => sliding.current?.done();
   const slideOut = (next, what = "page") => {
-    if (reduceMotion()) return setStack(next);
-    const done = () => { clearTimeout(sliding.current.t); sliding.current = null; setStack(next); setLeaving(null); };
+    if (reduceMotion()) { holdWall(top); return setStack(next); }
+    const done = () => { clearTimeout(sliding.current.t); sliding.current = null; holdWall(top); setStack(next); setLeaving(null); };
     setLeaving(what);
     sliding.current = { next, done, t: setTimeout(done, 330) };
   };
@@ -255,6 +276,16 @@ export default function App() {
     settle();
     setStack((s) => (s[s.length - 1] === f.key ? s : [...s, f.key]));
   };
+  // From the Library with its panel open, a film takes the panel over instead of stacking up on the last one.
+  const openFromWall = (f) => {
+    if (!stack.length) { holdWall(f.key); return openFilm(f); }
+    if (!beside) return openFilm(f);
+    settle();
+    if (stack.length === 1 && top === f.key) return;
+    setStillMount(true);
+    setStack([f.key]);
+  };
+  useLayoutEffect(() => setStillMount(false), [stack]);
   const pushList = (entry) => {
     settle();
     setStack((s) => [...s, { ...entry, id: "list:" + ++listSeq.current }]);
@@ -276,7 +307,7 @@ export default function App() {
   const restoreSeq = useRef(0);
   const leaveTab = () => {
     const pages = [...document.querySelectorAll(".film-page:not(.leaving)")].map((el) => el.scrollTop);
-    tabMem.current[tab] = { stack: sliding.current ? sliding.current.next(stack) : stack, y: stack.length ? lockedY : window.scrollY, pages, at: Date.now() };
+    tabMem.current[tab] = { stack: sliding.current ? sliding.current.next(stack) : stack, y: stack.length && !beside ? lockedY : window.scrollY, pages, at: Date.now() };
     settle();
   };
   // Land in tab t: what it remembered if that's recent, otherwise its root (and a clean Library).
@@ -332,7 +363,13 @@ export default function App() {
     D.logWatch(a.key); D.logWatch(b.key);
     if (program) D.saveProgram({ ...program, watched: todayISO() });
   };
-  const openFilmE = useEvent(openFilm);
+  // Typing in the sidebar's search from another tab, or under a page that covers the wall, goes to the Library.
+  const onTypingE = useEvent(() => { if (tab !== "library" || (stack.length && !beside)) searchLibrary(); });
+  const onEscape = useEvent((e) => {
+    if (e.key === "Escape" && stack.length && !e.defaultPrevented && !e.target.closest("input, textarea, select") && !document.querySelector(".scrim, .press-scrim")) back();
+  });
+  useEffect(() => { document.addEventListener("keydown", onEscape); return () => document.removeEventListener("keydown", onEscape); }, []);
+  const openFilmE = useEvent(openFilm), openFromWallE = useEvent(openFromWall);
   const onSeeAllE = useEvent((s) => pushList({ kind: "shelf", label: s.title, test: s.test }));
   const onSearchE = useEvent(searchLibrary);
   const onFiltersE = useEvent((x) => (x === "reset" ? setFilters({}) : setShowFilters(true)));
@@ -376,26 +413,27 @@ export default function App() {
   };
 
   return (
-    <div className="app">
+    <div className={"app" + (panel ? " paneled" : "") + (beside ? " beside" : "")}>
+      {beside && typeof top === "string" && <style>{`.under [data-key="${CSS.escape(top)}"] { --shown: 1; }`}</style>}
       {/* Everything under the film pages. It slides a third of the way left and dims while a film page
           is on top, like an iOS navigation stack, and glides back when you go back. */}
-      <div className={"under" + (stack.length ? " parked" : "") + (covered ? " covered" : "")}>
+      <div className={"under" + (stack.length && !beside ? " parked" : "") + (covered && !beside ? " covered" : "")}>
       <main hidden={tab !== "home"}>
         <HomeTab films={shelfFilms} defs={defs} recipes={recipes} filters={filters} setFilters={setFilters} pins={D.pins} onPin={onPinE} onPinOrder={onPinOrderE} home={home} setHome={setHome} active={tab === "home"}
           onOpen={openFilmE} onSeeAll={onSeeAllE} onSearch={onSearchE} onFilters={onFiltersE}
           deck={deck} onDeckPin={onDeckPinE} />
       </main>
-      <main hidden={tab !== "library"}>{built("library") && <LibraryTab films={films} pins={D.pins} onPin={onPinE} onPinOrder={onPinOrderE} feels={feels} seasons={seasons} onOpen={openFilmE} onAdd={onAddE} searchFocus={searchFocus} onFocused={onFocusedE} reset={libReset} />}</main>
+      <main hidden={tab !== "library"}>{built("library") && <LibraryTab films={films} pins={D.pins} onPin={onPinE} onPinOrder={onPinOrderE} feels={feels} seasons={seasons} onOpen={openFromWallE} searchSlot={wide ? searchSlot : null} filterSlot={wide ? filterSlot : null} onTyping={onTypingE} onAdd={onAddE} searchFocus={searchFocus} onFocused={onFocusedE} reset={libReset} />}</main>
       <main hidden={tab !== "you"}>{built("you") && <YouTab films={shelfFilms} watchLog={D.watchLog} programs={D.programs} sync={sync} onOpen={openFilmE} onPush={onPushE} reviewCount={postedCount} copDone={copDone(D.cop)}
         deck={deck} onDeckRemove={onDeckRemoveE} onDeckAll={onDeckAllE} onDeckOrder={onDeckOrderE} />}</main>
       </div>
-      <div className={"nav-dim" + (covered ? " on" : "")} aria-hidden="true" />
-      {tab === "library" && !top && <BackToTop key={tab} />}
+      <div className={"nav-dim" + (covered && !beside ? " on" : "")} aria-hidden="true" />
+      {tab === "library" && (!top || beside) && <BackToTop key={tab} />}
 
       {stack.slice(leaving === "all" ? -1 : -2).map((e, i, arr) => {
         const isTop = i === arr.length - 1;
         const depth = stack.length - arr.length + i; // position in the whole stack
-        const label = depth > 0 ? entryName(stack[depth - 1]) : TAB_NAMES[tab];
+        const label = depth > 0 ? entryName(stack[depth - 1]) : beside ? "Close" : TAB_NAMES[tab];
         const nav = isTop && leaving ? "leaving" : "in";
         const below = !isTop && !leaving;
         if (typeof e !== "string") {
@@ -407,7 +445,7 @@ export default function App() {
         const f = byKey.get(e);
         if (!f) return null;
         return (
-          <FilmPage key={depth + ":" + e} nav={nav} below={below} onPeek={setPeek}
+          <FilmPage key={depth + ":" + e} nav={nav} below={below} roomy={roomy} onExpand={panel ? () => setExpanded(!expanded) : null} onPeek={setPeek}
             deckItem={deck.find((x) => x.key === f.key)} onDeckToggle={toggleDeck} film={f} films={films} watchLog={D.watchLog} ix={ix} onNight={setNight} onBuildAround={buildAround}
             allTags={allTags} onAddTag={D.addTag} onRemoveTag={D.removeTag} feelDefs={feels} onAddFeel={D.feels.add} seasonDefs={seasons} onAddSeason={D.seasons.add}
             onEditCopy={(c) => setCopyEdit({ key: f.key, copy: c })} onEditDetails={() => setDetailsFor(f.key)} backLabel={label} onBack={back} onOpen={openFilm} onPerson={onPerson}
@@ -416,6 +454,7 @@ export default function App() {
         );
       })}
 
+      {wide ? <Sidebar tabs={TABS} tab={tab} onTab={goTab} searchSlot={setSearchSlot} filterSlot={setFilterSlot} /> : (
       <nav className="tabbar" aria-label="Sections">
         <div className="tabbar-inner">
           {TABS.map(([k, l, ic]) => (
@@ -425,6 +464,7 @@ export default function App() {
           ))}
         </div>
       </nav>
+      )}
 
       {night && (
         <Suspense fallback={null}><NightSheet key={night.key} pair={night} programs={D.programs} finish={finish} setFinish={setFinish}

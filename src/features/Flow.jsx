@@ -5,7 +5,7 @@ import { useState, useEffect, useLayoutEffect, useRef, memo } from "react";
 import { img } from "../services/tmdb.js";
 import { preloadFilm } from "../services/images.js";
 import { useOverview } from "../services/film-info.js";
-import { useEvent, reduceMotion } from "../hooks.js";
+import { useEvent, reduceMotion, isWide } from "../hooks.js";
 import { stars, fmtDate, runtimeLabel, peopleLabel } from "../lib.js";
 import { Icon, I } from "../components/Icon.jsx";
 import { FilmWash } from "./FilmColor.jsx";
@@ -69,7 +69,7 @@ function flowEngine({ root, stage, scroller, wash, back }, { onAt, onRest, onFli
     const a = art.get(path);
     if (!a?.im || a.sharp) return;
     a.sharp = true;
-    picture(path, "w500").then((im) => { const c = slots.find((s) => s.path === path && s.filled); a.im = im; if (c) c.face.replaceChildren(im); }, () => {});
+    picture(path, isWide() ? "w780" : "w500").then((im) => { const c = slots.find((s) => s.path === path && s.filled); a.im = im; if (c) c.face.replaceChildren(im); }, () => {});
   };
   const empty = (c, text) => { c.face.replaceChildren(); if (text) c.face.append(Object.assign(make("div", "poster-empty"), { textContent: text })); c.floor?.remove(); c.floor = null; };
   const fill = (c, f, load) => {
@@ -135,7 +135,7 @@ function flowEngine({ root, stage, scroller, wash, back }, { onAt, onRest, onFli
     if (!root.clientWidth) return;
     root.style.setProperty("--flow-top", top + "px");
     const high = root.clientHeight; room = root.clientWidth;
-    const H = Math.round(clamp(high - 144, 150, Math.min(room, 430) * 0.82)), y = Math.max(6, Math.round((high - H - 138) / 2));
+    const H = Math.round(clamp(high - 144, 150, Math.min(room, isWide() ? 620 : 430) * 0.82)), y = Math.max(6, Math.round((high - H - 138) / 2));
     W = Math.round((H * 2) / 3);
     const bw = Math.min(room - 48, 330), bh = Math.min(high - 12, Math.max(H + 40, 350));
     grow = bw / W;

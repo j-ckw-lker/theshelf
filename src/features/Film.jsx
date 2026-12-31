@@ -143,7 +143,7 @@ function FilmTitle({ film }) {
     </h1>
   );
 }
-export function FilmPage({ nav = "in", below = false, onPeek, deckItem, onDeckToggle, film, films, watchLog, ix, onNight, onBuildAround, allTags, backLabel, onBack, onOpen, onPerson, onUpdate, onLog, onUnlog, onRemove, onPicker, onAddTag, onRemoveTag, onEditCopy, onEditDetails, feelDefs, onAddFeel, seasonDefs, onAddSeason, reviews = [], onReview }) {
+export function FilmPage({ nav = "in", below = false, roomy = false, onExpand, onPeek, deckItem, onDeckToggle, film, films, watchLog, ix, onNight, onBuildAround, allTags, backLabel, onBack, onOpen, onPerson, onUpdate, onLog, onUnlog, onRemove, onPicker, onAddTag, onRemoveTag, onEditCopy, onEditDetails, feelDefs, onAddFeel, seasonDefs, onAddSeason, reviews = [], onReview }) {
   const note = useDraft(film.note, (t) => onUpdate(film.key, { note: t }));
   const [newTag, setNewTag] = useState(null);
   const [editTags, setEditTags] = useState(false);
@@ -174,6 +174,148 @@ export function FilmPage({ nav = "in", below = false, onPeek, deckItem, onDeckTo
   const collOwned = coll ? coll.parts.filter((p) => owned.has(p[0])).length : 0;
   const toggleTag = (t) => onUpdate(film.key, { tags: film.rawTags.includes(t) ? film.rawTags.filter((x) => x !== t) : [...film.rawTags, t] });
 
+  const late = settled || mountedBelow;   // below the fold: built once the page has slid in, so the slide starts sooner
+  // The page in parts: one column on a phone and in the panel beside the Library, two with the whole window (`roomy`).
+  const words = (
+    <>
+      {deckItem && <div className="deck-hint">{deckItem.tonight ? "Pinned for tonight. " : "On deck until you watch it. "}Tap again to take it off.</div>}
+
+      <Synopsis film={film} onUpdate={onUpdate} />
+    </>
+  );
+  const shelf = (
+    <>
+      <section>
+        <div className="stat-head" style={{ marginBottom: 8 }}>
+          <h2 className="film-h2">On your shelf</h2>
+          <button className="link" onClick={() => onEditCopy(null)}>Add a copy</button>
+        </div>
+        {film.copiesSuggested && (
+          <div className="suggest">
+            <span>Filled in from your Letterboxd note, “{film.edition.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&nbsp;/g, " ").trim()}”. Check these, then confirm.</span>
+            <button className="link" onClick={confirmCopies}>Looks right</button>
+          </div>
+        )}
+        {film.copies.length === 0 && <div className="muted" style={{ fontSize: 15, padding: "6px 0" }}>No copy details yet. Add the format, label and edition you own.</div>}
+        {film.copies.map((c) => (
+          <button key={c.id} className="list-row copy-row" onClick={() => onEditCopy(c)}>
+            <span className={"fmt" + (c.format ? "" : " unknown")}>{c.format || "Format?"}</span>
+            <span className="grow" style={{ whiteSpace: "normal" }}>
+              {copyLine(c)}
+              {(c.note || c.region || c.code || c.price != null || c.purchased) && (
+                <span className="muted" style={{ display: "block", fontSize: 13, marginTop: 2 }}>
+                  {[c.note, c.region && "Region " + c.region, c.code && `${c.code} code${c.codeRedeemed ? ", redeemed" : ", not redeemed"}`, c.purchased && fmtDate(c.purchased), c.price != null && c.price !== "" && money(c.price)].filter(Boolean).join(" · ")}
+                </span>
+              )}
+            </span>
+            <span className="chev"><Icon d={I.chev} size={14} sw={2.4} /></span>
+          </button>
+        ))}
+      </section>
+
+      <div className="digital-row">
+        <span className="field-label" style={{ margin: 0 }}>Digital</span>
+        <div className="tag-row">
+          {[null, ...DIGITAL_QUALITIES].map((q) => (
+            <button key={q || "none"} className={"chip" + ((film.digital || null) === q ? " on" : "")} aria-pressed={(film.digital || null) === q}
+              onClick={() => onUpdate(film.key, { digital: q })}>{q || "None"}</button>
+          ))}
+        </div>
+      </div>
+    </>
+  );
+  const yours = onReview && <FilmReviews film={film} reviews={reviews} onOpen={onReview} />;
+  const director = film.directors.length > 0 && <DirectorCard film={film} films={films} onOpen={onOpen} onPerson={onPerson} onPeek={onPeek} />;
+  const facts = (
+    <>
+      <dl className="dl">
+        <div><dt>Last watched</dt><dd className="tnum"><button onClick={() => setLogging(true)} aria-label="Log or remove a watch">{film.lastWatched ? fmtDate(film.lastWatched) : "Never logged"}</button></dd></div>
+        {film.views.length > 1 && <div><dt>Watched</dt><dd className="tnum">{film.views.length} times</dd></div>}
+        {film.dop[0] && <div><dt>Cinematography</dt><dd><button onClick={() => onPerson(film.dop[0])}>{film.dop[0]}</button></dd></div>}
+        {film.music.length > 0 && <div><dt>Music</dt><dd><button onClick={() => onPerson(film.music[0])}>{peopleLabel(film.music)}</button></dd></div>}
+        {film.cast.length > 0 && <div><dt>Starring</dt><dd>{film.cast.join(", ")}</dd></div>}
+        <div><dt>{film.countries.length > 1 ? "Countries" : "Country"}</dt><dd><button onClick={onEditDetails} aria-label="Edit country">{film.countries.map(countryName).join(", ") || "Not set"}</button></dd></div>
+        {coll && coll.parts.length > 1 && <div><dt>Series</dt><dd>{coll.name.replace(/ Collection$/, "")} · {collOwned} of {coll.parts.length} owned</dd></div>}
+      </dl>
+
+      <div>
+        <div className="stat-head" style={{ marginBottom: 8 }}>
+          <span className="section-label" style={{ margin: 0 }}>Tags</span>
+          {allTags.some(([k]) => !TAGS[k]) && (
+            <button className="link" style={{ fontSize: 14 }} onClick={() => { setEditTags(!editTags); setDoomed(null); }}>{editTags ? "Done" : "Edit tags"}</button>
+          )}
+        </div>
+        <div className="tag-row">
+          {allTags.map(([k, l]) => {
+            const custom = !TAGS[k];
+            if (editTags && custom) {
+              const armed = doomed === k;
+              return (
+                <button key={k} className="chip chip-x" style={armed ? { borderColor: "var(--danger)", color: "var(--danger)" } : null}
+                  aria-label={armed ? `Delete the tag ${l} from every film` : `Delete the tag ${l}`}
+                  onClick={() => (armed ? (onRemoveTag(k), setDoomed(null)) : setDoomed(k))}>
+                  {armed ? `Delete "${l}"?` : l}<Icon d={I.close} size={12} sw={2.6} />
+                </button>
+              );
+            }
+            return <button key={k} className={"chip" + (film.tags.includes(k) ? " on" : "")} aria-pressed={film.tags.includes(k)} onClick={() => toggleTag(k)} disabled={editTags}>{l}</button>;
+          })}
+          {editTags ? null : newTag == null
+            ? <button className="chip chip-x" style={{ color: "var(--accent-text)", borderStyle: "dashed" }} onClick={() => setNewTag("")}><Icon d={I.plus} size={13} sw={2.6} />New tag</button>
+            : (
+              <form onSubmit={(e) => { e.preventDefault(); createTag(); }} style={{ display: "flex", gap: 6 }}>
+                <input className="field" style={{ height: 32, width: 170, fontSize: 15 }} value={newTag} onChange={(e) => setNewTag(e.target.value)}
+                  onBlur={createTag} placeholder="Watch with Dad" aria-label="New tag name" autoFocus maxLength={32} />
+              </form>
+            )}
+        </div>
+      </div>
+
+      <GroupChips title="Feels" what="feel" defs={feelDefs} on={film.themes} onToggle={toggleTheme} onAdd={onAddFeel} use="Feels feed the Feel filter and Home shelves." />
+      <GroupChips title="Season" what="season" defs={seasonDefs} on={film.seasons} onToggle={(id) => toggleSeasonOf(film, id, onUpdate)} onAdd={onAddSeason} use="Season is when you want to watch it, and feeds the Season filter." />
+      <GroupChips title="Themes" what="theme" defs={THEMES} on={film.themes} onToggle={toggleTheme} use="Themes feed the filters and Home shelves." />
+
+      <div>
+        <label className="section-label" htmlFor="notes">Notes</label>
+        <textarea id="notes" className="notes" {...note}
+          placeholder="Edition details, upgrade plans, who borrowed it" />
+      </div>
+    </>
+  );
+  const more = (
+    <>
+      {pairsWith.length > 0 && (
+        <section>
+          <div className="stat-head" style={{ marginBottom: 4 }}>
+            <h2 className="film-h2">Double it up</h2>
+            <button className="link" style={{ fontSize: 14 }} onClick={() => onBuildAround(film)}>All partners</button>
+          </div>
+          {pairsWith.map((p) => {
+            const other = p.a.key === film.key ? p.b : p.a;
+            return (
+              <button key={p.key} className="film-row" style={{ padding: "6px 0" }} onClick={() => onNight(p)}>
+                <Poster path={other.posterPath} title={other.name} size="w92" className="thumb" />
+                <span className="body">
+                  <span className="title">{other.name} <span className="muted tnum" style={{ fontSize: 14 }}>{other.year}</span></span>
+                  <span className="meta"><span className="who">{reasonLine(p, 2)}</span></span>
+                </span>
+              </button>
+            );
+          })}
+        </section>
+      )}
+
+      {movieId(film) && <StreamingLike key={film.key} film={film} films={films} watchLog={watchLog} ix={ix} />}
+    </>
+  );
+  const edit = (
+    <div style={{ display: "flex", gap: 22, flexWrap: "wrap", alignItems: "center" }}>
+      <button className="link" onClick={onEditDetails}>Edit details</button>
+      <button className="danger" onClick={() => (armRemove ? onRemove(film) : setArmRemove(true))}>
+        {armRemove ? "Tap again to remove it" : "Remove from collection"}
+      </button>
+    </div>
+  );
   return (
     <SettledProvider value={settled}>
     <div className={stackClass(nav, below, mountedBelow)} ref={ref} role="dialog" aria-label={film.name} aria-hidden={below || undefined}>
@@ -181,14 +323,15 @@ export function FilmPage({ nav = "in", below = false, onPeek, deckItem, onDeckTo
         <FilmWash film={film} />
         <div className="film-hero">
           {film.posterPath && <img className="banner-blur" src={img(film.posterPath, "w92")} alt="" aria-hidden="true" />}
-          {film.backdrop && <Banner key={film.backdrop} path={film.backdrop} pos={film.backdropPos} />}
+          {film.backdrop && <Banner key={film.backdrop} path={film.backdrop} pos={film.backdropPos} sharp={roomy} />}
+          {onExpand && <button className="icon-btn glass film-expand" onClick={onExpand} aria-label={roomy ? "Back beside the Library" : "Fill the window"}><Icon d={roomy ? I.shrink : I.expand} size={16} sw={2} /></button>}
           {film.tmdb && <button className="icon-btn glass banner-edit" onClick={() => onPicker("banner")} aria-label="Change banner"><Icon d={I.image} size={17} sw={2} /></button>}
           <button className="back" onClick={onBack}><Icon d={I.back} size={20} sw={2.4} /><span>{backLabel}</span></button>
         </div>
 
         <div className="film-head">
           <button onClick={() => onPicker("poster")} aria-label="Change poster" disabled={!film.tmdb}>
-            <Poster path={film.posterPath} title={film.name} eager low={["w92", "w185"]} />
+            <Poster path={film.posterPath} title={film.name} size={roomy ? "w500" : "w342"} eager low={["w92", "w185"]} />
           </button>
           <div style={{ minWidth: 0, paddingBottom: 2 }}>
             <FilmTitle key={film.key} film={film} />
@@ -213,140 +356,15 @@ export function FilmPage({ nav = "in", below = false, onPeek, deckItem, onDeckTo
         </div>
 
         <div className="film-body">
-          {deckItem && <div className="deck-hint">{deckItem.tonight ? "Pinned for tonight. " : "On deck until you watch it. "}Tap again to take it off.</div>}
-
-          <Synopsis film={film} onUpdate={onUpdate} />
-
-          <section>
-            <div className="stat-head" style={{ marginBottom: 8 }}>
-              <h2 className="film-h2">On your shelf</h2>
-              <button className="link" onClick={() => onEditCopy(null)}>Add a copy</button>
-            </div>
-            {film.copiesSuggested && (
-              <div className="suggest">
-                <span>Filled in from your Letterboxd note, “{film.edition.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&nbsp;/g, " ").trim()}”. Check these, then confirm.</span>
-                <button className="link" onClick={confirmCopies}>Looks right</button>
-              </div>
-            )}
-            {film.copies.length === 0 && <div className="muted" style={{ fontSize: 15, padding: "6px 0" }}>No copy details yet. Add the format, label and edition you own.</div>}
-            {film.copies.map((c) => (
-              <button key={c.id} className="list-row copy-row" onClick={() => onEditCopy(c)}>
-                <span className={"fmt" + (c.format ? "" : " unknown")}>{c.format || "Format?"}</span>
-                <span className="grow" style={{ whiteSpace: "normal" }}>
-                  {copyLine(c)}
-                  {(c.note || c.region || c.code || c.price != null || c.purchased) && (
-                    <span className="muted" style={{ display: "block", fontSize: 13, marginTop: 2 }}>
-                      {[c.note, c.region && "Region " + c.region, c.code && `${c.code} code${c.codeRedeemed ? ", redeemed" : ", not redeemed"}`, c.purchased && fmtDate(c.purchased), c.price != null && c.price !== "" && money(c.price)].filter(Boolean).join(" · ")}
-                    </span>
-                  )}
-                </span>
-                <span className="chev"><Icon d={I.chev} size={14} sw={2.4} /></span>
-              </button>
-            ))}
-          </section>
-
-          <div className="digital-row">
-            <span className="field-label" style={{ margin: 0 }}>Digital</span>
-            <div className="tag-row">
-              {[null, ...DIGITAL_QUALITIES].map((q) => (
-                <button key={q || "none"} className={"chip" + ((film.digital || null) === q ? " on" : "")} aria-pressed={(film.digital || null) === q}
-                  onClick={() => onUpdate(film.key, { digital: q })}>{q || "None"}</button>
-              ))}
-            </div>
-          </div>
-
-          {onReview && <FilmReviews film={film} reviews={reviews} onOpen={onReview} />}
-
-          {/* Below the fold: built once the page has slid in, so the slide starts sooner. */}
-          {(settled || mountedBelow) && <>
-          {film.directors.length > 0 && <DirectorCard film={film} films={films} onOpen={onOpen} onPerson={onPerson} onPeek={onPeek} />}
-
-          <dl className="dl">
-            <div><dt>Last watched</dt><dd className="tnum"><button onClick={() => setLogging(true)} aria-label="Log or remove a watch">{film.lastWatched ? fmtDate(film.lastWatched) : "Never logged"}</button></dd></div>
-            {film.views.length > 1 && <div><dt>Watched</dt><dd className="tnum">{film.views.length} times</dd></div>}
-            {film.dop[0] && <div><dt>Cinematography</dt><dd><button onClick={() => onPerson(film.dop[0])}>{film.dop[0]}</button></dd></div>}
-            {film.music.length > 0 && <div><dt>Music</dt><dd><button onClick={() => onPerson(film.music[0])}>{peopleLabel(film.music)}</button></dd></div>}
-            {film.cast.length > 0 && <div><dt>Starring</dt><dd>{film.cast.join(", ")}</dd></div>}
-            <div><dt>{film.countries.length > 1 ? "Countries" : "Country"}</dt><dd><button onClick={onEditDetails} aria-label="Edit country">{film.countries.map(countryName).join(", ") || "Not set"}</button></dd></div>
-            {coll && coll.parts.length > 1 && <div><dt>Series</dt><dd>{coll.name.replace(/ Collection$/, "")} · {collOwned} of {coll.parts.length} owned</dd></div>}
-          </dl>
-
-          <div>
-            <div className="stat-head" style={{ marginBottom: 8 }}>
-              <span className="section-label" style={{ margin: 0 }}>Tags</span>
-              {allTags.some(([k]) => !TAGS[k]) && (
-                <button className="link" style={{ fontSize: 14 }} onClick={() => { setEditTags(!editTags); setDoomed(null); }}>{editTags ? "Done" : "Edit tags"}</button>
-              )}
-            </div>
-            <div className="tag-row">
-              {allTags.map(([k, l]) => {
-                const custom = !TAGS[k];
-                if (editTags && custom) {
-                  const armed = doomed === k;
-                  return (
-                    <button key={k} className="chip chip-x" style={armed ? { borderColor: "var(--danger)", color: "var(--danger)" } : null}
-                      aria-label={armed ? `Delete the tag ${l} from every film` : `Delete the tag ${l}`}
-                      onClick={() => (armed ? (onRemoveTag(k), setDoomed(null)) : setDoomed(k))}>
-                      {armed ? `Delete "${l}"?` : l}<Icon d={I.close} size={12} sw={2.6} />
-                    </button>
-                  );
-                }
-                return <button key={k} className={"chip" + (film.tags.includes(k) ? " on" : "")} aria-pressed={film.tags.includes(k)} onClick={() => toggleTag(k)} disabled={editTags}>{l}</button>;
-              })}
-              {editTags ? null : newTag == null
-                ? <button className="chip chip-x" style={{ color: "var(--accent-text)", borderStyle: "dashed" }} onClick={() => setNewTag("")}><Icon d={I.plus} size={13} sw={2.6} />New tag</button>
-                : (
-                  <form onSubmit={(e) => { e.preventDefault(); createTag(); }} style={{ display: "flex", gap: 6 }}>
-                    <input className="field" style={{ height: 32, width: 170, fontSize: 15 }} value={newTag} onChange={(e) => setNewTag(e.target.value)}
-                      onBlur={createTag} placeholder="Watch with Dad" aria-label="New tag name" autoFocus maxLength={32} />
-                  </form>
-                )}
-            </div>
-          </div>
-
-          <GroupChips title="Feels" what="feel" defs={feelDefs} on={film.themes} onToggle={toggleTheme} onAdd={onAddFeel} use="Feels feed the Feel filter and Home shelves." />
-          <GroupChips title="Season" what="season" defs={seasonDefs} on={film.seasons} onToggle={(id) => toggleSeasonOf(film, id, onUpdate)} onAdd={onAddSeason} use="Season is when you want to watch it, and feeds the Season filter." />
-          <GroupChips title="Themes" what="theme" defs={THEMES} on={film.themes} onToggle={toggleTheme} use="Themes feed the filters and Home shelves." />
-
-          <div>
-            <label className="section-label" htmlFor="notes">Notes</label>
-            <textarea id="notes" className="notes" {...note}
-              placeholder="Edition details, upgrade plans, who borrowed it" />
-          </div>
-
-          {pairsWith.length > 0 && (
-            <section>
-              <div className="stat-head" style={{ marginBottom: 4 }}>
-                <h2 className="film-h2">Double it up</h2>
-                <button className="link" style={{ fontSize: 14 }} onClick={() => onBuildAround(film)}>All partners</button>
-              </div>
-              {pairsWith.map((p) => {
-                const other = p.a.key === film.key ? p.b : p.a;
-                return (
-                  <button key={p.key} className="film-row" style={{ padding: "6px 0" }} onClick={() => onNight(p)}>
-                    <Poster path={other.posterPath} title={other.name} size="w92" className="thumb" />
-                    <span className="body">
-                      <span className="title">{other.name} <span className="muted tnum" style={{ fontSize: 14 }}>{other.year}</span></span>
-                      <span className="meta"><span className="who">{reasonLine(p, 2)}</span></span>
-                    </span>
-                  </button>
-                );
-              })}
-            </section>
-          )}
-
-          {movieId(film) && <StreamingLike key={film.key} film={film} films={films} watchLog={watchLog} ix={ix} />}
-
-          <div style={{ display: "flex", gap: 22, flexWrap: "wrap", alignItems: "center" }}>
-            <button className="link" onClick={onEditDetails}>Edit details</button>
-            <button className="danger" onClick={() => (armRemove ? onRemove(film) : setArmRemove(true))}>
-              {armRemove ? "Tap again to remove it" : "Remove from collection"}
-            </button>
-          </div>
-          </>}
+          {roomy ? (
+            <>
+              <div>{words}{yours}{late && <>{director}{more}</>}</div>
+              <div>{shelf}{late && <>{facts}{edit}</>}</div>
+            </>
+          ) : <>{words}{shelf}{yours}{late && <>{director}{facts}{more}{edit}</>}</>}
         </div>
       </div>
-      {(settled || mountedBelow) && <FilmFoot film={film} />}
+      {late && <FilmFoot film={film} />}
       {logging && <LogSheet film={film} onLog={onLog} onUnlog={onUnlog} onClose={() => setLogging(false)} />}
     </div>
     </SettledProvider>

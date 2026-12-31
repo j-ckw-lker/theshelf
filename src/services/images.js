@@ -1,4 +1,5 @@
 // Image URLs, warming and preloading for posters, banners and title logos; failed loads are logged for Preferences → About.
+import { isWide } from "../hooks.js";
 import { readJSON, store } from "../lib.js";
 import { img } from "./tmdb.js";
 
@@ -28,10 +29,11 @@ export const preloadFilm = (f) => f && warmOnce("film:" + f.key, () => {
 });
 const warmLogo = (f) => f.logo && fetchImg(img(logoPng(f.logo), "w500"), { cors: imgCors.tmdb !== false });
 // Home hero art, requested exactly the way the hero asks for it (same srcset, same CORS mode) so the browser reuses the download.
-export const HERO_SIZES = "(max-width: 560px) 100vw, 560px";
-export const heroSrcSet = (path) => `${img(path, "w780")} 780w, ${img(path, "w1280")} 1280w`;
+// On a laptop a banner fills everything beside the sidebar, which takes TMDB's full-size file.
+export const heroSizes = () => (isWide() ? "calc(100vw - 248px)" : "(max-width: 560px) 100vw, 560px");
+export const heroSrcSet = (path) => `${img(path, "w780")} 780w, ${img(path, "w1280")} 1280w` + (isWide() ? `, ${img(path, "original")} 1920w` : "");
 export const warmHero = (f) => f && warmOnce("hero:" + f.key, () => {
-  if (f.backdrop) fetchImg(img(f.backdrop, "w780"), { srcset: heroSrcSet(f.backdrop), sizes: HERO_SIZES });
+  if (f.backdrop) fetchImg(img(f.backdrop, "w780"), { srcset: heroSrcSet(f.backdrop), sizes: heroSizes() });
   warmLogo(f);
 });
 // Run fn when the phone is idle (or soon after, where there's no idle callback). Returns a cancel function.
