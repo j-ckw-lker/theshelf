@@ -102,13 +102,19 @@ try {
     const all = sh.buildRecipes(films, [], undefined, undefined, new Date("2026-10-15T12:00:00"));
     // Blocking a film takes it out of the rows and moves nothing else; a shelf left with one film sits out.
     const mk = (id, n) => ({ id, title: id, kind: "vibe", min: 3, films: Array.from({ length: n }, (_, i) => ({ key: id + i })) });
-    const plain = ["a", "b", "c", "d", "e"].map((id) => mk(id, id === "c" ? 3 : 9));
-    const blocked = plain.map((r) => ({ ...r, films: r.films.map((f) => (["a4", "c0", "c1"].includes(f.key) ? { ...f, offShelves: true } : f)) }));
+    const plain = ["a", "b", "c", "d", "e"].map((id) => mk(id, 9));
+    const blocked = plain.map((r) => ({ ...r, films: r.films.map((f) => (f.key === "a4" || /^c[0-7]$/.test(f.key) ? { ...f, offShelves: true } : f)) }));
     const rows = (rs, pins) => sh.dealShelves(rs, 7, 5, pins).map((s) => s.id + ":" + s.deal.map((f) => f.key).join());
     assert.deepEqual(rows(blocked, ["c"]), rows(plain, ["c"]).filter((r) => !r.startsWith("c:")).map((r) => r.replace(/,a4|a4,/, "")));
     assert.ok(!rows(blocked).join().includes("a4") && rows(blocked).length === 4);
     const firsts = new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((seed) => sh.dealShelves(all, seed, 1)[0].id));
     assert.equal(firsts.size > 1, true);
+  });
+  t("a shelf needs 8 films to be dealt, a director's 4, a pinned one nothing extra", () => {
+    const mk = (id, n) => ({ id, title: id, kind: "vibe", films: Array.from({ length: n }, (_, i) => ({ key: id + i })) });
+    const ids = (pins) => sh.dealShelves([mk("tag:x", 7), mk("tag:y", 8), mk("dir:A", 4), mk("dir:B", 3), mk("mus:C", 6)], 7, 9, pins).map((s) => s.id);
+    assert.deepEqual(ids().sort(), ["dir:A", "tag:y"]);
+    assert.deepEqual(ids(["mus:C"]).sort(), ["dir:A", "mus:C", "tag:y"]);
   });
   t("no color or Set at Christmas shelves on Home", () => {
     const all = sh.buildRecipes(films, [], undefined, undefined, new Date("2026-12-15T12:00:00"));

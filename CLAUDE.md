@@ -55,6 +55,7 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
 - Wishlist: binned and its data deleted Dec 20 2026 (Jack). Old `want` in cloud copies or backups is ignored and dropped on the next save; device keys cleared by data/chores.js.
 - Blocked from Home's shelves: `u.offShelves` (hold menu, Preferences). Only `dealShelves` reads it; Library, search, See all and Tonight ignore it.
 - Countries: `u.countries` (codes) replaces TMDB's list whole, and survives a re-match; `film.tmdbCountries` is TMDB's. Edited in Edit details, names and the pick list in `src/data/countries.js`.
+- Home deals a shelf only with 8 films, a director's with 4 (`enough`, shelves.js); pinned ones are exempt, Tonight's filters unaffected.
 - Pinned shelves on Home: device list `shelf-pinned-shelves`, in order. Hold a pinned shelf's name (or drag it with a mouse) to reorder; pinned shelves fold to their names meanwhile. A pin that can't be dealt today keeps its place (`moveShown`, pins.js).
 - Pinned chips (Library filter row, Tonight): synced `pins` in useData, one list per screen, helpers in `src/data/pins.js`.
 - Cult of Personality 2027 (You → row, `features/Challenge.jsx`): 53 slots bundled in `src/data/bundled/cop2027.json` (TMDB ids checked
