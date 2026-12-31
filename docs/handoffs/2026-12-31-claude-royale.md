@@ -29,14 +29,15 @@
 - Checked: other nine looks byte-identical to `main` (44 shots, plus You in each, plus Glasshouse in a laptop window), unit tests, 66 flows, logos, Safari's engine.
 - The colors and navy reasoning in the rounds above are history.
 
-## Shared code
-- Nightcap's shelf bubbles moved to a BUBBLED group both looks use.
-- Glasshouse's floating tab bar rules moved to a FLOAT group both looks use. `ONE_WEIGHT` split from `SKY`, and `MELT` no longer includes everything in `SKY`.
+## Round five (Jack, same day): "lets merge em. have the differences as toggle switches?"
+- Royale is no longer a look. It never went live, so nobody's saved theme needs moving. Its differences are six switches and one accent in Glasshouse (CLAUDE.md, "Glasshouse's switches"). Everything above is history.
+- All off, Glasshouse is byte-identical to `main` on Home, shelves, film, Library, You and the laptop. One deliberate change elsewhere: its "on" switches had a white knob on a white track; the knob is dark now.
+- The laptop gets the switches too, except Centered title, which fights that left-aligned layout.
+- Glasshouse's film light stays its own block again; only Nightcap's bubbles are shared (BUBBLED).
+- Contrast on white films (La Strada, Barry Lyndon): 4.3:1 or better in the mixes measured with bubbles, black or bronze. Plain Glasshouse, as live, drops to 2.7:1 on small labels there. Left alone; Jack was told.
 
-## Checked
-- Home, shelves, film and Library in the other nine looks (11 with dark tones): 44 shots byte-identical to `main`.
-- Logos: white, black, outlined, banner-backed, red, navy, maroon, tall, on Home and the film page. Long names. Glow strong. Safari's engine (Home, shelves, film, Library).
-- Unit tests; all 66 tap-through flows.
+## Checked in round five
+- The other looks and all-off Glasshouse: 44 shots, plus You in each, plus Glasshouse on a laptop, byte-identical to `main`. Unit tests, all tap-through flows (a new one covers the switches). Logos and Safari's engine with everything on.
 
 ## Open
-- Not seen on Jack's iPhone: the tab bar's blur and scrolling. No accent choices yet.
+- Not seen on Jack's iPhone: the tab bar's blur and scrolling.

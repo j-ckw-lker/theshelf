@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Drive-In's face (Young Serif) and Royale's (Playfair Display) set numbers the old way: 3, 4, 5, 7 and 9 hang below the line. Both also have
+"""Drive-In's face (Young Serif) and Glasshouse's serif (Playfair Display) set numbers the old way: 3, 4, 5, 7 and 9 hang below the line. Both also have
 figures that stand on it, but a canvas can't ask for those, so this makes digits-only files where they are the default: share cards wear both,
-and Royale wears its own everywhere.
+and Glasshouse's serif wears its own everywhere.
 Run after updating a font:  pip install fonttools brotli && python3 scripts/gen-lining-figures.py"""
 import os
 from fontTools import subset

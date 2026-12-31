@@ -29,6 +29,16 @@ export function accentOf(look, raw = getPref("shelf-accents", "")) {
   return opts && opts.some((o) => o[0] === v) ? v : look === "nowplaying" ? "green" : "";
 }
 export const withAccent = (raw, look, v) => Object.entries({ ...accentMapOf(raw), [look]: v }).map(([k, x]) => k + ":" + x).join(",");
+// Switches per look (Theme > Adjust), any mix of them: html[data-extras], styled in gen-looks.py; "you" is features/You.jsx's. Device pref "shelf-extras",
+// the ones that are on, with a space between. A third entry, "phone": a laptop has no such thing. index.html's boot script paints them too.
+export const LOOK_SWITCHES = {
+  glasshouse: [["serif", "Serif titles"], ["liquid", "Liquid glass"], ["bubbles", "Shelves in bubbles"], ["centered", "Centered title", "phone"], ["black", "Black page"], ["you", "Film's light on You"]],
+};
+export function useExtras() {
+  const [raw, setRaw] = usePref("shelf-extras", "");
+  const on = raw.split(" ").filter(Boolean);
+  return [on, (k, v) => setRaw([...on.filter((x) => x !== k), ...(v ? [k] : [])].join(" "))];
+}
 // Glow (Theme > Adjust): the light of the retired Halation look as a setting, on dark pages only (glow.css). Device pref "shelf-glow".
 export const GLOWS = [["off", "Off"], ["subtle", "Subtle"], ["strong", "Strong"]];
 const applyGlow = (g) => { const r = document.documentElement; if (g === "subtle" || g === "strong") r.dataset.glow = g; else delete r.dataset.glow; };
@@ -56,7 +66,9 @@ export function useLook() {
   const [accents] = usePref("shelf-accents", "");
   const [npAccent] = usePref("shelf-np-accent", "green");
   const [glow] = usePref("shelf-glow", "off");
+  const [extras] = usePref("shelf-extras", "");
   useEffect(() => applyGlow(glow), [glow]);
+  useEffect(() => { document.documentElement.dataset.extras = extras; }, [extras]);
   useEffect(() => {
     const a = accentOf(look, accents);
     if (a) document.documentElement.dataset.accent = a; else delete document.documentElement.dataset.accent;
@@ -72,7 +84,7 @@ export function useLook() {
 // ─── THEME PAGE ─────────────────────────────────────────────────────────
 export const THEME_BLURBS = {
   colorfield: "Teal and coral", softfocus: "Indigo and lavender", nowplaying: "Streaming-app sleek", videoclub: "Parchment and bottle green",
-  outpost: "Aurora over ice", drivein: "Last light, warm amber", glasshouse: "Frosted glass, lit by the film", reference: "Hi-fi black and ivory", nightcap: "Wine and blush", royale: "Black, bronze and velvet",
+  outpost: "Aurora over ice", drivein: "Last light, warm amber", glasshouse: "Frosted glass, lit by the film", reference: "Hi-fi black and ivory", nightcap: "Wine and blush",
 };
 // ─── SHARE CARD LOOKS ───────────────────────────────────────────────────
 // Every look a card can wear: the app's looks (and their dark tones), then the retired ones. "<look>-dark" is a dark tone.
@@ -88,19 +100,20 @@ export function appLookId() {
 // happens in between), so swatches and cards can't drift from the real thing; a retired look's palette is stored.
 export function lookPalette(id) {
   if (RETIRED_LOOKS[id]) return { id, ...RETIRED_LOOKS[id][1] };
-  const root = document.documentElement, was = { look: root.dataset.look, tone: root.dataset.tone, accent: root.dataset.accent };
+  const root = document.documentElement, was = { look: root.dataset.look, tone: root.dataset.tone, accent: root.dataset.accent, extras: root.dataset.extras };
   const [look, tone] = /-dark$/.test(id || "") ? [id.slice(0, -5), "dark"] : [LOOKS[id] ? id : DEFAULT_LOOK, null];
   root.dataset.look = look;
   if (tone) root.dataset.tone = tone; else delete root.dataset.tone;
   const acc = accentOf(look);
   if (acc) root.dataset.accent = acc; else delete root.dataset.accent;
+  root.dataset.extras = getPref("shelf-extras", "");
   const css = getComputedStyle(root), v = (n, d) => (css.getPropertyValue(n) || "").trim() || d;
   const p = {
     id: id || look, bg: v("--bg", "#0a0a0b"), bg2: v("--bg-2", "#1a1a1c"), ink: v("--label", "#f6f4f0"), dim: v("--label-2", "#aaa"),
     acc: v("--accent-text", "#e6c98a"), accBg: v("--accent", "#e6c98a"), rule: v("--rule", "rgba(255,255,255,0.2)"),
     disp: v("--card-display", "") || v("--font-display", "") || v("--font", "system-ui"), body: v("--font", "system-ui"),
   };
-  ["look", "tone", "accent"].forEach((k) => { if (was[k]) root.dataset[k] = was[k]; else delete root.dataset[k]; });
+  ["look", "tone", "accent", "extras"].forEach((k) => { if (was[k]) root.dataset[k] = was[k]; else delete root.dataset[k]; });
   return p;
 }
 // What a share card wears: a look's palette, with one of the card accents (card-accents.js) in place of the look's own.

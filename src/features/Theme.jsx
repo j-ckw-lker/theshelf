@@ -2,9 +2,9 @@
 import { Fragment, useMemo } from "react";
 import { useWide } from "../hooks.js";
 import { usePref } from "../data/prefs.js";
-import { LOOKS, accentOf, flowColorOf, withAccent, TONES, GLOWS, FILM_TINTS, TONED, THEME_BLURBS, ACCENTS, lookPalette, useLookId } from "../theme/registry.js";
+import { LOOKS, accentOf, flowColorOf, withAccent, TONES, GLOWS, FILM_TINTS, TONED, THEME_BLURBS, ACCENTS, LOOK_SWITCHES, useExtras, lookPalette, useLookId } from "../theme/registry.js";
 import { Icon, I } from "../components/Icon.jsx";
-import { SegRow } from "../components/controls.jsx";
+import { SegRow, Switch } from "../components/controls.jsx";
 
 function ThemeSwatch({ p, className = "" }) {
   return (
@@ -23,13 +23,14 @@ export function ThemePage() {
   const [titles, setTitles] = usePref("shelf-title-style", "logo");
   const [glow, setGlow] = usePref("shelf-glow", "off");
   const [tint, setTint] = usePref("shelf-film-tint", FILM_TINTS.default);
+  const [extras, setExtra] = useExtras();
   const darkable = !TONED.has(current) || tone !== "light";   // the glow only shows on dark pages
   // Each look's colors and type, read from its own CSS so the swatches can't drift from the real thing.
   const palettes = useMemo(() => {
     const out = {};
     Object.keys(LOOKS).forEach((k) => { out[k] = lookPalette(k); if (TONED.has(k)) out[k + "-dark"] = lookPalette(k + "-dark"); });
     return out;
-  }, [accents]);
+  }, [accents, extras.join()]);   // eslint-disable-line react-hooks/exhaustive-deps
   const name = (k) => LOOKS[k].name;
   const wide = useWide(), system = wide ? "computer" : "phone";
   const shapes = [["Rounded", false], ["Squared off", true]].map(([label, sharp]) => [label, Object.keys(LOOKS).filter((k) => !!LOOKS[k].sharp === sharp && (LOOKS[k].wide || !wide))]).filter(([, looks]) => looks.length);
@@ -83,6 +84,7 @@ export function ThemePage() {
               </span>
             </div>
           )}
+          {LOOK_SWITCHES[current]?.filter((s) => !(wide && s[2] === "phone")).map(([k, l]) => <Switch key={k} label={l} on={extras.includes(k)} onChange={(v) => setExtra(k, v)} />)}
           {["blur", "flat"].includes(flowColorOf(LOOKS[current])) && <SegRow label="Poster tint" value={tint} options={FILM_TINTS.options} onChange={setTint} />}
           {darkable && <SegRow label="Glow" value={GLOWS.some((g) => g[0] === glow) ? glow : "off"} options={GLOWS} onChange={setGlow} />}
           <SegRow label="Film titles" value={titles === "text" ? "text" : "logo"} options={[["logo", "Logo"], ["text", "Type"]]} onChange={setTitles} />

@@ -5,7 +5,7 @@ import { thisYear, fmtDate, stars } from "../lib.js";
 import { preloadFilm } from "../services/images.js";
 import { useWatchArt, useWatchBanner, watchPoster } from "../services/art.js";
 import { useWide } from "../hooks.js";
-import { lookOf, useLookId } from "../theme/registry.js";
+import { lookOf, useExtras, useLookId } from "../theme/registry.js";
 import { Poster, Banner } from "../components/Poster.jsx";
 import { allWatches } from "../data/watches.js";
 import { HomeWash, PickInfo } from "./FilmColor.jsx";
@@ -29,7 +29,7 @@ export function You({ films, watchLog = {}, programs, sync, onOpen, onPush, revi
   const watchedThisYear = useMemo(() => new Set(watches.filter((w) => w.date.startsWith(yr)).map((w) => w.title + "|" + w.year)).size, [watches, yr]);
   const rated = films.filter((f) => f.rating != null);
   const avg = rated.length ? rated.reduce((n, f) => n + f.rating, 0) / rated.length : null;
-  const [look] = useLookId(), wide = useWide();
+  const [look] = useLookId(), [extras] = useExtras(), wide = useWide();
   const recent = useMemo(() => watches.slice(0, wide ? 8 : 4), [watches, wide]);
   const art = useWatchArt(recent);   // posters for films that aren't on the shelf
   const go = (kind, label, more) => () => onPush({ kind, label, ...more });
@@ -42,7 +42,7 @@ export function You({ films, watchLog = {}, programs, sync, onOpen, onPush, revi
   return (
     <div className="page you">
       <header className="you-top">
-        {lookOf(look).youWash && <HomeWash path={banner} />}
+        {look === "glasshouse" && extras.includes("you") && <HomeWash path={banner} />}
         <div className="hero you-hero">
           <div className="hero-bg">{banner && <Banner key={banner} path={banner} pos={last.film?.backdropPos} sharp />}</div>
           <div className="hero-bottom">

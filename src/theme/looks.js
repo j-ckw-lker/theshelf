@@ -7,7 +7,6 @@ export const LOOKS = {
   softfocus:   { name: "Soft Focus", brand: ["The", "Shelf"], another: "Pick another", bar: "#14141f", filmColor: "blur", wide: true },
   nowplaying:  { name: "Now Playing", brand: ["The", "Shelf"], another: "Shuffle", bar: "#121212", filmColor: "flat", wide: true },
   glasshouse:  { name: "Glasshouse", brand: ["The", "Shelf"], another: "Pick another", bar: "#0e0f12", filmColor: "blur", filmFoot: true, wide: true },
-  royale:      { name: "Royale", brand: ["The", "Shelf"], another: "Pick another", bar: "#000000", filmColor: "blur", filmFoot: true, youWash: true },
   nightcap:    { name: "Nightcap", brand: ["The", "Shelf"], another: "Pick another", bar: "#170a10", flowColor: "blur" },
   drivein:     { name: "Drive-In", brand: ["The", "Shelf"], another: "Pick another", bar: "#0e0d19", flowColor: "blur" },
   videoclub:   { name: "Video Club", brand: ["the", "shelf"], another: "Pick another", bar: "#22382b", darkBar: "#000000", tileTitles: true, flowColor: "blur" },
@@ -17,7 +16,6 @@ export const LOOKS = {
 // filmColor: where a look wears the film's own color (features/FilmColor.jsx): the band under Home's banner, or the film page, either flat
 // or as a blur of the poster.
 // flowColor: the same for the Library's Cover Flow alone, where it differs. Outpost has neither: its aurora is its light.
-// youWash: You is lit by its banner, the way Home is.
 // filmFoot: that light goes out partway down the film page and comes back at its foot.
 // tileTitles: Home's shelves name each film where the others give its year.
 // wide: also offered on a laptop. The others are phone only, and a laptop shows the default instead.

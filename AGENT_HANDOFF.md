@@ -7,7 +7,7 @@ This is the shared development journal for Jack, Claude Code and Codex. `AGENTS.
 1. Fetch `origin/main`, record the exact commit, read `AGENTS.md`, `CLAUDE.md` and the latest entries under `docs/handoffs/`.
 2. Check relevant **unmerged** agent branches as well as `main`. A pending branch is not production; don't assume its decisions are approved or its code is live. Ask Jack if branch ownership or parallel work is ambiguous.
 3. Work only on your own branch. Never merge, deploy, discard another agent's work or make destructive data/model changes without Jack's approval. The journal does not authorize any of these actions.
-4. For visual changes, capture every look configuration before/after (`LOOKS_ALL` in `test/visual/shots.cjs`; 12 with Royale), inspect the intended changes, run the harness diff and use byte comparison on unaffected PNGs. Reproduce bugs before fixing; title-logo work must use actual TMDB files.
+4. For visual changes, capture every look configuration before/after (`LOOKS_ALL` in `test/visual/shots.cjs`; 11 as of Dec 25), inspect the intended changes, run the harness diff and use byte comparison on unaffected PNGs. Reproduce bugs before fixing; title-logo work must use actual TMDB files.
 
 ## End every substantive session
 
@@ -28,7 +28,7 @@ Every entry includes:
 
 - The laptop layout (windows 1000px and wider) is on `main`, with editing several films at once from its list.
 - Everything built so far is on `main` and live, the Dec 25 deep clean and the five new looks included.
-- Nine looks live: Colorfield (default), Soft Focus, Now Playing, Video Club, Outpost, Drive-In, Glasshouse, Reference, Nightcap. A tenth, Royale, is on `claude/project-thread-wnb21v`, waiting for Jack's "push". Retired ones are in `archive/looks/`.
+- Nine looks live: Colorfield (default), Soft Focus, Now Playing, Video Club, Outpost, Drive-In, Glasshouse, Reference, Nightcap. Switches that give Glasshouse a serif, liquid glass, bubbles and more (first built as a tenth look, Royale) are on `claude/project-thread-wnb21v`, waiting for Jack's "push". Retired ones are in `archive/looks/`.
 - Cut or binned by Jack, don't bring back: Wishlist, Store mode, "Limited" packaging, a landscape mode, the Log a watch button on film pages, drafts on the Reviews page.
 - Speed and bugs were last checked on Dec 23, over everything shipped up to then.
 - Not confirmed on Jack's iPhone yet: Dec 22's film page changes, the You, Reviews and person banners, Dec 23's Library scrolling fix, the first-open stutter fix, the rebuilt scanner (Dec 24), Cover Flow (Dec 25), and the five new looks (Glasshouse's tab bar blur above all).
@@ -40,7 +40,7 @@ Update this section when a session changes any of it.
 
 All entries live in `docs/handoffs/`, named by date, agent and topic; read the newest ones first. One line per day:
 
-- **2026-12-31:** [laptop mockups](docs/handoffs/2026-12-31-claude-laptop-mockups.md), [laptop layout](docs/handoffs/2026-12-31-claude-laptop-layout.md), [bulk edit, mouse drag, blank posters](docs/handoffs/2026-12-31-claude-laptop-bulk-edit.md), [Royale](docs/handoffs/2026-12-31-claude-royale.md)
+- **2026-12-31:** [laptop mockups](docs/handoffs/2026-12-31-claude-laptop-mockups.md), [laptop layout](docs/handoffs/2026-12-31-claude-laptop-layout.md), [bulk edit, mouse drag, blank posters](docs/handoffs/2026-12-31-claude-laptop-bulk-edit.md), [Royale, then Glasshouse's switches](docs/handoffs/2026-12-31-claude-royale.md)
 - **2026-12-30:** [double feature layouts](docs/handoffs/2026-12-30-claude-double-feature-layouts.md), [poster tint](docs/handoffs/2026-12-30-claude-poster-tint.md), [Glasshouse evened out](docs/handoffs/2026-12-30-claude-glasshouse-even.md), [late wall posters](docs/handoffs/2026-12-30-claude-late-wall-posters.md), [deck: no day limit](docs/handoffs/2026-12-30-claude-deck-no-limit.md)
 - **2026-12-28:** [edit a film's country](docs/handoffs/2026-12-28-claude-edit-country.md)
 - **2026-12-27:** [Home stays still, first watches](docs/handoffs/2026-12-27-claude-home-still-first-watches.md), [block from shelves](docs/handoffs/2026-12-27-claude-block-from-shelves.md)
