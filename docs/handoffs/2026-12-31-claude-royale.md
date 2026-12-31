@@ -6,11 +6,18 @@
 ## What it is
 - Playfair Display + Inter; Home's title, stars and Tonight panel centered, a double copper line round the panel, floating tab bar. Phone only, dark only.
 - Maroon #872940 is 2.1:1 on navy, so it is only a fill (`--velvet`) with cream text (7.5:1). Copper text on navy is 9.8:1.
-- The film's light stops partway down so the page stays navy, and is about half as strong as elsewhere in Cover Flow.
+- The film's light stops partway down so the page stays navy, and is about half as strong as elsewhere.
 - A navy shade behind the top of the banner keeps the copper mark visible on pale pictures (Chinatown).
 - The face's own digits hang below the line; `gen-lining-figures.py` now makes a lining set for it too, used in the app and on share cards.
 
+## Round two (Jack, same day)
+- Asked: darker blue, a lighter bronze accent, shelves in bubbles like Nightcap, and Cover Flow with the poster's tint on a black background.
+- Page #0A1530 is now #060E25; copper is now bronze (#DFB487, text #EAC79D, 12:1 on the page). Panels and the tab bar are rounder to sit with the bubbles.
+- Cover Flow: `main:has(.flow)::before` is black, and `.film-wash.live::after` fades the light to black at the edges. An overlay, not a mask, because the canvas under it changes every frame. Poster tint Off leaves plain black.
+- The colors and contrast under "What it is" are the first round's.
+
 ## Shared code
+- Nightcap's shelf bubbles moved to a BUBBLED group both looks use.
 - Glasshouse's floating tab bar rules moved to a FLOAT group both looks use. `ONE_WEIGHT` split from `SKY`, and `MELT` no longer includes everything in `SKY`.
 - `body::before` is `10% + 1px` here: rounding a tenth left a 4px strip at the foot of the screen, which the full-width bar hides in Outpost and Drive-In.
 
