@@ -4,12 +4,12 @@ import { todayISO, hashStr, runtimeLabel, stars, peopleLabel, yearsSince } from 
 import { img } from "../services/tmdb.js";
 import { useStored, usePref } from "../data/prefs.js";
 import { filterTest, activeFilterLabels, dealShelves, filterPicks, toggleFilter } from "../data/shelves.js";
-import { pinsFor, pinData, pinKey, pinnedOptions } from "../data/pins.js";
+import { pinsFor, pinData, pinKey, pinnedOptions, moveShown } from "../data/pins.js";
 import { pickFrom, markShown } from "../data/picks.js";
 import { seasonActive } from "../data/seasons.js";
 import { logImgProblem, preloadFilm, heroSizes, heroSrcSet, warmHero, whenIdle, logoPng } from "../services/images.js";
 import { warmFilmColor } from "../services/poster-colors.js";
-import { useWide } from "../hooks.js";
+import { useDragReorder, useWide } from "../hooks.js";
 import { lookOf, useLookId } from "../theme/registry.js";
 import { Icon, I } from "../components/Icon.jsx";
 import { Poster } from "../components/Poster.jsx";
@@ -69,6 +69,7 @@ function usePullToRefresh(onRefresh, enabled) {
         axis = dx > dy ? "x" : "y";
         if (axis === "x") { startY = null; return; }
       }
+      if (e.target.closest(".reordering")) { startY = null; return; }   // the finger is carrying a shelf
       const d = e.touches[0].clientY - startY;
       if (d > 0 && window.scrollY <= 0) {
         pulling = true;
@@ -124,6 +125,10 @@ export function Home({ films, defs, recipes, filters, setFilters, pins: allPins,
   // Pinning moves a shelf to the top of the list. Keep the page where it was instead of letting the view follow the shelf up.
   const pinY = useRef(null);
   const togglePin = (id) => { pinY.current = window.scrollY; setPins((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id])); };
+  // Hold a pinned shelf's name and drag to reorder them.
+  const [rows, setRows] = useState(null);
+  const pinnedIds = shelves.filter((s) => s.pinned).map((s) => s.id);
+  useDragReorder(pinnedIds.length > 1 ? rows : null, { item: ".shelf.pinned", skip: ".shelf-row", keys: pinnedIds, onReorder: (order) => setPins((p) => moveShown(p, order)), vertical: true });
   useLayoutEffect(() => { if (pinY.current != null) { window.scrollTo(0, pinY.current); pinY.current = null; } }, [pins]);
   // Tonight's row: pinned shortcuts into the filter sheet, so the two always agree.
   const pinned = useMemo(() => pinnedOptions("tonight", defs, allPins), [allPins, defs]);
@@ -250,29 +255,31 @@ export function Home({ films, defs, recipes, filters, setFilters, pins: allPins,
           <span>Today's shelves</span>
           <button className="filter-btn" style={{ fontSize: 14 }} onClick={refresh}><Icon d={I.shuffle} size={15} sw={2.2} />Shuffle shelves</button>
         </div>
-        {shelves.map((s, i) => (
-          <section className={"shelf" + (s.pinned ? " pinned" : "") + (!i ? " lead" : "")} key={s.id} aria-label={s.title}>
-            <div className="shelf-head">
-              <div>
-                <h2>{s.title}</h2>
-                <p>{`${s.films.length} ${s.kind === "person" ? "on your shelf" : "films"}`}</p>
+        <div className="shelves" ref={setRows}>
+          {shelves.map((s, i) => (
+            <section className={"shelf" + (s.pinned ? " pinned" : "") + (!i ? " lead" : "")} key={s.id} aria-label={s.title}>
+              <div className="shelf-head">
+                <div>
+                  <h2>{s.title}</h2>
+                  <p>{`${s.films.length} ${s.kind === "person" ? "on your shelf" : "films"}`}</p>
+                </div>
+                <span className="shelf-links">
+                  <button className={"shelf-pin" + (s.pinned ? " on" : "")} onClick={() => togglePin(s.id)} aria-pressed={!!s.pinned}
+                    aria-label={(s.pinned ? "Unpin " : "Pin ") + s.title + (s.pinned ? "" : " to Home")}><Icon d={I.pin} size={16} sw={2} /></button>
+                  <button className="link" onClick={(e) => onSeeAll(s, e.currentTarget)}>See all</button>
+                </span>
               </div>
-              <span className="shelf-links">
-                <button className={"shelf-pin" + (s.pinned ? " on" : "")} onClick={() => togglePin(s.id)} aria-pressed={!!s.pinned}
-                  aria-label={(s.pinned ? "Unpin " : "Pin ") + s.title + (s.pinned ? "" : " to Home")}><Icon d={I.pin} size={16} sw={2} /></button>
-                <button className="link" onClick={(e) => onSeeAll(s, e.currentTarget)}>See all</button>
-              </span>
-            </div>
-            <div className="shelf-row">
-              {s.deal.map((f) => (
-                <button key={f.key} data-key={f.key} className="shelf-item" onPointerDown={() => preloadFilm(f)} onClick={(e) => onOpen(f, e)}>
-                  <Poster path={f.posterPath} title={f.name} size={!i || wide ? "w342" : "w185"} />
-                  <span>{s.sub(f)}</span>
-                </button>
-              ))}
-            </div>
-          </section>
-        ))}
+              <div className="shelf-row">
+                {s.deal.map((f) => (
+                  <button key={f.key} data-key={f.key} className="shelf-item" onPointerDown={() => preloadFilm(f)} onClick={(e) => onOpen(f, e)}>
+                    <Poster path={f.posterPath} title={f.name} size={!i || wide ? "w342" : "w185"} />
+                    <span>{s.sub(f)}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
         {canDealMore && (
           <div className="deal-more">
             <button className="btn btn-outline" onClick={() => setHome((h) => ({ ...h, more: (h.more || 0) + 1 }))}>

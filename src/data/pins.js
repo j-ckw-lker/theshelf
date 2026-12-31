@@ -25,9 +25,11 @@ export const togglePin = (pins, surface, key) => {
   const cur = pinsFor(pins, surface);
   return { ...pins, [surface]: cur.includes(key) ? cur.filter((k) => k !== key) : [...cur, key] };
 };
-// Next pins after dragging a row into a new order. `order` is the pins the row shows; pins it hides (option gone) keep their place.
-export const movePins = (pins, surface, order) => {
-  const cur = pinsFor(pins, surface), shown = new Set(order);
+// A pinned list after dragging what it shows into a new `order`; pins it can't show right now keep their place.
+// Home's pinned shelves (a plain list, Home.jsx) use it too.
+export const moveShown = (list, order) => {
+  const shown = new Set(order);
   let i = 0;
-  return { ...pins, [surface]: cur.map((k) => (shown.has(k) ? order[i++] : k)) };
+  return list.map((k) => (shown.has(k) ? order[i++] : k));
 };
+export const movePins = (pins, surface, order) => ({ ...pins, [surface]: moveShown(pinsFor(pins, surface), order) });

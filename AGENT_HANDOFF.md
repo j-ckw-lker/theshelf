@@ -40,7 +40,7 @@ Update this section when a session changes any of it.
 
 All entries live in `docs/handoffs/`, named by date, agent and topic; read the newest ones first. One line per day:
 
-- **2026-12-31:** [five looks cut, bigger film line](docs/handoffs/2026-12-31-claude-cut-five-looks.md), [laptop mockups](docs/handoffs/2026-12-31-claude-laptop-mockups.md), [laptop layout](docs/handoffs/2026-12-31-claude-laptop-layout.md), [bulk edit, mouse drag, blank posters](docs/handoffs/2026-12-31-claude-laptop-bulk-edit.md), [Royale, then Glasshouse's switches](docs/handoffs/2026-12-31-claude-royale.md)
+- **2026-12-31:** [reorder pinned shelves](docs/handoffs/2026-12-31-claude-reorder-pinned-shelves.md), [five looks cut, bigger film line](docs/handoffs/2026-12-31-claude-cut-five-looks.md), [laptop mockups](docs/handoffs/2026-12-31-claude-laptop-mockups.md), [laptop layout](docs/handoffs/2026-12-31-claude-laptop-layout.md), [bulk edit, mouse drag, blank posters](docs/handoffs/2026-12-31-claude-laptop-bulk-edit.md), [Royale, then Glasshouse's switches](docs/handoffs/2026-12-31-claude-royale.md)
 - **2026-12-30:** [double feature layouts](docs/handoffs/2026-12-30-claude-double-feature-layouts.md), [poster tint](docs/handoffs/2026-12-30-claude-poster-tint.md), [Glasshouse evened out](docs/handoffs/2026-12-30-claude-glasshouse-even.md), [late wall posters](docs/handoffs/2026-12-30-claude-late-wall-posters.md), [deck: no day limit](docs/handoffs/2026-12-30-claude-deck-no-limit.md)
 - **2026-12-28:** [edit a film's country](docs/handoffs/2026-12-28-claude-edit-country.md)
 - **2026-12-27:** [Home stays still, first watches](docs/handoffs/2026-12-27-claude-home-still-first-watches.md), [block from shelves](docs/handoffs/2026-12-27-claude-block-from-shelves.md)
