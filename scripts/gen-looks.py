@@ -300,9 +300,10 @@ html[data-look="glasshouse"]:where([data-accent="bronze"], [data-extras~="black"
 /* bronze (gen-accents.py has its colors): maroon velvet for what's pressed or picked, too dark to read as type. The top of the banner is darker, or the
    brand mark drowns in a pale one */
 html[data-look="glasshouse"]:where([data-accent="bronze"]) .hero::before { background: linear-gradient(rgba(0, 0, 0, 0.74), rgba(0, 0, 0, 0)); }
-html[data-look="glasshouse"]:where([data-accent="bronze"]) :is(.btn-primary, .btn-row:has(> .btn-another) .btn-another, .chip.on, .tab.on) { background: var(--velvet); color: var(--velvet-ink); }
+html[data-look="glasshouse"]:where([data-accent="bronze"]) :is(.btn-primary, .btn-row:has(> .btn-another) .btn-another, .chip.on, .tab.on) { background: var(--velvet) border-box; color: var(--velvet-ink); }   /* border-box: or it starts over under a chip's see-through border */
 html[data-look="glasshouse"]:where([data-accent="bronze"]) .btn-row:has(> .btn-another) .btn-primary { background: var(--surface); color: var(--label); }
 html[data-look="glasshouse"]:where([data-accent="bronze"]) .chip.on { border-color: transparent; }
+html[data-look="glasshouse"]:where([data-accent="bronze"]) .fchip.on .n { color: inherit; }
 html[data-look="glasshouse"]:where([data-accent="bronze"]) :is(.pick-why, .shelf-head .link) { color: var(--accent-text); }
 html[data-look="glasshouse"]:where([data-accent="bronze"]) .shelf-head h2 { color: #F6E4CB; }
 html[data-look="glasshouse"]:where([data-accent="bronze"]) .film-head .poster { box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.6), 0 12px 28px rgba(0, 0, 0, 0.6); }
