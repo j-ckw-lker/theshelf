@@ -709,7 +709,12 @@ html[data-look] .film-wash.flat.strong { --least: 1; --most: 1; }
 /* Outline chips are see-through, so the lifted one takes the page color to hide the chip it passes (Now Playing's are already solid). */
 html:not([data-look="nowplaying"]) .reordering > [data-pin].lifted:not(.on) { background: var(--bg); }
 .deck-row.lifted { background: var(--raised); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3); }
-.deck-shelf .shelf-row, .deck-row { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+/* Home's pinned shelves, by their names: the pinned ones fold to just that while one is carried, so the whole list is in reach. */
+.shelves { scroll-margin-block: var(--top) var(--tabbar); }   /* where a drag starts scrolling the page (useDragReorder) */
+.shelves.reordering .pinned .shelf-row { height: 0; padding-block: 0; margin-block: 0; overflow-y: hidden; visibility: hidden; }
+.shelves.reordering .pinned { position: relative; transition: transform 0.18s ease; }
+.shelves.reordering .pinned.lifted { z-index: 2; transition: none; background: var(--raised); box-shadow: 0 0 0 10px var(--raised), 0 6px 20px 10px rgba(0, 0, 0, 0.3); }
+.shelf.pinned .shelf-head, .deck-shelf .shelf-row, .deck-row { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .deck-x { position: absolute; top: 5px; right: 5px; width: 26px; height: 26px; border-radius: 13px; background: rgba(0, 0, 0, 0.65); color: #fff; display: grid; place-items: center; }
 .deck-x::after { content: ""; position: absolute; inset: -9px; } /* a bigger target than it looks */
 .deck-empty { margin: 0; padding: 4px 20px 0; font-size: 14px; color: var(--label-2); }

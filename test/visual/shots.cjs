@@ -73,6 +73,9 @@ const SCREENS = {
   'home-quick': async (p) => B(p, '100 min').click(),
   'home-pinned': async (p) => { await p.click('.chip-filters'); await p.waitForTimeout(500); await p.click('[data-pin="tonight/genre:horror"]', { button: 'right' });
     await p.waitForTimeout(300); await p.getByRole('button', { name: /^Pick from/ }).click(); await p.waitForTimeout(700); await p.click('[data-pin="tonight/seen:never"]', { button: 'right' }); await p.waitForTimeout(3500); },
+  // Pinned shelves, the third one lifted and carried up a bit (mouse).
+  'home-reorder': async (p) => { await p.evaluate(() => localStorage.setItem('shelf-pinned-shelves', JSON.stringify(['tag:hidden', 'heist', 'horror', 'epic', 'five']))); await p.reload({ waitUntil: 'networkidle' }); const h = p.locator('.shelf.pinned .shelf-head').nth(2);
+    await h.evaluate((e) => window.scrollBy(0, e.getBoundingClientRect().top - 420)); await p.waitForTimeout(500); const b = await h.boundingBox(); await p.mouse.move(b.x + 60, b.y + 12); await p.mouse.down(); await p.mouse.move(b.x + 60, b.y - 28, { steps: 6 }); },
   'press-menu': async (p) => p.locator('.shelf-item').first().click({ button: 'right' }),
   'prefs-blocked': async (p) => { await SCREENS['press-menu'](p); await p.getByText('Block from shelves').click(); await you(/^Preferences/)(p); await p.waitForTimeout(3500); await p.getByText('Blocked from shelves').click(); },
   library: async (p) => tab(p, 1), 'library-filter': async (p) => { await tab(p, 1); await B(p, 'Filter').click(); },
