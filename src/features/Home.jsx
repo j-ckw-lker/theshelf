@@ -217,7 +217,7 @@ export function Home({ films, defs, recipes, filters, setFilters, pins: allPins,
         <div className="tonight">
           {pick && (
             <PickInfo backdrop={pick.backdrop}>
-              <div className="pick-meta tnum">
+              <div className={"pick-meta tnum" + (peopleLabel(pick.directors).length > 16 ? " long" : "")}>
                 <span>{pick.year}</span>
                 {pick.runtime && <span>{runtimeLabel(pick.runtime)}</span>}
                 {pick.directors.length > 0 && <span className="dir">{peopleLabel(pick.directors)}</span>}

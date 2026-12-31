@@ -317,7 +317,11 @@ html[data-look="glasshouse"]:where([data-extras~="bubbles"]) .deck-shelf { margi
   html[data-look="glasshouse"]:where([data-extras~="centered"]) .hero:not(.you-hero) + div { padding-block: 20px 18px !important; }
   html[data-look="glasshouse"]:where([data-extras~="centered"]) .hero:not(.you-hero) + div .fmt-pills { justify-content: safe center; }
   html[data-look="glasshouse"]:where([data-extras~="centered"]) .hero:not(.you-hero) + div .pick-info { text-align: center; }
-  html[data-look="glasshouse"]:where([data-extras~="centered"]) .pick-meta { justify-content: center; }
+  html[data-look="glasshouse"]:where([data-extras~="centered"]) .pick-meta { justify-content: center; gap: 10px; font-size: 19px; line-height: 24px; }
+  html[data-look="glasshouse"]:where([data-extras~="centered"]) .pick-meta.long { font-size: 16px; }   /* a long director's name (Paul Thomas Anderson) */
+  html[data-look="glasshouse"]:where([data-extras~="centered"]) .pick-meta span + span::before { margin-right: 10px; }
+  html[data-look="glasshouse"]:where([data-extras~="centered"]) .pick-why { font-size: 17px; line-height: 22px; }
+  html[data-look="glasshouse"]:where([data-extras~="centered"]) .pick-meta.long + .pick-why { font-size: 15px; }
 }
 /* black: the page, and Cover Flow like a house with the lights down, where the poster's light pools behind it and the edges stay black */
 html[data-look="glasshouse"]:where([data-extras~="black"]) { --bg: #000; --bg-rgb: 0, 0, 0; --band: #000; --bar-bg: #0C0C0D; }

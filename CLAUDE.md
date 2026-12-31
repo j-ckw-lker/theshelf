@@ -68,36 +68,35 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
   the cloud's newer copy. Bring copies in through `adopt` only. test/sync-client.test.mjs runs the real hooks against a stand-in cloud.
 
 ## Themes
-- Nine looks: Colorfield (default + fallback), Soft Focus, Now Playing, Video Club, and since Dec 25 Outpost, Drive-In, Glasshouse, Reference, Nightcap (dark only). `LOOKS` in `src/theme/looks.js` (name, brand words,
-  "pick another" wording, status-bar colors). Two-tone looks: `TONED` (videoclub, colorfield) get `html[data-tone="dark"]`.
+- Four looks: Colorfield (default + fallback, light and dark), Soft Focus, Now Playing, Glasshouse. `LOOKS` in `src/theme/looks.js` (name, brand words,
+  "pick another" wording, status-bar colors). Two-tone looks: `TONED` (colorfield) get `html[data-tone="dark"]`.
 - Cut looks live in `archive/looks/` (not bundled) with restore steps: Neon, Catalog, Giallo, Technicolor, Noir, After Hours (Dec 18) and Archive,
-  Editorial, Gallery, Video store, Terminal, Grindhouse, Halation (Dec 20; still offered on share cards via `card-looks.js`).
+  Editorial, Gallery, Video store, Terminal, Grindhouse, Halation (Dec 20), and Nightcap, Drive-In, Video Club, Outpost, Reference (Dec 31). All but the Dec 18 ones are still offered on share cards (`card-looks.js`).
 - Applied as `html[data-look=<id>]` (+ `data-tone`, `data-accent` for Now Playing). Everything reads CSS variables
   (--bg, --label, --accent, --accent-text, …), so new screens theme themselves if they use the variables.
-- Accents (Theme → Adjust): table in `scripts/gen-accents.py`; the first option is the look itself. Per-look rules use `--accent-rgb` / `--primary`, never a literal, so accents reach them. Outpost's bring their own aurora.
+- Accents (Theme → Adjust): table in `scripts/gen-accents.py`; the first option is the look itself. Per-look rules use `--accent-rgb` / `--primary`, never a literal, so accents reach them.
   Glasshouse's "film" accent: `useFilmLit` (FilmColor.jsx) puts `.lit` + `--lit` on Home and film pages; `filmLight` (poster-colors.js) gives every hue the same brightness so it always reads. `ACCENT=ice` before shots.cjs wears one.
-- Theme page (You → Theme): round looks, then square ones (`sharp` in looks.js), one tile per look, swatches read from each look's own CSS via `lookPalette()`. Share-card look pickers
+- Theme page (You → Theme): one tile per look, swatches read from each look's own CSS via `lookPalette()`. Share-card look pickers
   (`COLLAGE_LOOKS`) list the live looks, then the retired ones (stored palettes).
 - Glow (Theme → Adjust, Off / Subtle / Strong; device pref `shelf-glow`, `html[data-glow]`): what was the Halation look, now a setting for any look
   on a dark page (`data-page="dark"`). `src/theme/glow.css` (loaded last): accent-colored rims + halo on film tiles (`.shelf-item`/`.wall` posters),
   chips, and the cold-start intro; scrolling rows get padding-block + negative margin so it isn't clipped. Never on banners (Jack).
   index.html's boot script moves old Halation wearers to Soft Focus + Glow Strong + their accent. `shots.cjs glow` tests that; `GLOW=strong` shoots with it.
-- The five of Dec 25, all in gen-looks.py: `LOOKS` tokens, `TYPE` (their headline sizes), then rules shared by group (PANED see-through panels, SKY a background that stands still, MELT a banner that
-  fades into the page) before each look's own block. `sel()` splits on commas, so never hand it an `:is(a, b)`. Glasshouse has no color of its own (the film's picture lights it) and its tab bar floats:
+- Glasshouse (Dec 25), in gen-looks.py: `LOOKS` tokens, `TYPE` (its headline sizes), then its block. `sel()` splits on commas, so never hand it an `:is(a, b)`. It has no color of its own (the film's picture lights it) and its tab bar floats:
   a sandbox browser draws a ghost of the page through that blur, so judge it on the iPhone. Mockups that lost (Matinee, Storyboard, Badlands, Lagoon) are only in `scripts/mock-looks.css` in git history (Dec 24).
-- Glasshouse's switches (Theme → Adjust, Dec 31; `LOOK_SWITCHES` + `useExtras` in registry.js, device pref `shelf-extras`, `html[data-extras~="…"]`): Serif titles, Liquid glass, Shelves in bubbles, Centered title (phone only), Black page (and a black Cover Flow), Film's light on You. All off is plain Glasshouse.
+- Glasshouse's switches (Theme → Adjust, Dec 31; `LOOK_SWITCHES` + `useExtras` in registry.js, device pref `shelf-extras`, `html[data-extras~="…"]`): Serif titles, Liquid glass, Shelves in bubbles, Centered title (phone only; its film line is 19px, 16px when the director's name is long, `.pick-meta.long`), Black page (and a black Cover Flow), Film's light on You. All off is plain Glasshouse.
   With the "Bronze and maroon" accent they are what was Royale, a look of its own for a day. Every mix must work: rules hang on one switch each, through `:where()` so they weigh what the look's own do and wide.css still wins; `--lamp` is the light on the glass (white, warm with bronze). In gen-looks.py a key "glasshouse+serif" means the look with that switch on.
   Liquid glass is `--edge` (panels) and `--edge-s` (chips, buttons), all inset shadows; only what floats over pictures blurs (the sandbox's Safari engine doesn't draw that blur). Maroon is too dark to read as type, so it only fills (`--velvet`). Pale pictures, and only those, are held further back with bronze, bubbles or black (`--rise`); every other film glows as with the switches off. The serif's digits come from `fonts/playfair-display-lining.woff2` (gen-lining-figures.py).
   `EXTRAS="serif liquid" ACCENT=bronze` before shots.cjs wears them.
 - Laptop layout (Dec 31): a window 1000px or wider. `useWide()` / `isWide()` in hooks.js for what is built, `src/theme/wide.css` (loaded last) for how it looks: all of it sits inside one media query, so it can't reach the phone.
-  The width is written in three places (hooks.js, wide.css, index.html's boot script). Only looks marked `wide` in looks.js (Colorfield, Soft Focus, Now Playing, Glasshouse) show there; any other saved look shows as Colorfield, and `shelf-look` is left alone.
+  The width is written in three places (hooks.js, wide.css, index.html's boot script). Every look shows there; a new one needs its own check in wide.css.
   Sidebar.jsx replaces the tab bar; the Library puts its search and filters in it through portals. A film opened from the Library sits in a panel beside a wall that stays live (`beside` in App.jsx), `holdWall` keeps the clicked film in place when the columns change, and `roomy` pages have two columns.
   The list is a table there (FilmTable.jsx). Films ticked there are changed together from `BulkBar.jsx`: `data/bulk.js` turns an edit into one patch per film, Format and Label only fill in blanks, and undo skips a setting you've changed since. Words that differ (right-click / hold) go in one template string: split text nodes shift the phone's letters by a fraction of a pixel.
 - The film's own color (`filmColor` in looks.js, drawn by `features/FilmColor.jsx`, read by `useFilmColor` in services/poster-colors.js): Colorfield's band under
   the Home banner, Now Playing's film page (flat), Soft Focus's and Glasshouse's film page (blurred poster), and Home in all three (blurred banner). Theme → Poster tint Off / Light / Strong
   (device pref `shelf-film-tint`) sets the strength of all of them.
-  Each strength is a `--most` and a `--least` (styles.css, Glasshouse's own in gen-looks.py): `useFilmTint` holds pale pictures back toward the least (`--dim`), so text stays readable, and in Glasshouse eases loud ones (`--calm`). Cover Flow reads `flowColor` first (looks.js): Colorfield, Video Club, Nightcap and Drive-In blur,
-  Reference flat, there only; on a light page it's a pale wash (`data-page="light"` rules in styles.css). Outpost has none, its aurora is its light.
+  Each strength is a `--most` and a `--least` (styles.css, Glasshouse's own in gen-looks.py): `useFilmTint` holds pale pictures back toward the least (`--dim`), so text stays readable, and in Glasshouse eases loud ones (`--calm`). Cover Flow reads `flowColor` first (looks.js): Colorfield blurs
+  there only; on a light page it's a pale wash (`data-page="light"` rules in styles.css).
   Glasshouse's comes back at the foot of the film page (`FilmFoot`, `filmFoot` in looks.js), dimmed for pale posters (`--dim`) so the text there stays readable.
   Grey pictures keep the look's own color. Film tile shadows are the `--tile-shadow` variable, so the "this film" and "tonight" rings always win.
 - While a page is open (`.under.parked`) the Library wall drops its shadows: Safari's engine redraws the wall as a film page slides, and shadows are most of that.
