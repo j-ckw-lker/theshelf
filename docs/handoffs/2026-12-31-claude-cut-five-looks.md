@@ -21,3 +21,4 @@ Branch `claude/project-thread-wnb21v`, from `main` b6bf1de. Merged (0a5abe4).
 - Stray lines at the top and bottom of picked chips with the bronze accent (Jack's screenshot): the maroon gradient started over under the chip's see-through border. `border-box` on that fill. Home, Library, its filters, film pages and You scanned for the same thing in four mixes: only those chips had it.
 - The count on a picked filter chip was black on maroon; it takes the chip's own text color now.
 - Home deals no shelves by label ("From Criterion"), Jack: "not really a way i decide on a film". The same recipes fed Tonight's Shelf filter, so they left there too. A pinned one just doesn't show. The Library's Distributor filter and label pages stay.
+- Centered title's film line came down again, 19 to 17.5px, and the reason 17 to 15.5px (Jack: "it makes the app feel cheap at the size it is now").
