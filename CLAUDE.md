@@ -85,6 +85,10 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
 - The five of Dec 25, all in gen-looks.py: `LOOKS` tokens, `TYPE` (their headline sizes), then rules shared by group (PANED see-through panels, SKY a background that stands still, MELT a banner that
   fades into the page) before each look's own block. `sel()` splits on commas, so never hand it an `:is(a, b)`. Glasshouse has no color of its own (the film's picture lights it) and its tab bar floats:
   a sandbox browser draws a ghost of the page through that blur, so judge it on the iPhone. Mockups that lost (Matinee, Storyboard, Badlands, Lagoon) are only in `scripts/mock-looks.css` in git history (Dec 24).
+- Laptop layout (Dec 31): a window 1000px or wider. `useWide()` / `isWide()` in hooks.js for what is built, `src/theme/wide.css` (loaded last) for how it looks: all of it sits inside one media query, so it can't reach the phone.
+  The width is written in three places (hooks.js, wide.css, index.html's boot script). Only looks marked `wide` in looks.js (Colorfield, Soft Focus, Now Playing, Glasshouse) show there; any other saved look shows as Colorfield, and `shelf-look` is left alone.
+  Sidebar.jsx replaces the tab bar; the Library puts its search and filters in it through portals. A film opened from the Library sits in a panel beside a wall that stays live (`beside` in App.jsx), `holdWall` keeps the clicked film in place when the columns change, and `roomy` pages have two columns.
+  The list is a table there (FilmTable.jsx). Words that differ (right-click / hold) go in one template string: split text nodes shift the phone's letters by a fraction of a pixel.
 - The film's own color (`filmColor` in looks.js, drawn by `features/FilmColor.jsx`, read by `useFilmColor` in services/poster-colors.js): Colorfield's band under
   the Home banner, Now Playing's film page (flat), Soft Focus's and Glasshouse's film page (blurred poster), and Home in all three (blurred banner). Theme → Poster tint Off / Light / Strong
   (device pref `shelf-film-tint`) sets the strength of all of them.
@@ -99,7 +103,7 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
   the iPhone. The page from the director down is built after the slide too.
 - Big blurs are drawn at a tenth of the size and scaled up (`.film-wash`, `.banner-blur`, `.banner-fill`, `.hero-fill`).
 - Film pages have no Log a watch button (Jack logs on Letterboxd): "Last watched" opens the log sheet, also the only place to remove a watch; holding a poster still offers it.
-- A picture already on the phone appears at once, others fade in (`useArrived` in Poster.jsx). Upright only: manifest `orientation`, plus a cover in styles.css because iPhones ignore it.
+- A picture already on the phone appears at once, others fade in (`useArrived` in Poster.jsx). Phones upright only: manifest `orientation`, plus a cover in styles.css because iPhones ignore it.
 - Home: your rating sits on the banner beside the title in every look (one rule in styles.css).
 - Cold-start intro (Dec 20): index.html paints the Home header's brand mark (`.intro .brand`, styled by the same per-look `.brand` rules) and its boot
   scripts play it once per launch (sessionStorage `shelf-intro`; never with Reduce Motion) and dismiss it once it has played AND #root has drawn
@@ -121,6 +125,7 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
   Baseline = build of `main` in a git worktree served on another port. Typical: `themes` for all looks on both builds, then `diff`.
   Runs are deterministic (fixed clock, fonts awaited, errors and error-boundary crashes exit 1): for refactors use `same` (byte-for-byte), not `diff`.
   A full `cover` run is slow (~15 min per look in the sandbox): start it early, in the background.
+- `WIDE=1` before `shots.cjs` shoots a laptop window; `ONLY=Laptop node test/visual/flows.cjs 4173` clicks through that layout.
 - Safari's engine: `test/visual/get-webkit.sh` once per sandbox, then `ENGINE=webkit` before `shots.cjs` or `flows.cjs` (limits in `engine.cjs`). Not iOS itself.
 - `node test/visual/flows.cjs 4173` (served build, mocked, ~1 min): taps through the navigation, note-saving, copy, search and removal bugs fixed Dec 22.
 - Preview servers started in the sandbox can die between commands; start with `setsid nohup npx vite preview --port 4173 &`.

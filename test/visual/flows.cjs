@@ -6,16 +6,17 @@ const svgR = (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', heade
 (async () => {
   const b = await launch();
   const asked = [];   // every /api path the app requested
-  const open = async (ls = {}, api = () => null) => {
-    const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
+  const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, LAPTOP = { viewport: { width: 1440, height: 860 } };
+  const open = async (ls = {}, api = () => null, on = PHONE) => {
+    const ctx = await b.newContext({ ...on, serviceWorkers: 'block' });
     const p = await ctx.newPage(); p.setDefaultTimeout(6000); p.errs = []; p.on('pageerror', (e) => p.errs.push(e.message));
     await p.route('**/image.tmdb.org/**', svgR);
     await p.route('**/api/**', (r) => { const u = new URL(r.request().url()); const path = u.searchParams.get('path') || u.pathname + u.search; asked.push(path); const j = api(path, u); return j ? r.fulfill({ json: j }) : r.fulfill({ status: 502, json: {} }); });
     await p.addInitScript((ls) => { sessionStorage.setItem('shelf-intro', '1'); if (!localStorage.getItem('seeded')) { localStorage.setItem('seeded', '1'); for (const k in ls) localStorage.setItem(k, typeof ls[k] === 'string' ? ls[k] : JSON.stringify(ls[k])); } }, ls);
-    await p.goto(`http://localhost:${port}/`, { waitUntil: 'load' }); await p.waitForSelector('.tab'); await p.waitForTimeout(700);
+    await p.goto(`http://localhost:${port}/`, { waitUntil: 'load' }); await p.waitForSelector('.tab, .side-tab'); await p.waitForTimeout(700);
     return p;
   };
-  const tab = async (p, i, ms = 400) => { await p.locator('.tab').nth(i).click(); await p.waitForTimeout(ms); };
+  const tab = async (p, i, ms = 400) => { await p.locator('.tab, .side-tab').nth(i).click(); await p.waitForTimeout(ms); };
   // Clearing a search brings back every poster, and the mock has to answer for each: give the box longer than the default.
   const search = async (p, q) => { await tab(p, 1); await p.locator('main:not([hidden]) input[type=search]').fill(q, { timeout: 20000 }); await p.waitForTimeout(300); };
   const first = (p) => p.locator('main:not([hidden]) [data-key]').first();
@@ -113,7 +114,7 @@ const svgR = (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', heade
   const iso = (ago) => { const d = new Date(Date.now() - ago * 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   const deckPage = async (n, old = []) => { const p = await open(); await tab(p, 1); const keys = await p.evaluate(() => [...new Set([...document.querySelectorAll('main:not([hidden]) .wall [data-key]')].map((e) => e.dataset.key))]);
     await p.evaluate((d) => localStorage.setItem('shelf-deck', d), JSON.stringify(keys.slice(0, n).map((key, i) => ({ key, added: iso(old.includes(i) ? 40 : 0), seen: '9999-12-31' }))));
-    await p.reload(); await p.waitForSelector('.tab'); await tab(p, 2); await p.locator('.deck-shelf .shelf-links .link').click(); await p.waitForTimeout(600);
+    await p.reload(); await p.waitForSelector('.tab, .side-tab'); await tab(p, 2); await p.locator('.deck-shelf .shelf-links .link').click(); await p.waitForTimeout(600);
     await p.locator('.film-page').evaluate((e) => Promise.all(e.getAnimations().map((a) => a.finished)));   // still sliding in on a slow machine: a touch would miss the rows
     p.touch = await finger(p);
     p.rows = () => p.locator('.deck-row-main').evaluateAll((r) => r.map((e) => e.dataset.key)); p.keys = keys.slice(0, n);
@@ -133,7 +134,7 @@ const svgR = (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', heade
   await t('On deck page: right-click opens the menu', async () => { const p = await deckPage(2); await p.locator('.deck-row-main').nth(1).click({ button: 'right' }); await p.waitForTimeout(300); return { ok: (await p.locator('.press-scrim').count()) === 1, got: await p.locator('.press-scrim').count() }; });
   await t('On deck: a film stays however old it is, and leaves once watched', async () => { const p = await deckPage(3, [0, 2]); const kept = same(await p.rows(), p.keys) && same(await p.saved(), p.keys);
     await p.evaluate(([k, date]) => { localStorage.setItem('shelf-watchlog', JSON.stringify({ [k]: [{ date }] })); localStorage.setItem('shelf-deck', localStorage.getItem('shelf-deck').replaceAll('9999-12-31', '')); }, [p.keys[2], iso(0)]);
-    await p.reload(); await p.waitForSelector('.tab'); await p.waitForTimeout(600); const after = await p.saved(); return { ok: kept && !after.includes(p.keys[2]) && after.includes(p.keys[0]), got: { kept, keys: p.keys, after } }; });
+    await p.reload(); await p.waitForSelector('.tab, .side-tab'); await p.waitForTimeout(600); const after = await p.saved(); return { ok: kept && !after.includes(p.keys[2]) && after.includes(p.keys[0]), got: { kept, keys: p.keys, after } }; });
   await t('On deck page: long list scrolls under the finger and stops at the end', async () => { const p = await deckPage(14); const y = (await p.at(0)).y; const bottom = await p.locator('.film-page').evaluate((e) => e.getBoundingClientRect().bottom); await p.drag(0, bottom - 12 - y, { rest: 2500 }); const down = same(await p.rows(), moved(p.keys, 0, 13)); const seen = (await p.at(13)).y; const bar = await p.locator('.list-bar').evaluate((e) => e.getBoundingClientRect().bottom); await p.drag(13, bar + 10 - seen, { rest: 2500 });
     return { ok: down && seen < bottom && same(await p.rows(), p.keys), got: { down, seen, bottom } }; });
   await t('picking another title logo on the film page shows that logo, in its own colors', async () => { const got = [];
@@ -146,7 +147,7 @@ const svgR = (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', heade
     const got = await p.evaluate(async () => { const top = () => [...document.querySelectorAll('.film-page')].pop(); const e = top(); e.scrollTop = 300; document.querySelectorAll('.tab')[1].click(); await new Promise((ok) => setTimeout(ok, 80)); return [top() === e, e.scrollTop, e.classList.contains('leaving')]; });
     await p.waitForTimeout(600); got.push(await p.locator('.film-page, .under.covered').count()); return { ok: same(got, [true, 300, true, 0]), got }; });
   await t('Undo after removing a film puts it back on deck too', async () => { const p = await open(); await openFirst(p, 'alien'); const d = ['Heat|1995', 'Alien|1979', 'Jaws|1975'].map((key) => ({ key, added: iso(0), seen: '9999-12-31' }));
-    await p.evaluate((d) => localStorage.setItem('shelf-deck', d), JSON.stringify(d)); await p.reload(); await p.waitForSelector('.tab'); await openFirst(p, 'alien'); const x = p.locator('.film-page button.danger'); await x.click(); await x.click(); await p.waitForTimeout(300);
+    await p.evaluate((d) => localStorage.setItem('shelf-deck', d), JSON.stringify(d)); await p.reload(); await p.waitForSelector('.tab, .side-tab'); await openFirst(p, 'alien'); const x = p.locator('.film-page button.danger'); await x.click(); await x.click(); await p.waitForTimeout(300);
     const deck = () => p.evaluate(() => JSON.parse(localStorage.getItem('shelf-deck')).map((x) => x.key)); const gone = await deck(); await p.locator('.toast button').click(); await p.waitForTimeout(300); const back = await deck();
     return { ok: !gone.includes('Alien|1979') && back.indexOf('Alien|1979') === gone.indexOf('Heat|1995') + 1, got: [gone, back] }; });
   await t('film page: the newest posted review is the big quote, above a draft, and opens', async () => { const p = await open({ 'shelf-reviews': [{ id: 'd:1', key: 'Alien|1979', date: iso(0), text: 'Half a thought', status: 'draft' }, { id: 'lb:zz', key: 'Alien|1979', date: iso(0), text: 'Newest words', status: 'posted', rating: 5 }] });
@@ -244,6 +245,28 @@ const svgR = (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', heade
     await p.reload({ waitUntil: 'networkidle' }); await p.waitForTimeout(900); await search(p, 'jaws'); await p.locator('main:not([hidden])').getByRole('button', { name: 'Filter' }).first().click(); await p.waitForTimeout(500);
     await p.getByRole('button', { name: /^Japan/ }).first().click(); await p.getByRole('button', { name: /^Show \d/ }).click(); await p.waitForTimeout(600); await first(p).click(); await p.waitForTimeout(2000); got.push(await row.textContent()); await row.click(); await p.waitForTimeout(600);
     await p.getByRole('button', { name: "Back to TMDB's" }).click(); got.push(await row.textContent(), String(await stored())); return { ok: got.join('|') === 'US|Japan|JP|Japan|US|undefined' && !p.errs.length, got: [got, p.errs] }; });
+  // The laptop layout (Dec 31 2026)
+  const laptop = async (ls) => { const p = await open(ls, undefined, LAPTOP); await p.waitForSelector('.side input[type=search]'); return p; };   // the search box comes with the Library, built once the app is idle
+  const tile = (p, i) => p.locator('main:not([hidden]) .wall [data-key]').nth(i);
+  const topOf = (l) => l.evaluate((e) => Math.round(e.getBoundingClientRect().top));
+  await t('Laptop: a film opens beside the wall, which holds still, stays live, and swaps films', async () => { const p = await laptop(); await tab(p, 1); await p.mouse.move(700, 500); await wheel(p, 3000); await p.waitForTimeout(700);
+    const i = await p.evaluate(() => [...document.querySelectorAll('main:not([hidden]) .wall [data-key]')].findIndex((e) => e.getBoundingClientRect().top > 250)), at = await topOf(tile(p, i));
+    await tile(p, i).click(); await p.waitForTimeout(900); const one = await title(p), opened = await topOf(tile(p, i)); await tile(p, i + 1).click(); await p.waitForTimeout(900); const two = await title(p), pages = await p.locator('.film-page').count();
+    const y = await p.evaluate(() => window.scrollY); await p.mouse.move(500, 500); await wheel(p, 400); await p.waitForTimeout(500); const moved = await p.evaluate(() => window.scrollY) - y; await wheel(p, -400); await p.waitForTimeout(500);
+    const near = await topOf(tile(p, i + 1)); await p.keyboard.press('Escape'); await p.waitForTimeout(900); const shut = await topOf(tile(p, i + 1));
+    return { ok: Math.abs(opened - at) < 3 && one && two && one !== two && pages === 1 && moved > 300 && Math.abs(shut - near) < 3 && !(await title(p)) && !p.errs.length, got: [at, opened, one, two, pages, moved, near, shut, p.errs] }; });
+  await t('Laptop: the panel goes full page and back, and Escape in the note box leaves it open', async () => { const p = await laptop(); await tab(p, 1); await tile(p, 9).click(); await p.waitForTimeout(900); const w = () => p.locator('.film-page').last().evaluate((e) => Math.round(e.getBoundingClientRect().width));
+    const got = [await w()]; await p.getByRole('button', { name: 'Fill the window' }).click(); await p.waitForTimeout(600); got.push(await w()); await p.locator('#notes').focus(); await p.keyboard.press('Escape'); await p.waitForTimeout(500); got.push(await p.locator('.film-page').count());
+    await p.getByRole('button', { name: 'Back beside the Library' }).click(); await p.waitForTimeout(600); got.push(await w()); return { ok: got[1] > got[0] * 2 && got[2] === 1 && got[3] === got[0] && !p.errs.length, got: [got, p.errs] }; });
+  await t('Laptop: / and typing search from any tab, and the sidebar filters narrow the wall', async () => { const p = await laptop(), n = () => p.locator('main:not([hidden]) .wall [data-key]').count(), box = p.locator('.side input[type=search]'); await p.keyboard.press('/'); await p.keyboard.type('alien'); await p.waitForTimeout(700);
+    const found = [await box.inputValue(), await n(), await p.locator('.side-tab.on').textContent()]; await box.fill('', { timeout: 20000 }); await p.waitForTimeout(900); const all = await n(); await p.locator('.side-filters').getByRole('button', { name: /^Horror/ }).click(); await p.waitForTimeout(700); const some = await n(); await p.locator('.side-filters').getByRole('button', { name: /^Horror/ }).click(); await p.waitForTimeout(700);
+    return { ok: found[0] === 'alien' && found[1] > 2 && found[1] < 30 && found[2] === 'Library' && some > 0 && some < all && (await n()) === all && !p.errs.length, got: [found, all, some, p.errs] }; });
+  await t('Laptop: list headings sort, both ways', async () => { const p = await laptop({ 'shelf-libview': 'list' }); await tab(p, 1); const years = () => p.evaluate(() => [...document.querySelectorAll('main:not([hidden]) [data-key]')].slice(0, 30).map((e) => +e.dataset.key.split('|')[1]));
+    const h = p.getByRole('button', { name: 'Sort by year' }), got = []; for (let i = 0; i < 2; i++) { await h.click(); await p.waitForTimeout(500); got.push(await years()); } const up = (a) => a.every((x, i) => !i || a[i - 1] <= x), down = (a) => up([...a].reverse());
+    return { ok: got.some(up) && got.some(down) && !p.errs.length, got: [got.map((a) => [a[0], a[29]]), p.errs] }; });
+  await t('Laptop: a phone-only look shows as Colorfield there, keeps its place on the phone, and crossing the width keeps the film open', async () => { const p = await laptop({ 'shelf-look': 'nightcap' }), look = () => p.evaluate(() => [document.documentElement.dataset.look, localStorage.getItem('shelf-look'), document.querySelectorAll('.tab').length, document.querySelectorAll('.side').length].join());
+    const got = [await look()]; await tab(p, 1); await tile(p, 5).click(); await p.waitForTimeout(900); const a = await title(p); await p.setViewportSize({ width: 800, height: 860 }); await p.waitForTimeout(700); got.push(await look()); const b2 = await title(p); await p.setViewportSize({ width: 1440, height: 860 }); await p.waitForTimeout(700); got.push(await look());
+    return { ok: got[0] === 'colorfield,nightcap,0,1' && got[1] === 'nightcap,nightcap,3,0' && got[2] === got[0] && a && a === b2 && a === (await title(p)) && !p.errs.length, got: [got, a, b2, p.errs] }; });
   await b.close();
   process.exit(bad ? 1 : 0);
 })();

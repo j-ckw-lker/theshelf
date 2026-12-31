@@ -63,7 +63,7 @@
     & .lib-page .page-head > div { order: 4; }
     /* As many columns as fit; the size buttons set how wide a poster has to be. In the panel a wall keeps the phone's columns. */
     & .wall { --tile: calc(270px - var(--cols) * 30px); gap: 12px; padding: 0 24px; }
-    & :is(.under, .app:not(.beside)) .wall { grid-template-columns: repeat(auto-fill, minmax(var(--tile), 1fr)); }
+    & :is(.under, .app:not(.beside)) .wall { grid-template-columns: repeat(auto-fill, minmax(min(var(--tile), 48%), 1fr)); }
     & .under .wall { padding-top: 4px; }
     & .under :is(.wall > button[id], .film-line[id]) { scroll-margin-top: 112px; }
     & .under .wall > button[id] { scroll-margin-top: 78px; }
@@ -130,6 +130,7 @@
     & .page.you { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 28px; padding: 0 var(--edge-pad) 28px; }
     & .you > :is(.you-top, .deck-shelf, .you-recent, .foot) { grid-column: 1 / -1; }
     & .you > * { min-width: 0; }
+    & .you > .you-group { margin-top: 24px; }   /* level with Settings, which has a heading */
     & .you-hero { height: 340px; border-radius: 0; }
     & .you :is(.you-hero, .deck-shelf) { margin-inline: calc(var(--edge-pad) * -1); }
     & .you .pick-info { margin-inline: calc(var(--edge-pad) * -1); padding-inline: var(--edge-pad); border-radius: 0; }
@@ -149,6 +150,16 @@
     & .grabber { display: none; }
     & .sheet-head { padding-top: 16px; }
     & .toast { left: calc((100vw + var(--side)) / 2); width: max-content; min-width: 320px; bottom: 24px; }
+  }
+  /* A small window: less for the sidebar and the panel, so two posters still fit between them. */
+  @media (max-width: 1240px) {
+    html[data-look][data-look] {
+      --side: 212px; --panel: 380px; --edge-pad: 28px;
+      & .paneled .lib-bar :is(.lib-count, .density) { display: none; }
+      & .app:not(.paneled) .film-line { grid-template-columns: 32px minmax(0, 1fr) 48px 64px 60px 88px 104px; }
+      & .paneled .film-line { grid-template-columns: 32px minmax(0, 1fr) 40px 88px; }
+      & .film-line .c-who, & .paneled .film-line .c-seen { display: none; }
+    }
   }
   @keyframes page-in { from { opacity: 0; } }
   @keyframes page-out { to { opacity: 0; } }

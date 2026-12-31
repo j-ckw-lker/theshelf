@@ -287,7 +287,7 @@ export function Home({ films, defs, recipes, filters, setFilters, pins: allPins,
   );
 }
 export function FilterSheet({ films, defs, filters, setFilters, pins: allPins, onClose }) {
-  const pins = pinsFor(allPins, "tonight");
+  const pins = pinsFor(allPins, "tonight"), wide = useWide();
   const matching = films.filter(filterTest(defs, filters)).length;
   const groups = useMemo(() => defs.map(([key, label, opts]) => {
     const base = films.filter(filterTest(defs, filters, key === "feel" ? null : key)); // feel counts keep the feels already picked, since each pick narrows
@@ -304,7 +304,7 @@ export function FilterSheet({ films, defs, filters, setFilters, pins: allPins, o
       left={<button className="left" onClick={() => setFilters({})}>Reset</button>}
       sub={<JumpNav sections={shownGroups.map((g) => ["tf-" + g.key, g.label, picks(g.key).length])} />}
       foot={<button className="btn btn-primary" onClick={onClose} disabled={!matching}>{matching ? `Pick from ${matching} films` : "Nothing matches yet"}</button>}>
-      <p className="muted pin-hint">Hold a filter to pin it on Home.</p>
+      <p className="muted pin-hint">{`${wide ? "Right-click" : "Hold"} a filter to pin it on Home.`}</p>
       {shownGroups.map((g) => (
         <div key={g.key} id={"tf-" + g.key} className="tf-group">
           <div className="section-label">{g.label}</div>

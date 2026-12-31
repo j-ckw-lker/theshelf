@@ -347,10 +347,10 @@ function JumpRail({ split, sections, listTop }) {
 // Everything you can narrow the Library by: a sheet on a phone, the sidebar on a laptop. Counts are live: each one says
 // how many films you'd see if you tapped it, given everything else that's on.
 const useCounts = ({ films, withOption, groups, active }) => useMemo(() => Object.fromEntries(groups.map(([g, , opts]) => {
-    const others = selTest(active, g === "feel" ? null : g); // feel counts include the feels already picked, since each pick narrows
-    const base = films.filter(others);
-    return [g, Object.fromEntries(opts.map(([k, , t]) => { const list = withOption(g, k); return [k, (list === films ? base : list.filter(others)).filter(t).length]; }))];
-  })), [films, withOption, groups, active]);
+  const others = selTest(active, g === "feel" ? null : g); // feel counts include the feels already picked, since each pick narrows
+  const base = films.filter(others);
+  return [g, Object.fromEntries(opts.map(([k, , t]) => { const list = withOption(g, k); return [k, (list === films ? base : list.filter(others)).filter(t).length]; }))];
+})), [films, withOption, groups, active]);
 // One group's chips, its biggest few until you ask for all of them.
 function FilterChips({ group: [g, , opts], counts, isOn, onToggle, pins }) {
   const [all, setAll] = useState(false);

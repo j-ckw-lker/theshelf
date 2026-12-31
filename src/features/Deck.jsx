@@ -4,7 +4,7 @@ import { scorePair, nightPlan, reasonLine, FINISH } from "../data/pairs.js";
 import { getPref } from "../data/prefs.js";
 import { Icon, I } from "../components/Icon.jsx";
 import { useState, useMemo } from "react";
-import { useDragReorder } from "../hooks.js";
+import { useDragReorder, useWide } from "../hooks.js";
 import { preloadFilm } from "../services/images.js";
 import { Poster } from "../components/Poster.jsx";
 import { Sheet } from "../components/Sheet.jsx";
@@ -44,6 +44,7 @@ function DeckPairCard({ pair, finish, onPair }) {
 // On Home the deck's own pair suggestion stays on the On deck page; Double features is right below.
 export function DeckShelf({ deck, onOpen, onRemove, onSeeAll, onReorder }) {
   const [row, setRow] = useState(null);   // the row only exists while the deck has films
+  const wide = useWide(), pressWord = wide ? "right-click" : "long-press";
   useDragReorder(row, { item: ".deck-tile", skip: ".deck-x", keys: deck.map((x) => x.key), onReorder });
   return (
     <section className="shelf deck-shelf" aria-label="On deck">
@@ -62,7 +63,7 @@ export function DeckShelf({ deck, onOpen, onRemove, onSeeAll, onReorder }) {
             <div key={x.key} className={"deck-tile" + (x.tonight ? " tonight" : "")}>
               <button className="shelf-item" data-key={x.key} onClick={() => onOpen(x.f)} onPointerDown={() => preloadFilm(x.f)}
                 aria-label={x.f.name + (x.tonight ? ", picked for tonight" : "")}>
-                <Poster path={x.f.posterPath} title={x.f.name} size="w185" />
+                <Poster path={x.f.posterPath} title={x.f.name} size={wide ? "w342" : "w185"} />
                 <span>{x.tonight ? "Tonight" : deckAge(x)}</span>
               </button>
               <button className="deck-x" onClick={() => onRemove(x)} aria-label={"Remove " + x.f.name + " from On deck"}><Icon d={I.close} size={12} sw={3} /></button>
@@ -70,7 +71,7 @@ export function DeckShelf({ deck, onOpen, onRemove, onSeeAll, onReorder }) {
           ))}
         </div>
       ) : (
-        <p className="deck-empty">Empty. Toss films in from any film page, or long-press a poster.</p>
+        <p className="deck-empty">{`Empty. Toss films in from any film page, or ${pressWord} a poster.`}</p>
       )}
     </section>
   );
@@ -101,6 +102,7 @@ function DeckRows({ list, onOpen, onPin, onRemove, onReorder, onMenu }) {
   );
 }
 export function DeckPage({ deck, pair, finish, onOpen, onPin, onRemove, onReorder, onMenu, onAdd, onPair }) {
+  const pressWord = useWide() ? "right-click" : "long-press";
   const tonight = deck.find((x) => x.tonight);
   const total = totalRuntime(deck);
   return (
@@ -119,7 +121,7 @@ export function DeckPage({ deck, pair, finish, onOpen, onPin, onRemove, onReorde
           <button className="link" onClick={() => onPin(tonight)}>Change</button>
         </div>
       )}
-      {deck.length === 0 && <div className="empty">Toss films in from any film page, or long-press a poster anywhere. They stay until you watch them or take them off.</div>}
+      {deck.length === 0 && <div className="empty">{`Toss films in from any film page, or ${pressWord} a poster anywhere. They stay until you watch them or take them off.`}</div>}
       {deck.length > 0 && <DeckRows {...{ list: deck, onOpen, onPin, onRemove, onReorder, onMenu }} />}
       {pair && <div><div className="section-label caps deck-sec">Makes a night</div><DeckPairCard pair={pair} finish={finish} onPair={onPair} /></div>}
       {deck.length > 0 && <p className="foot">{deck.length > 1 ? "Hold a film and drag to reorder. " : ""}A film stays until you watch it or take it off.</p>}

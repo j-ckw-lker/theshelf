@@ -1,5 +1,6 @@
 // Preferences: streaming services, Home and Library settings, About (build, update, image problems).
 import { useState, useEffect, useSyncExternalStore } from "react";
+import { isWide } from "../hooks.js";
 import { store, textMatch, reloadToNew } from "../lib.js";
 import { img, tmdb } from "../services/tmdb.js";
 import { loadProviders } from "../services/streaming.js";
@@ -140,7 +141,7 @@ export function Prefs({ finish, setFinish, removed = [], onRestore, blocked = []
           <PickRow label="Shelves per deal" value={deal} options={[[3, "3"], [6, "6"], [9, "9"]]} onChange={setDeal} />
           {blocked.length > 0 && <FilmsCell label="Blocked from shelves" films={blocked} action="Unblock" onAction={onUnblock} />}
         </div>
-        <p className="foot pref-foot">Off: Home keeps the same pick all day until you tap Pick another. To block a film from Home's shelves, hold its poster.</p>
+        <p className="foot pref-foot">{`Off: Home keeps the same pick all day until you tap Pick another. To block a film from Home's shelves, ${isWide() ? "right-click" : "hold"} its poster.`}</p>
       </section>
       <section>
         <div className="section-label caps pref-sec">Double features</div>

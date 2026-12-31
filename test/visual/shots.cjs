@@ -10,6 +10,7 @@
 //   ACCENT=ice node test/visual/shots.cjs ...    wears one of the look's accents (scripts/gen-accents.py), for the looks that have it
 //   node test/visual/shots.cjs glow   4173 out/glow                                     old Halation wearers move to Soft Focus + glow; the Glow row persists
 //   ENGINE=webkit node test/visual/shots.cjs ...   Safari's engine instead of Chromium (engine.cjs). Compare its shots only with its own
+//   WIDE=1 node test/visual/shots.cjs ...    a laptop window (1440 by 860); only the looks marked `wide` in looks.js show there
 //   TOP=59 node test/visual/shots.cjs ...    fakes the iPhone status-bar inset (--top), which is 0 in Playwright
 //   REAL=1 node test/visual/shots.cjs ...   lets real TMDB art through (needs image.tmdb.org reachable) to judge a look with real posters
 //   node test/visual/shots.cjs diff   out/base out/new                                   pixel diff of same-named PNGs (exit 1 if any differ)
@@ -35,7 +36,7 @@ const svg = (r, body) => r.fulfill({ status: 200, contentType: 'image/svg+xml', 
 
 async function open(b, port, look, { logo = null, scheme = 'light', intro = false } = {}) {
   const [k, tone] = look.split(':');
-  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: 'block', colorScheme: scheme });
+  const ctx = await b.newContext({ viewport: process.env.WIDE ? { width: 1440, height: 860 } : { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: 'block', colorScheme: scheme });
   const p = await ctx.newPage(); p.errs = []; p.on('pageerror', (e) => p.errs.push(e.message));
   p.on('console', (m) => { if (/\[shelf\] crashed/.test(m.text())) p.errs.push(m.text().split('\n')[0]); });   // the error boundary swallows render crashes
   if (!process.env.REAL) await p.route('**/image.tmdb.org/**', (r) => { const u = r.request().url(); const m = u.match(/\/t\/p\/(\w+)(\/[^?]+)/);
@@ -60,7 +61,7 @@ async function open(b, port, look, { logo = null, scheme = 'light', intro = fals
   await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(900);
   p.ctx = ctx; return p;
 }
-const tab = async (p, i) => { await (await p.$$('.tab'))[i].click(); await p.waitForTimeout(500); };
+const tab = async (p, i) => { await (await p.$$('.tab, .side-tab'))[i].click(); await p.waitForTimeout(500); };
 const B = (p, n) => p.getByRole('button', { name: n }).first();
 const you = (n) => async (p) => { await tab(p, 2); await B(p, n).click(); };
 const copTicked = async (p) => { await you(/^Cult of Personality/)(p); await p.waitForTimeout(600); const c = await p.$$('.cop-row .cop-check'); await c[0].click(); await c[2].click();
