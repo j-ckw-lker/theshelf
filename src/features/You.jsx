@@ -8,7 +8,7 @@ import { useWide } from "../hooks.js";
 import { lookOf, useLookId } from "../theme/registry.js";
 import { Poster, Banner } from "../components/Poster.jsx";
 import { allWatches } from "../data/watches.js";
-import { PickInfo } from "./FilmColor.jsx";
+import { HomeWash, PickInfo } from "./FilmColor.jsx";
 import { DeckShelf } from "./Deck.jsx";
 import { COP_NAME, COP_TOTAL } from "../data/challenge.js";
 
@@ -42,6 +42,7 @@ export function You({ films, watchLog = {}, programs, sync, onOpen, onPush, revi
   return (
     <div className="page you">
       <header className="you-top">
+        {lookOf(look).youWash && <HomeWash path={banner} />}
         <div className="hero you-hero">
           <div className="hero-bg">{banner && <Banner key={banner} path={banner} pos={last.film?.backdropPos} sharp />}</div>
           <div className="hero-bottom">

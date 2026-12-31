@@ -48,10 +48,10 @@ LOOKS = {
     text3="#A08086", primary="#F3BBA9", onPrimary="#2A0F17", accent="#F3BBA9", divider="#40232E", control="#8C6069", nav="#1D0D14",
     danger="#FF9387", star="#F3BBA9", band="#170A10", glyph="#F3BBA9",
     body='"Plus Jakarta Sans"', display='"Plus Jakarta Sans", system-ui, sans-serif', poster=9, btn=26, chip=20, card=24),
-  # Added Dec 31 2026 (Jack). Maroon can't be read on navy, so it only ever fills (--velvet); bronze does the talking
-  "royale": dict(light=False, bg="#060E25", surface="#0E1933", raised="#14213F", selected="#5F1A2C", text="#F7F0E6", text2="#C6BDB8",
-    text3="#A29A9C", primary="#DFB487", onPrimary="#1B0F12", accent="#EAC79D", divider="#232D47", control="#8C7762", nav="#0A1530",
-    danger="#FF9B92", star="#EFC588", band="#060E25", glyph="#EFCB9F",
+  # Added Dec 31 2026 (Jack). Black since the same day: the film lights it. Maroon can't be read on black, so it only ever fills (--velvet); bronze does the talking
+  "royale": dict(light=False, bg="#000000", surface="#171412", raised="#221E1B", selected="#5F1A2C", text="#F7F0E6", text2="#C6BDB4",
+    text3="#A29A92", primary="#DFB487", onPrimary="#1B0F12", accent="#EAC79D", divider="#302B27", control="#8C7762", nav="#0C0A09",
+    danger="#FF9B92", star="#EFC588", band="#000000", glyph="#EFCB9F",
     body='"Inter"', display='"Playfair Lining", "Playfair Display", Georgia, serif', poster=5, btn=26, chip=18, card=28),
 }
 # Dark tones for the light looks Jack wanted at night. Extrapolated from each identity (the handoff boards are light only):
@@ -274,7 +274,7 @@ out.append(sel(PANED, ".dl > div:last-child") + " { border-bottom: 0; }")
 out.append(sel(PANED, ".deck-shelf, .chip:not(.on)") + " { background: var(--pane); }")
 # Pages painted with a sky that stands still while they scroll; the banners melt into it. Drawn at a tenth of the size:
 # Safari's engine redraws it on every frame of a scroll, and at full size that made Outpost's Library half again as slow
-SKY = ["outpost", "drivein", "royale"]
+SKY = ["outpost", "drivein"]
 out.append(sel(SKY, "body, #root, .hero, .hero-bg, .film-hero") + " { background: none; }")
 out.append(sel(SKY, "body::before") + ' { content: ""; position: fixed; z-index: -1; top: 0; left: 0; width: 10%; height: calc((100% - var(--tabbar)) / 10); transform: scale(10); transform-origin: 0 0; will-change: transform; background: var(--sky); }')
 out.append(sel(SKY, ".film-page") + " { background: var(--sky); }")
@@ -291,6 +291,23 @@ out.append(sel(FLOAT, ".tabbar") + " { left: 50%; right: auto; bottom: var(--bar
 out.append(sel(FLOAT, ".tabbar-inner") + " { height: 62px; align-items: center; }")
 out.append(sel(FLOAT, ".tab") + " { height: 50px; }")
 out.append(sel(FLOAT, ".tab.on") + " { font-weight: 600; }")
+# No color of their own: the film floods the page with light, from the top and again at a film page's foot (`filmFoot` in looks.js)
+FILM_LIT = ["glasshouse", "royale"]
+out.append(sel(FILM_LIT, ".film-wash") + " { --rich: calc(1.9 * var(--calm)); height: 1300px; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }")
+out.append(sel(FILM_LIT, ".film-wash img") + " { height: 142px; }")
+out.append(sel(FILM_LIT, ".film-wash.live") + " { --rich: calc(1.6 * var(--calm)); }")
+out.append(sel(FILM_LIT, ".film-wash.live canvas") + " { transition: filter 0.35s; }")
+# The poster's light again at the foot of a film's page: laid after the page's content and pulled up behind it, so it adds no length
+out.append(sel(FILM_LIT, ".film-wash.film-foot") + " { position: relative; height: 760px; margin-top: -760px; -webkit-mask-image: linear-gradient(transparent, #000 72%); mask-image: linear-gradient(transparent, #000 72%); }")
+out.append(sel(FILM_LIT, ".film-wash.film-foot img") + " { top: auto; bottom: -60px; height: 88px; transform-origin: 0 100%; filter: blur(6px) saturate(var(--rich)) brightness(0.72); }")
+out.append(sel(FILM_LIT, ".film-wash.light") + " { --least: calc(0.4 * var(--calm)); --most: calc(0.64 * var(--calm)); }")
+# --calm (useFilmTint) eases loud posters back, in strength here and in color through --rich
+out.append(sel(FILM_LIT, ".film-wash.strong") + " { --least: calc(0.64 * var(--calm)); --most: var(--calm); }")
+out.append(sel(FILM_LIT, ".film-wash.live.light") + " { --least: calc(0.7 * var(--calm)); --most: 0; }")
+out.append(sel(FILM_LIT, ".film-wash.live.strong") + " { --least: var(--calm); --most: 0; }")
+out.append(sel(FILM_LIT, ".film-wash.home.light") + " { --least: calc(0.54 * var(--calm)); --most: calc(0.76 * var(--calm)); }")
+out.append(sel(FILM_LIT, ".film-wash.home.strong") + " { --least: calc(0.82 * var(--calm)); --most: var(--calm); }")
+out.append(sel(FILM_LIT, ".film-wash.film-foot") + " { --least: 0; }")
 # Every shelf on Home in a bubble of its own
 BUBBLED = ["nightcap", "royale"]
 out.append(sel(BUBBLED, ".shelf:not(.deck-shelf)") + " { margin: 14px 12px 0; padding: 18px 0 14px; border-radius: 26px; overflow: hidden; background: var(--pane); }")
@@ -351,21 +368,6 @@ html[data-look="reference"] .page:has(~ .film-wash.live) { --edge: rgba(239, 236
 html[data-look="glasshouse"] { --pane: rgba(255, 255, 255, 0.1); --surface: var(--pane); --fill: var(--pane); --control: rgba(255, 255, 255, 0.26);
   --label-2: rgba(247, 248, 250, 0.76); --label-3: rgba(247, 248, 250, 0.56); --rule: rgba(255, 255, 255, 0.14);
   --edge: inset 0 0 0 0.5px rgba(255, 255, 255, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.16); --tile-shadow: 0 10px 24px rgba(0, 0, 0, 0.36); }
-html[data-look="glasshouse"] .film-wash { --rich: calc(1.9 * var(--calm)); height: 1300px; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
-html[data-look="glasshouse"] .film-wash img { height: 142px; }
-html[data-look="glasshouse"] .film-wash.live { --rich: calc(1.6 * var(--calm)); }
-html[data-look="glasshouse"] .film-wash.live canvas { transition: filter 0.35s; }
-/* The poster's light again at the foot of a film's page: laid after the page's content and pulled up behind it, so it adds no length */
-html[data-look="glasshouse"] .film-wash.film-foot { position: relative; height: 760px; margin-top: -760px; -webkit-mask-image: linear-gradient(transparent, #000 72%); mask-image: linear-gradient(transparent, #000 72%); }
-html[data-look="glasshouse"] .film-wash.film-foot img { top: auto; bottom: -60px; height: 88px; transform-origin: 0 100%; filter: blur(6px) saturate(var(--rich)) brightness(0.72); }
-html[data-look="glasshouse"] .film-wash.light { --least: calc(0.4 * var(--calm)); --most: calc(0.64 * var(--calm)); }
-/* --calm (useFilmTint) eases loud posters back, in strength here and in color through --rich */
-html[data-look="glasshouse"] .film-wash.strong { --least: calc(0.64 * var(--calm)); --most: var(--calm); }
-html[data-look="glasshouse"] .film-wash.live.light { --least: calc(0.7 * var(--calm)); --most: 0; }
-html[data-look="glasshouse"] .film-wash.live.strong { --least: var(--calm); --most: 0; }
-html[data-look="glasshouse"] .film-wash.home.light { --least: calc(0.54 * var(--calm)); --most: calc(0.76 * var(--calm)); }
-html[data-look="glasshouse"] .film-wash.home.strong { --least: calc(0.82 * var(--calm)); --most: var(--calm); }
-html[data-look="glasshouse"] .film-wash.film-foot { --least: 0; }
 html[data-look="glasshouse"] .hero:not(.you-hero) { height: calc(var(--top) + 392px); }
 html[data-look="glasshouse"] .hero:not(.you-hero) .hero-bottom { bottom: 22px; }
 html[data-look="glasshouse"] .hero:not(.you-hero) + div { position: relative; margin: 0 12px; padding: 16px !important; border-radius: 28px; background: linear-gradient(rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.05)), rgba(16, 18, 23, 0.4); box-shadow: var(--edge), 0 14px 34px rgba(0, 0, 0, 0.22); }
@@ -430,10 +432,10 @@ html[data-look="nightcap"] .wall { gap: 8px; }
 html[data-look="nightcap"] .tab.on { color: var(--primary); }
 html[data-look="nightcap"] .tab.on svg { background: rgba(var(--accent-rgb), 0.16); border-radius: 14px; padding: 4px 14px; margin: -4px 0 -1px; box-sizing: content-box; }
 
-/* ---------- Royale: a movie palace. Liquid glass over midnight navy: clear, thick, lit from above, its edges catching bronze. Maroon velvet for what's pressed or picked, tonight's film centered like a title card ---------- */
+/* ---------- Royale: a movie palace. Liquid glass on black, lit by the film: clear, thick, lit from above, its edges catching bronze. Maroon velvet for what's pressed or picked, tonight's film centered like a title card ---------- */
 /* Figures that stand on the line (gen-lining-figures.py) */
 @font-face { font-family: "Playfair Lining"; src: url("./fonts/playfair-display-lining.woff2") format("woff2"); font-weight: 600; unicode-range: U+30-39; }
-html[data-look="royale"] { --pane: rgba(122, 156, 224, 0.11); --surface: var(--pane); --fill: var(--pane); --control: rgba(223, 180, 135, 0.42);
+html[data-look="royale"] { --pane: rgba(255, 244, 230, 0.1); --surface: var(--pane); --fill: var(--pane); --control: rgba(223, 180, 135, 0.42);
   --label-2: rgba(240, 228, 212, 0.78); --label-3: rgba(240, 228, 212, 0.6); --rule: rgba(223, 180, 135, 0.2);
   --velvet: linear-gradient(rgba(176, 58, 86, 0.86), rgba(120, 28, 52, 0.84) 45%, rgba(92, 18, 38, 0.9)); --velvet-ink: #FFF0E2;
   /* The glass: a bright edge top left, a bronze one bottom right, light pooled inside the top and bounced off the foot. All box-shadow, so it costs a scroll nothing;
@@ -442,30 +444,26 @@ html[data-look="royale"] { --pane: rgba(122, 156, 224, 0.11); --surface: var(--p
     inset 0 16px 22px -18px rgba(255, 255, 255, 0.4), inset 0 -18px 26px -20px rgba(var(--accent-rgb), 0.42);
   --edge-s: inset 1px 1px 0.8px -0.5px rgba(255, 240, 220, 0.66), inset -1px -1px 0.8px -0.5px rgba(var(--accent-rgb), 0.58), inset 0 0 0 0.5px rgba(255, 236, 212, 0.17),
     inset 0 7px 9px -7px rgba(255, 255, 255, 0.36);
-  --tile-shadow: 0 0 0 0.5px rgba(223, 180, 135, 0.28), 0 10px 24px rgba(3, 7, 20, 0.5);
-  --sky: radial-gradient(ellipse 95% 38% at 88% 104%, rgba(132, 30, 52, 0.66), transparent), radial-gradient(ellipse 70% 30% at 0% 74%, rgba(180, 104, 62, 0.12), transparent), linear-gradient(#060E25 60%, #080C24); }
-html[data-look="royale"] body::before { height: calc(10% + 1px); }   /* down behind the floating bar; the spare pixel covers what rounding a tenth loses */
-/* The film's light mixes into the navy and is gone partway down, where Glasshouse's floods the page */
-html[data-look="royale"] .film-wash { --rich: calc(1.25 * var(--calm)); height: 620px; -webkit-mask-image: linear-gradient(#000 38%, transparent); mask-image: linear-gradient(#000 38%, transparent); }
-html[data-look="royale"] .film-wash.home { height: 760px; -webkit-mask-image: linear-gradient(#000 52%, transparent); mask-image: linear-gradient(#000 52%, transparent); }
-html[data-look="royale"] .film-wash.light { --least: 0.2; --most: 0.3; }
-html[data-look="royale"] .film-wash.strong { --least: 0.3; --most: 0.46; }
-html[data-look="royale"] .film-wash.home.light { --least: 0.26; --most: 0.36; }
-html[data-look="royale"] .film-wash.home.strong { --least: 0.4; --most: 0.55; }
-/* Cover Flow is a house with the lights down: the poster's light on black, and black alone with Poster tint off */
-html[data-look="royale"] main:has(.flow)::before { content: ""; position: fixed; z-index: -1; inset: 0; background: #000; }
-html[data-look="royale"] .film-wash.live { --rich: calc(1.5 * var(--calm)); }
+  --tile-shadow: 0 0 0 0.5px rgba(223, 180, 135, 0.28), 0 10px 24px rgba(0, 0, 0, 0.5); }
+/* Pale pictures are held further back than in Glasshouse: bronze needs a darker page than white type does */
+html[data-look="royale"] .film-wash.light { --least: calc(0.26 * var(--calm)); }
+html[data-look="royale"] .film-wash.strong { --least: calc(0.4 * var(--calm)); }
+html[data-look="royale"] .film-wash.home.light { --least: calc(0.28 * var(--calm)); --most: calc(0.7 * var(--calm)); }
+html[data-look="royale"] .film-wash.home.strong { --least: calc(0.37 * var(--calm)); --most: calc(0.94 * var(--calm)); }
+html[data-look="royale"] .film-wash.film-foot { --least: 0; }
+/* Cover Flow is a house with the lights down: the light pools behind the poster and the edges stay black */
 html[data-look="royale"] .film-wash.live::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse 100% 58% at 50% 50%, transparent 25%, #000); }   /* laid over, not a mask: the canvas under it changes on every frame */
+html[data-look="royale"] .film-wash.live { --rich: calc(1.5 * var(--calm)); }
 html[data-look="royale"] .film-wash.live.light { --least: 0.4; --most: 0.7; }
 html[data-look="royale"] .film-wash.live.strong { --least: 0.55; --most: 1; }
-html[data-look="royale"] .hero::before { background: linear-gradient(rgba(4, 9, 24, 0.74), rgba(4, 9, 24, 0)); }   /* bronze vanishes on a pale banner without it */
+html[data-look="royale"] .hero::before { background: linear-gradient(rgba(0, 0, 0, 0.74), rgba(0, 0, 0, 0)); }   /* bronze vanishes on a pale banner without it */
 html[data-look="royale"] .hero:not(.you-hero) { height: calc(var(--top) + 410px); }
 html[data-look="royale"] .hero:not(.you-hero) .hero-bottom { align-items: center; bottom: 20px; }
 html[data-look="royale"] .hero:not(.you-hero) .hero-title { align-self: center; max-width: 100%; text-align: center; }
 html[data-look="royale"] .hero:not(.you-hero) .hero-title img { margin-inline: auto; }
 html[data-look="royale"] .hero-stars { position: static; color: var(--star); letter-spacing: 2px; }
-html[data-look="royale"] .hero:not(.you-hero) + div { position: relative; margin: 0 14px; padding: 20px 18px 18px !important; border-radius: 32px; background: linear-gradient(165deg, rgba(170, 196, 255, 0.2), rgba(110, 146, 226, 0.06) 45%, rgba(130, 160, 235, 0.13)), rgba(6, 13, 34, 0.34);
-  box-shadow: var(--edge), 0 18px 40px rgba(2, 5, 16, 0.42); }
+html[data-look="royale"] .hero:not(.you-hero) + div { position: relative; margin: 0 14px; padding: 20px 18px 18px !important; border-radius: 32px; background: linear-gradient(165deg, rgba(255, 246, 236, 0.2), rgba(255, 240, 222, 0.06) 45%, rgba(255, 240, 222, 0.13)), rgba(12, 9, 8, 0.4);
+  box-shadow: var(--edge), 0 18px 40px rgba(0, 0, 0, 0.42); }
 html[data-look="royale"] .hero:not(.you-hero) + div .fmt-pills { justify-content: safe center; margin-inline: -13px; padding-inline: 13px; }
 html[data-look="royale"] .hero:not(.you-hero) + div .pick-info { text-align: center; }
 html[data-look="royale"] .pick-meta { justify-content: center; font-weight: 500; color: var(--label); }
@@ -475,24 +473,24 @@ html[data-look="royale"] :is(.btn-primary, .btn-row:has(> .btn-another) .btn-ano
 html[data-look="royale"] :is(.btn-primary, .btn-another, .chip.on) { box-shadow: var(--edge-s); }
 html[data-look="royale"] .chip.on { border-color: transparent; }
 html[data-look="royale"] :is(.chip:not(.on), .btn-row:has(> .btn-another) .btn-primary, .btn-outline:not(.btn-another)) { border-color: transparent; box-shadow: var(--edge-s); }
-html[data-look="royale"] .seg button.on { background: rgba(190, 210, 255, 0.16); box-shadow: var(--edge-s); }
+html[data-look="royale"] .seg button.on { background: rgba(255, 244, 230, 0.16); box-shadow: var(--edge-s); }
 html[data-look="royale"] .btn-row:has(> .btn-another) .btn-primary { background: var(--surface); color: var(--label); }
 html[data-look="royale"] .chip-more { border-color: var(--control); box-shadow: none; }
 html[data-look="royale"] :is(.dl, .you-group) { box-shadow: var(--edge); }
 html[data-look="royale"] .sheet { border-radius: 32px 32px 0 0; box-shadow: inset 0 1.5px 1px -0.5px rgba(255, 240, 220, 0.7), inset 0 20px 28px -22px rgba(255, 255, 255, 0.36); }
 html[data-look="royale"] .sheet-bar h2 { font-family: var(--font-display); font-size: 19px; }
 html[data-look="royale"] .shelf-head h2 { color: #F6E4CB; }
-html[data-look="royale"] .shelf:not(.deck-shelf) { border-radius: 32px; background: linear-gradient(165deg, rgba(160, 188, 255, 0.17), rgba(100, 136, 216, 0.05) 45%, rgba(120, 152, 230, 0.1)); box-shadow: var(--edge); }
+html[data-look="royale"] .shelf:not(.deck-shelf) { border-radius: 32px; background: linear-gradient(165deg, rgba(255, 246, 236, 0.17), rgba(255, 240, 222, 0.05) 45%, rgba(255, 240, 222, 0.1)); box-shadow: var(--edge); }
 html[data-look="royale"] .deck-shelf { margin-inline: 0; border: 0; border-radius: 32px; overflow: hidden; box-shadow: var(--edge); }
 html[data-look="royale"] :is(.search, .seg) { box-shadow: var(--edge-s); }
 html[data-look="royale"] .deal-head { margin-top: 16px; padding-top: 0; }
-html[data-look="royale"] .film-head .poster { border-radius: 6px; box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.6), 0 12px 28px rgba(3, 7, 20, 0.6); }
+html[data-look="royale"] .film-head .poster { border-radius: 6px; box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.6), 0 12px 28px rgba(0, 0, 0, 0.6); }
 html[data-look="royale"] .wall { gap: 8px; }
-html[data-look="royale"] .tabbar { border-radius: 31px; background: linear-gradient(rgba(150, 180, 250, 0.16), rgba(90, 124, 206, 0.06)), rgba(7, 14, 36, 0.62); -webkit-backdrop-filter: blur(18px) saturate(190%) brightness(0.72); backdrop-filter: blur(18px) saturate(190%) brightness(0.72); box-shadow: var(--edge), 0 14px 34px rgba(2, 5, 16, 0.6); }
+html[data-look="royale"] .tabbar { border-radius: 31px; background: linear-gradient(rgba(255, 246, 236, 0.16), rgba(255, 240, 222, 0.06)), rgba(16, 13, 12, 0.62); -webkit-backdrop-filter: blur(18px) saturate(190%) brightness(0.72); backdrop-filter: blur(18px) saturate(190%) brightness(0.72); box-shadow: var(--edge), 0 14px 34px rgba(0, 0, 0, 0.6); }
 html[data-look="royale"] .tab { border-radius: 25px; }
 html[data-look="royale"] .tab:not(.on) { color: rgba(247, 240, 230, 0.9); }
 html[data-look="royale"] .tab.on { box-shadow: var(--edge-s), 0 3px 10px rgba(60, 8, 24, 0.5); }
-html[data-look="royale"] :is(.back, .icon-btn.glass) { background: linear-gradient(rgba(170, 196, 255, 0.2), rgba(110, 146, 226, 0.08)), rgba(7, 14, 36, 0.58); box-shadow: var(--edge-s), 0 6px 16px rgba(2, 5, 16, 0.35); }
+html[data-look="royale"] :is(.back, .icon-btn.glass) { background: linear-gradient(rgba(255, 246, 236, 0.2), rgba(255, 240, 222, 0.08)), rgba(16, 13, 12, 0.58); box-shadow: var(--edge-s), 0 6px 16px rgba(0, 0, 0, 0.35); }
 ''')
 
 Path(__file__).resolve().parent.parent.joinpath("src/theme/looks.css").write_text("\n".join(out) + "\n")

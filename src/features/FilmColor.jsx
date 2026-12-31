@@ -20,12 +20,12 @@ export function PickInfo({ backdrop, children }) {
 }
 // Home's version, in those same looks: the banner out of focus and carrying on down the page. The banner, not the poster, because that's
 // the picture Home shows; the same file, so it's never a second download.
-export function HomeWash({ film }) {
+export function HomeWash({ path }) {
   const kind = lookOf(useLookId()[0]).filmColor;
   const [tint] = usePref("shelf-film-tint", FILM_TINTS.default);
-  const light = useFilmTint(kind === "blur" || kind === "flat" ? film?.backdrop : null);
-  if (!film?.backdrop || !(kind === "blur" || kind === "flat") || tint === "off") return null;
-  return <div className={"film-wash home " + tint} style={light} aria-hidden="true"><img key={film.backdrop} src={img(film.backdrop, "w780")} alt="" /></div>;
+  const light = useFilmTint(kind === "blur" || kind === "flat" ? path : null);
+  if (!path || !(kind === "blur" || kind === "flat") || tint === "off") return null;
+  return <div className={"film-wash home " + tint} style={light} aria-hidden="true"><img key={path} src={img(path, "w780")} alt="" /></div>;
 }
 // The film page's background, behind everything and scrolling with it. "blur" is the poster out of focus (Theme > Poster tint),
 // "flat" its main color. The banner fades into it (.film-wash ~ in styles.css). In the Library's Cover Flow the blur changes with every film,

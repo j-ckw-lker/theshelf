@@ -21,10 +21,17 @@
 - Real bending at the edges needs an SVG backdrop filter, which Safari doesn't support, so it's drawn with inset shadows. They cost no blur while scrolling; only the tab bar and the round buttons over pictures use backdrop-filter.
 - The sandbox's WebKit doesn't draw backdrop-filter (even `invert` does nothing), and Chromium leaves a ghost. The tab bar's tint is dark enough to read without the blur.
 
+## Round four (Jack, same day): navy out, "glasshouse black with the poster tint energy for the whole theme"
+- Page #000. The glass, tab bar and shadows lost their blue. Bronze, maroon, type, shapes and bubbles stay.
+- Glasshouse's film light rules are now a FILM_LIT group both looks use, foot of the film page included. Royale left SKY, so its fixed background and the 4px fix under it are gone.
+- Royale holds pale pictures further back: at Glasshouse's strength La Strada's Home was flat grey and bronze links sank into it. Lowest contrast measured on Kill Bill Vol. 1, La Strada, Barry Lyndon and Fargo is 4.6:1.
+- You is lit by its own banner (`youWash`); `HomeWash` takes a path now. The Library wall, Stats and Theme have no film of their own and are plain black.
+- Checked: other nine looks byte-identical to `main` (44 shots, plus You in each, plus Glasshouse in a laptop window), unit tests, 66 flows, logos, Safari's engine.
+- The colors and navy reasoning in the rounds above are history.
+
 ## Shared code
 - Nightcap's shelf bubbles moved to a BUBBLED group both looks use.
 - Glasshouse's floating tab bar rules moved to a FLOAT group both looks use. `ONE_WEIGHT` split from `SKY`, and `MELT` no longer includes everything in `SKY`.
-- `body::before` is `10% + 1px` here: rounding a tenth left a 4px strip at the foot of the screen, which the full-width bar hides in Outpost and Drive-In.
 
 ## Checked
 - Home, shelves, film and Library in the other nine looks (11 with dark tones): 44 shots byte-identical to `main`.
