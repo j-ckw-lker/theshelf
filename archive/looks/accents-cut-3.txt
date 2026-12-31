@@ -1,0 +1,29 @@
+# Cut Dec 31 2026: accents of Video Club, Outpost, Drive-In, Reference and Nightcap, verbatim from scripts/gen-accents.py.
+# The script lost what only they used: mode "text" (Video Club, Reference: buttons keep the look's ink, only the tint changes) and `toned` (a second set for the
+# dark tone). An option is now (id, label, (fill, on, text), extra, swatch): no mode, no dark tuple. The old script: git show b6bf1de:scripts/gen-accents.py
+
+  "videoclub": dict(mode="text", toned=True, opts=[
+    ("brick", "Brick", T(text="#A53E32"), T(text="#E8806B")),
+    ("mustard", "Mustard", T(text="#A87612"), T(text="#E3B04A")),
+    ("teal", "Teal", T(text="#1F7A72"), T(text="#5CC7B8")),
+    ("plum", "Plum", T(text="#7A3560"), T(text="#D08ABA"))]),
+  # Outpost's accents change the aurora with them
+  "outpost": dict(mode="full", opts=[
+    ("mint", "Mint", fill("#8FF2C8", "#04201A"), None),
+    ("ice", "Ice", fill("#9ADCFF", "#081420"), None, "--aurora-1: 62, 170, 240; --aurora-2: 60, 196, 220; --aurora-3: 96, 110, 224;"),
+    ("violet", "Violet", fill("#C9B6FF", "#120C26"), None, "--aurora-1: 140, 96, 240; --aurora-2: 86, 120, 230; --aurora-3: 214, 84, 170;"),
+    ("rose", "Rose", fill("#FFA9B8", "#260A14"), None, "--aurora-1: 232, 70, 110; --aurora-2: 190, 70, 140; --aurora-3: 104, 84, 214;")]),
+  "drivein": dict(mode="full", opts=[
+    ("amber", "Amber", fill("#F0B878", "#1E1420"), None),
+    ("teal", "Neon teal", fill("#8ADFD2", "#0A1E1E"), None),
+    ("pink", "Pink", fill("#F5A3C3", "#260E1C"), None)]),
+  "reference": dict(mode="text", opts=[
+    ("orange", "Orange", T(text="#FF7A45"), None),
+    ("amber", "Amber", T(text="#FFB938"), None, "--glyph: #FFB938;"),
+    ("blue", "Blue", T(text="#6CBCFF"), None, "--glyph: #6CBCFF;"),
+    ("green", "Green", T(text="#7FE08C"), None, "--glyph: #7FE08C;")]),
+  "nightcap": dict(mode="full", opts=[
+    ("blush", "Blush", fill("#F3BBA9", "#2A0F17"), None),
+    ("champagne", "Champagne", fill("#F0D9A2", "#2A1A0C"), None),
+    ("absinthe", "Absinthe", fill("#C9E09C", "#17200C"), None),
+    ("violet", "Violet", fill("#D2BCF7", "#1D1230"), None)]),

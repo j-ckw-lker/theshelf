@@ -7,7 +7,7 @@ import { LOOKS, TONED, DEFAULT_LOOK } from "./src/theme/looks.js";
 const sha = (process.env.VERCEL_GIT_COMMIT_SHA || (() => { try { return execSync("git rev-parse HEAD").toString().trim(); } catch { return "dev"; } })()).slice(0, 7);
 const BUILD = { id: sha, at: new Date().toISOString() };
 // index.html's boot script paints the saved look before the app starts; it gets the look list from the same registry the app uses.
-const lookBoot = JSON.stringify({ looks: Object.fromEntries(Object.entries(LOOKS).map(([k, l]) => [k, [l.bar, l.darkBar || "", l.wide ? 1 : 0]])), toned: [...TONED], def: DEFAULT_LOOK });
+const lookBoot = JSON.stringify({ looks: Object.fromEntries(Object.entries(LOOKS).map(([k, l]) => [k, [l.bar, l.darkBar || ""]])), toned: [...TONED], def: DEFAULT_LOOK });
 const bootLooks = { name: "boot-looks", transformIndexHtml: (html) => html.replace("__LOOK_BOOT__", lookBoot) };
 // It also lists the build's scripts, which the service worker saves so every screen opens offline.
 const versionFile = { name: "version-file", generateBundle(_, bundle) {

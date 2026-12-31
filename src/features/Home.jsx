@@ -10,7 +10,7 @@ import { seasonActive } from "../data/seasons.js";
 import { logImgProblem, preloadFilm, heroSizes, heroSrcSet, warmHero, whenIdle, logoPng } from "../services/images.js";
 import { warmFilmColor } from "../services/poster-colors.js";
 import { useWide } from "../hooks.js";
-import { accentOf, lookOf, useLookId } from "../theme/registry.js";
+import { lookOf, useLookId } from "../theme/registry.js";
 import { Icon, I } from "../components/Icon.jsx";
 import { Poster } from "../components/Poster.jsx";
 import { PinRow } from "../components/PinRow.jsx";
@@ -29,8 +29,6 @@ export function useHomeState() {
   }, [home.date, setHome]);
   return [home, setHome];
 }
-// The line under a poster: what the shelf has to say (length, last watched, director), which is the year when it has nothing better.
-const tileLine = (shelf, f, look) => { const line = shelf.sub(f); return look.tileTitles && line === f.year ? f.name : line; };
 
 // One line on why this film tonight, from what the app already knows: watch history, your rating, season, feel.
 function reasonFor(f, defs) {
@@ -102,7 +100,7 @@ function usePullToRefresh(onRefresh, enabled) {
   return { pull, refreshing, dragging: pull > 0 && !refreshing };
 }
 export function Home({ films, defs, recipes, filters, setFilters, pins: allPins, onPin, onPinOrder, home, setHome, onOpen, onSeeAll, onSearch, onFilters, active, deck = [], onDeckPin }) {
-  const [lookId] = useLookId(), look = lookOf(lookId);
+  const look = lookOf(useLookId()[0]);
   const eligible = useMemo(() => films.filter(filterTest(defs, filters)), [films, defs, filters]);
   // A film pinned for tonight from On deck takes the hero; otherwise it's the day's pick.
   const tonight = deck.find((x) => x.tonight);
@@ -150,7 +148,7 @@ export function Home({ films, defs, recipes, filters, setFilters, pins: allPins,
       if (stop || n > 5) return;
       const f = pickFrom(eligible, home.date, home.pick + n++, shown);
       shown = markShown(shown, f.key);
-      if (f.key !== daily.key) { warmHero(f); if (look.filmColor || accentOf(lookId) === "film") warmFilmColor(f.backdrop); }
+      if (f.key !== daily.key) { warmHero(f); warmFilmColor(f.backdrop); }
       setTimeout(step, 700);
     };
     const cancel = whenIdle(step);
@@ -219,7 +217,7 @@ export function Home({ films, defs, recipes, filters, setFilters, pins: allPins,
         <div className="tonight">
           {pick && (
             <PickInfo backdrop={pick.backdrop}>
-              <div className="pick-meta tnum">
+              <div className={"pick-meta tnum" + (peopleLabel(pick.directors).length > 16 ? " long" : "")}>
                 <span>{pick.year}</span>
                 {pick.runtime && <span>{runtimeLabel(pick.runtime)}</span>}
                 {pick.directors.length > 0 && <span className="dir">{peopleLabel(pick.directors)}</span>}
@@ -269,7 +267,7 @@ export function Home({ films, defs, recipes, filters, setFilters, pins: allPins,
               {s.deal.map((f) => (
                 <button key={f.key} data-key={f.key} className="shelf-item" onPointerDown={() => preloadFilm(f)} onClick={(e) => onOpen(f, e)}>
                   <Poster path={f.posterPath} title={f.name} size={!i || wide ? "w342" : "w185"} />
-                  <span>{tileLine(s, f, look)}</span>
+                  <span>{s.sub(f)}</span>
                 </button>
               ))}
             </div>

@@ -10,7 +10,7 @@ export const CARD_SIZES = [["post", "Post", 1350], ["story", "Story", 1920]];
 export const cardHeight = (size) => (CARD_SIZES.find((s) => s[0] === size) || CARD_SIZES[0])[2];
 
 // The heaviest weight the display face really has. Asked for more, a browser fakes a bold by fattening the outline, and on an
-// iPhone that puts teeth on every corner at this size (Drive-In and Outpost have one weight; CSS can forbid it, a canvas can't).
+// iPhone that puts teeth on every corner at this size (the Drive-In and Outpost cards have one weight; CSS can forbid it, a canvas can't).
 function heaviest(family) {
   const name = (f) => f.split(",")[0].replace(/["']/g, "").trim();
   const own = [...document.fonts].filter((f) => name(f.family) === name(family)).map((f) => parseInt(f.weight.split(" ").pop()) || 400);

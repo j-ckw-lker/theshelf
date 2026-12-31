@@ -1,5 +1,5 @@
-/* Fonts of the retired looks (Archive, Editorial, Gallery, Video store, Terminal, Grindhouse), kept because Collage,
-   year-in-review and double-feature cards can still be drawn in those looks (palettes in card-looks.js).
+/* Fonts of the retired looks (card-looks.js), kept because Collage,
+   year-in-review and double-feature cards can still be drawn in those looks.
    @font-face only: a file downloads when a card actually uses it. */
 @import "@fontsource/lora/latin-400.css";
 @import "@fontsource/lora/latin-500.css";
@@ -16,3 +16,22 @@
 @import "@fontsource/oswald/latin-400.css";
 @import "@fontsource/oswald/latin-500.css";
 @import "@fontsource/oswald/latin-600.css";
+@import "@fontsource/fraunces/latin-600.css";
+@import "@fontsource/fraunces/latin-700.css";
+@import "@fontsource/michroma/latin-400.css";
+@import "@fontsource/sora/latin-400.css";
+@import "@fontsource/sora/latin-500.css";
+@import "@fontsource/sora/latin-600.css";
+@import "@fontsource/young-serif/latin-400.css";
+@import "@fontsource/outfit/latin-400.css";
+@import "@fontsource/outfit/latin-500.css";
+@import "@fontsource/outfit/latin-600.css";
+@import "@fontsource/geist/latin-400.css";
+@import "@fontsource/geist/latin-500.css";
+@import "@fontsource/geist/latin-600.css";
+@import "@fontsource/plus-jakarta-sans/latin-400.css";
+@import "@fontsource/plus-jakarta-sans/latin-500.css";
+@import "@fontsource/plus-jakarta-sans/latin-600.css";
+@import "@fontsource/plus-jakarta-sans/latin-700.css";
+/* Drive-In: figures that stand on the line (gen-lining-figures.py) */
+@font-face { font-family: "Young Serif Lining"; src: url("./fonts/young-serif-lining.woff2") format("woff2"); font-weight: 400; unicode-range: U+30-39; }

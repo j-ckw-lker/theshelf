@@ -3,7 +3,6 @@
 import { useEffect } from "react";
 import { LOOK_ACCENTS } from "./accents.js";
 import { getPref, usePref } from "../data/prefs.js";
-import { isWide, useWide } from "../hooks.js";
 import { LOOKS, TONED, DEFAULT_LOOK } from "./looks.js";
 import { RETIRED_LOOKS } from "./card-looks.js";
 import { cardAccent } from "./card-accents.js";
@@ -11,10 +10,9 @@ import { cardAccent } from "./card-accents.js";
 export { LOOKS, TONED, DEFAULT_LOOK };
 
 export const lookOf = (id) => LOOKS[id] || LOOKS[DEFAULT_LOOK];
-const lookIdOf = (id) => (LOOKS[id] && (LOOKS[id].wide || !isWide()) ? id : DEFAULT_LOOK);
-// The saved look, or the default when it was never set, has been retired, or isn't one of a laptop's.
+const lookIdOf = (id) => (LOOKS[id] ? id : DEFAULT_LOOK);
+// The saved look, or the default when it was never set or has been retired.
 export function useLookId() {
-  useWide();
   const [look, setLook] = usePref("shelf-look", DEFAULT_LOOK);
   return [lookIdOf(look), setLook];
 }
@@ -44,7 +42,7 @@ export const GLOWS = [["off", "Off"], ["subtle", "Subtle"], ["strong", "Strong"]
 const applyGlow = (g) => { const r = document.documentElement; if (g === "subtle" || g === "strong") r.dataset.glow = g; else delete r.dataset.glow; };
 // What Cover Flow wears of the film on screen: "blur", "flat" or nothing (looks.js).
 export const flowColorOf = (look) => look.flowColor || look.filmColor;
-// Poster tint (Theme > Adjust, for a look that wears "blur" or "flat" somewhere): how much of the film's color its page, Home and Cover Flow take. Device pref "shelf-film-tint".
+// Poster tint (Theme > Adjust): how much of the film's color its page, Home and Cover Flow take. Device pref "shelf-film-tint".
 export const FILM_TINTS = { default: "strong", options: [["off", "Off"], ["light", "Light"], ["strong", "Strong"]] };
 // Two-tone looks come light or dark: "light", "dark", or "auto" (follows the phone's appearance).
 export const TONES = [["light", "Light"], ["dark", "Dark"], ["auto", "Match phone"]];
@@ -83,8 +81,8 @@ export function useLook() {
 }
 // ─── THEME PAGE ─────────────────────────────────────────────────────────
 export const THEME_BLURBS = {
-  colorfield: "Teal and coral", softfocus: "Indigo and lavender", nowplaying: "Streaming-app sleek", videoclub: "Parchment and bottle green",
-  outpost: "Aurora over ice", drivein: "Last light, warm amber", glasshouse: "Frosted glass, lit by the film", reference: "Hi-fi black and ivory", nightcap: "Wine and blush",
+  colorfield: "Teal and coral", softfocus: "Indigo and lavender", nowplaying: "Streaming-app sleek",
+  glasshouse: "Frosted glass, lit by the film",
 };
 // ─── SHARE CARD LOOKS ───────────────────────────────────────────────────
 // Every look a card can wear: the app's looks (and their dark tones), then the retired ones. "<look>-dark" is a dark tone.
@@ -111,7 +109,7 @@ export function lookPalette(id) {
   const p = {
     id: id || look, bg: v("--bg", "#0a0a0b"), bg2: v("--bg-2", "#1a1a1c"), ink: v("--label", "#f6f4f0"), dim: v("--label-2", "#aaa"),
     acc: v("--accent-text", "#e6c98a"), accBg: v("--accent", "#e6c98a"), rule: v("--rule", "rgba(255,255,255,0.2)"),
-    disp: v("--card-display", "") || v("--font-display", "") || v("--font", "system-ui"), body: v("--font", "system-ui"),
+    disp: v("--font-display", "") || v("--font", "system-ui"), body: v("--font", "system-ui"),
   };
   ["look", "tone", "accent", "extras"].forEach((k) => { if (was[k]) root.dataset[k] = was[k]; else delete root.dataset[k]; });
   return p;

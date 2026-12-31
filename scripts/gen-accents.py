@@ -4,71 +4,36 @@ Edit the table and re-run:  python3 scripts/gen-accents.py
 Never hand-edit the outputs. Now Playing keeps its own accents (themes.css); looks built on a deliberate color pair
 (Colorfield) have none. Cut looks' accents: archive/looks/.
 
-mode "full": the accent also fills buttons, chips and switches (fill, on-fill text, small-text tint).
-mode "text": buttons stay the look's ink; only links, stars and highlights change (tint only).
-Each option: (id, label, light (fill, on, text), dark (fill, on, text) or None, extra declarations if any, a swatch other than the fill if any). The first option is the look's own color:
-no CSS, it is what the look already is. Looks in TONED give a dark tuple for every option after the first.
+Each option: (id, label, (fill, on, text), extra declarations if any, a swatch other than the fill if any): what fills buttons, chips and switches, the text on it,
+and the tint of links and stars. The first option is the look's own color: no CSS, it is what the look already is.
 A FILM option has no color here: features/FilmColor.jsx puts the film's (--lit) on the Home and film pages, and .lit wears it."""
 from pathlib import Path
 
 def rgb(h):
     h = h.lstrip("#"); return ", ".join(str(int(h[i:i + 2], 16)) for i in (0, 2, 4))
 
-def T(fill="", on="", text=""): return (fill, on, text)
-def fill(c, on): return T(c, on, c)
+def fill(c, on): return (c, on, c)
 FILM = "film"
 
 
 ACCENTS = {
-  "softfocus": dict(mode="full", opts=[
-    ("lavender", "Lavender", T("#C4B5FD", "#191328", "#C4B5FD"), None),
-    ("peach", "Peach", T("#FFC2A1", "#2a160c", "#FFC2A1"), None),
-    ("mint", "Mint", T("#9FE3C8", "#0c2219", "#9FE3C8"), None),
-    ("sky", "Sky", T("#9CC9FF", "#0c1c2e", "#9CC9FF"), None)]),
-  "videoclub": dict(mode="text", toned=True, opts=[
-    ("brick", "Brick", T(text="#A53E32"), T(text="#E8806B")),
-    ("mustard", "Mustard", T(text="#A87612"), T(text="#E3B04A")),
-    ("teal", "Teal", T(text="#1F7A72"), T(text="#5CC7B8")),
-    ("plum", "Plum", T(text="#7A3560"), T(text="#D08ABA"))]),
-  # Outpost's accents change the aurora with them
-  "outpost": dict(mode="full", opts=[
-    ("mint", "Mint", fill("#8FF2C8", "#04201A"), None),
-    ("ice", "Ice", fill("#9ADCFF", "#081420"), None, "--aurora-1: 62, 170, 240; --aurora-2: 60, 196, 220; --aurora-3: 96, 110, 224;"),
-    ("violet", "Violet", fill("#C9B6FF", "#120C26"), None, "--aurora-1: 140, 96, 240; --aurora-2: 86, 120, 230; --aurora-3: 214, 84, 170;"),
-    ("rose", "Rose", fill("#FFA9B8", "#260A14"), None, "--aurora-1: 232, 70, 110; --aurora-2: 190, 70, 140; --aurora-3: 104, 84, 214;")]),
-  "drivein": dict(mode="full", opts=[
-    ("amber", "Amber", fill("#F0B878", "#1E1420"), None),
-    ("teal", "Neon teal", fill("#8ADFD2", "#0A1E1E"), None),
-    ("pink", "Pink", fill("#F5A3C3", "#260E1C"), None)]),
-  "glasshouse": dict(mode="full", opts=[
-    ("white", "White", fill("#F7F8FA", "#111317"), None),
-    ("champagne", "Champagne", fill("#F0DBB0", "#221A0A"), None),
+  "softfocus": [
+    ("lavender", "Lavender", ("#C4B5FD", "#191328", "#C4B5FD")),
+    ("peach", "Peach", ("#FFC2A1", "#2a160c", "#FFC2A1")),
+    ("mint", "Mint", ("#9FE3C8", "#0c2219", "#9FE3C8")),
+    ("sky", "Sky", ("#9CC9FF", "#0c1c2e", "#9CC9FF"))],
+  "glasshouse": [
+    ("white", "White", fill("#F7F8FA", "#111317")),
+    ("champagne", "Champagne", fill("#F0DBB0", "#221A0A")),
     # With maroon for what's pressed or picked, and warm type (gen-looks.py has the rules)
-    ("bronze", "Bronze and maroon", T("#DFB487", "#1B0F12", "#EAC79D"), None, "--selected: #5F1A2C; --mark-fill: #5F1A2C; --star: #EFC588; --glyph: #EFCB9F; --label: #F7F0E6; --people: #F7F0E6; "
+    ("bronze", "Bronze and maroon", ("#DFB487", "#1B0F12", "#EAC79D"), "--selected: #5F1A2C; --mark-fill: #5F1A2C; --star: #EFC588; --glyph: #EFCB9F; --label: #F7F0E6; --people: #F7F0E6; "
       "--label-2: rgba(240, 228, 212, 0.78); --label-3: rgba(240, 228, 212, 0.6); --rule: rgba(223, 180, 135, 0.2); --control: rgba(223, 180, 135, 0.42); --lamp: 255, 244, 230; "
       "--tile-shadow: 0 0 0 0.5px rgba(223, 180, 135, 0.28), 0 10px 24px rgba(0, 0, 0, 0.5); --velvet-ink: #FFF0E2; "
       "--velvet: linear-gradient(rgba(176, 58, 86, 0.86), rgba(120, 28, 52, 0.84) 45%, rgba(92, 18, 38, 0.9));", "linear-gradient(135deg, #DFB487 50%, #7A2038 50%)"),
-    (FILM, "The film's color", None, None)]),
-  "reference": dict(mode="text", opts=[
-    ("orange", "Orange", T(text="#FF7A45"), None),
-    ("amber", "Amber", T(text="#FFB938"), None, "--glyph: #FFB938;"),
-    ("blue", "Blue", T(text="#6CBCFF"), None, "--glyph: #6CBCFF;"),
-    ("green", "Green", T(text="#7FE08C"), None, "--glyph: #7FE08C;")]),
-  "nightcap": dict(mode="full", opts=[
-    ("blush", "Blush", fill("#F3BBA9", "#2A0F17"), None),
-    ("champagne", "Champagne", fill("#F0D9A2", "#2A1A0C"), None),
-    ("absinthe", "Absinthe", fill("#C9E09C", "#17200C"), None),
-    ("violet", "Violet", fill("#D2BCF7", "#1D1230"), None)]),
+    (FILM, "The film's color", None)],
 }
 
-def decls(cfg, t):
-    fill, on, text = t
-    if cfg["mode"] == "text":
-        a = rgb(text)
-        return (f"--accent-text: {text}; --accent-rgb: {a}; --accent-soft: rgba({a}, 0.14); --star: {text}; --mark-ink: {text};")
-    return full(fill, on, text, rgb(fill))
-
-def full(fill, on, text, a):
+def decls(fill, on, text, a):
     return (f"--accent: {fill}; --primary: {fill}; --on-primary: {on}; --accent-text: {text}; --accent-rgb: {a}; "
             f"--accent-soft: rgba({a}, 0.16); --star: {text}; --mark-ink: {text}; "
             f"--selected: rgba({a}, 0.2); --mark-fill: rgba({a}, 0.2); --glyph: {fill};")
@@ -78,16 +43,14 @@ css = ["/* GENERATED by scripts/gen-accents.py — edit the script, not this fil
 js = ["// GENERATED by scripts/gen-accents.py — do not edit.",
       "// look -> [[id, label, swatch color]]; the first entry is the look's own accent.",
       "export const LOOK_ACCENTS = {"]
-for look, cfg in ACCENTS.items():
-    swatch = lambda i, t, *sw: "conic-gradient(#ff9d8a, #ffd98a, #a6e3a1, #8fd3ff, #c4b0ff, #ff9d8a)" if i == FILM else sw[0] if sw else t[0 if cfg["mode"] == "full" else 2]
-    js.append(f'  {look}: [' + ", ".join(f'["{o[0]}", "{o[1]}", "{swatch(o[0], o[2], *o[5:])}"]' for o in cfg["opts"]) + "],")
-    for i, l, lt, dk, *extra in cfg["opts"][1:]:
+for look, opts in ACCENTS.items():
+    swatch = lambda i, t, *sw: "conic-gradient(#ff9d8a, #ffd98a, #a6e3a1, #8fd3ff, #c4b0ff, #ff9d8a)" if i == FILM else sw[0] if sw else t[0]
+    js.append(f'  {look}: [' + ", ".join(f'["{o[0]}", "{o[1]}", "{swatch(o[0], o[2], *o[4:])}"]' for o in opts) + "],")
+    for i, _, t, *extra in opts[1:]:
         if i == FILM:
-            css.append(f'html[data-look="{look}"][data-accent="{i}"] .lit {{ {full("rgb(var(--lit))", "#101215", "rgb(var(--lit))", "var(--lit)")} }}')
-            continue
-        css.append(f'html[data-look="{look}"][data-accent="{i}"] {{ {" ".join([decls(cfg, lt), *extra[:1]])} }}')
-        if cfg.get("toned"):
-            css.append(f'html[data-look="{look}"][data-tone="dark"][data-accent="{i}"] {{ {decls(cfg, dk)} }}')
+            css.append(f'html[data-look="{look}"][data-accent="{i}"] .lit {{ {decls("rgb(var(--lit))", "#101215", "rgb(var(--lit))", "var(--lit)")} }}')
+        else:
+            css.append(f'html[data-look="{look}"][data-accent="{i}"] {{ {" ".join([decls(*t, rgb(t[0])), *extra[:1]])} }}')
 js.append("};")
 root = Path(__file__).resolve().parent.parent
 root.joinpath("src/theme/accents.css").write_text("\n".join(css) + "\n")
