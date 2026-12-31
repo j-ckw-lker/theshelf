@@ -625,12 +625,13 @@ html[data-look="glasshouse"]:where([data-extras~="black"]) .film-wash.live { --r
 html[data-look="glasshouse"]:where([data-extras~="black"]) .film-wash.live::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse 100% 58% at 50% 50%, transparent 25%, #000); }   /* laid over, not a mask: the canvas under it changes on every frame */
 html[data-look="glasshouse"]:where([data-extras~="black"]) .film-wash.live.light { --least: 0.4; --most: 0.7; }
 html[data-look="glasshouse"]:where([data-extras~="black"]) .film-wash.live.strong { --least: 0.55; --most: 1; }
-/* Pale pictures are held further back where bronze type or a bubble's lighter pane needs a darker page, and on a black one */
-html[data-look="glasshouse"]:where([data-accent="bronze"], [data-extras~="black"], [data-extras~="bubbles"]) .film-wash:not(.live).light { --least: calc(0.26 * var(--calm)); }
-html[data-look="glasshouse"]:where([data-accent="bronze"], [data-extras~="black"], [data-extras~="bubbles"]) .film-wash:not(.live).strong { --least: calc(0.4 * var(--calm)); }
-html[data-look="glasshouse"]:where([data-accent="bronze"], [data-extras~="black"], [data-extras~="bubbles"]) .film-wash.home.light.light { --least: calc(0.28 * var(--calm)); --most: calc(0.7 * var(--calm)); }
-html[data-look="glasshouse"]:where([data-accent="bronze"], [data-extras~="black"], [data-extras~="bubbles"]) .film-wash.home.strong.strong { --least: calc(0.37 * var(--calm)); --most: calc(0.94 * var(--calm)); }
-html[data-look="glasshouse"]:where([data-accent="bronze"], [data-extras~="black"], [data-extras~="bubbles"]) .film-wash.film-foot.film-foot { --least: 0; }
+/* Pale pictures are held further back where bronze type or a bubble's lighter pane needs a darker page, and on a black one. Only those: --rise takes the
+   floor from its lowest at a pale picture (--dim 0.5 or less) back to the look's own by --dim 0.68, so every other film glows as it does with the switches off */
+html[data-look="glasshouse"]:where([data-accent="bronze"], [data-extras~="black"], [data-extras~="bubbles"]) .film-wash:not(.live) { --rise: clamp(0, (var(--dim) - 0.5) * 5.6, 1); }
+html[data-look="glasshouse"]:where([data-accent="bronze"], [data-extras~="black"], [data-extras~="bubbles"]) .film-wash:not(.live, .film-foot).light { --least: calc((0.26 + 0.14 * var(--rise)) * var(--calm)); }
+html[data-look="glasshouse"]:where([data-accent="bronze"], [data-extras~="black"], [data-extras~="bubbles"]) .film-wash:not(.live, .film-foot).strong { --least: calc((0.4 + 0.24 * var(--rise)) * var(--calm)); }
+html[data-look="glasshouse"]:where([data-accent="bronze"], [data-extras~="black"], [data-extras~="bubbles"]) .film-wash.home.light.light { --least: calc((0.28 + 0.26 * var(--rise)) * var(--calm)); }
+html[data-look="glasshouse"]:where([data-accent="bronze"], [data-extras~="black"], [data-extras~="bubbles"]) .film-wash.home.strong.strong { --least: calc((0.37 + 0.45 * var(--rise)) * var(--calm)); }
 /* bronze (gen-accents.py has its colors): maroon velvet for what's pressed or picked, too dark to read as type. The top of the banner is darker, or the
    brand mark drowns in a pale one */
 html[data-look="glasshouse"]:where([data-accent="bronze"]) .hero::before { background: linear-gradient(rgba(0, 0, 0, 0.74), rgba(0, 0, 0, 0)); }
