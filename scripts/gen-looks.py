@@ -52,7 +52,7 @@ LOOKS = {
   "royale": dict(light=False, bg="#060E25", surface="#0E1933", raised="#14213F", selected="#5F1A2C", text="#F7F0E6", text2="#C6BDB8",
     text3="#A29A9C", primary="#DFB487", onPrimary="#1B0F12", accent="#EAC79D", divider="#232D47", control="#8C7762", nav="#0A1530",
     danger="#FF9B92", star="#EFC588", band="#060E25", glyph="#EFCB9F",
-    body='"Inter"', display='"Playfair Lining", "Playfair Display", Georgia, serif', poster=5, btn=12, chip=10, card=22),
+    body='"Inter"', display='"Playfair Lining", "Playfair Display", Georgia, serif', poster=5, btn=26, chip=18, card=28),
 }
 # Dark tones for the light looks Jack wanted at night. Extrapolated from each identity (the handoff boards are light only):
 # Colorfield = black page and charcoal cards, dark teal only on the banner strip and tab pill, bright teal fill, warm coral (Jack, Dec 18).
@@ -430,12 +430,18 @@ html[data-look="nightcap"] .wall { gap: 8px; }
 html[data-look="nightcap"] .tab.on { color: var(--primary); }
 html[data-look="nightcap"] .tab.on svg { background: rgba(var(--accent-rgb), 0.16); border-radius: 14px; padding: 4px 14px; margin: -4px 0 -1px; box-sizing: content-box; }
 
-/* ---------- Royale: a movie palace. Navy glass edged in bronze, maroon velvet for what's pressed or picked, tonight's film centered like a title card ---------- */
+/* ---------- Royale: a movie palace. Liquid glass over midnight navy: clear, thick, lit from above, its edges catching bronze. Maroon velvet for what's pressed or picked, tonight's film centered like a title card ---------- */
 /* Figures that stand on the line (gen-lining-figures.py) */
 @font-face { font-family: "Playfair Lining"; src: url("./fonts/playfair-display-lining.woff2") format("woff2"); font-weight: 600; unicode-range: U+30-39; }
 html[data-look="royale"] { --pane: rgba(122, 156, 224, 0.11); --surface: var(--pane); --fill: var(--pane); --control: rgba(223, 180, 135, 0.42);
   --label-2: rgba(240, 228, 212, 0.78); --label-3: rgba(240, 228, 212, 0.6); --rule: rgba(223, 180, 135, 0.2);
-  --velvet: linear-gradient(#872940, #651829); --velvet-ink: #FDEBDC; --edge: inset 0 0 0 1px rgba(var(--accent-rgb), 0.46);
+  --velvet: linear-gradient(rgba(176, 58, 86, 0.86), rgba(120, 28, 52, 0.84) 45%, rgba(92, 18, 38, 0.9)); --velvet-ink: #FFF0E2;
+  /* The glass: a bright edge top left, a bronze one bottom right, light pooled inside the top and bounced off the foot. All box-shadow, so it costs a scroll nothing;
+     only what floats over pictures (the tab bar, the round buttons) blurs what's behind it. --edge is the thick glass of panels, --edge-s that of chips and buttons */
+  --edge: inset 1.5px 1.5px 1px -0.8px rgba(255, 240, 220, 0.72), inset -1.5px -1.5px 1px -0.8px rgba(var(--accent-rgb), 0.62), inset 0 0 0 0.5px rgba(255, 236, 212, 0.17),
+    inset 0 16px 22px -18px rgba(255, 255, 255, 0.4), inset 0 -18px 26px -20px rgba(var(--accent-rgb), 0.42);
+  --edge-s: inset 1px 1px 0.8px -0.5px rgba(255, 240, 220, 0.66), inset -1px -1px 0.8px -0.5px rgba(var(--accent-rgb), 0.58), inset 0 0 0 0.5px rgba(255, 236, 212, 0.17),
+    inset 0 7px 9px -7px rgba(255, 255, 255, 0.36);
   --tile-shadow: 0 0 0 0.5px rgba(223, 180, 135, 0.28), 0 10px 24px rgba(3, 7, 20, 0.5);
   --sky: radial-gradient(ellipse 95% 38% at 88% 104%, rgba(132, 30, 52, 0.66), transparent), radial-gradient(ellipse 70% 30% at 0% 74%, rgba(180, 104, 62, 0.12), transparent), linear-gradient(#060E25 60%, #080C24); }
 html[data-look="royale"] body::before { height: calc(10% + 1px); }   /* down behind the floating bar; the spare pixel covers what rounding a tenth loses */
@@ -458,30 +464,35 @@ html[data-look="royale"] .hero:not(.you-hero) .hero-bottom { align-items: center
 html[data-look="royale"] .hero:not(.you-hero) .hero-title { align-self: center; max-width: 100%; text-align: center; }
 html[data-look="royale"] .hero:not(.you-hero) .hero-title img { margin-inline: auto; }
 html[data-look="royale"] .hero-stars { position: static; color: var(--star); letter-spacing: 2px; }
-html[data-look="royale"] .hero:not(.you-hero) + div { position: relative; margin: 0 16px; padding: 20px 18px 18px !important; border-radius: var(--r-card); background: linear-gradient(170deg, rgba(126, 160, 230, 0.14), rgba(50, 80, 150, 0.08)), rgba(6, 13, 34, 0.66);
-  box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.6), inset 0 0 0 4px rgba(6, 13, 34, 0.55), inset 0 0 0 4.75px rgba(var(--accent-rgb), 0.3), 0 16px 36px rgba(2, 5, 16, 0.4); }
+html[data-look="royale"] .hero:not(.you-hero) + div { position: relative; margin: 0 14px; padding: 20px 18px 18px !important; border-radius: 32px; background: linear-gradient(165deg, rgba(170, 196, 255, 0.2), rgba(110, 146, 226, 0.06) 45%, rgba(130, 160, 235, 0.13)), rgba(6, 13, 34, 0.34);
+  box-shadow: var(--edge), 0 18px 40px rgba(2, 5, 16, 0.42); }
 html[data-look="royale"] .hero:not(.you-hero) + div .fmt-pills { justify-content: safe center; margin-inline: -13px; padding-inline: 13px; }
 html[data-look="royale"] .hero:not(.you-hero) + div .pick-info { text-align: center; }
 html[data-look="royale"] .pick-meta { justify-content: center; font-weight: 500; color: var(--label); }
 html[data-look="royale"] .pick-why { font-family: var(--font-display); font-weight: 600; font-size: 16px; }
 html[data-look="royale"] .btn { height: 52px; font-size: 16px; }
 html[data-look="royale"] :is(.btn-primary, .btn-row:has(> .btn-another) .btn-another, .chip.on, .tab.on) { background: var(--velvet); color: var(--velvet-ink); }
-html[data-look="royale"] :is(.btn-primary, .btn-another, .chip.on) { box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.8); }
+html[data-look="royale"] :is(.btn-primary, .btn-another, .chip.on) { box-shadow: var(--edge-s); }
 html[data-look="royale"] .chip.on { border-color: transparent; }
-html[data-look="royale"] :is(.chip:not(.on), .btn-row:has(> .btn-another) .btn-primary) { border-color: transparent; box-shadow: var(--edge); }
+html[data-look="royale"] :is(.chip:not(.on), .btn-row:has(> .btn-another) .btn-primary, .btn-outline:not(.btn-another)) { border-color: transparent; box-shadow: var(--edge-s); }
+html[data-look="royale"] .seg button.on { background: rgba(190, 210, 255, 0.16); box-shadow: var(--edge-s); }
 html[data-look="royale"] .btn-row:has(> .btn-another) .btn-primary { background: var(--surface); color: var(--label); }
 html[data-look="royale"] .chip-more { border-color: var(--control); box-shadow: none; }
 html[data-look="royale"] :is(.dl, .you-group) { box-shadow: var(--edge); }
-html[data-look="royale"] .sheet { box-shadow: inset 0 1px 0 rgba(var(--accent-rgb), 0.6); }
+html[data-look="royale"] .sheet { border-radius: 32px 32px 0 0; box-shadow: inset 0 1.5px 1px -0.5px rgba(255, 240, 220, 0.7), inset 0 20px 28px -22px rgba(255, 255, 255, 0.36); }
 html[data-look="royale"] .sheet-bar h2 { font-family: var(--font-display); font-size: 19px; }
 html[data-look="royale"] .shelf-head h2 { color: #F6E4CB; }
-html[data-look="royale"] .shelf:not(.deck-shelf) { background: linear-gradient(170deg, rgba(126, 160, 230, 0.15), rgba(60, 90, 165, 0.08)); box-shadow: var(--edge); }
+html[data-look="royale"] .shelf:not(.deck-shelf) { border-radius: 32px; background: linear-gradient(165deg, rgba(160, 188, 255, 0.17), rgba(100, 136, 216, 0.05) 45%, rgba(120, 152, 230, 0.1)); box-shadow: var(--edge); }
+html[data-look="royale"] .deck-shelf { margin-inline: 0; border: 0; border-radius: 32px; overflow: hidden; box-shadow: var(--edge); }
+html[data-look="royale"] :is(.search, .seg) { box-shadow: var(--edge-s); }
 html[data-look="royale"] .deal-head { margin-top: 16px; padding-top: 0; }
 html[data-look="royale"] .film-head .poster { border-radius: 6px; box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.6), 0 12px 28px rgba(3, 7, 20, 0.6); }
 html[data-look="royale"] .wall { gap: 8px; }
-html[data-look="royale"] .tabbar { border-radius: 22px; background: rgba(11, 21, 47, 0.88); box-shadow: var(--edge), 0 12px 32px rgba(2, 5, 16, 0.55); }
-html[data-look="royale"] .tab { border-radius: 16px; }
-html[data-look="royale"] .tab.on { box-shadow: inset 0 0 0 0.75px rgba(var(--accent-rgb), 0.6); }
+html[data-look="royale"] .tabbar { border-radius: 31px; background: linear-gradient(rgba(150, 180, 250, 0.16), rgba(90, 124, 206, 0.06)), rgba(7, 14, 36, 0.62); -webkit-backdrop-filter: blur(18px) saturate(190%) brightness(0.72); backdrop-filter: blur(18px) saturate(190%) brightness(0.72); box-shadow: var(--edge), 0 14px 34px rgba(2, 5, 16, 0.6); }
+html[data-look="royale"] .tab { border-radius: 25px; }
+html[data-look="royale"] .tab:not(.on) { color: rgba(247, 240, 230, 0.9); }
+html[data-look="royale"] .tab.on { box-shadow: var(--edge-s), 0 3px 10px rgba(60, 8, 24, 0.5); }
+html[data-look="royale"] :is(.back, .icon-btn.glass) { background: linear-gradient(rgba(170, 196, 255, 0.2), rgba(110, 146, 226, 0.08)), rgba(7, 14, 36, 0.58); box-shadow: var(--edge-s), 0 6px 16px rgba(2, 5, 16, 0.35); }
 ''')
 
 Path(__file__).resolve().parent.parent.joinpath("src/theme/looks.css").write_text("\n".join(out) + "\n")

@@ -16,6 +16,11 @@
 - Cover Flow: `main:has(.flow)::before` is black, and `.film-wash.live::after` fades the light to black at the edges. An overlay, not a mask, because the canvas under it changes every frame. Poster tint Off leaves plain black.
 - The colors and contrast under "What it is" are the first round's.
 
+## Round three (Jack, same day): "more of a liquid glass look, maybe"
+- Panels, chips, buttons and the tab bar are clear, thick glass: highlight top left, bronze bottom right, light pooled inside the top. Capsule shapes. The double bronze line round tonight's panel went. On deck (You) is a glass card too.
+- Real bending at the edges needs an SVG backdrop filter, which Safari doesn't support, so it's drawn with inset shadows. They cost no blur while scrolling; only the tab bar and the round buttons over pictures use backdrop-filter.
+- The sandbox's WebKit doesn't draw backdrop-filter (even `invert` does nothing), and Chromium leaves a ghost. The tab bar's tint is dark enough to read without the blur.
+
 ## Shared code
 - Nightcap's shelf bubbles moved to a BUBBLED group both looks use.
 - Glasshouse's floating tab bar rules moved to a FLOAT group both looks use. `ONE_WEIGHT` split from `SKY`, and `MELT` no longer includes everything in `SKY`.
