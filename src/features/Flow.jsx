@@ -4,6 +4,7 @@
 import { useState, useEffect, useLayoutEffect, useRef, memo } from "react";
 import { img } from "../services/tmdb.js";
 import { preloadFilm } from "../services/images.js";
+import { warmFilmColor } from "../services/poster-colors.js";
 import { useOverview } from "../services/film-info.js";
 import { useEvent, reduceMotion, isWide } from "../hooks.js";
 import { stars, fmtDate, runtimeLabel, peopleLabel } from "../lib.js";
@@ -13,7 +14,7 @@ import { FilmWash } from "./FilmColor.jsx";
 const STEP = 92;                  // how far a finger travels per film
 const REACH = 8, SLOTS = 17;      // covers each side of the middle, and the elements that take turns being them
 const KEEP = 44;                  // posters held ready
-const REST_MS = 160;              // still for this long: the film you stopped on
+const REST_MS = 160;              // still for this long: you stopped on it, so it gets a sharper copy
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), mix = (a, b, t) => a + (b - a) * t;
 const make = (tag, cls) => Object.assign(document.createElement(tag), { className: cls });
 let live = null;                  // the engine on screen, for the tab bar
@@ -43,9 +44,9 @@ function colorsOf(im) {
 // Back to the first film; false if you're there already (or in another view). Tapping the Library tab does this before it clears anything.
 export const rewindFlow = () => !!live?.rewind();
 
-function flowEngine({ root, stage, scroller, wash, back }, { onAt, onRest, onFlip }) {
+function flowEngine({ root, stage, scroller, wash, back }, { onAt, onFlip }) {
   const calm = reduceMotion();
-  let films = [], at = -1, pos = 0, rested = null, stillSince = 0, W = 200, room = 390, grow = 1.4;
+  let films = [], at = -1, pos = 0, stillSince = 0, W = 200, room = 390, grow = 1.4;
   let flip = 0, flipTo = 0, frame = 0, last = 0, lit = null, litSince = 0, dead = false;
   const slots = Array.from({ length: SLOTS }, () => {
     const el = make("div", "flow-cover"), face = make("div", "flow-face"), veil = make("div", "flow-veil");
@@ -58,7 +59,7 @@ function flowEngine({ root, stage, scroller, wash, back }, { onAt, onRest, onFli
     if (a) art.delete(path);
     else {
       a = {};
-      picture(path, "w342").then((im) => { a.im = im; a.floor = reflection(im); a.colors = colorsOf(im); }, () => { a.failed = true; }).then(kick);
+      picture(path, "w342").then((im) => { a.im = im; a.floor = reflection(im); a.colors = colorsOf(im); warmFilmColor(path); }, () => { a.failed = true; }).then(kick);
     }
     art.set(path, a);
     if (art.size > KEEP) art.delete(art.keys().next().value);
@@ -122,8 +123,7 @@ function flowEngine({ root, stage, scroller, wash, back }, { onAt, onRest, onFli
       back.current.style.transform = `perspective(1100px) rotateY(${((turn - 1) * 180).toFixed(2)}deg) scale(${mix(1 / grow, 1, turn).toFixed(4)})`;
     }
     const resting = now - stillSince > REST_MS;
-    if (resting && rested !== films[at]) { rested = films[at]; onRest(rested); }
-    if (resting && rested.posterPath) sharpen(rested.posterPath);
+    if (resting && films[at].posterPath) sharpen(films[at].posterPath);
     if (shine(now, dt) || !resting || flip !== flipTo) kick();
   };
   const kick = () => { if (!frame && !dead) frame = requestAnimationFrame(draw); };
@@ -162,7 +162,7 @@ function flowEngine({ root, stage, scroller, wash, back }, { onAt, onRest, onFli
       const i = list.findIndex((f) => f.key === lastKey);
       if (i < 0 || list[i].key !== films[at]?.key) { flip = flipTo = 0; onFlip(false); }
       const from = at;
-      films = list; at = Math.max(0, i); lastKey = films[at].key; rested = null; stillSince = performance.now();
+      films = list; at = Math.max(0, i); lastKey = films[at].key; stillSince = performance.now();
       onAt(at); measure();
       if (at !== from) goTo(at);   // same place: leave a scroll that's under way alone
     },
@@ -199,10 +199,9 @@ function CaseBack({ film, innerRef, onClose, onOpen }) {
 export function Flow({ films, split, onOpen, reset }) {
   const root = useRef(null), stage = useRef(null), scroller = useRef(null), wash = useRef(null), back = useRef(null), engine = useRef(null);
   const [at, setAt] = useState(0);
-  const [rested, setRested] = useState(null);
   const [turned, setTurned] = useState(false);
   useLayoutEffect(() => {
-    engine.current = live = flowEngine({ root: root.current, stage: stage.current, scroller: scroller.current, wash, back }, { onAt: setAt, onRest: setRested, onFlip: setTurned });
+    engine.current = live = flowEngine({ root: root.current, stage: stage.current, scroller: scroller.current, wash, back }, { onAt: setAt, onFlip: setTurned });
     return () => { engine.current.stop(); live = null; };
   }, []);
   useLayoutEffect(() => { engine.current.setFilms(films); }, [films]);
@@ -229,7 +228,7 @@ export function Flow({ films, split, onOpen, reset }) {
   });
   return (
     <>
-      <FilmWash film={rested || film} live={wash} />
+      <FilmWash film={film} live={wash} />   {/* the film passing, not the one you stop on: its strength has to change along with its colors (shine) */}
       <div className="flow" ref={root}>
         <div className="flow-stage" ref={stage} aria-hidden="true" />
         <div className="flow-scroller" ref={scroller} data-key={film.key} tabIndex={0} role="group" aria-label={`${film.name} (${film.year}), ${at + 1} of ${films.length}. Swipe for more, tap to turn over`}
