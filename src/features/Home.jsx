@@ -183,7 +183,7 @@ export function Home({ films, defs, recipes, filters, setFilters, pins: allPins,
       </div>
 
       <div className={lit.className} style={{ ...lit.style, transform: `translateY(${pull}px)`, transition: dragging ? "none" : "transform 0.3s cubic-bezier(.2,.9,.3,1)" }}>
-        <HomeWash film={pick} />
+        <HomeWash path={pick?.backdrop} />
         <div className="hero">
           <div className="hero-bg">
             {/* Like the film page: the picture starts below the status bar so the tops of banners don't hide behind the clock,

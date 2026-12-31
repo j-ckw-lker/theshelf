@@ -596,6 +596,7 @@ html[data-look] .film-wash.flat.strong { --least: 1; --most: 1; }
 
 /* ─── You tab ─── */
 .you { gap: 22px; padding-bottom: 28px; }
+.you:has(.film-wash) { position: relative; isolation: isolate; }
 .page.you { padding-top: 0; }
 .you-top { display: flex; flex-direction: column; gap: 6px; }
 .you-hero { height: calc(var(--top) + 230px); margin: 0 -20px; }

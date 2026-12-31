@@ -66,8 +66,9 @@ DARK = [k for k, v in LOOKS.items() if not v["light"]]
 
 def sel(keys, tail, light_only=False, plus_dark=False):
     """html:is([data-look=a], [data-look=b]) <tail>, for each comma part of tail.
-    light_only: skip the dark tone of toned looks. plus_dark: also match the dark tone of the toned looks."""
-    parts = [f'[data-look="{k}"]' for k in keys] + ([f'[data-look="{k}"][data-tone="dark"]' for k in DARKS] if plus_dark else [])
+    light_only: skip the dark tone of toned looks. plus_dark: also match the dark tone of the toned looks.
+    A key "look+switch" is the look with one of its switches on (Theme > Adjust). It weighs no more than the look alone, so what comes later wins."""
+    parts = [(lambda look, _, sw: f'[data-look="{look}"]' + (f':where([data-extras~="{sw}"])' if sw else ""))(*k.partition("+")) for k in keys] + ([f'[data-look="{k}"][data-tone="dark"]' for k in DARKS] if plus_dark else [])
     pre = "html:is(" + ", ".join(parts) + ")" + (':not([data-tone="dark"])' if light_only else "")
     return ",\n".join(f"{pre} {t.strip()}" for t in tail.split(","))
 
@@ -79,7 +80,8 @@ for f in ["manrope/latin-400", "manrope/latin-500", "manrope/latin-600", "manrop
           "dm-sans/latin-400", "dm-sans/latin-500", "dm-sans/latin-600", "dm-sans/latin-700", "jost/latin-500", "jost/latin-600", "jost/latin-700",
           "michroma/latin-400", "sora/latin-400", "sora/latin-500", "sora/latin-600", "young-serif/latin-400", "outfit/latin-400", "outfit/latin-500", "outfit/latin-600",
           "inter/latin-400", "inter/latin-500", "inter/latin-600", "inter/latin-700", "geist/latin-400", "geist/latin-500", "geist/latin-600",
-          "plus-jakarta-sans/latin-400", "plus-jakarta-sans/latin-500", "plus-jakarta-sans/latin-600", "plus-jakarta-sans/latin-700"]:
+          "plus-jakarta-sans/latin-400", "plus-jakarta-sans/latin-500", "plus-jakarta-sans/latin-600", "plus-jakarta-sans/latin-700",
+          "playfair-display/latin-600", "playfair-display/latin-600-italic"]:
     out.append(f'@import "@fontsource/{f}.css";')
 
 out.append("\n/* ---------- tokens ---------- */")
@@ -243,8 +245,9 @@ TYPE = {
   "glasshouse": dict(weight=700, brand=(25, -0.9), hero=(44, -1.8), page=(34, -1.2), shelf=(21, -0.6), lead=(26, -0.9), long=34, film=-0.9),
   "reference":  dict(weight=400, brand=(21, -0.5), hero=(42, -1.9), page=(34, -1.4), shelf=(20, -0.5), lead=(26, -1), long=34, film=-0.9),
   "nightcap":   dict(weight=700, brand=(26, -0.9), hero=(43, -1.6), page=(34, -1.1), shelf=(20, -0.5), lead=(26, -0.9), long=34, film=-0.8),
+  "glasshouse+serif": dict(weight=600, brand=(26, -0.2), hero=(42, -0.6), page=(34, -0.4), shelf=(21, -0.2), lead=(26, -0.4), long=32, film=-0.3),
 }
-NEW = list(TYPE)
+NEW = [k for k in TYPE if "+" not in k]
 out.append("\n/* ---------- Dec 24's five: headline type ---------- */")
 for k, t in TYPE.items():
     size = lambda part: f"font-size: {t[part][0]}px; letter-spacing: {t[part][1]}px;"
@@ -275,6 +278,11 @@ MELT = SKY + ["nightcap"]
 out.append(sel(MELT, ".hero, .hero-bg, .film-hero") + " { background: none; }")
 out.append(sel(MELT, ".hero::after, .film-hero::after") + " { display: none; }")
 out.append(sel(MELT, ".hero-bg, .film-hero") + " { -webkit-mask-image: linear-gradient(#000 45%, transparent 96%); mask-image: linear-gradient(#000 45%, transparent 96%); }")
+# Every shelf on Home in a bubble of its own
+BUBBLED = ["nightcap", "glasshouse+bubbles"]
+out.append(sel(BUBBLED, ".shelf:not(.deck-shelf)") + " { margin: 14px 12px 0; padding: 18px 0 14px; border-radius: 26px; overflow: hidden; background: var(--pane); }")
+out.append(sel(BUBBLED, ".shelf:not(.deck-shelf) .shelf-head") + " { padding-inline: 18px; }")
+out.append(sel(BUBBLED, ".shelf:not(.deck-shelf) .shelf-row") + " { padding: 20px 18px; margin-block: -18px -14px; scroll-padding-inline: 18px; }   /* room for the tile shadows, and the Glow setting's */")
 # Faces with one weight: never let the browser fake a bold, and set a review's quote in the text face
 out.append(sel(SKY, "").rstrip() + " { font-synthesis-weight: none; }")
 out.append(sel(SKY, ".lead-text") + " { font-family: var(--font); }")
@@ -360,6 +368,7 @@ html[data-look="glasshouse"] .shelf-head .link { color: var(--label-2); font-wei
 html[data-look="glasshouse"] .shelf-row { padding-block: 4px 26px; margin-block: -4px -26px; }
 html[data-look="glasshouse"] .film-head .poster { border-radius: 14px; }
 html[data-look="glasshouse"] .wall { gap: 8px; }
+html[data-look="glasshouse"] .switch.on i { background: var(--on-primary); }   /* a white knob on a white switch */
 /* Pages run to the bottom edge, under the bar, and leave room for it at their end */
 html[data-look="glasshouse"] :is(.film-page, .nav-dim) { bottom: calc(0px - var(--drift, 0px)); }
 html[data-look="glasshouse"] .film-inner { padding-bottom: calc(var(--tabbar) + 24px); }
@@ -368,6 +377,71 @@ html[data-look="glasshouse"] .tabbar { left: 50%; right: auto; bottom: var(--bar
 html[data-look="glasshouse"] .tabbar-inner { height: 62px; align-items: center; }
 html[data-look="glasshouse"] .tab { height: 50px; border-radius: 25px; }
 html[data-look="glasshouse"] .tab.on { background: rgba(255, 255, 255, 0.16); font-weight: 600; }
+
+/* Glasshouse's switches (Theme > Adjust; html[data-extras], the list is LOOK_SWITCHES in registry.js) and its bronze accent: what was Royale, a look of
+   its own for a day (Dec 31). Any mix has to work. --lamp is the color of the light on the glass: white, or warm with bronze */
+html[data-look="glasshouse"] { --lamp: 255, 255, 255; --edge-s: var(--edge); }
+/* serif: Playfair Display, with figures that stand on the line (gen-lining-figures.py). Sizes are in TYPE */
+@font-face { font-family: "Playfair Lining"; src: url("./fonts/playfair-display-lining.woff2") format("woff2"); font-weight: 600; unicode-range: U+30-39; }
+html[data-look="glasshouse"]:where([data-extras~="serif"]) { --font-display: "Playfair Lining", "Playfair Display", Georgia, serif; }
+html[data-look="glasshouse"]:where([data-extras~="serif"]) .pick-why { font-family: var(--font-display); font-weight: 600; font-size: 16px; }
+html[data-look="glasshouse"]:where([data-extras~="serif"]) .sheet-bar h2 { font-family: var(--font-display); font-weight: 600; font-size: 19px; }
+/* bubbles: Home's shelves (BUBBLED above) and On deck on You */
+html[data-look="glasshouse"]:where([data-extras~="bubbles"]) .shelf:not(.deck-shelf) { box-shadow: var(--edge); }
+html[data-look="glasshouse"]:where([data-extras~="bubbles"]) .deck-shelf { margin-inline: 0; border: 0; border-radius: 26px; overflow: hidden; box-shadow: var(--edge); }
+/* centered: tonight's film like a title card. Phone only: a laptop lines everything up on the left */
+@media (max-width: 999.98px) {
+  html[data-look="glasshouse"]:where([data-extras~="centered"]) .hero:not(.you-hero) { height: calc(var(--top) + 410px); }
+  html[data-look="glasshouse"]:where([data-extras~="centered"]) .hero:not(.you-hero) .hero-bottom { align-items: center; bottom: 20px; }
+  html[data-look="glasshouse"]:where([data-extras~="centered"]) .hero:not(.you-hero) .hero-title { align-self: center; max-width: 100%; text-align: center; }
+  html[data-look="glasshouse"]:where([data-extras~="centered"]) .hero:not(.you-hero) .hero-title img { margin-inline: auto; }
+  html[data-look="glasshouse"]:where([data-extras~="centered"]) .hero-stars { position: static; letter-spacing: 2px; }
+  html[data-look="glasshouse"]:where([data-extras~="centered"]) .hero:not(.you-hero) + div { padding-block: 20px 18px !important; }
+  html[data-look="glasshouse"]:where([data-extras~="centered"]) .hero:not(.you-hero) + div .fmt-pills { justify-content: safe center; }
+  html[data-look="glasshouse"]:where([data-extras~="centered"]) .hero:not(.you-hero) + div .pick-info { text-align: center; }
+  html[data-look="glasshouse"]:where([data-extras~="centered"]) .pick-meta { justify-content: center; }
+}
+/* black: the page, and Cover Flow like a house with the lights down, where the poster's light pools behind it and the edges stay black */
+html[data-look="glasshouse"]:where([data-extras~="black"]) { --bg: #000; --bg-rgb: 0, 0, 0; --band: #000; --bar-bg: #0C0C0D; }
+html[data-look="glasshouse"]:where([data-extras~="black"]) .film-wash.live { --rich: calc(1.5 * var(--calm)); }
+html[data-look="glasshouse"]:where([data-extras~="black"]) .film-wash.live::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse 100% 58% at 50% 50%, transparent 25%, #000); }   /* laid over, not a mask: the canvas under it changes on every frame */
+html[data-look="glasshouse"]:where([data-extras~="black"]) .film-wash.live.light { --least: 0.4; --most: 0.7; }
+html[data-look="glasshouse"]:where([data-extras~="black"]) .film-wash.live.strong { --least: 0.55; --most: 1; }
+/* Pale pictures are held further back where bronze type or a bubble's lighter pane needs a darker page, and on a black one */
+html[data-look="glasshouse"]:where([data-accent="bronze"], [data-extras~="black"], [data-extras~="bubbles"]) .film-wash:not(.live).light { --least: calc(0.26 * var(--calm)); }
+html[data-look="glasshouse"]:where([data-accent="bronze"], [data-extras~="black"], [data-extras~="bubbles"]) .film-wash:not(.live).strong { --least: calc(0.4 * var(--calm)); }
+html[data-look="glasshouse"]:where([data-accent="bronze"], [data-extras~="black"], [data-extras~="bubbles"]) .film-wash.home.light.light { --least: calc(0.28 * var(--calm)); --most: calc(0.7 * var(--calm)); }
+html[data-look="glasshouse"]:where([data-accent="bronze"], [data-extras~="black"], [data-extras~="bubbles"]) .film-wash.home.strong.strong { --least: calc(0.37 * var(--calm)); --most: calc(0.94 * var(--calm)); }
+html[data-look="glasshouse"]:where([data-accent="bronze"], [data-extras~="black"], [data-extras~="bubbles"]) .film-wash.film-foot.film-foot { --least: 0; }
+/* bronze (gen-accents.py has its colors): maroon velvet for what's pressed or picked, too dark to read as type. The top of the banner is darker, or the
+   brand mark drowns in a pale one */
+html[data-look="glasshouse"]:where([data-accent="bronze"]) .hero::before { background: linear-gradient(rgba(0, 0, 0, 0.74), rgba(0, 0, 0, 0)); }
+html[data-look="glasshouse"]:where([data-accent="bronze"]) :is(.btn-primary, .btn-row:has(> .btn-another) .btn-another, .chip.on, .tab.on) { background: var(--velvet); color: var(--velvet-ink); }
+html[data-look="glasshouse"]:where([data-accent="bronze"]) .btn-row:has(> .btn-another) .btn-primary { background: var(--surface); color: var(--label); }
+html[data-look="glasshouse"]:where([data-accent="bronze"]) .chip.on { border-color: transparent; }
+html[data-look="glasshouse"]:where([data-accent="bronze"]) :is(.pick-why, .shelf-head .link) { color: var(--accent-text); }
+html[data-look="glasshouse"]:where([data-accent="bronze"]) .shelf-head h2 { color: #F6E4CB; }
+html[data-look="glasshouse"]:where([data-accent="bronze"]) .film-head .poster { box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.6), 0 12px 28px rgba(0, 0, 0, 0.6); }
+/* liquid: clear, thick glass. A bright edge top left, one in the accent bottom right, light pooled inside the top and bounced off the foot. All box-shadow, so it
+   costs a scroll nothing; only what floats over pictures (the tab bar, the round buttons) blurs what's behind it. --edge is for panels, --edge-s for chips and buttons */
+html[data-look="glasshouse"]:where([data-extras~="liquid"]) {
+  --edge: inset 1.5px 1.5px 1px -0.8px rgba(var(--lamp), 0.72), inset -1.5px -1.5px 1px -0.8px rgba(var(--accent-rgb), 0.62), inset 0 0 0 0.5px rgba(var(--lamp), 0.17),
+    inset 0 16px 22px -18px rgba(255, 255, 255, 0.4), inset 0 -18px 26px -20px rgba(var(--accent-rgb), 0.42);
+  --edge-s: inset 1px 1px 0.8px -0.5px rgba(var(--lamp), 0.66), inset -1px -1px 0.8px -0.5px rgba(var(--accent-rgb), 0.58), inset 0 0 0 0.5px rgba(var(--lamp), 0.17),
+    inset 0 7px 9px -7px rgba(255, 255, 255, 0.36);
+  --clear: linear-gradient(165deg, rgba(var(--lamp), 0.19), rgba(var(--lamp), 0.05) 45%, rgba(var(--lamp), 0.11)); --smoke: rgba(14, 13, 13, 0.6); }
+html[data-look="glasshouse"]:where([data-extras~="liquid"]) .hero:not(.you-hero) + div { border-radius: 32px; background: var(--clear), rgba(12, 11, 11, 0.4); box-shadow: var(--edge), 0 18px 40px rgba(0, 0, 0, 0.42); }
+html[data-look="glasshouse"]:where([data-extras~="liquid"]) :is(.shelf:not(.deck-shelf), .deck-shelf) { border-radius: 32px; }
+html[data-look="glasshouse"]:where([data-extras~="liquid"][data-extras~="bubbles"]) .shelf:not(.deck-shelf) { background: var(--clear); }
+html[data-look="glasshouse"]:where([data-extras~="liquid"]) :is(.btn-primary, .btn-another, .chip.on) { box-shadow: var(--edge-s); }
+html[data-look="glasshouse"]:where([data-extras~="liquid"]) :is(.chip:not(.on), .btn-row:has(> .btn-another) .btn-primary, .btn-outline:not(.btn-another)) { border-color: transparent; box-shadow: var(--edge-s); }
+html[data-look="glasshouse"]:where([data-extras~="liquid"]) .chip-more { border-color: var(--control); box-shadow: none; }
+html[data-look="glasshouse"]:where([data-extras~="liquid"]) .seg button.on { background: rgba(var(--lamp), 0.16); box-shadow: var(--edge-s); }
+html[data-look="glasshouse"]:where([data-extras~="liquid"]) :is(.search, .seg) { box-shadow: var(--edge-s); }
+html[data-look="glasshouse"]:where([data-extras~="liquid"]) .sheet { border-radius: 32px 32px 0 0; box-shadow: inset 0 1.5px 1px -0.5px rgba(var(--lamp), 0.7), inset 0 20px 28px -22px rgba(255, 255, 255, 0.36); }
+html[data-look="glasshouse"]:where([data-extras~="liquid"]) .tabbar { background: linear-gradient(rgba(var(--lamp), 0.16), rgba(var(--lamp), 0.06)), var(--smoke); -webkit-backdrop-filter: blur(18px) saturate(190%) brightness(0.72); backdrop-filter: blur(18px) saturate(190%) brightness(0.72); box-shadow: var(--edge), 0 14px 34px rgba(0, 0, 0, 0.6); }
+html[data-look="glasshouse"]:where([data-extras~="liquid"]) .tab.on { box-shadow: var(--edge-s), 0 3px 10px rgba(0, 0, 0, 0.35); }
+html[data-look="glasshouse"]:where([data-extras~="liquid"]) :is(.back, .icon-btn.glass) { background: linear-gradient(rgba(var(--lamp), 0.2), rgba(var(--lamp), 0.08)), var(--smoke); box-shadow: var(--edge-s), 0 6px 16px rgba(0, 0, 0, 0.35); }
 
 /* ---------- Reference: a hi-fi faceplate. Hairlines, square corners, light type, one signal light ---------- */
 html[data-look="reference"] { --tile-shadow: 0 0 0 1px rgba(239, 236, 228, 0.09); --edge: #3C3F41; }
@@ -407,9 +481,7 @@ html[data-look="nightcap"] :is(#root, .film-page) { background: radial-gradient(
 html[data-look="nightcap"] .hero:not(.you-hero) { height: calc(var(--top) + 352px); }
 html[data-look="nightcap"] .btn { height: 52px; font-weight: 700; }
 html[data-look="nightcap"] .chip:not(.on) { background: rgba(251, 239, 236, 0.07); border-color: rgba(var(--accent-rgb), 0.24); }
-html[data-look="nightcap"] .shelf:not(.deck-shelf) { margin: 14px 12px 0; padding: 18px 0 14px; border-radius: 26px; overflow: hidden; background: var(--pane); box-shadow: var(--edge), inset 0 1px 0 rgba(255, 224, 214, 0.1); }
-html[data-look="nightcap"] .shelf:not(.deck-shelf) .shelf-head { padding-inline: 18px; }
-html[data-look="nightcap"] .shelf:not(.deck-shelf) .shelf-row { padding: 20px 18px; margin-block: -18px -14px; scroll-padding-inline: 18px; }   /* room for the tile shadows, and the Glow setting's */
+html[data-look="nightcap"] .shelf:not(.deck-shelf) { box-shadow: var(--edge), inset 0 1px 0 rgba(255, 224, 214, 0.1); }
 html[data-look="nightcap"] :is(.dl, .you-group) { box-shadow: var(--edge); }
 html[data-look="nightcap"] .film-head .poster { border-radius: 12px; }
 html[data-look="nightcap"] .wall { gap: 8px; }

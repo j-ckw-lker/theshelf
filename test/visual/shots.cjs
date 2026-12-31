@@ -9,6 +9,7 @@
 //   GLOW=strong node test/visual/shots.cjs ...   turns on Theme > Glow (subtle|strong); it shows on dark pages only
 //   ACCENT=ice node test/visual/shots.cjs ...    wears one of the look's accents (scripts/gen-accents.py), for the looks that have it
 //   node test/visual/shots.cjs glow   4173 out/glow                                     old Halation wearers move to Soft Focus + glow; the Glow row persists
+//   EXTRAS='serif liquid' node test/visual/shots.cjs ...   turns on the look's switches (LOOK_SWITCHES in registry.js)
 //   ENGINE=webkit node test/visual/shots.cjs ...   Safari's engine instead of Chromium (engine.cjs). Compare its shots only with its own
 //   WIDE=1 node test/visual/shots.cjs ...    a laptop window (1440 by 860); only the looks marked `wide` in looks.js show there
 //   TOP=59 node test/visual/shots.cjs ...    fakes the iPhone status-bar inset (--top), which is 0 in Playwright
@@ -44,17 +45,18 @@ async function open(b, port, look, { logo = null, scheme = 'light', intro = fals
     return svg(r, m && /w780|w1280|original/.test(m[1]) ? heroSvg : posterSvg(u)); });
   await p.route('**/api/**', (r) => r.fulfill({ status: 503, json: {} }));
   if (intro) { await p.clock.install({ time: FIXED_NOW }); await p.clock.pauseAt(FIXED_NOW + 1000); }   // page timers wait for clock.runFor: the intro stays up while it's filmed
-  await p.addInitScript(([k, tone, fixed, intro, glow, accent]) => {
+  await p.addInitScript(([k, tone, fixed, intro, glow, accent, extras]) => {
     if (!localStorage.getItem('shelf-look')) localStorage.setItem('shelf-look', k);
     if (!intro) sessionStorage.setItem('shelf-intro', '1');   // the cold-start intro would cover every shot; `intro` mode films it
     localStorage.setItem('shelf-catalog-tone', tone || 'light');
     if (glow) localStorage.setItem('shelf-glow', glow);
     if (accent) localStorage.setItem('shelf-accents', k + ':' + accent);
+    if (extras) localStorage.setItem('shelf-extras', extras);
     // Shift the clock, don't stop it: timers, animations and "how long did that take" still behave.
     const Real = Date, shift = fixed - Real.now();
     class Fixed extends Real { constructor(...a) { if (a.length) super(...a); else super(Real.now() + shift); } static now() { return Real.now() + shift; } }
     globalThis.Date = Fixed;
-  }, [k, tone, FIXED_NOW, intro, process.env.GLOW || '', process.env.ACCENT || '']);
+  }, [k, tone, FIXED_NOW, intro, process.env.GLOW || '', process.env.ACCENT || '', process.env.EXTRAS || '']);
   await p.goto(`http://localhost:${port}/`, { waitUntil: intro ? 'load' : 'networkidle' });
   if (intro) { p.ctx = ctx; return p; }
   if (process.env.TOP) await p.addStyleTag({ content: `:root { --top: ${process.env.TOP}px !important; }` });   // TOP=59 fakes an iPhone status bar (no safe area in Playwright)

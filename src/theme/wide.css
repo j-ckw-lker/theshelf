@@ -155,6 +155,7 @@
     & .you :is(.you-hero, .deck-shelf) { margin-inline: calc(var(--edge-pad) * -1); }
     & .you .pick-info { margin-inline: calc(var(--edge-pad) * -1); padding-inline: var(--edge-pad); border-radius: 0; }
     & .you .deck-shelf { margin-top: 0; }
+    &[data-look="glasshouse"][data-extras~="bubbles"] .you .deck-shelf { margin-inline: 0; }
     & .deck-empty { padding-inline: var(--edge-pad); }
     & .you-who h1 { font-size: 60px; }
     & .you-last { font-size: 14px; }
