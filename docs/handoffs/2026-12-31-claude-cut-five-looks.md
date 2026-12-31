@@ -13,6 +13,6 @@ Branch `claude/project-thread-wnb21v`, from `main` b6bf1de. Not merged until Jac
 - Glasshouse with Centered title: year, runtime and director 14.5 to 19px, the reason under it 13 to 17px. Names over 16 letters (Paul Thomas Anderson) get 16px, or they'd be cut off. Both lines have a fixed height, so the panel doesn't jump between films.
 
 ## Checked
-- Every CSS rule of the staying looks compared between the two builds: the same set. Shots byte-identical: 20 on the phone in all five configurations, Glasshouse with its other switches and bronze, 8 on a laptop, 14 of You and its pages; only the Theme page differs.
+- Every CSS rule of the staying looks compared between the two builds: the same set. Shots byte-identical: 24 on the phone in all five configurations, Glasshouse with its other switches and bronze, 8 on a laptop, 14 of You and its pages; only the Theme page differs.
 - 18 share cards (year, year's collage, double feature, in the six palettes) byte-identical. Unit tests, all flows.
 - Seen, older than this, left alone: an empty collage's "Nothing watched yet." asks for a font weight the card kit doesn't load first, so it can draw a touch bolder.
