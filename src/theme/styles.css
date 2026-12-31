@@ -699,6 +699,7 @@ html[data-look] .film-wash.flat.strong { --least: 1; --most: 1; }
 .reordering :is(.deck-tile, .deck-row) { transition: transform 0.18s ease; }
 .reordering :is(.deck-tile, .deck-row).lifted { z-index: 2; transition: none; }
 .deck-tile.lifted .shelf-item .poster { transform: scale(1.07); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35); }
+.reordering, .reordering * { cursor: grabbing; }
 .reordering .deck-x { opacity: 0; pointer-events: none; }
 /* Pinned chip rows reorder the same way (hold and drag); the row borrows room so the lifted chip's shadow isn't clipped. */
 .fmt-pills.reordering { padding-block: 8px; margin-block: -8px; }

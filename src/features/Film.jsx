@@ -12,6 +12,7 @@ import COLLECTIONS from "../data/bundled/collections.json";
 import { TAGS, THEMES } from "../data/shelves.js";
 import { partnersFor, reasonLine } from "../data/pairs.js";
 import { DIGITAL_QUALITIES, copiesUpdate } from "../data/film.js";
+import { themeToggle, seasonToggle } from "../data/groups.js";
 import { countryName, allCountries, countriesUpdate } from "../data/countries.js";
 import { useSwipeBack, useDraft } from "../hooks.js";
 import { stillMount, Sheet } from "../components/Sheet.jsx";
@@ -90,20 +91,6 @@ function DirectorCard({ film, films, onOpen, onPerson, onPeek }) {
     </section>
   );
 }
-// Turning a theme on/off undoes an earlier correction first, so a film can always go back to TMDB's answer.
-export const toggleThemeOf = (film, id, onUpdate) => {
-  const u = { add: film.themesAdd || [], off: film.themesOff || [] };
-  if (film.themes.includes(id)) {
-    if (u.add.includes(id)) onUpdate(film.key, { themesAdd: u.add.filter((x) => x !== id) });
-    else onUpdate(film.key, { themesOff: [...u.off, id] });
-  } else if (u.off.includes(id)) onUpdate(film.key, { themesOff: u.off.filter((x) => x !== id) });
-  else onUpdate(film.key, { themesAdd: [...u.add, id] });
-};
-// Season: write the film's whole list on its first edit, so the seed never comes back over a change.
-export const toggleSeasonOf = (film, id, onUpdate) => {
-  const cur = film.seasons || [];
-  onUpdate(film.key, { seasons: cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id] });
-};
 // A film's feels, seasons or themes: what it has, and with Edit every one there is, to tick on or off. `onAdd` makes a new one and returns its id.
 function GroupChips({ title, what, defs, on, onToggle, onAdd, use }) {
   const [editing, setEditing] = useState(false);
@@ -148,7 +135,7 @@ export function FilmPage({ nav = "in", below = false, roomy = false, onExpand, o
   const [newTag, setNewTag] = useState(null);
   const [editTags, setEditTags] = useState(false);
   const [logging, setLogging] = useState(false);
-  const toggleTheme = (id) => toggleThemeOf(film, id, onUpdate);
+  const toggleTheme = (id) => onUpdate(film.key, themeToggle(film, id));
   const [doomed, setDoomed] = useState(null);
   const [armRemove, setArmRemove] = useState(false); // removing takes two taps
   useEffect(() => { if (!armRemove) return; const t = setTimeout(() => setArmRemove(false), 4000); return () => clearTimeout(t); }, [armRemove]);
@@ -272,7 +259,7 @@ export function FilmPage({ nav = "in", below = false, roomy = false, onExpand, o
       </div>
 
       <GroupChips title="Feels" what="feel" defs={feelDefs} on={film.themes} onToggle={toggleTheme} onAdd={onAddFeel} use="Feels feed the Feel filter and Home shelves." />
-      <GroupChips title="Season" what="season" defs={seasonDefs} on={film.seasons} onToggle={(id) => toggleSeasonOf(film, id, onUpdate)} onAdd={onAddSeason} use="Season is when you want to watch it, and feeds the Season filter." />
+      <GroupChips title="Season" what="season" defs={seasonDefs} on={film.seasons} onToggle={(id) => onUpdate(film.key, seasonToggle(film, id))} onAdd={onAddSeason} use="Season is when you want to watch it, and feeds the Season filter." />
       <GroupChips title="Themes" what="theme" defs={THEMES} on={film.themes} onToggle={toggleTheme} use="Themes feed the filters and Home shelves." />
 
       <div>

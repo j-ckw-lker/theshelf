@@ -12,6 +12,7 @@ import { togglePin, movePins } from "./pins.js";
 import { patchCop } from "./challenge.js";
 import { deckItem } from "./deck.js";
 import { MOVE } from "./renames.js";
+import { applyPatches, undoPatches } from "./bulk.js";
 
 const without = (list, x) => (list || []).filter((y) => y !== x);
 
@@ -101,6 +102,12 @@ export function useData() {
     },
     removeTag: (name) => { setCustomTags((t) => without(t, name)); retag((tags) => without(tags, name)); },
     updateFilm: (k, u) => setUserData((d) => ({ ...d, [k]: { ...(d[k] || {}), ...u } })),
+    // Several films at once ({ film key: patch }). Returns what takes it back.
+    updateFilms: (patches) => {
+      const before = userData;
+      setUserData((d) => applyPatches(d, patches));
+      return () => setUserData((d) => undoPatches(d, patches, before));
+    },
     renameFilm: (from, to) => {
       setUserData((d) => MOVE.userData(d, from, to));
       setWatchLog((w) => MOVE.watchLog(w, from, to));

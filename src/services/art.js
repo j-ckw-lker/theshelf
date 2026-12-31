@@ -14,6 +14,8 @@ function useLookup(storeKey, items, look, { keyOf = watchId, wants = notOwned } 
   const [known, setKnown] = useState(() => readJSON(storeKey, {}));
   useEffect(() => {
     const have = readJSON(storeKey, {});
+    // Another list on the page may have found these already (the year's wall asks for every film the card can shuffle to).
+    setKnown((k) => (items.some((x) => wants(x) && have[keyOf(x)] !== k[keyOf(x)]) ? have : k));
     const todo = items.filter((x) => wants(x) && have[keyOf(x)] === undefined);
     if (!todo.length || !navigator.onLine) return;
     let left = false, got = {};

@@ -195,7 +195,7 @@ export function useLongPress(onPress, attr = "key") { // fires with the held ele
 // tiles, pinned chips) or, with `vertical`, down a list on a page that scrolls (the On deck page). Items can differ in size; a
 // neighbour gives way once the lifted item's leading edge passes its middle. It scrolls when the finger nears an edge. Let go
 // without moving and `onHold(key)` runs instead (chips: unpin; On deck page: the film's menu), as does a right-click on a
-// computer. Dragging is touch only (it's a phone app); the row needs data-reorder so the global long-press menu leaves it alone.
+// computer. A mouse needs no hold: it drags as soon as it moves. The row needs data-reorder so the global long-press menu leaves it alone.
 export function useDragReorder(row, { item, skip, keys, onReorder, onHold, vertical = false }) {
   const live = useRef(); live.current = { keys, onReorder, onHold };
   useEffect(() => {
@@ -277,6 +277,28 @@ export function useDragReorder(row, { item, skip, keys, onReorder, onHold, verti
       drop();
     };
     const onCancel = () => { clearTimeout(timer); timer = start = null; if (drag) { drag.moved = true; drop(); } };   // never a hold
+    // With a mouse: press, slide, let go. The click that follows a drag isn't one.
+    const onDown = (e) => {
+      const el = e.button === 0 && e.target.closest(item);
+      if (!el || (skip && e.target.closest(skip))) return;
+      start = { x: e.clientX, y: e.clientY, el };
+      window.addEventListener("mousemove", onSlide); window.addEventListener("mouseup", onUp);
+    };
+    const onSlide = (e) => {
+      if (!start) return;
+      if (!drag) { if (Math.hypot(e.clientX - start.x, e.clientY - start.y) < 6) return; lift(start.el); drag.moved = true; }
+      drag.x = at({ x: e.clientX, y: e.clientY }); place();
+    };
+    const onUp = () => {
+      window.removeEventListener("mousemove", onSlide); window.removeEventListener("mouseup", onUp);
+      start = null;
+      if (!drag) return;
+      const eat = (e) => { e.preventDefault(); e.stopPropagation(); };
+      window.addEventListener("click", eat, { capture: true, once: true }); setTimeout(() => window.removeEventListener("click", eat, true));
+      drop();
+    };
+    const noGhost = (e) => e.preventDefault();   // the browser's own picture dragging
+    row.addEventListener("mousedown", onDown); row.addEventListener("dragstart", noGhost);
     const opts = { passive: false };
     row.addEventListener("touchstart", onStart, { passive: true });
     row.addEventListener("touchmove", onMove, opts);
@@ -290,6 +312,8 @@ export function useDragReorder(row, { item, skip, keys, onReorder, onHold, verti
     row.addEventListener("contextmenu", onCtx);
     return () => {
       clearTimeout(timer); cancelAnimationFrame(raf);
+      row.removeEventListener("mousedown", onDown); row.removeEventListener("dragstart", noGhost);
+      window.removeEventListener("mousemove", onSlide); window.removeEventListener("mouseup", onUp);
       row.removeEventListener("touchstart", onStart);
       row.removeEventListener("touchmove", onMove, opts);
       row.removeEventListener("touchend", onEnd, opts);

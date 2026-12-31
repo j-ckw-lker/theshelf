@@ -382,6 +382,7 @@ export default function App() {
     showToast({ text: was ? `Unpinned ${label}` : `Pinned ${label}` });
   });
   const onPinOrderE = useEvent((surface, order) => D.movePins(surface, order));
+  const onBulkE = useEvent((patches) => D.updateFilms(patches));
   const onPushE = useEvent(pushList);
   const onFocusedE = useEvent(() => setSearchFocus(0));
   const onLabel = (l) => pushList({ kind: "label", label: l, test: (f) => f.copies.some((c) => c.label === l) });
@@ -423,7 +424,7 @@ export default function App() {
           onOpen={openFilmE} onSeeAll={onSeeAllE} onSearch={onSearchE} onFilters={onFiltersE}
           deck={deck} onDeckPin={onDeckPinE} />
       </main>
-      <main hidden={tab !== "library"}>{built("library") && <LibraryTab films={films} pins={D.pins} onPin={onPinE} onPinOrder={onPinOrderE} feels={feels} seasons={seasons} onOpen={openFromWallE} searchSlot={wide ? searchSlot : null} filterSlot={wide ? filterSlot : null} onTyping={onTypingE} onAdd={onAddE} searchFocus={searchFocus} onFocused={onFocusedE} reset={libReset} />}</main>
+      <main hidden={tab !== "library"}>{built("library") && <LibraryTab films={films} pins={D.pins} onPin={onPinE} onPinOrder={onPinOrderE} feels={feels} seasons={seasons} onOpen={openFromWallE} searchSlot={wide ? searchSlot : null} filterSlot={wide ? filterSlot : null} onTyping={onTypingE} labels={labels} tags={allTags} onBulk={onBulkE} onAdd={onAddE} searchFocus={searchFocus} onFocused={onFocusedE} reset={libReset} />}</main>
       <main hidden={tab !== "you"}>{built("you") && <YouTab films={shelfFilms} watchLog={D.watchLog} programs={D.programs} sync={sync} onOpen={openFilmE} onPush={onPushE} reviewCount={postedCount} copDone={copDone(D.cop)}
         deck={deck} onDeckRemove={onDeckRemoveE} onDeckAll={onDeckAllE} onDeckOrder={onDeckOrderE} />}</main>
       </div>

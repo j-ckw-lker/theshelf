@@ -26,7 +26,7 @@ Every entry includes:
 
 ## Where things stand (Dec 31, 2026)
 
-- The laptop layout (windows 1000px and wider) is on `main`. Next: editing several films at once from its list, with an undo. It writes stored data.
+- The laptop layout (windows 1000px and wider) is on `main`, with editing several films at once from its list.
 - Everything built so far is on `main` and live, the Dec 25 deep clean and the five new looks included.
 - Nine looks: Colorfield (default), Soft Focus, Now Playing, Video Club, Outpost, Drive-In, Glasshouse, Reference, Nightcap. Retired ones are in `archive/looks/`.
 - Cut or binned by Jack, don't bring back: Wishlist, Store mode, "Limited" packaging, a landscape mode, the Log a watch button on film pages, drafts on the Reviews page.
@@ -40,7 +40,7 @@ Update this section when a session changes any of it.
 
 All entries live in `docs/handoffs/`, named by date, agent and topic; read the newest ones first. One line per day:
 
-- **2026-12-31:** [laptop mockups](docs/handoffs/2026-12-31-claude-laptop-mockups.md), [laptop layout](docs/handoffs/2026-12-31-claude-laptop-layout.md)
+- **2026-12-31:** [laptop mockups](docs/handoffs/2026-12-31-claude-laptop-mockups.md), [laptop layout](docs/handoffs/2026-12-31-claude-laptop-layout.md), [bulk edit, mouse drag, blank posters](docs/handoffs/2026-12-31-claude-laptop-bulk-edit.md)
 - **2026-12-30:** [double feature layouts](docs/handoffs/2026-12-30-claude-double-feature-layouts.md), [poster tint](docs/handoffs/2026-12-30-claude-poster-tint.md), [Glasshouse evened out](docs/handoffs/2026-12-30-claude-glasshouse-even.md), [late wall posters](docs/handoffs/2026-12-30-claude-late-wall-posters.md), [deck: no day limit](docs/handoffs/2026-12-30-claude-deck-no-limit.md)
 - **2026-12-28:** [edit a film's country](docs/handoffs/2026-12-28-claude-edit-country.md)
 - **2026-12-27:** [Home stays still, first watches](docs/handoffs/2026-12-27-claude-home-still-first-watches.md), [block from shelves](docs/handoffs/2026-12-27-claude-block-from-shelves.md)

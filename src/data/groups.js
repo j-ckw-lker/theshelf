@@ -34,3 +34,16 @@ export function groupEdits({ built, prefix, prefs, setPrefs, forget }) {
     remove: (id) => { patch((p) => ({ custom: (p.custom || []).filter((c) => c.id !== id) })); forget(id); },
   };
 }
+
+// A feel or season put on a film, or taken off: the change to that film's own settings. Turning a feel on or off undoes an earlier
+// correction first, so a film can always go back to TMDB's answer.
+export const themeToggle = (film, id) => {
+  const add = film.themesAdd || [], off = film.themesOff || [], less = (list) => list.filter((x) => x !== id);
+  if (film.themes.includes(id)) return add.includes(id) ? { themesAdd: less(add) } : { themesOff: [...off, id] };
+  return off.includes(id) ? { themesOff: less(off) } : { themesAdd: [...add, id] };
+};
+// Seasons: the film's whole list is written on its first edit, so the seed never comes back over a change.
+export const seasonToggle = (film, id) => {
+  const cur = film.seasons || [];
+  return { seasons: cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id] };
+};

@@ -19,6 +19,7 @@ import { peopleCache } from "../services/film-info.js";
 import { Flow } from "./Flow.jsx";
 import { createPortal } from "react-dom";
 import { FilmTable } from "./FilmTable.jsx";
+import { BulkBar } from "./BulkBar.jsx";
 import { useSwipeBack, useWide } from "../hooks.js";
 import { stackClass, BackBar } from "../components/StackPage.jsx";
 
@@ -142,7 +143,7 @@ const SortPick = ({ value, shown = value, onChange }) => (
   </label>
 );
 const isColorSort = (k) => k === "color" || k === "colorcool";
-export function Library({ films: allFilms, pins: allPins, onPin, onPinOrder, feels, seasons, onOpen, onAdd, searchFocus, onFocused, reset, searchSlot, filterSlot, onTyping }) {
+export function Library({ films: allFilms, pins: allPins, onPin, onPinOrder, feels, seasons, onOpen, onAdd, searchFocus, onFocused, reset, searchSlot, filterSlot, onTyping, labels, tags, onBulk }) {
   const wide = useWide();
   // Preferences: digital-only films and films tagged Sell can stay out of the Library unless you go looking.
   const counts = useShelfTest();
@@ -186,6 +187,10 @@ export function Library({ films: allFilms, pins: allPins, onPin, onPinOrder, fee
   const onTouchEnd = (e) => { if (e.touches.length < 2) pinch.current = null; };
   const listTop = useRef(null);
   const inputRef = useRef(null);
+  // Films ticked in the laptop's list. They stay ticked when a filter hides them: filling in a format takes a film out of "Not filled in".
+  const [picked, setPicked] = useState(() => new Set());
+  const pickedFilms = useMemo(() => (picked.size ? allFilms.filter((f) => picked.has(f.key)) : []), [allFilms, picked]);
+  const table = view === "list" && wide;
   useEffect(() => { if (searchFocus) { inputRef.current?.focus(); onFocused(); } }, [searchFocus]);
   // On a laptop "/" goes to the search box, from any tab.
   useEffect(() => {
@@ -195,7 +200,7 @@ export function Library({ films: allFilms, pins: allPins, onPin, onPinOrder, fee
     return () => document.removeEventListener("keydown", on);
   }, [wide]);
   // Library tab tapped while open: back to the untouched Library.
-  useEffect(() => { if (reset) { setQ(""); setSel({}); setFiltering(false); inputRef.current?.blur(); } }, [reset]);
+  useEffect(() => { if (reset) { setQ(""); setSel({}); setFiltering(false); setPicked(new Set()); inputRef.current?.blur(); } }, [reset]);
 
   const colorProgress = usePosterColors(films, isColorSort(sort) && !byRecent);
   const { seen, due, toggle: toggleFade } = useFade();
@@ -293,7 +298,7 @@ export function Library({ films: allFilms, pins: allPins, onPin, onPinOrder, fee
             )))}
           </div>
         )}
-        {view === "list" && wide && list.length > 0 && <FilmTable sections={sections} split={split} sort={byRecent ? "recent" : sort} onSort={setSort} seen={seen} onOpen={onOpen} />}
+        {table && list.length > 0 && <FilmTable list={list} picked={picked} onPicked={setPicked} sections={sections} split={split} sort={byRecent ? "recent" : sort} onSort={setSort} seen={seen} onOpen={onOpen} />}
         {view === "list" && !wide && sections.map((g) => (
           <div key={g.id}>
             {split && <div className="letter" id={"L-" + g.id}>{split.head(g.id)}</div>}
@@ -314,6 +319,8 @@ export function Library({ films: allFilms, pins: allPins, onPin, onPinOrder, fee
           </div>
         ))}
       </div>
+
+      {table && <BulkBar films={pickedFilms} hidden={pickedFilms.length && pickedFilms.length - list.filter((f) => picked.has(f.key)).length} labels={labels} tags={tags} feels={feels} seasons={seasons} onEdit={onBulk} onClear={() => setPicked(new Set())} />}
 
       {filtering && (
         <LibraryFilter films={films} withOption={withOption} groups={groups} isOn={isOn} active={active}

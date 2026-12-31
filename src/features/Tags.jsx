@@ -2,21 +2,21 @@
 import { useState } from "react";
 import { Icon, I } from "../components/Icon.jsx";
 import { Poster } from "../components/Poster.jsx";
-import { toggleThemeOf, toggleSeasonOf } from "./Film.jsx";
 import { FEELS, TAGS } from "../data/shelves.js";
 import { SEASONS } from "../data/seasons.js";
 import { textMatch } from "../lib.js";
 import { KNOWN_LABELS } from "../data/copies.js";
+import { themeToggle, seasonToggle } from "../data/groups.js";
 import { useHiddenTags } from "../data/prefs.js";
 
 // Feels and seasons work the same way (built-ins you can rename or hide, your own on top), so one pair of screens serves both.
 const KINDS = {
   feel: {
-    title: "Feels", built: FEELS, of: (f) => f.themes, toggle: toggleThemeOf, pick: "feelpick", hiddenFrom: "filters, Home and film pages",
+    title: "Feels", built: FEELS, of: (f) => f.themes, toggle: themeToggle, pick: "feelpick", hiddenFrom: "filters, Home and film pages",
     cfg: (D) => D.feelPrefs, edits: (D) => D.feels,
   },
   season: {
-    title: "Seasons", built: SEASONS, of: (f) => f.seasons || [], toggle: toggleSeasonOf, pick: "seasonpick", hiddenFrom: "filters and film pages",
+    title: "Seasons", built: SEASONS, of: (f) => f.seasons || [], toggle: seasonToggle, pick: "seasonpick", hiddenFrom: "filters and film pages",
     cfg: (D) => D.seasonPrefs, edits: (D) => D.seasons,
   },
 };
@@ -103,7 +103,7 @@ export function GroupPick({ kind, id, name, films, D }) {
         {shown.map((f) => {
           const on = of(f).includes(id);
           return (
-            <button key={f.key} className="pref-cell" style={{ minHeight: 62 }} role="checkbox" aria-checked={on} onClick={() => toggle(f, id, D.updateFilm)}>
+            <button key={f.key} className="pref-cell" style={{ minHeight: 62 }} role="checkbox" aria-checked={on} onClick={() => D.updateFilm(f.key, toggle(f, id))}>
               <div style={{ width: 36, flexShrink: 0, padding: "9px 0" }}><Poster path={f.posterPath} title={f.name} size="w92" /></div>
               <span className="grow">{f.name} <span className="muted tnum">· {f.year}</span></span>
               <span className={"chip" + (on ? " on" : "")} style={{ pointerEvents: "none", minWidth: 40, textAlign: "center" }}>{on ? "✓" : "+"}</span>
