@@ -39,5 +39,8 @@
 ## Checked in round five
 - The other looks and all-off Glasshouse: 44 shots, plus You in each, plus Glasshouse on a laptop, byte-identical to `main`. Unit tests, all tap-through flows (a new one covers the switches). Logos and Safari's engine with everything on.
 
+## Round six (Jack, on the live build): Home's tint looked dimmer than before
+- Real: with bronze, bubbles or black on, the hold-back meant for white pictures dimmed every film (Kill Bill from 0.53 to 0.42). It now fades out by `--dim` 0.68, so all but pale pictures match the switches-off strength. Black page still looks a touch darker, because the page behind the light is.
+
 ## Open
 - Not seen on Jack's iPhone: the tab bar's blur and scrolling.
