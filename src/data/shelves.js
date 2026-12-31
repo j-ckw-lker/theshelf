@@ -230,13 +230,10 @@ export function buildRecipes(films, customTags = [], feelCfg = NO_GROUP_CFG, sea
   add({ id: "never", title: "On the shelf, never logged", test: (f) => !f.lastWatched });
   add({ id: "fresh", title: "Fresh on the shelf", weight: 3, test: (f) => f.recentRank <= 15, sub: (f) => (f.lastWatched ? f.year : "Not watched yet") });
   add({ id: "editions", title: "Special editions", min: 4, test: (f) => f.special, sub: (f) => f.badges[0] || "Special edition" });
-  // Shelves you curate yourself (tags, labels) get dealt more often than generic ones.
+  // Shelves you curate yourself (tags) get dealt more often than generic ones. No shelves by label (Arrow, Criterion): not how Jack picks a film (Dec 31).
   [["comfort", "Comfort picks"], ["rewatch", "Due a rewatch"], ["hidden", "Hidden gems"], ["upgrade", "Upgrade candidates"]]
     .forEach(([t, title]) => add({ id: "tag:" + t, title, min: 3, weight: 4, test: (f) => f.tags.includes(t) }));
   customTags.filter((t) => !isBwTag(t)).forEach((t) => add({ id: "tag:" + t, title: t, min: 3, weight: 4, test: (f) => f.tags.includes(t) }));
-  const labels = new Map();
-  films.forEach((f) => f.copies.forEach((c) => c.label && labels.set(c.label, (labels.get(c.label) || 0) + 1)));
-  labels.forEach((n, l) => add({ id: "label:" + l, title: "From " + l, min: 3, weight: 2, test: (f) => f.copies.some((c) => c.label === l) }));
 
   // ── Shelves that react to you ──
   // Because you watched: whatever you logged most recently, and its people.
