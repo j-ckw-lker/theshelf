@@ -276,6 +276,8 @@ export function buildRecipes(films, customTags = [], feelCfg = NO_GROUP_CFG, sea
 // today (a season that ended, a tag with too few films) just sits out until it can.
 // Films you've blocked (f.offShelves) are dropped from the row only: a shelf's count, See all and its Tonight filter still have them.
 // They come out after every random draw, so blocking one closes the gap and moves nothing else. A shelf down to one film sits out.
+// To be dealt, a shelf needs 8 films, a director's 4 (Jack, Dec 31). Smaller ones are still Tonight filters, and one you've pinned stays.
+const enough = (r) => (r.id.startsWith("dir:") ? 4 : 8);
 export function dealShelves(recipes, seed, count = 6, pinned = []) {
   const rand = rng(seed);
   const allowed = (films) => films.filter((f) => !f.offShelves);
@@ -284,7 +286,7 @@ export function dealShelves(recipes, seed, count = 6, pinned = []) {
   // Every recipe draws its number, pinned or not, so pinning one doesn't reshuffle the rest of today's shelves.
   const rest = recipes
     .map((r) => ({ r, k: Math.pow(rand(), 1 / (r.weight || 1)) }))
-    .filter((x) => !pinned.includes(x.r.id) && fits(x.r))
+    .filter((x) => !pinned.includes(x.r.id) && x.r.films.length >= enough(x.r) && fits(x.r))
     .sort((a, b) => b.k - a.k)
     .map((x) => x.r);
   const picked = [];

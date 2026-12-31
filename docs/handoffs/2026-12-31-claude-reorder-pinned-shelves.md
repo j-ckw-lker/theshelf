@@ -18,3 +18,8 @@ Jack: "any way we can have the banner a little more centered so the image isnt c
 banner 410px tall, so a wide picture showed only 54% of its width. He picked A of two mockups: the picture is 300px tall there (about 74% of its width)
 and fades into its own blur behind the title. One rule in gen-looks.py, next to the switch's others, phone only.
 Checked: the four looks, and the laptop with the switches on, are byte-identical; with the switches on the phone, only Home changed. Real Pierrot le Fou, Heat and Alien banners looked at.
+
+## Then: how many films a Home shelf needs
+
+Jack asked for 7 or 8, then picked "8, but directors stay at 4" (at 8, 25 of 36 director shelves would go, Kubrick and Kurosawa included). It's `enough` in
+shelves.js, read only by `dealShelves`: smaller shelves are still Tonight filters, and a pinned one stays. Unit test in test/seasons.test.mjs.
