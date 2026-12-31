@@ -1,6 +1,6 @@
 # Royale, a navy and copper look (Dec 31, 2026)
 
-- Agent: Claude. Base: `main` at 6191ef2. Branch: `claude/project-thread-wnb21v`. Not merged; waits for Jack's "push".
+- Agent: Claude. Base: `main` at 6191ef2. Branch: `claude/project-thread-wnb21v`. Merged to main Dec 31 on Jack's "push".
 - Asked: a phone look in Glasshouse's style with navy, copper/gold and maroon. From two mockups Jack picked B, Royale (not picked: A, "Blue Hour", Glasshouse's own shapes with a copper button). Pictures and mock CSS: project files `navy-copper/`.
 
 ## What it is

@@ -28,7 +28,7 @@ Every entry includes:
 
 - The laptop layout (windows 1000px and wider) is on `main`, with editing several films at once from its list.
 - Everything built so far is on `main` and live, the Dec 25 deep clean and the five new looks included.
-- Nine looks live: Colorfield (default), Soft Focus, Now Playing, Video Club, Outpost, Drive-In, Glasshouse, Reference, Nightcap. Switches that give Glasshouse a serif, liquid glass, bubbles and more (first built as a tenth look, Royale) are on `claude/project-thread-wnb21v`, waiting for Jack's "push". Retired ones are in `archive/looks/`.
+- Nine looks live: Colorfield (default), Soft Focus, Now Playing, Video Club, Outpost, Drive-In, Glasshouse, Reference, Nightcap. Glasshouse has switches for a serif, liquid glass, bubbles and more (first built as a tenth look, Royale). Retired ones are in `archive/looks/`.
 - Cut or binned by Jack, don't bring back: Wishlist, Store mode, "Limited" packaging, a landscape mode, the Log a watch button on film pages, drafts on the Reviews page.
 - Speed and bugs were last checked on Dec 23, over everything shipped up to then.
 - Not confirmed on Jack's iPhone yet: Dec 22's film page changes, the You, Reviews and person banners, Dec 23's Library scrolling fix, the first-open stutter fix, the rebuilt scanner (Dec 24), Cover Flow (Dec 25), and the five new looks (Glasshouse's tab bar blur above all).
