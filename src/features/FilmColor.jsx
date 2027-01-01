@@ -1,6 +1,7 @@
 // The film's own color, worn by the looks that ask for it (`filmColor` in theme/looks.js).
 import { img } from "../services/tmdb.js";
 import { useFilmColor, useFilmTint, filmLight } from "../services/poster-colors.js";
+import { hideBroken } from "../components/Poster.jsx";
 import { usePref } from "../data/prefs.js";
 import { accentOf, flowColorOf, lookOf, useLookId, FILM_TINTS } from "../theme/registry.js";
 
@@ -25,7 +26,7 @@ export function HomeWash({ path }) {
   const [tint] = usePref("shelf-film-tint", FILM_TINTS.default);
   const light = useFilmTint(kind === "blur" || kind === "flat" ? path : null);
   if (!path || !(kind === "blur" || kind === "flat") || tint === "off") return null;
-  return <div className={"film-wash home " + tint} style={light} aria-hidden="true"><img key={path} src={img(path, "w780")} alt="" /></div>;
+  return <div className={"film-wash home " + tint} style={light} aria-hidden="true"><img key={path} src={img(path, "w780")} alt="" {...hideBroken} /></div>;
 }
 // The film page's background, behind everything and scrolling with it. "blur" is the poster out of focus (Theme > Poster tint),
 // "flat" its main color. The banner fades into it (.film-wash ~ in styles.css). In the Library's Cover Flow the blur changes with every film,

@@ -5,9 +5,9 @@ export const img = (path, size = "w342") => (path ? `https://image.tmdb.org/t/p/
 export const movieId = (film) => (film.tmdbType === "tv" ? null : film.tmdb || null);
 
 export async function tmdb(path, params = {}) {
-  const r = await fetch("/api/tmdb?" + new URLSearchParams({ path, ...params }));
+  const r = await fetch("/api/tmdb?" + new URLSearchParams({ path, ...params })).catch(() => { throw new Error("Check your connection."); });
   const body = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(body.error || body.status_message || "TMDB request failed (" + r.status + ")");
+  if (!r.ok) throw new Error(body.error || body.status_message || "TMDB isn't answering right now.");
   return body;
 }
 

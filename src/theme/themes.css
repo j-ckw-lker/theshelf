@@ -27,7 +27,7 @@ html[data-look] .film-title span { font-family: var(--font-display); }
 html[data-look="nowplaying"] {
   --bg: #121212; --bg-2: #1f1f1f; --sheet: #181818;
   --label: #ffffff; --ink-rgb: 255, 255, 255; --bg-rgb: 18, 18, 18;
-  --label-2: #b3b3b3; --label-3: #7a7a7a;
+  --label-2: #b3b3b3; --label-3: #989898;
   --rule: rgba(255, 255, 255, 0.1); --rule-soft: rgba(255, 255, 255, 0.06);
   --fill: rgba(255, 255, 255, 0.07); --fill-strong: rgba(255, 255, 255, 0.12);
   /* --np-fill: buttons and selected chips; --np-on: text on them; --np-text: small accent text (stars, links) */

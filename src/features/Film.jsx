@@ -14,7 +14,7 @@ import { partnersFor, reasonLine } from "../data/pairs.js";
 import { DIGITAL_QUALITIES, copiesUpdate } from "../data/film.js";
 import { themeToggle, seasonToggle } from "../data/groups.js";
 import { countryName, allCountries, countriesUpdate } from "../data/countries.js";
-import { useSwipeBack, useDraft } from "../hooks.js";
+import { useSwipeBack, useDraft, useUnfinished } from "../hooks.js";
 import { stillMount, Sheet } from "../components/Sheet.jsx";
 import { stackClass, SettledProvider, useSettled, useHeld } from "../components/StackPage.jsx";
 import { FilmFoot, FilmWash, useFilmLit } from "./FilmColor.jsx";
@@ -357,18 +357,25 @@ export function FilmPage({ nav = "in", below = false, roomy = false, onExpand, o
     </SettledProvider>
   );
 }
+// Says so when a form opens on an entry you hadn't finished.
+const Resumed = ({ entry }) => entry.resumed && (
+  <div className="resumed">Picked up where you left off.<button type="button" className="link" onClick={entry.startOver}>Start over</button></div>
+);
 export function LogSheet({ film, onLog, onUnlog, onClose }) {
   const today = todayISO();
   const yesterday = new Date(Date.now() - 864e5).toLocaleDateString("en-CA");
-  const [date, setDate] = useState(today);
-  const [rating, setRating] = useState(film.rating ?? null);
-  const [words, setWords] = useState("");
+  const entry = useUnfinished("log " + film.key, today + film.rating, () => ({ date: today, rating: film.rating ?? null, words: "" }));
+  const { date, rating, words } = entry.value;
+  const set = (k) => (v) => entry.setValue((e) => ({ ...e, [k]: v }));
+  const setDate = set("date"), setRating = set("rating"), setWords = set("words");
+  const done = () => { entry.forget(); onClose(); };
   const watched = film.diary.slice().reverse();
   const already = film.diary.some((e) => e.date === date);
   return (
-    <Sheet title="Log a watch" onClose={onClose} left={<button className="left" onClick={onClose}>Cancel</button>} right={<span />}
-      foot={<button className="btn btn-primary" onClick={() => { onLog(film.key, date, rating, words); onClose(); }}>{already ? "Update this watch" : "Log watch"}</button>}>
+    <Sheet title="Log a watch" onClose={onClose} left={<button className="left" onClick={done}>Cancel</button>} right={<span />}
+      foot={<button className="btn btn-primary" onClick={() => { onLog(film.key, date, rating, words); done(); }}>{already ? "Update this watch" : "Log watch"}</button>}>
       <div className="muted" style={{ fontSize: 14, marginTop: -4 }}>{film.name} ({film.year})</div>
+      <Resumed entry={entry} />
       <section className="stat-section" style={{ gap: 8 }}>
         <span className="field-label" style={{ margin: 0 }}>Watched on</span>
         <div className="tag-row">
@@ -398,7 +405,7 @@ export function LogSheet({ film, onLog, onUnlog, onClose }) {
           {watched.map((e) => (
             <div key={e.date} className="list-row">
               <span className="grow tnum">{fmtDate(e.date)}{e.rating != null && <span className="accent"> · {stars(e.rating)}</span>}</span>
-              <button style={{ fontSize: 14, color: "var(--danger)" }} onClick={() => onUnlog(film.key, e.date)}>Remove</button>
+              <button className="link" style={{ fontSize: 14, color: "var(--danger)" }} aria-label={"Remove the watch on " + fmtDate(e.date)} onClick={() => onUnlog(film, e.date)}>Remove</button>
             </div>
           ))}
         </section>
@@ -413,9 +420,11 @@ export function PosterPicker({ film, startTab = "poster", posterOnly = false, on
   const [tab, setTab] = useState(startTab);
   const [art, setArt] = useState(null);
   const [error, setError] = useState("");
+  const [tries, setTries] = useState(0);
   const [shown, setShown] = useState(32);
   useEffect(() => {
     let dead = false;
+    setError("");
     tmdb(`/${film.tmdbType || "movie"}/${film.tmdb}/images`)
       .then((res) => {
         if (dead) return;
@@ -430,7 +439,7 @@ export function PosterPicker({ film, startTab = "poster", posterOnly = false, on
       })
       .catch((e) => !dead && setError(e.message));
     return () => { dead = true; };
-  }, [film.tmdb, film.tmdbType]);
+  }, [film.tmdb, film.tmdbType, tries]);
   useEffect(() => setShown(tab === "poster" ? 32 : 16), [tab]);
   const list = art ? art[tab] : null;
   const current = tab === "poster" ? film.posterPath : tab === "logo" ? film.logo : film.backdrop;
@@ -461,7 +470,7 @@ export function PosterPicker({ film, startTab = "poster", posterOnly = false, on
       <div className="muted" style={{ fontSize: 13, marginTop: -4 }}>
         {list ? `${list.length} ${noun} on TMDB. ${tab === "poster" ? "English first, then textless." : tab === "logo" ? "Or skip the logo and show the name as text." : "Textless first, which suits the banner best."}` : error ? "" : "Loading artwork…"}
       </div>
-      {error && <div className="empty">Couldn't load artwork: {error}</div>}
+      {error && <div className="empty">The artwork didn't load. {error}<div style={{ marginTop: 12 }}><button className="link" onClick={() => setTries(tries + 1)}>Try again</button></div></div>}
       {list && list.length === 0 && <div className="empty">TMDB has no {noun} for this film yet.</div>}
       {list && tab === "logo" && (
         <button className={"picker-item logo-text" + (film.customLogo === "none" ? " on" : "")} aria-pressed={film.customLogo === "none"} onClick={() => onPick("logo", "none")}>
@@ -489,11 +498,12 @@ export function PosterPicker({ film, startTab = "poster", posterOnly = false, on
     </Sheet>
   );
 }
-export function CopySheet({ film, copy, labels, onNewLabel, onSave, onClose }) {
+export function CopySheet({ film, copy, labels, onNewLabel, onSave, onDelete, onClose }) {
   const [allLabels, setAllLabels] = useState(false);
   const [newLabel, setNewLabel] = useState(null);
   const isNew = !copy;
-  const [c, setC] = useState(() => copy ? { ...copy, package: pkgsOf(copy), price: copy.price ?? "" } : { id: newId(), format: "", package: [], label: "", region: "", purchased: "", price: "", note: "" });
+  const entry = useUnfinished(`copy ${film.key} ${copy?.id || ""}`, JSON.stringify(copy), () => copy ? { ...copy, package: pkgsOf(copy), price: copy.price ?? "" } : { id: newId(), format: "", package: [], label: "", region: "", purchased: "", price: "", note: "" });
+  const c = entry.value, setC = entry.setValue;
   const set = (k, v) => setC((x) => ({ ...x, [k]: v }));
   const clean = (x) => {
     const out = { ...x, label: canonicalLabel((x.label || "").trim()), note: (x.note || "").trim() };
@@ -505,8 +515,8 @@ export function CopySheet({ film, copy, labels, onNewLabel, onSave, onClose }) {
     if (!out.code) { delete out.code; delete out.codeRedeemed; }
     return out;
   };
-  const save = () => onSave(isNew ? [...film.copies, clean(c)] : film.copies.map((x) => (x.id === copy.id ? clean(c) : x)));
-  const remove = () => onSave(film.copies.filter((x) => x.id !== copy.id));
+  const save = () => { entry.forget(); onSave(isNew ? [...film.copies, clean(c)] : film.copies.map((x) => (x.id === copy.id ? clean(c) : x))); };
+  const remove = () => { entry.forget(); onDelete(copy); };
   const Chips = ({ k, opts, allowNone }) => (
     <div className="tag-row">
       {opts.map((o) => (
@@ -517,10 +527,11 @@ export function CopySheet({ film, copy, labels, onNewLabel, onSave, onClose }) {
   );
   return (
     <Sheet title={isNew ? "Add a copy" : "Edit copy"} onClose={onClose} tall
-      left={<button className="left" onClick={onClose}>Cancel</button>}
+      left={<button className="left" onClick={() => { entry.forget(); onClose(); }}>Cancel</button>}
       right={<button className="right" onClick={save}>Save</button>}
       foot={!isNew && <button className="btn btn-outline" style={{ color: "var(--danger)" }} onClick={remove}>Delete this copy</button>}>
       <div className="muted" style={{ fontSize: 14, marginTop: -4 }}>{film.name} ({film.year})</div>
+      <Resumed entry={entry} />
       <div><span className="field-label">Format</span><Chips k="format" opts={FORMATS.filter((x) => !/^Digital/.test(x))} allowNone /></div>
       {isDigital(c) ? null : (
         <div>

@@ -38,6 +38,8 @@ export function PersonPhoto({ name, photo }) {
     </span>
   );
 }
+// A picture that won't load stays out of sight, instead of showing the browser's broken-picture icon. Works on pictures whose address changes too.
+export const hideBroken = { onError: (e) => { e.currentTarget.style.visibility = "hidden"; }, onLoad: (e) => { e.currentTarget.style.visibility = ""; } };
 // A banner that fades in when it arrives instead of popping.
 export function Banner({ path, pos = "center", sharp = false }) {
   const [shown, onLoad] = useArrived(path);
@@ -45,8 +47,8 @@ export function Banner({ path, pos = "center", sharp = false }) {
   const src = img(path, "w780");
   return (
     <>
-      <div className={"banner-fill" + shown} aria-hidden="true"><img src={src} alt="" /></div>
-      <img src={src} {...(sharp && { srcSet: heroSrcSet(path), sizes: heroSizes() })} alt="" className={"banner-img" + shown} onLoad={onLoad} style={{ objectPosition: "center " + pos }} />
+      <div className={"banner-fill" + shown} aria-hidden="true"><img src={src} alt="" {...hideBroken} /></div>
+      <img src={src} {...(sharp && { srcSet: heroSrcSet(path), sizes: heroSizes() })} alt="" className={"banner-img" + shown} onError={hideBroken.onError} onLoad={(e) => { hideBroken.onLoad(e); onLoad(); }} style={{ objectPosition: "center " + pos }} />
     </>
   );
 }

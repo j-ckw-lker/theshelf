@@ -128,7 +128,7 @@ function SlotSheet({ slot, film, onUpdate, onOpen, onClose }) {
         </div>
       </div>
       <div className="cop-field-row">
-        <button className={"check cop-check big" + (s.done ? " on" : "")} aria-pressed={s.done} onClick={() => onUpdate({ date: s.done ? null : todayISO() })}>
+        <button className={"check cop-check big" + (s.done ? " on" : "")} aria-pressed={s.done} aria-label={s.done ? "Watched" : "Mark watched"} onClick={() => onUpdate({ date: s.done ? null : todayISO() })}>
           {s.done && <Icon d={I.check} size={17} sw={3} />}
         </button>
         <span className="cop-field-label">{s.done ? "Watched" : "Not watched yet"}</span>

@@ -70,7 +70,6 @@ export function useData() {
     seasons: groupEdits({ built: SEASONS, prefix: "s:", prefs: seasonPrefs, setPrefs: setSeasonPrefs, forget: (id) => changeAll(
       (u) => Array.isArray(u.seasons) ? { ...u, seasons: without(u.seasons, id) } : u) }),
     toggleDeck: (k, lastWatch) => setDeck((d) => (d.some((x) => x.key === k) ? d.filter((x) => x.key !== k) : [...d, deckItem(k, lastWatch)])),
-    removeDeck: (k) => setDeck((d) => d.filter((x) => x.key !== k)),
     // Hand-arranged order: `keys` is the visible deck, front to back; anything not in it keeps its place at the end.
     orderDeck: (keys) => setDeck((d) => {
       const at = new Map(keys.map((k, i) => [k, i]));
@@ -93,7 +92,7 @@ export function useData() {
       });
       return next;
     }),
-    saveProgram: (p) => setPrograms((ps) => (ps.some((x) => x.id === p.id) ? ps.map((x) => (x.id === p.id ? { ...x, ...p } : x)) : [{ ...p, created: todayISO() }, ...ps])),
+    saveProgram: (p) => setPrograms((ps) => (ps.some((x) => x.id === p.id) ? ps.map((x) => (x.id === p.id ? { ...x, ...p } : x)) : [{ created: todayISO(), ...p }, ...ps])),
     removeProgram: (id) => setPrograms((ps) => ps.filter((x) => x.id !== id)),
     addTag: (name) => setCustomTags((t) => (t.includes(name) || TAGS[name] ? t : [...t, name])),
     renameTag: (from, to) => {
@@ -139,6 +138,7 @@ export function useData() {
       const next = rating === undefined ? had : rating;
       return { ...w, [k]: [...all.filter((e) => e.date !== date), next == null ? entry : { ...entry, rating: next }].sort(byDate) };
     }),
+    relogWatch: (k, entry) => setWatchLog((w) => ({ ...w, [k]: [...entriesOf(w[k]).filter((e) => e.date !== entry.date), entry].sort(byDate) })),   // one just removed, exactly as it was
     unlogWatch: (k, date) => setWatchLog((w) => {
       const left = date ? entriesOf(w[k]).filter((e) => e.date !== date) : [];
       const { [k]: _, ...rest } = w;

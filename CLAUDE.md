@@ -64,6 +64,7 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
   so the seed is never written and can't overwrite progress. Helpers + merge rule in `src/data/challenge.js`, tests in test/challenge.test.mjs.
 
 - TMDB numbers films and shows separately: use `movieId(film)` (services/tmdb.js) for any `/movie/…` lookup or match; it's null for a `tmdbType: "tv"` title.
+- A form with a Save button uses `useUnfinished` (hooks.js), so closing it by accident loses nothing. Anything deleted goes through `undoable` (App.jsx). Small controls get their touch area from `--reach-*` (styles.css), never bigger looks.
 - Text that saves itself uses `useDraft` (hooks.js), never a bare onBlur: leaving a page with the keyboard up fires no blur. Search boxes use `textMatch` (lib.js).
 - Letterboxd feed: synced `lbSeen` ({ entry id: "film@date" }) lists entries any device has handled; an unlogged watch stays in it so none brings it back. merge.js drops a
   watch two devices handled apart when only one still has it. `shelf-lb-feed` is just this device's last-checked stamp.

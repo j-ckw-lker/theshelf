@@ -12,7 +12,7 @@ import { warmFilmColor } from "../services/poster-colors.js";
 import { useDragReorder, useWide } from "../hooks.js";
 import { lookOf, useLookId } from "../theme/registry.js";
 import { Icon, I } from "../components/Icon.jsx";
-import { Poster } from "../components/Poster.jsx";
+import { Poster, hideBroken } from "../components/Poster.jsx";
 import { PinRow } from "../components/PinRow.jsx";
 import { JumpNav } from "../components/controls.jsx";
 import { LogoTitle } from "../components/LogoTitle.jsx";
@@ -191,13 +191,13 @@ export function Home({ films, defs, recipes, filters, setFilters, pins: allPins,
           <div className="hero-bg">
             {/* Like the film page: the picture starts below the status bar so the tops of banners don't hide behind the clock,
                 and a soft blur of the same picture fills the bar zone. */}
-            {pick && pick.backdrop && <div className="hero-fill" aria-hidden="true"><img key={pick.backdrop} src={img(pick.backdrop, "w780")} alt="" /></div>}
+            {pick && pick.backdrop && <div className="hero-fill" aria-hidden="true"><img key={pick.backdrop} src={img(pick.backdrop, "w780")} alt="" {...hideBroken} /></div>}
             {pick && pick.backdrop && (
               <img key={pick.backdrop + heroRetry} className="hero-img" style={{ objectPosition: "center " + pick.backdropPos }}
                 {...(heroRetry
                   ? { src: img(pick.backdrop, "w780") + "?r=" + heroRetry }   // after a failure: one plain request under a new address, so nothing stale can answer it
                   : { src: img(pick.backdrop, "w780"), srcSet: heroSrcSet(pick.backdrop), sizes: heroSizes(), fetchPriority: "high", decoding: "async" })}
-                onError={(e) => { logImgProblem(e.currentTarget.currentSrc || e.currentTarget.src, heroRetry ? "hero retry failed" : "hero"); if (!heroRetry) setFailedHero(pick.backdrop); }} alt="" />
+                onError={(e) => { hideBroken.onError(e); logImgProblem(e.currentTarget.currentSrc || e.currentTarget.src, heroRetry ? "hero retry failed" : "hero"); if (!heroRetry) setFailedHero(pick.backdrop); }} alt="" />
             )}
           </div>
           <div className="hero-top">
