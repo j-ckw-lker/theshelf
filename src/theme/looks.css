@@ -25,7 +25,7 @@ html[data-look="softfocus"] {
   color-scheme: dark;
   --bg: #10131E; --bg-2: #1F2332; --sheet: #1F2332;
   --label: #F6F4F9; --hi-rgb: 246, 244, 249; --ink-rgb: 246, 244, 249; --bg-rgb: 16, 19, 30;
-  --label-2: #A6A9BD; --label-3: #7F839A;
+  --label-2: #A6A9BD; --label-3: #9094AB;
   --rule: #303442; --rule-soft: rgba(255, 255, 255, 0.07);
   --fill: #1F2332; --fill-strong: #292D3D;
   --accent: #C4B5FD; --accent-text: #C4B5FD; --accent-rgb: 196, 181, 253; --accent-soft: rgba(196, 181, 253, 0.14);
@@ -46,7 +46,7 @@ html[data-look="colorfield"] {
   color-scheme: light;
   --bg: #EAE4D9; --bg-2: #D9E2DB; --sheet: #F5F1E8;
   --label: #163B3A; --hi-rgb: 22, 59, 58; --ink-rgb: 22, 59, 58; --bg-rgb: 234, 228, 217;
-  --label-2: #4A5F5D; --label-3: #6A7D79;
+  --label-2: #4A5F5D; --label-3: #53665F;
   --rule: #CCCEC3; --rule-soft: rgba(22, 59, 58, 0.07);
   --fill: #D9E2DB; --fill-strong: #F5F1E8;
   --accent: #176960; --accent-text: #A8432C; --accent-rgb: 168, 67, 44; --accent-soft: rgba(168, 67, 44, 0.14);

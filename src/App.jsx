@@ -1,6 +1,6 @@
 // The app shell: tabs and what each remembers, the stack of pages over them, and the sheets on top.
 import { useState, useEffect, useLayoutEffect, useMemo, useRef, memo, startTransition, Suspense } from "react";
-import { fkey, todayISO, newId, filmsWord, dayDate } from "./lib.js";
+import { fkey, todayISO, newId, filmsWord, dayDate, fmtDate } from "./lib.js";
 import { KNOWN_LABELS, canonicalLabel } from "./data/copies.js";
 import { copiesUpdate } from "./data/film.js";
 import { seasonList } from "./data/seasons.js";
@@ -16,6 +16,7 @@ import { useCollection, isSeedFilm } from "./data/collection.js";
 import { useBackgroundChores } from "./data/chores.js";
 import { useReviews, canPin } from "./data/reviews.js";
 import { copDone } from "./data/challenge.js";
+import { entriesOf } from "./data/merge.js";
 import { lastWatchOf, liveDeck } from "./data/deck.js";
 import { useLetterboxdFeed } from "./services/letterboxd.js";
 import { useEvent, useLongPress, lazyScreen, reduceMotion, useWide } from "./hooks.js";
@@ -181,30 +182,56 @@ export default function App() {
   const deckPair = useMemo(() => (deck.length > 1 && deck.length <= 30 ? deckPairOf(ix, deck) : null), [deck, ix]);
   const [toast, setToast] = useState(null);
   const toastT = useRef(null);
+  // One you can undo stays long enough to read it, realize, and reach it.
   const showToast = (t) => {
     clearTimeout(toastT.current);
     setToast({ ...t, id: Date.now() });
-    toastT.current = setTimeout(() => setToast(null), 2800);
+    toastT.current = setTimeout(() => setToast(null), t.action === "Undo" ? 7000 : 2800);
   };
+  const undoable = (text, run) => showToast({ text, action: "Undo", run });
   const [press, setPress] = useState(null);   // long-pressed film key
   const pressed = press && byKey.get(press);
   const [logFor, setLogFor] = useState(null); // Log a watch from outside a film page
   const [deckAdd, setDeckAdd] = useState(false);
   const toggleDeck = (f, quiet) => {
-    const on = deckKeys.has(f.key);
+    const on = deckKeys.has(f.key), backOnDeck = deckSpot(f.key);
     D.toggleDeck(f.key, lastWatch(f));
     if (quiet) return;
-    if (on) showToast({ text: f.name + " is off deck" });
+    if (on) undoable(f.name + " is off deck", backOnDeck);
     else showToast({ text: `${f.name} is on deck · ${filmsWord(deck.length + 1)} up next`, action: "View", go: "deck" });
   };
   const pinDeck = (x) => D.pinTonight(x.tonight ? null : x.key);
+  // Puts a film back in its place on deck, if it was there.
+  const deckSpot = (key) => {
+    const at = D.deck.findIndex((x) => x.key === key), spot = D.deck[at];
+    return () => spot && D.setDeck((d) => (d.some((x) => x.key === key) ? d : [...d.slice(0, at), spot, ...d.slice(at)]));
+  };
   const removeFilm = (f) => {
-    const at = D.deck.findIndex((x) => x.key === f.key), spot = D.deck[at];
+    const backOnDeck = deckSpot(f.key);
     D.updateFilm(f.key, { removed: todayISO() });
-    showToast({ text: f.name + " removed from your collection", action: "Undo", run: () => {
-      restoreFilm(f.key);
-      if (spot) D.setDeck((d) => [...d.slice(0, at), spot, ...d.slice(at)]);   // removing it took it off deck too
-    } });
+    undoable(f.name + " removed from your collection", () => { restoreFilm(f.key); backOnDeck(); });   // removing it took it off deck too
+  };
+  // Everything else you can delete, each with its way back. Undo works on the film as it is by then, so an edit in between stays.
+  const setCopies = useEvent((key, change) => { const f = byKey.get(key); if (f) D.updateFilm(key, copiesUpdate(f, change(f.copies))); });
+  const deleteCopy = (f, copy) => {
+    const at = f.copies.findIndex((c) => c.id === copy.id);
+    setCopies(f.key, (cs) => cs.filter((c) => c.id !== copy.id));
+    undoable(`${copy.format || "Copy"} of ${f.name} deleted`, () => setCopies(f.key, (cs) => [...cs.slice(0, at), copy, ...cs.slice(at)]));
+  };
+  const unlogFilm = (f, date) => {
+    const entry = entriesOf(D.watchLog[f.key]).find((e) => e.date === date);
+    D.unlogWatch(f.key, date);
+    if (entry) undoable("Watch on " + fmtDate(date) + " removed", () => D.relogWatch(f.key, entry));
+  };
+  const deleteReview = (id) => {
+    const r = D.reviews.find((x) => x.id === id);
+    D.removeReview(id);
+    if (r?.text.trim()) undoable("Review draft deleted", () => D.saveReview(r));
+  };
+  const deleteDouble = (id) => {
+    const p = D.programs.find((x) => x.id === id);
+    D.removeProgram(id);
+    if (p) undoable((p.title || "Double feature") + " deleted", () => D.saveProgram(p));
   };
   const restoreFilm = (key) => D.updateFilm(key, { removed: undefined });
   // Blocked from Home's shelves: still in the Library, search and Tonight. Undone here, from the same menu, or in Preferences.
@@ -392,7 +419,7 @@ export default function App() {
   const onFocusedE = useEvent(() => setSearchFocus(0));
   const onLabel = (l) => pushList({ kind: "label", label: l, test: (f) => f.copies.some((c) => c.label === l) });
   const onDeckPinE = useEvent(pinDeck);
-  const onDeckRemoveE = useEvent((x) => D.removeDeck(x.key));
+  const onDeckRemoveE = useEvent((x) => toggleDeck(x.f));
   const onDeckAllE = useEvent(openDeck);
   const onDeckOrderE = useEvent((keys) => D.orderDeck(keys));
 
@@ -455,7 +482,7 @@ export default function App() {
             deckItem={deck.find((x) => x.key === f.key)} onDeckToggle={toggleDeck} film={f} films={films} watchLog={D.watchLog} ix={ix} onNight={setNight} onBuildAround={buildAround}
             allTags={allTags} onAddTag={D.addTag} onRemoveTag={D.removeTag} feelDefs={feels} onAddFeel={D.feels.add} seasonDefs={seasons} onAddSeason={D.seasons.add}
             onEditCopy={(c) => setCopyEdit({ key: f.key, copy: c })} onEditDetails={() => setDetailsFor(f.key)} backLabel={label} onBack={back} onOpen={openFilm} onPerson={onPerson}
-            onUpdate={D.updateFilm} onLog={logFilm} onUnlog={D.unlogWatch} onRemove={removeFilm} onPicker={(t) => setPicking({ key: f.key, tab: t })}
+            onUpdate={D.updateFilm} onLog={logFilm} onUnlog={unlogFilm} onRemove={removeFilm} onPicker={(t) => setPicking({ key: f.key, tab: t })}
             reviews={reviewsByKey.get(f.key) || NO_REVIEWS} onReview={(r) => setReviewing(r ? { key: f.key, id: r.id } : { key: f.key, id: "d:" + newId(), fresh: true })} />
         );
       })}
@@ -474,11 +501,12 @@ export default function App() {
 
       {night && (
         <Suspense fallback={null}><NightSheet key={night.key} pair={night} programs={D.programs} finish={finish} setFinish={setFinish}
-          onSave={D.saveProgram} onDelete={D.removeProgram} onLog={logBoth}
+          onSave={D.saveProgram} onDelete={deleteDouble} onLog={logBoth}
           onOpenFilm={(f) => { setNight(null); openFilm(f); }} onClose={() => setNight(null)} /></Suspense>
       )}
       {copyEdit && byKey.get(copyEdit.key) && (
         <CopySheet film={byKey.get(copyEdit.key)} copy={copyEdit.copy} labels={labels} onNewLabel={D.addLabel} onClose={() => setCopyEdit(null)}
+          onDelete={(copy) => { deleteCopy(byKey.get(copyEdit.key), copy); setCopyEdit(null); }}
           onSave={(copies) => { D.updateFilm(copyEdit.key, copiesUpdate(byKey.get(copyEdit.key), copies)); setCopyEdit(null); }} />
       )}
       {detailsFor && byKey.get(detailsFor) && <DetailsSheet film={byKey.get(detailsFor)} onUpdate={D.updateFilm} onClose={() => setDetailsFor(null)} />}
@@ -496,9 +524,9 @@ export default function App() {
         <PeekSheet f={peek} onOwn={() => { setPeek(null); setAdding({ name: peek.name, year: peek.year }); }} onClose={() => setPeek(null)} />
       )}
       {deckAdd && <DeckAddSheet films={films} onDeck={deckKeys} onToggle={(f) => toggleDeck(f, true)} onClose={() => setDeckAdd(false)} />}
-      {reviewOpen && <ReviewSheet key={reviewOpen.id} film={reviewFor} review={reviewOpen} onSave={D.saveReview} onDelete={D.removeReview}
+      {reviewOpen && <ReviewSheet key={reviewOpen.id} film={reviewFor} review={reviewOpen} onSave={D.saveReview} onDelete={deleteReview}
         onPin={canPin(reviewFor, reviewList, reviewOpen) ? (on) => pinReview(reviewFor, reviewOpen, on) : undefined} onClose={() => setReviewing(null)} />}
-      {logFor && byKey.get(logFor) && <LogSheet film={byKey.get(logFor)} onLog={logFilm} onUnlog={D.unlogWatch} onClose={() => setLogFor(null)} />}
+      {logFor && byKey.get(logFor) && <LogSheet film={byKey.get(logFor)} onLog={logFilm} onUnlog={unlogFilm} onClose={() => setLogFor(null)} />}
       {pressed && (
         <PressMenu f={pressed} inDeck={deckKeys.has(press)} onClose={() => setPress(null)} onDeck={() => toggleDeck(pressed)}
           onLog={() => setLogFor(press)} onDouble={() => buildAround(pressed)} onBlock={() => toggleBlocked(pressed)} onOpen={() => openFilm(pressed)} />

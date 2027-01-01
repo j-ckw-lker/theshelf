@@ -1,5 +1,5 @@
 // The Library: the poster wall, search, sort, filters, fade-watched, and person/label lists.
-import { yearsSince, thisYear, dayDiff, stars, store, textMatch } from "../lib.js";
+import { yearsSince, thisYear, dayDiff, stars, store, textMatch, closest } from "../lib.js";
 import { FORMATS, PACKAGES, pkgsOf } from "../data/copies.js";
 import { seasonOptions } from "../data/seasons.js";
 import { THEMES, feelOptions } from "../data/shelves.js";
@@ -204,13 +204,15 @@ export function Library({ films: allFilms, pins: allPins, onPin, onPinOrder, fee
 
   const colorProgress = usePosterColors(films, isColorSort(sort) && !byRecent);
   const { seen, due, toggle: toggleFade } = useFade();
-  const list = useMemo(() => {
-    const test = selTest(active), query = textMatch(q);
-    return films
-      .filter(test)
-      .filter((f) => !query || f.year === q.trim() || query(f.name, ...f.directors, ...f.cast, ...f.dop, ...f.music))
-      .sort(SORTS[byRecent ? "recent" : sort][1]);
-  }, [films, active, q, sort, byRecent, colorProgress]);
+  // Nothing on the whole shelf matches what you typed: the closest spellings instead.
+  const [found, near] = useMemo(() => {
+    const query = textMatch(q);
+    if (!query) return [films, false];
+    const names = (f) => [f.name, ...f.directors, ...f.cast, ...f.dop, ...f.music];
+    const hits = films.filter((f) => f.year === q.trim() || query(...names(f)));
+    return hits.length ? [hits, false] : [closest(films, q, names), true];
+  }, [films, q]);
+  const list = useMemo(() => found.filter(selTest(active)).sort(SORTS[byRecent ? "recent" : sort][1]), [found, active, sort, byRecent, colorProgress]);
   const split = byRecent ? null : SECTIONS[sort];
   const sections = useMemo(() => {
     if (!split) return [{ id: "all", films: list }];
@@ -280,11 +282,12 @@ export function Library({ films: allFilms, pins: allPins, onPin, onPinOrder, fee
       {flowing && list.length > 0 && <Flow films={list} split={byRecent ? null : FLOW_SECTIONS[sort]} onOpen={onOpen} reset={reset} />}
       {!flowing && <div ref={listTop} aria-hidden="true" style={{ height: 1, marginTop: 7 }} />}
       <div>
+        {near && list.length > 0 && <p className="near" role="status">Nothing matches "{q.trim()}" exactly. Closest on your shelf:</p>}
         {list.length === 0 && (
           <div className="empty">
             No films match{q.trim() ? ` "${q.trim()}"` : ""}.
             <div style={{ marginTop: 12, display: "flex", gap: 18, justifyContent: "center" }}>
-              {(q || nActive > 0) && <button className="link" onClick={() => { setQ(""); setSel({}); }}>Clear filters</button>}
+              {(q || nActive > 0) && <button className="link" onClick={() => { setQ(""); setSel({}); }}>{!q ? "Clear filters" : nActive ? "Clear search and filters" : "Clear search"}</button>}
               <button className="link" onClick={onAdd}>Add a film</button>
             </div>
           </div>

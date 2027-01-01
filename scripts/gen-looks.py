@@ -16,11 +16,11 @@ def rgb(h):
 # accent, divider, control (controlBorder), nav, danger. Extras: band (status-bar strip on light looks), glyph (brand mark).
 LOOKS = {
   "softfocus": dict(light=False, bg="#10131E", surface="#1F2332", raised="#292D3D", selected="#292D3D", text="#F6F4F9", text2="#A6A9BD",
-    text3="#7F839A", primary="#C4B5FD", onPrimary="#191328", accent="#C4B5FD", divider="#303442", control="#777D96", nav="#161925",
+    text3="#9094AB", primary="#C4B5FD", onPrimary="#191328", accent="#C4B5FD", divider="#303442", control="#777D96", nav="#161925",
     danger="#FF9B92", star="#C4B5FD", band="#10131E", glyph="#C4B5FD",
     body='"Manrope"', display='"Manrope", system-ui, sans-serif', poster=7, btn=26, chip=20, card=14),
   "colorfield": dict(light=True, bg="#EAE4D9", surface="#D9E2DB", raised="#F5F1E8", selected="#CDDCD5", text="#163B3A", text2="#4A5F5D",
-    text3="#6A7D79", primary="#176960", onPrimary="#FFFFFF", accent="#A8432C", divider="#CCCEC3", control="#677F77", nav="#EAE4D9",
+    text3="#53665F", primary="#176960", onPrimary="#FFFFFF", accent="#A8432C", divider="#CCCEC3", control="#677F77", nav="#EAE4D9",
     danger="#A52A28", star="#A8432C", band="#163B3A", glyph="#D2593F",
     body='"DM Sans"', display='"Jost", system-ui, sans-serif', poster=7, btn=22, chip=19, card=15),
   "glasshouse": dict(light=False, bg="#0E0F12", surface="#1B1D22", raised="#25282E", selected="#33373F", text="#F7F8FA", text2="#B4B8C0",

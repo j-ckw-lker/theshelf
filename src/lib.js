@@ -38,8 +38,51 @@ export const sortKey = (name) =>
 const folded = new Map();
 const fold = (s) => { let v = folded.get(s); if (v === undefined) folded.set(s, v = foldText(s)); return v; };   // kept: the Library folds every credit on every keystroke
 const foldText = (s) => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f'‘’]/g, "").replace(/ø/g, "o").replace(/ł/g, "l").replace(/æ/g, "ae").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+const joined = (s) => s.replace(/ /g, "");
+// Does a run of whole words, written without spaces, start with this? "bladerunner" is Blade Runner, "spiderman" is Spider-Man.
+// Only from the start of a word, so "theart" can't turn up inside "breathe art".
+const startsJoined = (text, q) => {
+  if (!joined(text).includes(q)) return false;
+  for (let at = 0; at >= 0; at = text.indexOf(" ", at) + 1 || -1) if (joined(text.slice(at)).startsWith(q)) return true;
+  return false;
+};
 // A test for typed text against any of a film's names, or null when nothing is typed.
-export const textMatch = (typed) => { const q = fold(typed); return q ? (...texts) => texts.some((t) => fold(t).includes(q)) : null; };
+export const textMatch = (typed) => {
+  const q = fold(typed), run = joined(q);
+  return q ? (...texts) => texts.some((t) => fold(t).includes(q) || (run.length > 4 && startsJoined(fold(t), run))) : null;
+};
+// How many slips (a letter wrong, missing, extra, or two swapped) turn `q` into the start of `text`; `most` + 1 when it's more than that.
+function slips(q, text, most) {
+  let before = [], last = Array.from({ length: text.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= q.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= text.length; j++) {
+      row[j] = Math.min(last[j] + 1, row[j - 1] + 1, last[j - 1] + (q[i - 1] === text[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && q[i - 1] === text[j - 2] && q[i - 2] === text[j - 1]) row[j] = Math.min(row[j], before[j - 2] + 1);
+    }
+    if (Math.min(...row) > most) return most + 1;
+    before = last; last = row;
+  }
+  return Math.min(...last);
+}
+// For a search that found nothing: the items spelled closest to what was typed ("godfahter", "hichcock"). Short words are too easy
+// to confuse, and the first letter is nearly always right.
+export function closest(items, typed, textsOf) {
+  const q = joined(fold(typed)), most = q.length < 5 ? 0 : q.length < 8 ? 1 : 2;
+  if (!most) return [];
+  let best = most, found = [];
+  for (const item of items) {
+    let d = most + 1;
+    for (const t of textsOf(item)) {
+      const text = fold(t);
+      for (let at = 0; at >= 0; at = text.indexOf(" ", at) + 1 || -1) if (text[at] === q[0]) d = Math.min(d, slips(q, joined(text.slice(at)).slice(0, q.length + most), most));
+    }
+    if (d > best) continue;
+    if (d < best) { best = d; found = []; }
+    found.push(item);
+  }
+  return found;
+}
 export const letterOf = (key) => {
   const c = (key[0] || "#").toUpperCase();
   return /[A-Z]/.test(c) ? c : "#";

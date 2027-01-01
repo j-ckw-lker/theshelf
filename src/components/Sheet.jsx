@@ -5,6 +5,8 @@ import { reduceMotion } from "../hooks.js";
 
 export function Sheet({ title, onClose, left, right, tall, children, foot, sub }) {
   const sheetRef = useRef(null);
+  const scrimRef = useRef(null);
+  const opener = useRef(document.activeElement);   // read before an autofocused field inside takes it
   const [leaving, setLeaving] = useState(false);
   // Close with a slide down instead of vanishing.
   const close = useCallback(() => {
@@ -12,11 +14,28 @@ export function Sheet({ title, onClose, left, right, tall, children, foot, sub }
     setLeaving(true);
     setTimeout(onClose, 270);
   }, [onClose]);
+  // Keys belong to the sheet on top: Escape closes it, and Tab goes round its own controls, never the page behind.
   useEffect(() => {
-    const onKey = (e) => e.key === "Escape" && close();
+    const onKey = (e) => {
+      if ([...document.querySelectorAll(".scrim")].pop() !== scrimRef.current) return;
+      if (e.key === "Escape") return close();
+      if (e.key !== "Tab") return;
+      const all = [...sheetRef.current.querySelectorAll("button, a[href], input, select, textarea, [tabindex='0']")].filter((x) => !x.disabled && x.offsetParent);
+      const edge = e.shiftKey ? all[0] : all[all.length - 1], at = document.activeElement;
+      if (at !== edge && at !== sheetRef.current && sheetRef.current.contains(at)) return;
+      if (at === sheetRef.current && !e.shiftKey) return;
+      e.preventDefault();
+      (e.shiftKey ? all[all.length - 1] : all[0])?.focus();
+    };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [close]);
+  // Opening moves focus in, so a screen reader starts here, and closing puts it back (never into a text field: that would raise the keyboard).
+  useEffect(() => {
+    const sheet = sheetRef.current, from = opener.current;
+    if (!sheet.contains(document.activeElement)) sheet.focus({ preventScroll: true });
+    return () => { if (from?.isConnected && !from.matches("input, textarea") && document.activeElement === document.body) from.focus({ preventScroll: true }); };
+  }, []);
   const onCloseRef = useRef(onClose); onCloseRef.current = onClose;
   // Drag down to dismiss, from the header only (grabber and title bar). The body just scrolls,
   // so scrolling back up through a form can never close the sheet by accident. The sheet trails
@@ -65,7 +84,6 @@ export function Sheet({ title, onClose, left, right, tall, children, foot, sub }
   // (already at the top, or too short to scroll at all), and the whole sheet slides down with your finger,
   // worst with the keyboard up. So inside a sheet, a vertical drag only ever scrolls the sheet's list: at
   // its ends, or anywhere outside it, the drag is swallowed. Sideways drags (chip rows) pass through.
-  const scrimRef = useRef(null);
   useEffect(() => {
     const scrim = scrimRef.current;
     if (!scrim) return;
@@ -122,7 +140,7 @@ export function Sheet({ title, onClose, left, right, tall, children, foot, sub }
   // Rendered at the top of the page, so a sheet opened from inside a film page still covers the tab bar.
   return createPortal(
     <div ref={scrimRef} className={"scrim" + (leaving ? " leaving" : "")} onClick={close}>
-      <div ref={sheetRef} className={"sheet" + (tall ? " tall" : "") + (leaving ? " leaving" : "")} role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
+      <div ref={sheetRef} className={"sheet" + (tall ? " tall" : "") + (leaving ? " leaving" : "")} role="dialog" tabIndex={-1} aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <div className="sheet-head">
           <div className="grabber" />
           <div className="sheet-bar">

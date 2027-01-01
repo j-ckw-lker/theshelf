@@ -36,6 +36,21 @@ export function useDraft(value, onSave) {
   };
 }
 
+// A form that survives being closed by accident: reopening it brings back what you'd entered. `id` names the form, and `base` is what it was
+// opened over: once that has changed, the old entry is dropped. Call `forget` when it's saved or cancelled on purpose. In memory only.
+const unfinished = new Map();
+export function useUnfinished(id, base, blank) {
+  const [start] = useState(() => { const k = unfinished.get(id); return k?.base === base ? k : { base, blank: blank() }; });
+  const [value, setValue] = useState(start.value ?? start.blank);
+  const [resumed, setResumed] = useState(!!start.value);
+  useEffect(() => {
+    if (JSON.stringify(value) === JSON.stringify(start.blank)) unfinished.delete(id);
+    else unfinished.set(id, { ...start, value });
+  }, [value]);
+  const forget = () => unfinished.delete(id);
+  return { value, setValue, forget, resumed, startOver: () => { setValue(start.blank); setResumed(false); } };
+}
+
 // Is the finger on a row that scrolls sideways (inside `page`)? Then a sideways swipe is the row's, all the way to its ends.
 const inSideScroller = (node, page) => {
   for (let n = node; n && n !== page; n = n.parentElement) if (n.scrollWidth > n.clientWidth && /auto|scroll/.test(getComputedStyle(n).overflowX)) return true;

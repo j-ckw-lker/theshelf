@@ -5,7 +5,7 @@ import { createServer } from "vite";
 const v = await createServer({ server: { middlewareMode: true }, appType: "custom", logLevel: "silent" });
 const { deriveFilm, copiesUpdate } = await v.ssrLoadModule("/src/data/film.js");
 const { countriesUpdate, countryName, allCountries } = await v.ssrLoadModule("/src/data/countries.js");
-const { textMatch } = await v.ssrLoadModule("/src/lib.js");
+const { textMatch, closest } = await v.ssrLoadModule("/src/lib.js");
 const { movieId } = await v.ssrLoadModule("/src/services/tmdb.js");
 
 const raw = { name: "Tokyo Drifter", year: "1966", rating: null, lastWatched: "2024-03-01", edition: "" };
@@ -50,6 +50,12 @@ assert.ok(finds("inarritu", "Alejandro G. Iñárritu") && finds("Amélie", "Amel
 assert.ok(finds("rosemary’s", "Rosemary's Baby") && finds("rosemarys", "Rosemary's Baby") && finds("wall-e", "WALL·E"));
 assert.ok(!finds("heat", "Alien", "Aliens"));
 assert.equal(textMatch("  "), null);
+// Spaces and hyphens can be left out or put in, but only whole words join up.
+assert.ok(finds("bladerunner", "Blade Runner") && finds("spiderman", "Spider-Man: No Way Home") && finds("wall e", "WALL·E") && finds("bladeru", "Blade Runner"));
+assert.ok(!finds("theart", "Breathe Art") && !finds("lerun", "Blade Runner"));
+// A search with no answer offers the closest spelling, and nothing at all when it isn't close.
+const near = (q) => closest(["The Godfather", "Blade Runner", "Alfred Hitchcock", "Heat", "Goodfellas"], q, (x) => [x]);
+assert.deepEqual([near("godfahter"), near("hichcock"), near("bladerunnr"), near("zzzqqq"), near("haet")], [["The Godfather"], ["Alfred Hitchcock"], ["Blade Runner"], [], []]);
 
 assert.deepEqual([movieId({ tmdb: 5 }), movieId({ tmdb: 5, tmdbType: "tv" }), movieId({})], [5, null, null]);
 

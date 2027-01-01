@@ -71,6 +71,10 @@ const copTicked = async (p) => { await you(/^Cult of Personality/)(p); await p.w
 const SCREENS = {
   home: async () => {}, 'home-shelves': async (p) => wheel(p, 650), 'tonight-filters': async (p) => p.click('.chip-filters'),
   'home-quick': async (p) => B(p, '100 min').click(),
+  // Two moods picked, and one film passed on.
+  'home-filters': async (p) => { await p.click('.chip-filters'); await p.waitForTimeout(500); for (const t of ['Revenge', 'Heist night']) await p.locator('.sheet .chip', { hasText: t }).first().click(); await p.click('.sheet-foot button'); await p.waitForTimeout(600); await p.click('.btn-another'); await p.waitForTimeout(900); },
+  'library-filtered': async (p) => { await tab(p, 1); await B(p, 'Filter').click(); await p.waitForTimeout(400); for (const t of ['1970s', 'Horror']) await p.locator('.sheet .fchip', { hasText: t }).first().click(); await p.click('.sheet-foot button'); },
+  'labels-sheet': async (p) => { await p.click('.hero-title'); await p.waitForTimeout(1500); await B(p, 'Add tags and feels').click(); },
   'home-pinned': async (p) => { await p.click('.chip-filters'); await p.waitForTimeout(500); await p.click('[data-pin="tonight/genre:horror"]', { button: 'right' });
     await p.waitForTimeout(300); await p.getByRole('button', { name: /^Pick from/ }).click(); await p.waitForTimeout(700); await p.click('[data-pin="tonight/seen:never"]', { button: 'right' }); await p.waitForTimeout(3500); },
   // Pinned shelves, the third one lifted and carried up a bit (mouse).

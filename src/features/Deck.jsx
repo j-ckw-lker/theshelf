@@ -1,5 +1,5 @@
 // On deck: films queued to watch next, tonight's pin, and reordering.
-import { dayDiff, runtimeLabel, filmsWord, peopleLabel, fmtDate, dayDate, textMatch } from "../lib.js";
+import { dayDiff, runtimeLabel, filmsWord, peopleLabel, fmtDate, dayDate, textMatch, closest } from "../lib.js";
 import { scorePair, nightPlan, reasonLine, FINISH } from "../data/pairs.js";
 import { getPref } from "../data/prefs.js";
 import { Icon, I } from "../components/Icon.jsx";
@@ -133,7 +133,8 @@ export function DeckAddSheet({ films, onDeck, onToggle, onClose }) {
   const [q, setQ] = useState("");
   const list = useMemo(() => {
     const query = textMatch(q);
-    if (query) return films.filter((f) => query(f.name, ...f.directors)).slice(0, 40);
+    const names = (f) => [f.name, ...f.directors], hits = query && films.filter((f) => query(...names(f)));
+    if (hits) return (hits.length ? hits : closest(films, q, names)).slice(0, 40);
     return films.filter((f) => !f.tags.includes("sell")).slice().sort((a, b) => (a.lastWatched || "").localeCompare(b.lastWatched || "")).slice(0, 30);
   }, [films, q]);
   return (
