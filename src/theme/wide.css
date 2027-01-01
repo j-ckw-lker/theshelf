@@ -42,7 +42,7 @@
     & .tonight .pick-info { grid-column: 1 / -1; margin: 0 calc(var(--edge-pad) * -1); padding: 16px var(--edge-pad) 18px; border-radius: 0; flex-direction: row; align-items: baseline; gap: 26px; }
     & .pick-meta { font-size: 16px; }
     & .pick-why { font-size: 15px; }
-    & .tonight .fmt-pills { margin: 0; padding: 0; }
+    & .tonight .fmt-pills { margin: -4px 0; padding: 4px 0; }
     & .tonight .btn-row { width: 400px; }
     & .tonight .btn { height: 44px; }
     & .deal-head { margin: 22px var(--edge-pad) 0; }

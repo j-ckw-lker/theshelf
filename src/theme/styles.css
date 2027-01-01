@@ -522,7 +522,7 @@ html .banner-pos.banner-pos.banner-pos button.on { background: #fff; color: #000
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45); opacity: 0; transform: translate(-50%, 10px) scale(0.92); pointer-events: none; transition: opacity 0.2s, transform 0.2s; }
 .to-top.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
 
-.fmt-pills { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -20px; padding: 0 20px; }
+.fmt-pills { --reach-x: 3px; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: -4px -20px; padding: 4px 20px; }   /* the 4px: room for the chips' touch area, or the row scrolls up and down */
 .fmt-pills::-webkit-scrollbar { display: none; }
 .pin-hint { margin: 0 0 12px; font-size: 13px; }
 .chip.pinned { display: inline-flex; align-items: center; gap: 5px; }

@@ -69,6 +69,7 @@ html[data-look="nowplaying"] .you-group { border-radius: 10px; background: #1818
 html[data-look="nowplaying"] .seg { border-radius: 500px; }
 html[data-look="nowplaying"] .seg button { border-radius: 500px; }
 html[data-look="nowplaying"] .seg button.on { background: #fff; color: #000; }
+html[data-look="nowplaying"] .seg button.on .seg-n { color: #555; }
 html[data-look="nowplaying"] .switch.on { background: var(--np-fill); }
 html[data-look="nowplaying"] .tabbar { background: linear-gradient(to bottom, rgba(0, 0, 0, 0.82), #000 60%); border-top: 0; }
 html[data-look="nowplaying"] .tab { font-size: 10.5px; font-weight: 600; color: #a7a7a7; }
