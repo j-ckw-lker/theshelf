@@ -912,6 +912,7 @@ img.logo-in { animation: logo-in 0.35s ease-out; }
 .review-card { display: flex; flex-direction: column; gap: 6px; width: 100%; text-align: left; padding: 12px 14px; border-radius: 10px; background: var(--bg-2); box-shadow: 0 0 0 0.5px var(--rule-soft); }
 .review-card:active { background: var(--fill); }
 .review-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13px; color: var(--label-2); }
+.pinned-mark { display: inline-flex; align-items: center; gap: 4px; }
 .review-text { font-size: 15px; line-height: 1.45; color: var(--label); white-space: pre-line; overflow-wrap: anywhere; }
 .review-text blockquote { margin: 6px 0; padding-left: 10px; border-left: 2px solid var(--rule); color: var(--label-2); }
 .review-text.clamp { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }

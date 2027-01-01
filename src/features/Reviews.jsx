@@ -1,7 +1,8 @@
 // Letterboxd reviews: on film pages (with the drafts written here) and You → Reviews.
-import { unent, lbFilmUrl, lbReviewUrl, reviewOrder } from "../data/reviews.js";
+import { unent, lbFilmUrl, lbReviewUrl, reviewOrder, leadReview } from "../data/reviews.js";
 import { fmtDate, splitKey, stars, todayISO } from "../lib.js";
 import { useState, useEffect, useRef, useMemo } from "react";
+import { I, Icon } from "../components/Icon.jsx";
 import { Sheet } from "../components/Sheet.jsx";
 import { Switch } from "../components/controls.jsx";
 import { useWatchArt, useWatchBanner } from "../services/art.js";
@@ -38,10 +39,11 @@ function ReviewText({ text, className = "review-text" }) {
   while (stack.length > 1) { const top = stack.pop(); stack[stack.length - 1].kids.push(...top.kids); }
   return <div className={className}>{out}</div>;
 }
-const ReviewMeta = ({ r, date = true }) => (
+const ReviewMeta = ({ r, pinned = false }) => (
   <span className="review-meta tnum">
     {r.status === "draft" && <span className="badge accent-badge">Draft</span>}
-    {date && <span>{fmtDate(r.date)}</span>}
+    {pinned && <span className="pinned-mark"><Icon d={I.pin} size={14} />Pinned</span>}
+    <span>{fmtDate(r.date)}</span>
     {r.rating != null && <span className="accent">{stars(r.rating)}</span>}
     {r.rewatch && <span>Rewatch</span>}
     {r.spoiler && <span>Spoilers</span>}
@@ -50,10 +52,10 @@ const ReviewMeta = ({ r, date = true }) => (
 // Previews drop the blank lines between paragraphs: a cut-off landing on one left a line with only "…".
 const snug = (t) => t.replace(/\s*(?:(?:<br\s*\/?>|<\/?p>|\n)\s*)+/gi, "\n").trim();
 const ReviewBody = ({ r }) => (r.text ? <ReviewText text={snug(r.text)} className="review-text clamp" /> : <span className="muted">Empty draft</span>);
-// On a film page: your newest posted review as a big quote on the film's color, then the rest, drafts first.
+// On a film page: the review you pinned (else your newest) as a big quote on the film's color, then the rest, drafts first.
 export function FilmReviews({ film, reviews, onOpen }) {
   const [all, setAll] = useState(false);
-  const lead = reviews.find((r) => r.status !== "draft" && r.text), color = useFilmColor(lead ? film.posterPath : null);
+  const lead = leadReview(reviews, film.pinnedReview), color = useFilmColor(lead ? film.posterPath : null);
   const rest = reviews.filter((r) => r !== lead), shown = all ? rest : rest.slice(0, lead ? 1 : 2);
   return (
     <section className="film-reviews">
@@ -65,7 +67,7 @@ export function FilmReviews({ film, reviews, onOpen }) {
       {lead && (
         <button className="review-card quote" style={color ? { "--film-color": color } : undefined} onClick={() => onOpen(lead)}>
           <ReviewText text={snug(lead.text)} className="lead-text" />
-          <ReviewMeta r={lead} />
+          <ReviewMeta r={lead} pinned={lead.date === film.pinnedReview} />
         </button>
       )}
       {shown.map((r) => (
@@ -81,8 +83,8 @@ export function FilmReviews({ film, reviews, onOpen }) {
 // Writing (or reading) one review. Drafts save as you type. Letterboxd has no way for apps to post, so Copy puts the
 // text on the clipboard and opens the film there; once it's posted, mark it, and the real one replaces it when the
 // feed brings it in.
-export function ReviewSheet({ film, review, onSave, onDelete, onClose }) {
-  const isPosted = review.status === "posted";
+export function ReviewSheet({ film, review, onSave, onDelete, onPin, onClose }) {   // onPin: only for one that can be pinned
+  const isPosted = review.status === "posted", pinned = film.pinnedReview === review.date;
   const [r, setR] = useState(review);
   const [copied, setCopied] = useState(false);
   const first = useRef(true);
@@ -104,7 +106,12 @@ export function ReviewSheet({ film, review, onSave, onDelete, onClose }) {
   return (
     <Sheet title={isPosted ? "Your review" : "Draft review"} tall onClose={close}
       left={<button className="left" onClick={close}>Done</button>} right={<span />}
-      foot={isPosted ? (link && <a className="btn btn-outline" href={link} target="_blank" rel="noopener noreferrer">Open on Letterboxd</a>) : (
+      foot={isPosted ? ((onPin || link) && (
+        <div className="btn-row">
+          {onPin && <button className="btn btn-outline" onClick={() => { onPin(!pinned); onClose(); }}>{pinned ? "Unpin" : "Pin to film"}</button>}
+          {link && <a className="btn btn-outline" style={{ flex: 1.5 }} href={link} target="_blank" rel="noopener noreferrer">Open on Letterboxd</a>}
+        </div>
+      )) : (
         <div className="btn-row">
           <button className="btn btn-primary" onClick={copy} disabled={!r.text.trim()}>{copied ? "Copied · open again" : "Copy & open"}</button>
           <button className="btn btn-outline" onClick={() => { onSave({ ...r, status: "posted" }); onClose(); }} disabled={!r.text.trim()}>Mark posted</button>

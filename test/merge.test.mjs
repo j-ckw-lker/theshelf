@@ -1,6 +1,6 @@
 // Run with: npm test
 import assert from "node:assert/strict";
-import { combineReviews } from "../src/data/reviews.js";
+import { combineReviews, leadReview, canPin } from "../src/data/reviews.js";
 import { mergeDocs } from "../src/data/merge.js";
 
 let n = 0;
@@ -137,6 +137,17 @@ t("review drafts: edit on one side wins, deleting a draft sticks", () => {
   const base = doc({ reviews: [d("first")] });
   assert.deepEqual(mergeDocs(doc({ reviews: [d("edited on ipad")] }), base, base).reviews, [d("edited on ipad")]);
   assert.deepEqual(mergeDocs(doc({ reviews: [d("first")] }), doc({ reviews: [] }), base).reviews, []);
+});
+
+t("pinned review: leads its film by day, whatever id that review has now; drafts never lead; unpinning sticks through a sync", () => {
+  const r = (id, date, status = "posted") => ({ id, key: "Heat|1995", date, text: "x", status });
+  const list = [r("d:1", "2026-12-20", "draft"), r("lb:b", "2026-12-01"), r("lb:a", "2020-01-01")];
+  assert.deepEqual([null, "2020-01-01", "2026-12-20", "1999-01-01"].map((d) => leadReview(list, d).id), ["lb:b", "lb:a", "lb:b", "lb:b"]);
+  assert.equal(leadReview([list[0]], null), undefined);
+  assert.deepEqual([canPin({}, list, list[2]), canPin({}, list, list[0]), canPin({}, [list[2]], list[2]), canPin({ pinnedReview: "2020-01-01" }, [list[2]], list[2]), canPin({ notOwned: true }, list, list[2])], [true, false, false, true, false]);
+  const on = doc({ userData: { "Heat|1995": { note: "n", pinnedReview: "2020-01-01" } } }), off = doc({ userData: { "Heat|1995": { note: "n" } } });
+  assert.deepEqual(mergeDocs(on, off, on).userData, off.userData);
+  assert.deepEqual(mergeDocs(on, off, off).userData, on.userData);
 });
 
 t("bundled reviews: real Letterboxd review replaces a draft marked posted, feed copy gives way to the export", () => {

@@ -30,6 +30,13 @@ export function combineReviews(lb = [], mine = []) {
 // Newest first, drafts ahead of everything.
 export const reviewOrder = (a, b) => (a.status === b.status ? b.date.localeCompare(a.date) : a.status === "draft" ? -1 : 1);
 
+// The review a film page leads with: the one you pinned, else the newest posted. A pin is the review's day (`u.pinnedReview`), not its id:
+// one review can go from a draft to the feed's copy to the export's, with a new id each time, and a film and day are one review (combineReviews).
+const posted = (r) => r.status === "posted" && !!r.text;
+export const leadReview = (list, pinned) => list.find((r) => posted(r) && r.date === pinned) || list.find(posted);
+// Worth offering once there's something to choose between (or a pin to take off).
+export const canPin = (film, list, r) => !film.notOwned && posted(r) && (film.pinnedReview === r.date || list.filter(posted).length > 1);
+
 // Letterboxd text carries a little HTML (<i>, <b>, <blockquote>, links, <br>, <p>) and entities.
 const ENT = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'", apos: "'", nbsp: " " };
 export const unent = (t) => t.replace(/&(#\d+|#x[0-9a-f]+|\w+);/gi, (m, e) => ENT[e.toLowerCase()]

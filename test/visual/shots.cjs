@@ -106,6 +106,10 @@ const SCREENS = {
   reviews: you(/^Reviews/), 'review-read': async (p) => { await you(/^Reviews/)(p); await p.waitForTimeout(500); await p.click('.review-body'); },
   'film-reviews': async (p) => { await you(/^Reviews/)(p); await p.waitForTimeout(500); await p.click('.review-thumb'); await p.waitForTimeout(900);
     await p.evaluate(() => document.querySelector('.film-reviews').scrollIntoView({ block: 'center' })); },
+  // The film with the most reviews, an older one pinned: its page, then that review's sheet.
+  'review-pinned': async (p) => { await p.evaluate(() => localStorage.setItem('shelf-userdata', JSON.stringify({ 'Heat|1995': { pinnedReview: '2025-05-02' } }))); await p.reload({ waitUntil: 'networkidle' }); await tab(p, 1); await p.fill('.search input', 'heat');
+    await p.waitForTimeout(500); await p.click('main:not([hidden]) [data-key="Heat|1995"]'); await p.waitForTimeout(1500); await p.evaluate(() => document.querySelector('.film-reviews').scrollIntoView({ block: 'center' })); },
+  'review-pin-sheet': async (p) => { await SCREENS['review-pinned'](p); await p.waitForTimeout(500); await p.locator('.film-reviews .review-card').nth(1).click(); },
   'review-draft': async (p) => { await p.click('.hero-title'); await p.waitForTimeout(800); await B(p, 'Write a review').click(); await p.waitForTimeout(600); await p.click('.review-input'); await p.keyboard.type('Tense, cold, gorgeous. The <i>heat</i> of the title is all in the score.'); },
   collage: async (p) => { await you(/^Stats/)(p); await p.waitForTimeout(500); await p.getByText('Make a collage').first().click(); },
   'year-card': async (p) => { await you(/in review/)(p); await p.waitForTimeout(2500); await p.evaluate(() => document.querySelector('.wrapped .collage-preview').scrollIntoView({ block: 'start' })); },
