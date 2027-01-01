@@ -63,6 +63,14 @@ export function Wrapped({ films, watchLog, onOpen, onPerson, onBackup, onCollage
   };
   const month = sel ?? st?.months.indexOf(st.busiest);
   const fmt = (d) => dayDate(d).toLocaleDateString([], { month: "short", day: "numeric" });
+  const re = st?.mostRe;
+  const rows = st ? [
+    st.hours && ["Time watched", st.hours.toLocaleString() + " hours", lookingUp && "still counting"],
+    ["Busiest month", st.busiest.label, st.busiest.n + (st.busiest.n === 1 ? " watch" : " watches")],
+    st.perDay[1] > 1 && ["Biggest day", fmt(st.perDay[0]), st.perDay[1] + " films"],
+    re && ["Most rewatched", re.title, re.n + " watches", re.film && (() => onOpen(re.film))],
+    st.bought && ["Added to the shelf", st.bought + (st.bought === 1 ? " film" : " films")],
+  ].filter(Boolean) : [];
   return (
     <div className="page stats wrapped">
       <div className="page-head">
@@ -84,13 +92,12 @@ export function Wrapped({ films, watchLog, onOpen, onPerson, onBackup, onCollage
             <div><b>{st.shelfShare}%</b><span>From your shelf</span></div>
             <div><b>{st.streak}</b><span>Days in a row</span></div>
           </div>
-          <p className="stat-lede">
-            Busiest month: <b>{st.busiest.label}</b> ({st.busiest.n}).
-            {st.perDay && st.perDay[1] > 1 ? <> Biggest day: <b>{fmt(st.perDay[0])}</b>, {st.perDay[1]} films.</> : null}
-            {st.hours ? <> About <b>{st.hours} hours</b> of films{lookingUp ? " so far (still looking up films)" : ""}.</> : null}
-            {st.mostRe ? <> Rewatched most: {st.mostRe.film ? <button className="link inline" onClick={() => onOpen(st.mostRe.film)}>{st.mostRe.title}</button> : <b>{st.mostRe.title}</b>} ({st.mostRe.n} times).</> : null}
-            {st.bought ? <> You added <b>{st.bought}</b> films to the shelf.</> : null}
-          </p>
+          <dl className="dl">
+            {rows.map(([label, main, more, open]) => {
+              const says = <><b>{main}</b>{more && <span className="muted tnum"> · {more}</span>}</>;
+              return <div key={label}><dt>{label}</dt><dd>{open ? <button onClick={open}>{says}</button> : says}</dd></div>;
+            })}
+          </dl>
           {noRuntime.length > 0 && (
             <p className="muted" style={{ fontSize: 13, margin: "-14px 0 0" }}>
               Not in the hours ({noRuntime.length}, no runtime on TMDB): {noRuntime.map((f) => f.title + " (" + f.year + ")").join(", ")}.

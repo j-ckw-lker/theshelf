@@ -1,6 +1,6 @@
 # 2027-01-01 · Claude · Pin a favorite review on a film's page
 
-Branch `claude/project-thread-hng6q8`, base ecc82e1. Jack: "pinning reviews in film pages would be cool if i like one more than the rest". Not merged; waits for "push".
+Branch `claude/project-thread-hng6q8`, base ecc82e1. Jack: "pinning reviews in film pages would be cool if i like one more than the rest". Pushed (main a1d12b7), live.
 
 - A posted review's sheet has "Pin to film" / "Unpin" beside "Open on Letterboxd". The pinned one is the film page's big quote, marked Pinned; the rest follow as before.
   One per film. Nothing pinned: the newest leads, as before. Offered only when the film is on the shelf and has two or more posted reviews.

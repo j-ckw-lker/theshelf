@@ -815,11 +815,13 @@ html:not([data-look="nowplaying"]) .reordering > [data-pin].lifted:not(.on) { ba
 .add-scan { flex: none; height: auto; padding: 0 14px; display: inline-flex; align-items: center; gap: 6px; }
 .wrap-warn { border: 1px solid var(--rule); border-radius: 12px; padding: 14px 16px; font-size: 14px; line-height: 1.5; color: var(--label-2); display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .wrap-warn b { color: var(--label); }
-.link.inline { font: inherit; font-weight: 700; padding: 0; }
 .series-missing { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .series-missing .chip { font-size: 13px; height: auto; padding: 5px 10px; }
 /* Tappable rows on Stats and the year in review get a chevron, so you can tell names are links. */
-.stats button.list-row:not(:disabled)::after { content: "›"; color: var(--label-3); margin-left: 10px; font-size: 18px; line-height: 1; }
+.stats :is(button.list-row:not(:disabled), .dl button)::after { content: "›"; color: var(--label-3); margin-left: 10px; font-size: 18px; line-height: 1; }
+.stats .dl { border-top: 0; margin-top: -14px; }   /* the strip above ends in a rule already */
+.stats .dl b { font-weight: 600; }
+.stats .dl button::after { margin-left: 6px; }
 .stats .series-row .chip::after { content: none; }
 
 /* Collage maker */
