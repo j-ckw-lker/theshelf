@@ -19,6 +19,8 @@ const svgR = (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', heade
   const tab = async (p, i, ms = 400) => { await p.locator('.tab, .side-tab').nth(i).click(); await p.waitForTimeout(ms); };
   // Clearing a search brings back every poster, and the mock has to answer for each: give the box longer than the default.
   const search = async (p, q) => { await tab(p, 1); await p.locator('main:not([hidden]) input[type=search]').fill(q, { timeout: 20000 }); await p.waitForTimeout(300); };
+  // You → year in review; a year: the one to pick there (2026's watches ship with the app, this year's may not exist yet).
+  const review = async (p, year) => { await tab(p, 2); await p.locator('main:not([hidden]) .you-row', { hasText: 'in review' }).click(); await p.waitForSelector('.wrapped'); if (year) await p.locator('.wrapped .page-head select').selectOption(year); };
   const first = (p) => p.locator('main:not([hidden]) [data-key]').first();
   const openFirst = async (p, q) => { await search(p, q); await first(p).click(); await p.waitForTimeout(500); };
   const title = (p) => p.locator('.film-page').last().getAttribute('aria-label', { timeout: 800 }).catch(() => null);
@@ -259,22 +261,26 @@ const svgR = (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', heade
       await p.locator('.film-page .back').last().click(); await p.waitForTimeout(600); await p.locator('main:not([hidden]) .you-row', { hasText: 'Reviews' }).click(); await p.waitForTimeout(1200); const lead = await p.locator('.lead-img').getAttribute('src');
       const twice = await p.locator('.review-list .title', { hasText: 'Nothing I Own' }).count(); await p.locator('.lead-quote').click(); await p.waitForTimeout(400); got.push([you.split('/').pop(), lead.split('/').pop(), name, page, twice, await p.locator('.scrim').count(), p.errs.length]); }
     return { ok: same(got, ['wide.jpg', 'tall.jpg'].map((f) => [f, f, 'Nothing I Own', 'Diary', 0, 1, 0])), got }; });
-  await t('year in review: swiping back along the looks row scrolls it, and the page still swipes back elsewhere', async () => { const p = await open(); await tab(p, 2); await p.locator('main:not([hidden]) .you-row', { hasText: 'in review' }).click(); await p.waitForTimeout(1500);
+  await t('year in review: swiping back along the looks row scrolls it, and the page still swipes back elsewhere', async () => { const p = await open(); await review(p, '2026'); await p.waitForTimeout(1500);
     const row = p.locator('.collage-looks'), touch = await finger(p); await row.scrollIntoViewIfNeeded(); await row.evaluate((e) => { e.scrollLeft = 300; }); await p.waitForTimeout(300);
     const swipe = async (loc) => { const r = await loc.boundingBox(), y = r.y + r.height / 2; await touch('touchStart', 60, y); for (let i = 1; i <= 8; i++) { await touch('touchMove', 60 + 28 * i, y); await p.waitForTimeout(16); } await touch('touchEnd'); await p.waitForTimeout(700); return p.locator('.film-page').count(); };
     const kept = await swipe(row), left = await row.evaluate((e) => e.scrollLeft), gone = (await p.locator('.film-page').evaluate((e) => { e.scrollTop = 0; }), await p.waitForTimeout(200), await swipe(p.locator('.wrap-hero'))); return { ok: kept === 1 && (left < 300 || webkit) && gone === 0 && !p.errs.length, got: [kept, left, gone, p.errs] }; });
+  await t('year in review: opens on this year before its first watch, and counts one watch as one', async () => { const y = String(new Date().getFullYear()), at = async (ls) => { const p = await open(ls); await review(p); await p.waitForTimeout(700);
+      return [p, await p.locator('.wrapped h1').innerText(), await p.locator('.wrapped .page-head option').allInnerTexts(), (await p.locator(await p.locator('.wrap-hero').count() ? '.wrap-hero' : '.wrapped > .muted').innerText()).replace(/\s+/g, ' ')]; };
+    const [p, title0, years, none] = await at({}), [q, , , one] = await at({ 'shelf-watchlog': { 'Zq|2001': [{ date: y + '-01-01', rating: 4 }] } });
+    return { ok: title0 === y + ' in review' && years[0] === y && years.includes('2026') && none === `Nothing logged in ${y} yet.` && one === '1 watch, 1 different film.' && !p.errs.length && !q.errs.length, got: [title0, years, none, one, p.errs, q.errs] }; });
   await t('year in review: the facts are rows, and the most rewatched film opens', async () => { const p = await open({ 'shelf-watchlog': { 'Alien|1979': Array.from({ length: 30 }, (_, i) => ({ date: new Date(Date.UTC(new Date().getFullYear(), 0, 1) - 864e5 * i).toISOString().slice(0, 10) })) } });
-    await tab(p, 2); await p.locator('main:not([hidden]) .you-row', { hasText: 'in review' }).click(); await p.waitForTimeout(1200); const sel = p.locator('.wrapped .page-head select'); if (await sel.count()) await sel.selectOption(String(new Date(Date.now() - 864e5 * 10).getFullYear())); await p.waitForTimeout(500);
+    await review(p, String(new Date(Date.now() - 864e5 * 10).getFullYear())); await p.waitForTimeout(700);
     const rows = await p.locator('.wrapped .dl > div').allInnerTexts(); await p.locator('.wrapped .dl button').click(); await p.waitForTimeout(600); const name = await title(p);
     return { ok: rows.some((r) => /^Busiest month/.test(r)) && rows.some((r) => /^Most rewatched\s+Alien/.test(r)) && name === 'Alien' && !p.errs.length, got: [rows.map((r) => r.replace(/\s+/g, ' ')), name] }; });
-  await t('year card: an accent recolors it, stays through a change of look, and goes back to the look\'s own', async () => { const p = await open(); await p.locator('.tab').nth(2).click(); await p.getByText(/in review/).first().click();
+  await t('year card: an accent recolors it, stays through a change of look, and goes back to the look\'s own', async () => { const p = await open(); await review(p, '2026');
     const img = p.locator('.wrapped .collage-preview img'), dot = (l) => p.getByRole('radio', { name: l, exact: true }), src = () => img.getAttribute('src');
     const redrawn = async (act) => { const was = await src(); await act(); await p.waitForFunction((w) => document.querySelector('.wrapped .collage-preview img')?.src !== w, was, { timeout: 8000 }); };
     await img.waitFor(); await p.waitForTimeout(800); await redrawn(() => dot('Pink').click()); await redrawn(() => p.locator('.collage-look').nth(3).click());
     const kept = await dot('Pink').getAttribute('aria-checked'), saved = await p.evaluate(() => localStorage['shelf-card-accent']); await redrawn(() => dot("The look's own").click());
     const back = await p.evaluate(() => localStorage['shelf-card-accent'] || ''); return { ok: kept === 'true' && saved === 'pink' && back === '', got: [kept, saved, back] }; });
   await t('year card: each Shuffle shows films the last ones did not', async () => { const p = await open(); const seen = []; p.on('request', (r) => { const m = r.url().match(/\/t\/p\/w\d+(\/[^?]+)/); if (m) seen.push(m[1]); });
-    await tab(p, 2); await p.locator('main:not([hidden]) .you-row', { hasText: 'in review' }).click(); await p.waitForTimeout(2500); const chip = p.getByRole('button', { name: 'Shuffle', exact: true }); const n = [];
+    await review(p, '2026'); await p.waitForTimeout(2500); const chip = p.getByRole('button', { name: 'Shuffle', exact: true }); const n = [];
     for (let i = 0; i < 5; i++) { seen.length = 0; await chip.click(); await p.waitForTimeout(1300); n.push(new Set(seen).size); } return { ok: n.slice(1).every((x) => x >= 5) && !p.errs.length, got: n }; });
   await t('film page: the small poster stays until the sharp one has faded in', async () => { const p = await open(); await p.route('**/w342/**', async (r) => { await new Promise((go) => setTimeout(go, 900)); return svgR(r); });
     await p.locator('.hero-title').click(); await p.waitForSelector('.film-page .poster-hi.on'); const got = await p.locator('.film-page .poster').first().locator('.poster-low').count(); return { ok: got > 0 && !p.errs.length, got }; });

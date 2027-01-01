@@ -1,7 +1,7 @@
 // Share card designs drawn with the canvas kit (components/sharecard.js): the year's one-sheet and double-feature bills.
 import { cardCanvas, cardHeight, cardPoster, alpha, gridCells } from "../components/sharecard.js";
 import { readable } from "../theme/card-accents.js";
-import { runtimeLabel } from "../lib.js";
+import { counted, runtimeLabel } from "../lib.js";
 
 // A poster filling a box (cropped, never stretched), blurred the way every browser can (Safari's canvas has no filter): shrunk to
 // a few pixels, then doubled back up, each pass smoothing the last. One big stretch would leave the pixels showing as squares.
@@ -105,7 +105,7 @@ export async function drawYear(st, yr, { style, size = "post", layout = "oneshee
   // What the watches were (new or again), the film seen again most, who was in them, and when; the story's months follow on from the last.
   // First-time watches sit here unless a filtered wall already shows them up top. Jack: no decade, no streak, an actor rather than a director.
   const lines = [
-    [!(wall && min) && `${st.firsts} FIRST-TIME WATCHES`, `${st.rewatches} REWATCHES`],
+    [!(wall && min) && counted(st.firsts, "FIRST-TIME WATCH", "FIRST-TIME WATCHES"), counted(st.rewatches, "REWATCH", "REWATCHES")],
     [st.mostRe && `MOST REWATCHED FILM ${st.mostRe.title.toUpperCase()}`],
     [st.actor && `MOST WATCHED ACTOR ${st.actor.name.toUpperCase()}`, `BUSIEST MONTH ${st.busiest.label.toUpperCase()}`],
   ].map((l) => l.filter(Boolean).join(" · ")).filter(Boolean);
