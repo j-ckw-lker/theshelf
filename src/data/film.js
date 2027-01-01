@@ -43,6 +43,7 @@ export function deriveFilm(raw, userData, watchLog, hiddenTags = [], customFeels
     rawTags: u.tags || [],
     note: u.note || "",
     offShelves: !!u.offShelves,   // blocked from Home's shelves; everywhere else still has it
+    pinnedReview: u.pinnedReview || null,   // the day of the review its page leads with (leadReview, reviews.js)
     customPoster: u.poster || null,
     // Title logo: your pick from the artwork sheet ("none" = always show the name as text), else TMDB's default
     logo: u.logo === "none" ? null : u.logo || f.logo || null,

@@ -29,7 +29,7 @@ const validOverride = (value) => record(value)
   && (value.countries === undefined || strings(value.countries))
   && (value.copies === undefined || (Array.isArray(value.copies) && value.copies.every(validCopy)))
   && textFields(value, ["note", "poster", "backdrop", "backdropPos", "logo", "digital"])
-  && optional(value.match, filmFields)
+  && optional(value.match, filmFields) && optional(value.pinnedReview, validDate)
   && optional(value.rating, number);
 
 const validFilmPick = (value) => record(value) && number(value.tmdb) && string(value.title)

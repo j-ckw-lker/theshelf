@@ -14,7 +14,7 @@ import "./theme/glow.css";
 import "./theme/wide.css";
 import { useCollection, isSeedFilm } from "./data/collection.js";
 import { useBackgroundChores } from "./data/chores.js";
-import { useReviews } from "./data/reviews.js";
+import { useReviews, canPin } from "./data/reviews.js";
 import { copDone } from "./data/challenge.js";
 import { lastWatchOf, liveDeck } from "./data/deck.js";
 import { useLetterboxdFeed } from "./services/letterboxd.js";
@@ -227,10 +227,15 @@ export default function App() {
   };
   const { reviews, reviewsByKey, postedCount } = useReviews(D, films);
   const [reviewing, setReviewing] = useState(null); // { key, id }, plus fresh: true for one not saved yet
-  const reviewOpen = reviewing && (() => {
-    const list = reviewsByKey.get(reviewing.key) || [];
-    return list.find((r) => r.id === reviewing.id) || (reviewing.fresh ? { id: reviewing.id, key: reviewing.key, date: todayISO(), text: "", status: "draft" } : null);
-  })();
+  const reviewList = (reviewing && reviewsByKey.get(reviewing.key)) || NO_REVIEWS, reviewFor = reviewing && reviewFilm(reviewing.key, byKey);
+  const reviewOpen = reviewing && (reviewList.find((r) => r.id === reviewing.id)
+    || (reviewing.fresh ? { id: reviewing.id, key: reviewing.key, date: todayISO(), text: "", status: "draft" } : null));
+  // The review a film's page leads with, instead of the newest (data/reviews.js). One per film: pinning another takes its place.
+  const pinReview = (f, r, on) => {
+    const set = (date) => D.updateFilm(f.key, { pinnedReview: date || undefined });
+    set(on && r.date);
+    showToast({ text: on ? `Pinned to ${f.name}'s page` : "Unpinned. The newest review leads again", action: "Undo", run: () => set(f.pinnedReview) });
+  };
   useLongPress((key) => { if (byKey.has(key)) setPress(key); });
 
   // The stack holds film keys (strings) and pushed lists ({ id, kind, label, test }).
@@ -491,7 +496,8 @@ export default function App() {
         <PeekSheet f={peek} onOwn={() => { setPeek(null); setAdding({ name: peek.name, year: peek.year }); }} onClose={() => setPeek(null)} />
       )}
       {deckAdd && <DeckAddSheet films={films} onDeck={deckKeys} onToggle={(f) => toggleDeck(f, true)} onClose={() => setDeckAdd(false)} />}
-      {reviewOpen && <ReviewSheet key={reviewOpen.id} film={reviewFilm(reviewing.key, byKey)} review={reviewOpen} onSave={D.saveReview} onDelete={D.removeReview} onClose={() => setReviewing(null)} />}
+      {reviewOpen && <ReviewSheet key={reviewOpen.id} film={reviewFor} review={reviewOpen} onSave={D.saveReview} onDelete={D.removeReview}
+        onPin={canPin(reviewFor, reviewList, reviewOpen) ? (on) => pinReview(reviewFor, reviewOpen, on) : undefined} onClose={() => setReviewing(null)} />}
       {logFor && byKey.get(logFor) && <LogSheet film={byKey.get(logFor)} onLog={logFilm} onUnlog={D.unlogWatch} onClose={() => setLogFor(null)} />}
       {pressed && (
         <PressMenu f={pressed} inDeck={deckKeys.has(press)} onClose={() => setPress(null)} onDeck={() => toggleDeck(pressed)}

@@ -53,6 +53,7 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
 - Key prefs: `shelf-look` (theme id), `shelf-catalog-tone` (light/dark/auto, shared by all two-tone looks), `shelf-accents` (per-look accent map,
   Now Playing included; old `shelf-np-accent` is read as its fallback), `shelf-title-style` (logo/text), `shelf-pinned-shelves`.
 - Wishlist: binned and its data deleted Dec 20 2026 (Jack). Old `want` in cloud copies or backups is ignored and dropped on the next save; device keys cleared by data/chores.js.
+- Pinned review (`u.pinnedReview`, one per film): the day of the review its page leads with, not its id, which changes as a draft becomes the feed's copy and then the export's. Rules in `leadReview` / `canPin` (reviews.js).
 - Blocked from Home's shelves: `u.offShelves` (hold menu, Preferences). Only `dealShelves` reads it; Library, search, See all and Tonight ignore it.
 - Countries: `u.countries` (codes) replaces TMDB's list whole, and survives a re-match; `film.tmdbCountries` is TMDB's. Edited in Edit details, names and the pick list in `src/data/countries.js`.
 - Home deals a shelf only with 8 films, a director's with 4 (`enough`, shelves.js); pinned ones are exempt, Tonight's filters unaffected.
