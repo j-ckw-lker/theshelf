@@ -2,6 +2,7 @@
 // It also listens for a hold on that screen's filter sheet, which pins an option from there.
 import { useState } from "react";
 import { pinData, pinKey, pinnedOption } from "../data/pins.js";
+import { Icon, I } from "./Icon.jsx";
 import { useDragReorder, useLongPress } from "../hooks.js";
 
 export function PinRow({ surface, groups, pinned, isOn, onToggle, onPin, onPinOrder, label, className = "", children }) {
@@ -13,6 +14,9 @@ export function PinRow({ surface, groups, pinned, isOn, onToggle, onPin, onPinOr
   return (
     <div className={"fmt-pills" + className} role="group" aria-label={label} data-reorder ref={setRow}>
       {children}
+      {groups.flatMap(([g, , opts]) => opts.filter(([k]) => isOn(g, k) && !pinned.some(([pg, pk]) => pg === g && pk === k)).map(([k, l]) => (
+        <button key={pinKey(g, k)} className="chip chip-x on" aria-label={"Remove the filter " + l} onClick={() => onToggle(g, k)}>{l}<Icon d={I.close} size={11} sw={2.8} /></button>
+      )))}
       {pinned.map(([g, k, l]) => (
         <button key={pinKey(g, k)} data-pin={pinData(surface, pinKey(g, k))} className={"chip" + (isOn(g, k) ? " on" : "")} aria-pressed={isOn(g, k)} onClick={() => onToggle(g, k)}>{l}</button>
       ))}

@@ -60,6 +60,15 @@ try {
     assert.equal(sh.filterTest(defs, { season: "noseason" })(f([])), true);
   });
 
+  t("Tonight: several picks in a group mean any of them, feels mean all, and filters saved by older builds still work", () => {
+    const defs = [["vibe", "Mood", [["a", "A", (f) => f.is.includes("a")], ["b", "B", (f) => f.is.includes("b")]]], ["feel", "Feel", [["x", "X", (f) => f.is.includes("x")], ["y", "Y", (f) => f.is.includes("y")]]]];
+    const fits = (filters, ...is) => sh.filterTest(defs, filters)({ tags: [], is });
+    assert.deepEqual([fits({ vibe: ["a", "b"] }, "a"), fits({ vibe: ["a", "b"] }, "b"), fits({ vibe: ["a", "b"] }, "x")], [true, true, false]);
+    assert.deepEqual([fits({ feel: ["x", "y"] }, "x"), fits({ feel: ["x", "y"] }, "x", "y")], [false, true]);
+    assert.deepEqual([fits({ vibe: "a" }, "b"), fits({ vibe: "any" }, "b"), fits({ vibe: [] }, "b"), fits({ vibe: ["gone"] }, "b")], [false, true, true, true]);
+    assert.deepEqual(sh.toggleFilter(sh.toggleFilter({ vibe: "a" }, "vibe", "b"), "vibe", "a"), { vibe: ["b"] });
+  });
+
   // ── Home shelves ──
   const films = (Array.isArray(raw) ? raw : raw.films).map((f) => ({
     ...f, key: f.name + "|" + f.year, keywords: f.keywords || [], genres: f.genres || [], countries: f.countries || [],

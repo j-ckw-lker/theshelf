@@ -91,24 +91,17 @@ export const filterTest = (defs, filters, skipKey) => (f) =>
     if (key === skipKey) return true;
     const sel = filters[key];
     if (!sel || sel === "any") return true;
-    // Feel can hold several picks and needs all of them; every other group holds one.
-    if (Array.isArray(sel)) return sel.every((v) => { const o = opts.find((x) => x[0] === v); return !o || o[2](f); });
-    const opt = opts.find((o) => o[0] === sel);
-    return !opt || opt[2](f);
+    // Several picks in a group widen it (any of them), except feels, which a film must have all of. Same as the Library's filters.
+    const tests = [].concat(sel).map((v) => opts.find((x) => x[0] === v)).filter(Boolean);
+    return !tests.length || (key === "feel" ? tests.every((o) => o[2](f)) : tests.some((o) => o[2](f)));
   });
 
-// What a group has picked. Feel can hold several picks; every other group holds one (or "any").
+// What a group has picked (a single key, or "any", in what older builds saved).
 export const filterPicks = (filters, key) => [].concat(filters[key] && filters[key] !== "any" ? filters[key] : []);
 export const toggleFilter = (filters, key, o) => {
-  const on = filterPicks(filters, key).includes(o);
-  return { ...filters, [key]: key === "feel" ? (on ? filterPicks(filters, key).filter((x) => x !== o) : [...filterPicks(filters, key), o]) : (on ? "any" : o) };
+  const had = filterPicks(filters, key);
+  return { ...filters, [key]: had.includes(o) ? had.filter((x) => x !== o) : [...had, o] };
 };
-
-export const activeFilterLabels = (defs, filters) =>
-  defs.flatMap(([key, , opts]) => {
-    const picked = [].concat(filters[key] ?? []);
-    return picked.flatMap((v) => { const opt = opts.find((o) => o[0] === v); return opt ? [opt[1]] : []; });
-  });
 
 // ─── Home shelves ───────────────────────────────────────────────────────
 

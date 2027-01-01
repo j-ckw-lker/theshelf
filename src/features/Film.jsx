@@ -91,35 +91,60 @@ function DirectorCard({ film, films, onOpen, onPerson, onPeek }) {
     </section>
   );
 }
-// A film's feels, seasons or themes: what it has, and with Edit every one there is, to tick on or off. `onAdd` makes a new one and returns its id.
-function GroupChips({ title, what, defs, on, onToggle, onAdd, use }) {
-  const [editing, setEditing] = useState(false);
+// What you call a film: tags, feels, season and themes, every one a tap to turn on or off. Opened from the film page, which shows only what's on.
+function LabelsSheet({ film, allTags, feelDefs, seasonDefs, onUpdate, onAddTag, onRemoveTag, onAddFeel, onAddSeason, onClose }) {
+  const [editTags, setEditTags] = useState(false);
+  const [doomed, setDoomed] = useState(null);
+  const toggleTag = (t) => onUpdate(film.key, { tags: film.rawTags.includes(t) ? film.rawTags.filter((x) => x !== t) : [...film.rawTags, t] });
+  const toggleTheme = (id) => onUpdate(film.key, themeToggle(film, id));
+  const addTag = (t) => { onAddTag(t); if (!film.rawTags.includes(t)) onUpdate(film.key, { tags: [...film.rawTags, t] }); };
+  return (
+    <Sheet title="Tags and feels" tall onClose={onClose}>
+      <div className="muted" style={{ fontSize: 14, marginTop: -4 }}>{film.name} ({film.year})</div>
+      <LabelGroup title="Tags" what="tag" defs={editTags ? [] : allTags} on={film.tags} onToggle={toggleTag} onAdd={editTags ? null : addTag} placeholder="Watch with Dad"
+        link={allTags.some(([k]) => !TAGS[k]) && (
+          <button className="link" style={{ fontSize: 14 }} onClick={() => { setEditTags(!editTags); setDoomed(null); }}>{editTags ? "Back" : "Delete tags"}</button>
+        )}>
+        {editTags && allTags.filter(([k]) => !TAGS[k]).map(([k, l]) => {
+          const armed = doomed === k;
+          return (
+            <button key={k} className="chip chip-x" style={armed ? { borderColor: "var(--danger)", color: "var(--danger)" } : null}
+              aria-label={armed ? `Delete the tag ${l} from every film` : `Delete the tag ${l}`}
+              onClick={() => (armed ? (onRemoveTag(k), setDoomed(null)) : setDoomed(k))}>
+              {armed ? `Delete "${l}"?` : l}<Icon d={I.close} size={12} sw={2.6} />
+            </button>
+          );
+        })}
+      </LabelGroup>
+      <LabelGroup title="Feels" what="feel" defs={feelDefs} on={film.themes} onToggle={toggleTheme} onAdd={(n) => { const id = onAddFeel(n); if (!film.themes.includes(id)) toggleTheme(id); }} use="Feed the Feel filter and Home shelves." />
+      <LabelGroup title="Season" what="season" defs={seasonDefs} on={film.seasons} onToggle={(id) => onUpdate(film.key, seasonToggle(film, id))}
+        onAdd={(n) => { const id = onAddSeason(n); if (!film.seasons.includes(id)) onUpdate(film.key, seasonToggle(film, id)); }} use="When you want to watch it. Feeds the Season filter." />
+      <LabelGroup title="Themes" what="theme" defs={THEMES} on={film.themes} onToggle={toggleTheme} use="Feed the filters and Home shelves." />
+    </Sheet>
+  );
+}
+function LabelGroup({ title, what, defs, on, onToggle, onAdd, use, link, placeholder, children }) {
   const [name, setName] = useState(null);   // a new one being typed
-  const picked = defs.filter(([id]) => on.includes(id));
   const create = () => {
     const n = (name || "").trim().replace(/\s+/g, " ");
-    if (n) { const id = onAdd(n); if (!on.includes(id)) onToggle(id); }
+    if (n) onAdd(n);
     setName(null);
   };
   return (
-    <div>
-      <div className="stat-head" style={{ marginBottom: 8 }}>
-        <span className="section-label" style={{ margin: 0 }}>{title}</span>
-        <button className="link" style={{ fontSize: 14 }} onClick={() => { setEditing(!editing); setName(null); }}>{editing ? "Done" : `${picked.length ? "Edit" : "Add"} ${what}s`}</button>
-      </div>
+    <section>
+      <div className="stat-head" style={{ marginBottom: 8 }}><span className="section-label" style={{ margin: 0 }}>{title}</span>{link}</div>
+      {use && <p className="muted" style={{ fontSize: 13, margin: "-4px 0 8px" }}>{use}</p>}
       <div className="tag-row">
-        {editing
-          ? defs.map(([id, label]) => <button key={id} className={"chip" + (on.includes(id) ? " on" : "")} aria-pressed={on.includes(id)} onClick={() => onToggle(id)}>{label}</button>)
-          : picked.map(([id, label]) => <span key={id} className="chip theme-chip">{label}</span>)}
-        {editing && onAdd && (name == null
-          ? <button className="chip" onClick={() => setName("")}>{`+ New ${what}`}</button>
+        {defs.map(([id, label]) => <button key={id} className={"chip" + (on.includes(id) ? " on" : "")} aria-pressed={on.includes(id)} onClick={() => onToggle(id)}>{label}</button>)}
+        {children}
+        {onAdd && (name == null
+          ? <button className="chip chip-x" style={{ color: "var(--accent-text)", borderStyle: "dashed" }} onClick={() => setName("")}><Icon d={I.plus} size={13} sw={2.6} />New {what}</button>
           : <form style={{ display: "inline-flex" }} onSubmit={(e) => { e.preventDefault(); create(); }}>
-              <input className="field" style={{ height: 34, fontSize: 15, width: 150 }} value={name} onChange={(e) => setName(e.target.value)} autoFocus maxLength={32}
-                placeholder={what[0].toUpperCase() + what.slice(1) + " name"} aria-label={`New ${what} name`} onBlur={create} />
+              <input className="field" style={{ height: 34, fontSize: 15, width: 170 }} value={name} onChange={(e) => setName(e.target.value)} autoFocus maxLength={32}
+                placeholder={placeholder || title.replace(/s$/, "") + " name"} aria-label={`New ${what} name`} onBlur={create} />
             </form>)}
-        {!editing && !picked.length && <span className="muted" style={{ fontSize: 14 }}>{`None yet. ${use}`}</span>}
       </div>
-    </div>
+    </section>
   );
 }
 // The title as the Home picker shows it: the film's own logo over the banner, plain bold type when there isn't one.
@@ -132,22 +157,14 @@ function FilmTitle({ film }) {
 }
 export function FilmPage({ nav = "in", below = false, roomy = false, onExpand, onPeek, deckItem, onDeckToggle, film, films, watchLog, ix, onNight, onBuildAround, allTags, backLabel, onBack, onOpen, onPerson, onUpdate, onLog, onUnlog, onRemove, onPicker, onAddTag, onRemoveTag, onEditCopy, onEditDetails, feelDefs, onAddFeel, seasonDefs, onAddSeason, reviews = [], onReview }) {
   const note = useDraft(film.note, (t) => onUpdate(film.key, { note: t }));
-  const [newTag, setNewTag] = useState(null);
-  const [editTags, setEditTags] = useState(false);
   const [logging, setLogging] = useState(false);
-  const toggleTheme = (id) => onUpdate(film.key, themeToggle(film, id));
-  const [doomed, setDoomed] = useState(null);
+  const [labelling, setLabelling] = useState(false);
   const [armRemove, setArmRemove] = useState(false); // removing takes two taps
   useEffect(() => { if (!armRemove) return; const t = setTimeout(() => setArmRemove(false), 4000); return () => clearTimeout(t); }, [armRemove]);
   const ref = useRef(null);
   // Another film on the same page starts at the top. Not on mount: a page coming back with its tab has its scroll restored (App.jsx).
   const shownKey = useRef(film.key);
   useEffect(() => { if (shownKey.current !== film.key) { shownKey.current = film.key; ref.current?.scrollTo(0, 0); } }, [film.key]);
-  const createTag = () => {
-    const t = (newTag || "").trim().replace(/\s+/g, " ");
-    if (t) { onAddTag(t); if (!film.rawTags.includes(t)) onUpdate(film.key, { tags: [...film.rawTags, t] }); }
-    setNewTag(null);
-  };
   const [mountedBelow] = useState(below || stillMount); // a page that appears underneath (going back two levels) shouldn't slide in
   useSwipeBack(ref, onBack);
   const lit = useFilmLit(film.posterPath);
@@ -159,7 +176,8 @@ export function FilmPage({ nav = "in", below = false, roomy = false, onExpand, o
   const owned = useMemo(() => new Set(films.map((f) => f.tmdb)), [films]);
   const coll = film.collection && COLLECTIONS[film.collection];
   const collOwned = coll ? coll.parts.filter((p) => owned.has(p[0])).length : 0;
-  const toggleTag = (t) => onUpdate(film.key, { tags: film.rawTags.includes(t) ? film.rawTags.filter((x) => x !== t) : [...film.rawTags, t] });
+  const has = (list) => ([id]) => list.includes(id);
+  const labels = [...allTags.filter(has(film.tags)), ...feelDefs.filter(has(film.themes)), ...seasonDefs.filter(has(film.seasons)), ...THEMES.filter(has(film.themes))];
 
   const late = settled || mountedBelow;   // below the fold: built once the page has slid in, so the slide starts sooner
   // The page in parts: one column on a phone and in the panel beside the Library, two with the whole window (`roomy`).
@@ -225,42 +243,13 @@ export function FilmPage({ nav = "in", below = false, roomy = false, onExpand, o
         {coll && coll.parts.length > 1 && <div><dt>Series</dt><dd>{coll.name.replace(/ Collection$/, "")} · {collOwned} of {coll.parts.length} owned</dd></div>}
       </dl>
 
-      <div>
-        <div className="stat-head" style={{ marginBottom: 8 }}>
-          <span className="section-label" style={{ margin: 0 }}>Tags</span>
-          {allTags.some(([k]) => !TAGS[k]) && (
-            <button className="link" style={{ fontSize: 14 }} onClick={() => { setEditTags(!editTags); setDoomed(null); }}>{editTags ? "Done" : "Edit tags"}</button>
-          )}
+      <div className="labels-sum">
+        <div className="stat-head">
+          <span className="section-label" style={{ margin: 0 }}>Tags and feels</span>
+          <button className="link" style={{ fontSize: 14 }} aria-label={(labels.length ? "Edit" : "Add") + " tags and feels"} onClick={() => setLabelling(true)}>{labels.length ? "Edit" : "Add"}</button>
         </div>
-        <div className="tag-row">
-          {allTags.map(([k, l]) => {
-            const custom = !TAGS[k];
-            if (editTags && custom) {
-              const armed = doomed === k;
-              return (
-                <button key={k} className="chip chip-x" style={armed ? { borderColor: "var(--danger)", color: "var(--danger)" } : null}
-                  aria-label={armed ? `Delete the tag ${l} from every film` : `Delete the tag ${l}`}
-                  onClick={() => (armed ? (onRemoveTag(k), setDoomed(null)) : setDoomed(k))}>
-                  {armed ? `Delete "${l}"?` : l}<Icon d={I.close} size={12} sw={2.6} />
-                </button>
-              );
-            }
-            return <button key={k} className={"chip" + (film.tags.includes(k) ? " on" : "")} aria-pressed={film.tags.includes(k)} onClick={() => toggleTag(k)} disabled={editTags}>{l}</button>;
-          })}
-          {editTags ? null : newTag == null
-            ? <button className="chip chip-x" style={{ color: "var(--accent-text)", borderStyle: "dashed" }} onClick={() => setNewTag("")}><Icon d={I.plus} size={13} sw={2.6} />New tag</button>
-            : (
-              <form onSubmit={(e) => { e.preventDefault(); createTag(); }} style={{ display: "flex", gap: 6 }}>
-                <input className="field" style={{ height: 32, width: 170, fontSize: 15 }} value={newTag} onChange={(e) => setNewTag(e.target.value)}
-                  onBlur={createTag} placeholder="Watch with Dad" aria-label="New tag name" autoFocus maxLength={32} />
-              </form>
-            )}
-        </div>
+        {labels.length > 0 && <div className="tag-row">{labels.map(([id, l]) => <span key={id} className="chip theme-chip">{l}</span>)}</div>}
       </div>
-
-      <GroupChips title="Feels" what="feel" defs={feelDefs} on={film.themes} onToggle={toggleTheme} onAdd={onAddFeel} use="Feels feed the Feel filter and Home shelves." />
-      <GroupChips title="Season" what="season" defs={seasonDefs} on={film.seasons} onToggle={(id) => onUpdate(film.key, seasonToggle(film, id))} onAdd={onAddSeason} use="Season is when you want to watch it, and feeds the Season filter." />
-      <GroupChips title="Themes" what="theme" defs={THEMES} on={film.themes} onToggle={toggleTheme} use="Themes feed the filters and Home shelves." />
 
       <div>
         <label className="section-label" htmlFor="notes">Notes</label>
@@ -345,13 +334,14 @@ export function FilmPage({ nav = "in", below = false, roomy = false, onExpand, o
         <div className="film-body">
           {roomy ? (
             <>
-              <div>{words}{yours}{late && <>{director}{more}</>}</div>
+              <div>{words}{yours}{late && <>{more}{director}</>}</div>
               <div>{shelf}{late && <>{facts}{edit}</>}</div>
             </>
-          ) : <>{words}{shelf}{yours}{late && <>{director}{facts}{more}{edit}</>}</>}
+          ) : <>{words}{shelf}{yours}{late && <>{facts}{more}{director}{edit}</>}</>}
         </div>
       </div>
       {late && <FilmFoot film={film} />}
+      {labelling && <LabelsSheet {...{ film, allTags, feelDefs, seasonDefs, onUpdate, onAddTag, onRemoveTag, onAddFeel, onAddSeason }} onClose={() => setLabelling(false)} />}
       {logging && <LogSheet film={film} onLog={onLog} onUnlog={onUnlog} onClose={() => setLogging(false)} />}
     </div>
     </SettledProvider>

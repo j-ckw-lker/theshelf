@@ -3,7 +3,7 @@ import { useEffect, useState, useRef, useLayoutEffect, useMemo, useCallback } fr
 import { todayISO, hashStr, runtimeLabel, stars, peopleLabel, yearsSince } from "../lib.js";
 import { img } from "../services/tmdb.js";
 import { useStored, usePref } from "../data/prefs.js";
-import { filterTest, activeFilterLabels, dealShelves, filterPicks, toggleFilter } from "../data/shelves.js";
+import { filterTest, dealShelves, filterPicks, toggleFilter } from "../data/shelves.js";
 import { pinsFor, pinData, pinKey, pinnedOptions, moveShown } from "../data/pins.js";
 import { pickFrom, markShown } from "../data/picks.js";
 import { seasonActive } from "../data/seasons.js";
@@ -133,8 +133,6 @@ export function Home({ films, defs, recipes, filters, setFilters, pins: allPins,
   // Tonight's row: pinned shortcuts into the filter sheet, so the two always agree.
   const pinned = useMemo(() => pinnedOptions("tonight", defs, allPins), [allPins, defs]);
   const isOn = (g, k) => filterPicks(filters, g).includes(k);
-  // Picks made in the sheet beyond the pinned chips, counted on the Filters chip.
-  const moreFilters = activeFilterLabels(defs, filters).length - pinned.filter(([g, k]) => isOn(g, k)).length;
 
   // Remember what's been shown.
   useEffect(() => {
@@ -167,8 +165,12 @@ export function Home({ films, defs, recipes, filters, setFilters, pins: allPins,
 
   const another = () => {
     if (eligible.length < 2) return;
-    setHome({ ...home, pick: home.pick + 1, key: null });
+    setHome({ ...home, pick: home.pick + 1, key: null, trail: [...(home.trail || []), daily.key].slice(-20) });
   };
+  // The way back: films passed on today that still fit the filters, the latest last.
+  const trail = (home.trail || []).filter((k) => eligible.some((f) => f.key === k));
+  const before = tonight ? null : eligible.find((f) => f.key === trail[trail.length - 1]);
+  const previous = () => setHome({ ...home, key: before.key, trail: trail.slice(0, -1) });
   const refresh = useCallback(() => {
     setHome((h) => ({ ...h, seed: h.seed + 1, more: 0 }));
   }, [setHome]);
@@ -232,12 +234,13 @@ export function Home({ films, defs, recipes, filters, setFilters, pins: allPins,
           )}
           <PinRow surface="tonight" className=" tonight-presets" label="Tonight" groups={defs} pinned={pinned} isOn={isOn}
             onToggle={(g, k) => setFilters(toggleFilter(filters, g, k))} onPin={onPin} onPinOrder={onPinOrder}>
-            <button className={"chip chip-filters" + (moreFilters ? " on" : "")} onClick={onFilters} aria-label={`Filters, ${eligible.length} films fit`}>
-              <Icon d={I.sliders} size={16} sw={2.2} />{moreFilters > 0 && <span className="tnum">{moreFilters}</span>}
+            <button className="chip chip-filters" onClick={onFilters} aria-label={`Filters, ${eligible.length} films fit`}>
+              <Icon d={I.sliders} size={16} sw={2.2} />
             </button>
           </PinRow>
           {pick ? (
             <div className="btn-row">
+              {before && <button className="btn btn-outline btn-prev" onClick={previous} aria-label={"Back to " + before.name}><Icon d={I.back} size={18} sw={2.4} /></button>}
               <button className="btn btn-primary" onClick={() => onOpen(pick)}>Details</button>
               {tonight
                 ? <button className="btn btn-outline" onClick={() => onDeckPin(tonight)}>Not tonight</button>
@@ -298,7 +301,6 @@ export function FilterSheet({ films, defs, filters, setFilters, pins: allPins, o
     const base = films.filter(filterTest(defs, filters, key === "feel" ? null : key)); // feel counts keep the feels already picked, since each pick narrows
     return { key, label, opts: opts.map(([o, l, test]) => ({ o, l, n: base.filter(test).length })) };
   }), [films, defs, filters]);
-  // Feel takes several picks (films must have all of them); every other group takes one.
   const picks = (key) => filterPicks(filters, key);
   // Long groups (People, Shelf) show their first dozen plus whatever's picked, with the rest one tap away.
   const [open, setOpen] = useState({});
