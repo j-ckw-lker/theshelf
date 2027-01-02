@@ -22,10 +22,10 @@ const YouRow = ({ icon, label, value, dot, onClick, plain }) => (
     </span>
   </button>
 );
-export function You({ films, watchLog = {}, programs, sync, onOpen, onPush, reviewCount = 0, copDone = 0, deck = [], onDeckRemove, onDeckAll, onDeckOrder }) {
+export function You({ films, watchLog = {}, logNos, programs, sync, onOpen, onPush, reviewCount = 0, copDone = 0, deck = [], onDeckRemove, onDeckAll, onDeckOrder }) {
   const yr = String(thisYear());
   // Same source as the Diary: your shelf's history plus every logged or Letterboxd-synced watch, owned or not.
-  const watches = useMemo(() => allWatches(films, watchLog), [films, watchLog]);
+  const watches = useMemo(() => allWatches(films, watchLog, logNos), [films, watchLog, logNos]);
   const watchedThisYear = useMemo(() => new Set(watches.filter((w) => w.date.startsWith(yr)).map((w) => w.title + "|" + w.year)).size, [watches, yr]);
   const rated = films.filter((f) => f.rating != null);
   const avg = rated.length ? rated.reduce((n, f) => n + f.rating, 0) / rated.length : null;

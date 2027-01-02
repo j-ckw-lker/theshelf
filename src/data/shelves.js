@@ -4,6 +4,7 @@
 import { yearsSince, rng, shuffled, runtimeLabel } from "../lib.js";
 import curatedRaw from "./bundled/curated.json";
 import { seasonList, seasonOptions, seasonActive } from "./seasons.js";
+import { byLastWatch } from "./log-order.js";
 import { groupList, NO_GROUP_CFG } from "./groups.js";
 
 export const TAGS = {
@@ -230,7 +231,7 @@ export function buildRecipes(films, customTags = [], feelCfg = NO_GROUP_CFG, sea
 
   // ── Shelves that react to you ──
   // Because you watched: whatever you logged most recently, and its people.
-  const last = films.filter((f) => f.lastWatched).sort((a, b) => b.lastWatched.localeCompare(a.lastWatched))[0];
+  const last = films.filter((f) => f.lastWatched).sort(byLastWatch)[0];
   if (last) {
     const kin = (f) => f.key !== last.key && (
       f.directors.some((d) => last.directors.includes(d)) || f.dop.some((d) => last.dop.includes(d))

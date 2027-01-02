@@ -4,6 +4,7 @@ import { Icon, I } from "../components/Icon.jsx";
 import { Sheet } from "../components/Sheet.jsx";
 import { runtimeShort, todayISO, hashStr, rng, shuffled, fmtDate, runtimeLabel, newId, textMatch } from "../lib.js";
 import { tmdb, movieId } from "../services/tmdb.js";
+import { byLastWatch } from "../data/log-order.js";
 import { nightPlan, bestPairs, partnersFor, scorePair, reasonLine, FINISH } from "../data/pairs.js";
 import { streamLine, streamingPartners, peekStreaming, stillStreaming } from "../services/streaming.js";
 import { usePref, useServices } from "../data/prefs.js";
@@ -149,7 +150,7 @@ export function DoublesPage({ entry, films, ix, programs, onNight, finish }) {
   const anchorFilm = anchor ? (typeof anchor === "string" ? films.find((f) => f.key === anchor) : anchor) : null;
   const query = q.trim().toLowerCase(), hit = textMatch(q);
   const matches = hit ? films.filter((f) => hit(f.name, ...f.directors)).slice(0, 30) : [];
-  const recent = useMemo(() => films.filter((f) => f.lastWatched).sort((a, b) => b.lastWatched.localeCompare(a.lastWatched)).slice(0, 8), [films]);
+  const recent = useMemo(() => films.filter((f) => f.lastWatched).sort(byLastWatch).slice(0, 8), [films]);
   const byKey = useMemo(() => new Map(films.map((f) => [f.key, f])), [films]);
   const saved = programs.map((pr) => ({ pr, a: byKey.get(pr.a), b: byKey.get(pr.b) })).filter((x) => x.a && x.b);
   const pick = (f) => { setAnchor(f.key); setQ(""); toTop(); };

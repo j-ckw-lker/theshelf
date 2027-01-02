@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { logNo, logNumbers, byLastWatch } from "../src/data/log-order.js";
+import { reviewOrder } from "../src/data/reviews.js";
 import { allWatches, withRewatches, wrapStats, watchHours, topDirectors, topActors, factKey } from "../src/data/watches.js";
 
 const film = (name, year, views, extra = {}) => ({ key: name + "|" + year, name, year, views, diary: [], directors: ["Someone"], rating: null, runtime: 100, ...extra });
@@ -51,4 +53,19 @@ assert.equal(topActors(st.films)[0].name, "Andy Garcia");
 const casts = { "The Odyssey|2026": { cast: ["Matt Damon"] }, "movie/161": { cast: ["George Clooney", "Brad Pitt", "Andy Garcia", "Matt Damon"] } };
 assert.deepEqual(topActors(st.films, casts)[0], { name: "Matt Damon", films: 2, watches: 3 });
 
-console.log("\n18 watch provenance checks passed");
+// Three films in one day (Jan 1 2027, real ids): the last one logged comes first, whatever its title. One logged only here is newer still.
+const day = "2027-01-01", three = ["Branded to Kill|1967", "The Man Who Shot Liberty Valance|1962", "Pusher II|2004"], ids = [1671804369, 1673089014, 1673402750];
+const seenIds = Object.fromEntries(ids.map((n, i) => ["letterboxd-review-" + n, three[i] + "@" + day]));
+const log4 = Object.fromEntries([...three, "Zodiac|2007"].map((k) => [k, [{ date: day }]]));
+const sorted = allWatches([], log4, logNumbers(seenIds));
+assert.deepEqual(sorted.map((x) => x.title), ["Zodiac", "Pusher II", "The Man Who Shot Liberty Valance", "Branded to Kill"]);
+assert.deepEqual(withRewatches(sorted).map((x) => x.title), sorted.map((x) => x.title).reverse());
+assert.equal(wrapStats([], log4, "2027", logNumbers(seenIds)).first.title, "Branded to Kill");
+// The export's codes are the same numbers, and an entry filed under another spelling counts for the shelf's film.
+assert.equal(logNo("lb:hA3DeH"), 1610707205);
+assert.deepEqual([...logNumbers({ "letterboxd-watch-7": "Amélie|2001@" + day }, [{ id: "lb:hz7HCn", key: "Tenet|2020", date: "2026-11-29" }, { id: "d:x", key: "Heat|1995", date: day }], () => "Amelie|2001")],
+  [["Tenet|2020@2026-11-29", 1609326587], ["Amelie|2001@" + day, 7]]);
+assert.deepEqual(ids.map((n) => ({ id: "rss:letterboxd-review-" + n, date: day, status: "posted" })).sort(reviewOrder).map((r) => +r.id.slice(22)), ids.slice().reverse());
+assert.deepEqual([{ n: 1, lastWatched: null, lastLogNo: Infinity }, { n: 2, lastWatched: day, lastLogNo: 5 }, { n: 3, lastWatched: day, lastLogNo: 9 }].sort(byLastWatch).map((f) => f.n), [3, 2, 1]);
+
+console.log("\n26 watch provenance checks passed");

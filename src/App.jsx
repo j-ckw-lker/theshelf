@@ -252,7 +252,7 @@ export default function App() {
       showToast({ text: "Review draft saved", action: "Open", run: () => setReviewing({ key, id }) });
     }
   };
-  const { reviews, reviewsByKey, postedCount } = useReviews(D, films);
+  const { reviews, reviewsByKey, postedCount, logNos } = useReviews(D, films);
   const [reviewing, setReviewing] = useState(null); // { key, id }, plus fresh: true for one not saved yet
   const reviewList = (reviewing && reviewsByKey.get(reviewing.key)) || NO_REVIEWS, reviewFor = reviewing && reviewFilm(reviewing.key, byKey);
   const reviewOpen = reviewing && (reviewList.find((r) => r.id === reviewing.id)
@@ -427,11 +427,11 @@ export default function App() {
   const PAGES = {
     deck: () => <DeckPage deck={deck} pair={deckPair} finish={finish} onOpen={openFilm} onPin={pinDeck} onRemove={onDeckRemoveE}
       onReorder={onDeckOrderE} onMenu={setPress} onAdd={() => setDeckAdd(true)} onPair={setNight} />,
-    wrapped: () => <Wrapped films={films} watchLog={D.watchLog} onOpen={openFilm} onPerson={onPerson} onBackup={() => pushList({ kind: "backup", label: "Backup & sync" })} onCollage={openCollage} />,
-    collage: (e) => <Collage films={films} watchLog={D.watchLog} init={e.init} />,
+    wrapped: () => <Wrapped films={films} watchLog={D.watchLog} logNos={logNos} onOpen={openFilm} onPerson={onPerson} onBackup={() => pushList({ kind: "backup", label: "Backup & sync" })} onCollage={openCollage} />,
+    collage: (e) => <Collage films={films} watchLog={D.watchLog} logNos={logNos} init={e.init} />,
     reviews: () => <ReviewsPage reviews={reviews} byKey={byKey} onOpenFilm={openFilm} onOpenReview={(r) => setReviewing({ key: r.key, id: r.id })} />,
     cop: () => <ChallengePage cop={D.cop} films={films} onUpdate={D.updateCop} onOpen={openFilm} />,
-    diary: () => <Diary films={films} watchLog={D.watchLog} onOpen={openFilm} />,
+    diary: () => <Diary films={films} watchLog={D.watchLog} logNos={logNos} onOpen={openFilm} />,
     stats: () => <Stats films={shelfFilms} onPerson={onPerson} onLabel={onLabel} onOpen={openFilm} onPeek={setPeek} onCollage={openCollage} />,
     prefs: () => <Prefs finish={finish} setFinish={setFinish} removed={removedFilms} onRestore={restoreFilm}
       blocked={films.filter((f) => f.offShelves)} onUnblock={(key) => setBlocked(key, false)} />,
@@ -457,7 +457,7 @@ export default function App() {
           deck={deck} onDeckPin={onDeckPinE} />
       </main>
       <main hidden={tab !== "library"}>{built("library") && <LibraryTab films={films} pins={D.pins} onPin={onPinE} onPinOrder={onPinOrderE} feels={feels} seasons={seasons} onOpen={openFromWallE} searchSlot={wide ? searchSlot : null} filterSlot={wide ? filterSlot : null} onTyping={onTypingE} labels={labels} tags={allTags} onBulk={onBulkE} onAdd={onAddE} searchFocus={searchFocus} onFocused={onFocusedE} reset={libReset} />}</main>
-      <main hidden={tab !== "you"}>{built("you") && <YouTab films={shelfFilms} watchLog={D.watchLog} programs={D.programs} sync={sync} onOpen={openFilmE} onPush={onPushE} reviewCount={postedCount} copDone={copDone(D.cop)}
+      <main hidden={tab !== "you"}>{built("you") && <YouTab films={shelfFilms} watchLog={D.watchLog} logNos={logNos} programs={D.programs} sync={sync} onOpen={openFilmE} onPush={onPushE} reviewCount={postedCount} copDone={copDone(D.cop)}
         deck={deck} onDeckRemove={onDeckRemoveE} onDeckAll={onDeckAllE} onDeckOrder={onDeckOrderE} />}</main>
       </div>
       <div className={"nav-dim" + (covered && !beside ? " on" : "")} aria-hidden="true" />

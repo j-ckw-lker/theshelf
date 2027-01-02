@@ -168,8 +168,8 @@ async function drawCollage({ items, raw, rg, opt, art, layout, style, min = 0, f
   }
   return K.blob();
 }
-export function Collage({ films, watchLog, init }) {
-  const marked = useMemo(() => withRewatches(allWatches(films, watchLog)), [films, watchLog]);
+export function Collage({ films, watchLog, logNos, init }) {
+  const marked = useMemo(() => withRewatches(allWatches(films, watchLog, logNos)), [films, watchLog, logNos]);
   const [range, setRange] = useState(init?.range || "month");
   const [off, setOff] = useState(init?.off || 0);
   const [min, setMin] = useState(init?.range === "year" ? 4 : 0);

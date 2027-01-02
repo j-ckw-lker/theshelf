@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import SEED_COLLECTION from "./bundled/collection.json";
 import { fkey } from "../lib.js";
 import { deriveFilm } from "./film.js";
+import { logNumbers } from "./log-order.js";
 import { usePref, useHiddenTags, useStored } from "./prefs.js";
 import { fetchFilm, movieId } from "../services/tmdb.js";
 
@@ -42,9 +43,11 @@ export function useCollection(D) {
   const films = useMemo(() => {
     const list = allRaw(D.added).filter((f) => !D.userData[fkey(f)]?.removed)
       .map((f) => deriveFilm(f, D.userData, D.watchLog, hiddenTags, D.feelPrefs.custom || [], writers));
+    const logNos = logNumbers(D.lbSeen);
+    list.forEach((f) => { f.lastLogNo = logNos.get(f.key + "@" + f.lastWatched) ?? Infinity; });   // for byLastWatch
     [...list].sort((a, b) => b.recency - a.recency).forEach((f, i) => { f.recentRank = i + 1; });
     return list;
-  }, [D.added, D.userData, D.watchLog, hiddenTags, D.feelPrefs.custom, writers]);
+  }, [D.added, D.userData, D.watchLog, D.lbSeen, hiddenTags, D.feelPrefs.custom, writers]);
   useEffect(() => { lookUpWriters(films); }, [films]);
   const removedFilms = useMemo(() => allRaw(D.added).filter((f) => D.userData[fkey(f)]?.removed)
     .map((f) => ({ key: fkey(f), name: f.name, year: f.year, on: D.userData[fkey(f)].removed }))
