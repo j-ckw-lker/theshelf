@@ -5,6 +5,10 @@ import { filmSeasons } from "./seasons.js";
 import { ALL_THEMES } from "./shelves.js";
 import { entriesOf } from "./merge.js";
 
+// The credits a film keeps names for, in the order a person's page counts them.
+export const CREDITS = [["directors", "Directed"], ["writers", "Wrote"], ["dop", "Shot"], ["music", "Scored"], ["cast", "Acted in"]];
+export const creditedOn = (f) => CREDITS.flatMap(([role]) => f[role]);
+
 export const DIGITAL_QUALITIES = ["4K", "HD", "SD"];
 export const bestDigital = (qs) => DIGITAL_QUALITIES.find((q) => qs.includes(q)) || (qs.length ? "HD" : null);
 // What to store when a film's physical copies are saved. The digital setting is kept as it reads now (an old "+ digital" note goes
@@ -13,10 +17,11 @@ export function copiesUpdate(film, copies) {
   const digital = bestDigital([film.digital, ...newlyRedeemed(copies, film.copies)].filter(Boolean));
   return { copies: withRealIds(copies.filter((c) => !isDigital(c))), ...(digital ? { digital } : {}) };
 }
-export function deriveFilm(raw, userData, watchLog, hiddenTags = [], customFeels = []) {
+export function deriveFilm(raw, userData, watchLog, hiddenTags = [], customFeels = [], lookedUpWriters = {}) {
   const key = fkey(raw);
   const u = userData[key] || {};
-  const f = u.match ? { ...raw, ...u.match } : raw; // "Fix the match" swaps in another film's TMDB data
+  // "Fix the match" swaps in another film's TMDB data. One made before writers were kept mustn't show the wrong film's.
+  const f = u.match ? { ...raw, writers: null, ...u.match } : raw;
   const allCopies = (u.copies || parseEdition(f.edition || "").map((c, i) => ({ ...c, id: guessId(i) })))
     .map((c) => (c.label ? { ...c, label: canonicalLabel(c.label) } : c));
   // Digital isn't a copy on the shelf, it's something the film has: the best quality you own it in, from an old
@@ -52,7 +57,7 @@ export function deriveFilm(raw, userData, watchLog, hiddenTags = [], customFeels
     customBackdrop: u.backdrop || null,
     backdropPos: u.backdropPos || "center",
     posterPath: u.poster || f.poster || null,
-    genres: f.genres || [], directors: f.directors || [], dop: f.dop || [], music: f.music || [],
+    genres: f.genres || [], directors: f.directors || [], writers: f.writers || lookedUpWriters[f.tmdb] || [], dop: f.dop || [], music: f.music || [],
     cast: f.cast || [], countries: u.countries || f.countries || [], tmdbCountries: f.countries || [], keywords: f.keywords || [],
     edition: f.edition || "",
     rating: u.rating !== undefined ? u.rating : lbRating,

@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import { createServer } from "vite";
 
 const v = await createServer({ server: { middlewareMode: true }, appType: "custom", logLevel: "silent" });
-const { deriveFilm, copiesUpdate } = await v.ssrLoadModule("/src/data/film.js");
+const { deriveFilm, copiesUpdate, creditedOn } = await v.ssrLoadModule("/src/data/film.js");
 const { countriesUpdate, countryName, allCountries } = await v.ssrLoadModule("/src/data/countries.js");
 const { textMatch, closest } = await v.ssrLoadModule("/src/lib.js");
-const { movieId } = await v.ssrLoadModule("/src/services/tmdb.js");
+const { movieId, writersOf } = await v.ssrLoadModule("/src/services/tmdb.js");
 
 const raw = { name: "Tokyo Drifter", year: "1966", rating: null, lastWatched: "2024-03-01", edition: "" };
 const K = "Tokyo Drifter|1966";
@@ -19,6 +19,17 @@ assert.equal(film({}, [{ date: "2026-12-20", rating: 4 }, { date: "2026-12-21" }
 assert.equal(film({}, [{ date: "2020-01-01", rating: 2 }], { rating: 3 }).rating, 3, "an older watch");
 assert.equal(film({ rating: 5 }, [{ date: "2026-12-20", rating: 4 }]).rating, 5, "set here");
 assert.equal(film({ rating: null }, [{ date: "2026-12-20", rating: 4 }]).rating, null, "set here to not rated");
+
+// Writers: a script's writers are split between two jobs on TMDB, a story credit is the fallback, a novelist never counts.
+const crew = (...l) => l.map(([name, job]) => ({ name, job }));
+assert.deepEqual(writersOf(crew(["Roger Avary", "Screenplay"], ["Quentin Tarantino", "Writer"], ["Quentin Tarantino", "Screenplay"])), ["Roger Avary", "Quentin Tarantino"]);
+assert.deepEqual(writersOf(crew(["Stephen King", "Novel"], ["Ian Fleming", "Characters"])), []);
+assert.deepEqual(writersOf(crew(["A", "Story"], ["B", "Novel"])), ["A"]);
+// A film re-matched before writers were kept never shows the wrong film's; it takes the looked-up ones.
+const wrong = { writers: ["Wrong Film"] }, matched = { match: { tmdb: 5 } };
+assert.deepEqual(film(matched, [], wrong).writers, []);
+assert.deepEqual(deriveFilm({ ...raw, ...wrong }, { [K]: matched }, {}, [], [], { 5: ["Right"] }).writers, ["Right"]);
+assert.ok(creditedOn(film({}, [], wrong)).includes("Wrong Film"));
 
 // Countries: yours replace TMDB's, an emptied list stays empty, and picking TMDB's own again stores nothing.
 const tmdbC = { countries: ["US", "JP"] };
