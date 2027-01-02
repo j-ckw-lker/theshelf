@@ -38,6 +38,7 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
 - `public/sw.js` service worker: TMDB images cache-first. On launch the saved build opens at once (Dec 24: waiting for the server was up to 1s of black screen);
   the new one downloads behind it, and UpdateBar offers Reload (`reloadToNew`, which waits for it; the crash page uses it too). So the first launch after a deploy shows the old build. version.json lists the build's scripts so lazy screens get saved too.
   It keeps the scripts of the last two builds and drops older ones.
+  Never call `keys()` on the picture cache while the app is in use: Safari's engine holds every picture back until it's done (half a second of blank film page, Jan 1). `tidy` does it as the app leaves the screen.
 - Cover Flow (Dec 25, Library's third view, `features/Flow.jsx`): an empty native scroller takes the swipes, so the flick is the phone's own; 17 reused covers follow its position in one rAF loop outside React.
   Reflections are drawn once per poster, the page's light eases (keeping up with a hard flick would strobe), and nothing on the page scrolls down. Holding it opens the current film's menu. The view is `shelf-libview` (`LIBRARY_VIEWS`).
   Safari shows a cover mirrored past the halfway point of a flip, so it's hidden there.
