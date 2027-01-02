@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { whenIdle } from "../services/images.js";
 import { movieId } from "../services/tmdb.js";
 import { shelfKeyResolver } from "./history.js";
+import { logNo, logNumbers, newestFirst } from "./log-order.js";
 
 // Your reviews, from two places:
 //  - reviews-lb.json: the Letterboxd export (reviews.csv, through 2026-11-30), every review, owned or not. Read-only, bundled, never synced
@@ -28,7 +29,8 @@ export function combineReviews(lb = [], mine = []) {
 }
 
 // Newest first, drafts ahead of everything.
-export const reviewOrder = (a, b) => (a.status === b.status ? b.date.localeCompare(a.date) : a.status === "draft" ? -1 : 1);
+const newest = newestFirst((r) => r.date, (r) => logNo(r.id));
+export const reviewOrder = (a, b) => (a.status === b.status ? newest(a, b) : a.status === "draft" ? -1 : 1);
 
 // The review a film page leads with: the one you pinned, else the newest posted. A pin is the review's day (`u.pinnedReview`), not its id:
 // one review can go from a draft to the feed's copy to the export's, with a new id each time, and a film and day are one review (combineReviews).
@@ -51,11 +53,12 @@ export const lbReviewUrl = (r) => (r.id.startsWith("lb:") ? "https://boxd.it/" +
 export function useReviews(D, films) {
   const [lbReviews, setLbReviews] = useState(null);
   useEffect(() => whenIdle(() => { loadBundledReviews().then(setLbReviews, () => {}); }, 8000), []);
+  const shelfKey = useMemo(() => shelfKeyResolver(films), [films]);
   const reviews = useMemo(() => {
-    const shelfKey = shelfKeyResolver(films);
     const keyed = (list) => list.map((r) => { const k = shelfKey(r.key); return k === r.key ? r : { ...r, key: k }; });
     return combineReviews(keyed(lbReviews || []), keyed(D.reviews));   // keyed first: two spellings of a film are still one review
-  }, [lbReviews, D.reviews, films]);
+  }, [lbReviews, D.reviews, shelfKey]);
+  const logNos = useMemo(() => logNumbers(D.lbSeen, reviews, shelfKey), [D.lbSeen, reviews, shelfKey]);   // what came first within a day
   const reviewsByKey = useMemo(() => {
     const m = new Map();
     reviews.forEach((r) => (m.get(r.key) || m.set(r.key, []).get(r.key)).push(r));
@@ -63,5 +66,5 @@ export function useReviews(D, films) {
     return m;
   }, [reviews]);
   const postedCount = useMemo(() => reviews.filter((r) => r.status === "posted").length, [reviews]);
-  return { reviews, reviewsByKey, postedCount };
+  return { reviews, reviewsByKey, postedCount, logNos };
 }

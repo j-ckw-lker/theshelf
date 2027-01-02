@@ -10,7 +10,7 @@ import { useWatchArt, useWatchFacts, watchPoster } from "../services/art.js";
 import { usePref } from "../data/prefs.js";
 import { Bars, RowButton, YearPick } from "../components/controls.jsx";
 
-export function Wrapped({ films, watchLog, onOpen, onPerson, onBackup, onCollage }) {
+export function Wrapped({ films, watchLog, logNos, onOpen, onPerson, onBackup, onCollage }) {
   // Without the full Letterboxd diary, only shelf history and the feed's last ~50 entries are here, so films you
   // don't own are mostly missing and "From your shelf" reads far too high. Imported diaries reach back months.
   const diaryIn = useMemo(() => {
@@ -21,7 +21,7 @@ export function Wrapped({ films, watchLog, onOpen, onPerson, onBackup, onCollage
   const years = useMemo(() => [...new Set(allWatches(films, watchLog).map((e) => e.date.slice(0, 4)))].sort().reverse(), [films, watchLog]);
   const [yr, setYr] = useState(() => (years.includes(String(thisYear())) ? String(thisYear()) : years[0] || String(thisYear())));
   // Hours, directors and actors cover every watch: what the shelf doesn't know is looked up on TMDB, once per film.
-  const base = useMemo(() => wrapStats(films, watchLog, yr), [films, watchLog, yr]);
+  const base = useMemo(() => wrapStats(films, watchLog, yr, logNos), [films, watchLog, yr, logNos]);
   const facts = useWatchFacts(base ? base.films : []);
   const st = useMemo(() => base && { ...base, hours: watchHours(base.all, facts), dirs: topDirectors(base.films, facts).slice(0, 5), actor: topActors(base.films, facts)[0] }, [base, facts]);
   // Films the hours can't count yet: no runtime on TMDB (miniseries, shorts, odd titles), or still being looked up.
@@ -44,7 +44,7 @@ export function Wrapped({ films, watchLog, onOpen, onPerson, onBackup, onCollage
   const ordered = useMemo(() => {
     if (!st) return [];
     if (order === "shuffle") return dealt(st.films, seed, turn, SHEET_POSTERS);
-    const by = { most: (a, b) => b.n - a.n, rated: (a, b) => (b.rating ?? -1) - (a.rating ?? -1), latest: (a, b) => b.last.localeCompare(a.last) }[order] || ((a, b) => b.n - a.n);
+    const by = { most: (a, b) => b.n - a.n, rated: (a, b) => (b.rating ?? -1) - (a.rating ?? -1), latest: (a, b) => b.at - a.at }[order] || ((a, b) => b.n - a.n);
     return st.films.slice().sort((a, b) => by(a, b) || b.n - a.n || a.date.localeCompare(b.date));
   }, [st, order, seed, turn]);
   const sheetFilms = useMemo(() => ordered.slice(0, SHEET_POSTERS), [ordered]);

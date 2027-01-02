@@ -4,6 +4,7 @@ import { FORMATS, PACKAGES, pkgsOf } from "../data/copies.js";
 import { seasonOptions } from "../data/seasons.js";
 import { THEMES, feelOptions } from "../data/shelves.js";
 import { countryName } from "../data/countries.js";
+import { byLastWatch } from "../data/log-order.js";
 import { CREDITS, creditedOn } from "../data/film.js";
 import { usePref, useStored, useHiddenTags } from "../data/prefs.js";
 import { useShelfTest } from "../data/collection.js";
@@ -119,8 +120,8 @@ export const SORTS = {
   recent: ["Recently added", (a, b) => b.recency - a.recency],
   long: ["Longest runtime", (a, b) => (b.runtime || 0) - (a.runtime || 0)],
   // Watch order: most recent first (never-watched last), or the reverse for what's gone longest without a watch.
-  watched: ["Recently watched", (a, b) => (b.lastWatched || "").localeCompare(a.lastWatched || "") || a.sortKey.localeCompare(b.sortKey), "Recent watches"],
-  overdue: ["Longest since watched", (a, b) => (a.lastWatched ? 1 : 0) - (b.lastWatched ? 1 : 0) || (a.lastWatched || "").localeCompare(b.lastWatched || "") || a.sortKey.localeCompare(b.sortKey), "Longest since"],
+  watched: ["Recently watched", (a, b) => byLastWatch(a, b) || a.sortKey.localeCompare(b.sortKey), "Recent watches"],
+  overdue: ["Longest since watched", (a, b) => (a.lastWatched ? 1 : 0) - (b.lastWatched ? 1 : 0) || byLastWatch(b, a) || a.sortKey.localeCompare(b.sortKey), "Longest since"],
   color: ["Color: warm to cool", byColor(1), "Warm to cool"],
   colorcool: ["Color: cool to warm", byColor(-1), "Cool to warm"],
 };

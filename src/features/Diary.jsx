@@ -8,8 +8,8 @@ import { Poster } from "../components/Poster.jsx";
 import { YearPick } from "../components/controls.jsx";
 import { allWatches, MONTHS, DOW } from "../data/watches.js";
 
-export function Diary({ films, watchLog, onOpen }) {
-  const entries = useMemo(() => allWatches(films, watchLog), [films, watchLog]);
+export function Diary({ films, watchLog, logNos, onOpen }) {
+  const entries = useMemo(() => allWatches(films, watchLog, logNos), [films, watchLog, logNos]);
   const years = useMemo(() => [...new Set(entries.map((e) => e.date.slice(0, 4)))], [entries]);
   const [year, setYear] = useState(() => years[0] || String(thisYear()));
   const [view, setView] = usePref("shelf-diaryview", "list");

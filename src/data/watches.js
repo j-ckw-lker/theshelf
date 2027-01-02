@@ -2,15 +2,17 @@
 import { splitKey } from "../lib.js";
 import { entriesOf } from "./merge.js";
 import { shelfKeyResolver } from "./history.js";
+import { newestFirst } from "./log-order.js";
 
 export const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 export const DOW = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 const watchKey = (w) => (w.film ? w.film.key : w.title + "|" + w.year);
 
-// Every watch: your shelf's history (with rewatches), what you log here, and an imported Letterboxd diary, newest first.
+// Every watch: your shelf's history (with rewatches), what you log here, and an imported Letterboxd diary, newest first
+// (within a day too, by `logNos`, log-order.js).
 // Diary entries filed under another spelling of a film you own ("Amélie" for the shelf's "Amelie") count as that
 // film's watches, so they aren't counted twice or left off the shelf's share.
-export function allWatches(films, watchLog) {
+export function allWatches(films, watchLog, logNos = new Map()) {
   const out = [], byId = new Map(), resolve = shelfKeyResolver(films), owned = new Map(films.map((f) => [f.key, f]));
   const add = (w) => { out.push(w); byId.set(w.id, w); };
   films.forEach((f) => {
@@ -30,15 +32,16 @@ export function allWatches(films, watchLog) {
       add({ id: k + "@" + e.date, date: e.date, title, year, dir: "", rating: e.rating ?? null, film: null, rewatch: !!e.rewatch });
     });
   });
-  return out.sort((a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title));
+  const newest = newestFirst((w) => w.date, (w) => logNos.get(w.id) ?? Infinity);
+  return out.sort((a, b) => newest(a, b) || a.title.localeCompare(b.title));
 }
 
 // Each watch marked `re` when you'd seen the film before it: an earlier watch on record, or Letterboxd's rewatch flag
-// (which knows about watches from before you logged). Oldest first. A film first seen in March and again in November
+// (which knows about watches from before you logged). Takes allWatches' list, gives it back oldest first. A film first seen in March and again in November
 // is one first watch and one rewatch, not two rewatches.
 export function withRewatches(watches) {
   const seen = new Set();
-  return watches.slice().sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id)).map((w) => {
+  return watches.slice().reverse().map((w) => {
     const k = watchKey(w), re = !!w.rewatch || seen.has(k);
     seen.add(k);
     return { ...w, key: k, re };
@@ -47,13 +50,13 @@ export function withRewatches(watches) {
 
 // The films watched between two dates (inclusive), one entry each, in order of first watch in the range.
 // `marked` comes from withRewatches. `re`: the first watch in the range was a rewatch; `again`: any of them was;
-// `last`: the latest watch in the range.
+// `last`: the latest watch in the range; `at`: where that one falls among them all.
 export function filmsIn(marked, start, end) {
   const by = new Map();
-  marked.forEach((w) => {
+  marked.forEach((w, i) => {
     if (w.date < start || w.date > end) return;
     const it = by.get(w.key) || { key: w.key, id: w.id, title: w.title, year: w.year, film: w.film, date: w.date, n: 0, rating: null, rated: [], re: w.re, again: false };
-    it.n++; it.last = w.date; if (w.re) it.again = true;
+    it.n++; it.last = w.date; it.at = i; if (w.re) it.again = true;
     if (w.rating != null) { it.rating = Math.max(it.rating ?? 0, w.rating); it.rated.push(w.rating); }
     by.set(w.key, it);
   });
@@ -81,8 +84,8 @@ export const topActors = (films, facts = {}) => topPeople(films, (f) => factsOf(
 
 // Everything you watched in a year, boiled down. Hours, directors and actors are left to watchHours, topDirectors and topActors,
 // once the facts have arrived.
-export function wrapStats(films, watchLog, yr) {
-  const marked = withRewatches(allWatches(films, watchLog));
+export function wrapStats(films, watchLog, yr, logNos) {
+  const marked = withRewatches(allWatches(films, watchLog, logNos));
   const all = marked.filter((e) => e.date.startsWith(yr));
   if (!all.length) return null;
   const list = filmsIn(marked, yr + "-01-01", yr + "-12-31");
