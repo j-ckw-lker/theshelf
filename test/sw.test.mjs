@@ -5,7 +5,7 @@ import vm from "node:vm";
 
 const source = readFileSync(new URL("../public/sw.js", import.meta.url), "utf8");
 
-function worker({ status = 200, putFails = false } = {}) {
+function worker({ status = 200, putFails = false, counted = [] } = {}) {
   const listeners = {};
   let puts = 0, putFinished = false;
   const cache = {
@@ -21,7 +21,7 @@ function worker({ status = 200, putFails = false } = {}) {
   };
   const context = {
     self: { addEventListener: (name, listener) => { listeners[name] = listener; }, skipWaiting: async () => {} },
-    caches: { open: async () => cache, match: async () => undefined, keys: async () => [] },
+    caches: { open: async (name) => ({ ...cache, keys: async () => { counted.push(name); return []; } }), match: async () => undefined, keys: async () => [] },
     fetch: async () => new Response(status === 200 ? "image" : "unavailable", { status, headers: { "Access-Control-Allow-Origin": "*" } }),
     location: { origin: "https://theshelf.test" },
     Request, Response, URL, Promise, Error, setTimeout,
@@ -86,6 +86,17 @@ test("a successful image response waits for its cache write", async () => {
   const response = await imageFetch(instance);
   assert.equal(response.status, 200);
   assert.deepEqual(instance.state(), { puts: 1, putFinished: true });
+});
+
+test("saved pictures are counted only when the app leaves the screen, never while it's in use", async () => {
+  const counted = [], instance = worker({ counted });
+  for (let i = 0; i < 60; i++) await imageFetch(instance);
+  assert.equal(counted.length, 0);
+  const tidy = async () => { let work; instance.listeners.message({ data: "tidy", waitUntil: (w) => { work = w; } }); await work; };
+  await tidy();
+  assert.deepEqual(counted, ["images-v2", "api-v1"]);
+  await tidy();
+  assert.equal(counted.length, 2, "nothing new saved, nothing to count");
 });
 
 test("a cache quota failure does not hide a good network response", async () => {

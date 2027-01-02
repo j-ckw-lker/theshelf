@@ -1,6 +1,6 @@
 // Full-screen pages that slide over the tabs (lists, film pages), and the class that animates them.
 import { createContext, useContext, useEffect, useRef, useState } from "react";
-import { useSwipeBack, reduceMotion } from "../hooks.js";
+import { useSwipeBack } from "../hooks.js";
 import { Icon, I } from "./Icon.jsx";
 import { stillMount } from "./Sheet.jsx";
 
@@ -16,7 +16,7 @@ export function useSettled(ref, still) {
     const el = ref.current, done = () => setSettled(true);
     const over = (e) => { if (e.target === el) done(); };
     el.addEventListener("animationend", over);
-    const t = setTimeout(done, still || reduceMotion() ? 60 : 900);   // no slide to wait for, or one that never reported its end
+    const t = setTimeout(done, still ? 60 : 900);   // no slide to wait for, or one that never reported its end
     return () => { el.removeEventListener("animationend", over); clearTimeout(t); };
   }, []);
   return settled;
