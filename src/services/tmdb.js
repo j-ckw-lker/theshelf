@@ -11,6 +11,11 @@ export async function tmdb(path, params = {}) {
   return body;
 }
 
+// Who wrote it: everyone with a screenplay or writer credit (TMDB splits one script's writers between the two), else whoever did the
+// nearest thing. Never the novelist or the creator of the characters.
+const WRITING_JOBS = [["Screenplay", "Writer", "Co-Writer"], ["Teleplay", "Script", "Scenario Writer", "Series Composition"], ["Story", "Original Story", "Screenstory"]];
+export const writersOf = (crew) => WRITING_JOBS.map((jobs) => [...new Set(crew.filter((c) => jobs.includes(c.job)).map((c) => c.name))]).find((names) => names.length) || [];
+
 // Same shape the enrichment script bakes into collection.json, for films added in the app.
 export function shapeTmdbMovie(d) {
   const crew = d.credits?.crew || [];
@@ -25,6 +30,7 @@ export function shapeTmdbMovie(d) {
     runtime: d.runtime || undefined,
     genres: (d.genres || []).map((g) => g.name),
     directors: jobs("Director").slice(0, 3),
+    writers: writersOf(crew),
     dop: jobs("Director of Photography").slice(0, 1),
     music: jobs("Original Music Composer", "Music").slice(0, 2),
     cast: (d.credits?.cast || []).slice(0, 3).map((c) => c.name),

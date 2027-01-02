@@ -10,7 +10,7 @@ const optional = (value, valid) => value == null || valid(value);
 const textFields = (value, fields) => fields.every((field) => optional(value[field], string));
 const filmFields = (value) => record(value)
   && textFields(value, ["name", "edition", "poster", "backdrop", "logo", "lang", "addedAt", "lastWatched", "addedSince"])
-  && ["genres", "directors", "dop", "music", "cast", "countries", "keywords", "views"].every((field) => optional(value[field], strings))
+  && ["genres", "directors", "writers", "dop", "music", "cast", "countries", "keywords", "views"].every((field) => optional(value[field], strings))
   && optional(value.rating, number) && optional(value.runtime, number);
 const validCopy = (value) => record(value)
   && textFields(value, ["id", "format", "label", "note", "region", "purchased", "code"])

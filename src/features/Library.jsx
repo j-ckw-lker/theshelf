@@ -4,6 +4,7 @@ import { FORMATS, PACKAGES, pkgsOf } from "../data/copies.js";
 import { seasonOptions } from "../data/seasons.js";
 import { THEMES, feelOptions } from "../data/shelves.js";
 import { countryName } from "../data/countries.js";
+import { CREDITS, creditedOn } from "../data/film.js";
 import { usePref, useStored, useHiddenTags } from "../data/prefs.js";
 import { useShelfTest } from "../data/collection.js";
 import { pinsFor, pinKey, pinnedOptions } from "../data/pins.js";
@@ -208,7 +209,7 @@ export function Library({ films: allFilms, pins: allPins, onPin, onPinOrder, fee
   const [found, near] = useMemo(() => {
     const query = textMatch(q);
     if (!query) return [films, false];
-    const names = (f) => [f.name, ...f.directors, ...f.cast, ...f.dop, ...f.music];
+    const names = (f) => [f.name, ...creditedOn(f)];
     const hits = films.filter((f) => f.year === q.trim() || query(...names(f)));
     return hits.length ? [hits, false] : [closest(films, q, names), true];
   }, [films, q]);
@@ -428,7 +429,6 @@ function LibraryFilter({ films, withOption, groups, isOn, active, onToggle, onRe
 // A list pushed onto the stack: everything on the shelf by a person, on a label, or on a Home shelf.
 // It slides in and swipes back exactly like a film page, so drilling Film → Director → Film → … always
 // has a way back. A person's page opens on the banner of your favorite film of theirs.
-const ROLES = [["directors", "Directed"], ["dop", "Shot"], ["music", "Scored"], ["cast", "Acted in"]];
 // Your top-rated film with a banner; the one watched last breaks a tie.
 const favoriteOf = (list) => list.filter((f) => f.backdrop)
   .sort((a, b) => (b.rating || 0) - (a.rating || 0) || (b.lastWatched || "").localeCompare(a.lastWatched || ""))[0];
@@ -441,7 +441,7 @@ export function ListPage({ nav = "in", below = false, entry, films, backLabel, o
   const colorProgress = usePosterColors(films, isColorSort(sort));
   const { seen } = useFade();
   const list = useMemo(() => films.filter(entry.test).sort(SORTS[sort][1]), [films, entry, sort, colorProgress]);
-  const roles = person ? ROLES.map(([k, l]) => [l, list.filter((f) => f[k].includes(person)).length]).filter(([, n]) => n) : [];
+  const roles = person ? CREDITS.map(([k, l]) => [l, list.filter((f) => f[k].includes(person)).length]).filter(([, n]) => n) : [];
   const rated = list.filter((f) => f.rating != null);
   const avg = rated.length > 1 ? rated.reduce((n, f) => n + f.rating, 0) / rated.length : null;
   const favorite = useMemo(() => (person ? favoriteOf(list) : null), [person, list]);
