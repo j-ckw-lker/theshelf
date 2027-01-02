@@ -78,18 +78,26 @@ async function trim(name, max) {
   const keys = await c.keys();
   if (keys.length > max) await Promise.all(keys.slice(0, keys.length - max).map((k) => c.delete(k)));
 }
-let puts = 0;
-async function put(name, req, res, max) {
+let saved = false;   // anything since the last tidy
+async function put(name, req, res) {
   const c = await caches.open(name);
   await c.put(req, res);
-  if (++puts % 50 === 0) await trim(name, max);
+  saved = true;
+}
+// Counting what's saved makes Safari hold back every picture until it's done: about half a second with a few thousand of them, and a film
+// page opened meanwhile sat there with no poster or banner. So it happens only as the app leaves the screen (main.jsx), never while it's in use.
+async function tidy() {
+  if (!saved) return;
+  saved = false;
+  await trim(IMAGES, MAX_IMAGES);
+  await trim(API, MAX_API);
 }
 const keep = async (...args) => { try { await put(...args); } catch { /* quota/cache failure must not hide a good network response */ } };
 
-async function networkFirst(req, name, ms, max) {
+async function networkFirst(req, name, ms) {
   try {
     const res = await Promise.race([fetch(req), timeout(ms)]);
-    if (res.ok) await keep(name, req, res.clone(), max);
+    if (res.ok) await keep(name, req, res.clone());
     return res;
   } catch {
     const hit = await caches.match(req, { cacheName: name });
@@ -100,7 +108,10 @@ async function networkFirst(req, name, ms, max) {
 
 // A tap on the "new version" bar's Reload: that one page load waits for the new version instead of settling for the saved copy.
 let updating = false;
-self.addEventListener("message", (e) => { if (e.data === "update") updating = true; });
+self.addEventListener("message", (e) => {
+  if (e.data === "update") updating = true;
+  if (e.data === "tidy") e.waitUntil(tidy().catch(() => {}));
+});
 async function page(e) {
   const wait = updating;
   updating = false;
@@ -123,7 +134,7 @@ async function asset(req) {
   const hit = await savedAsset(req);
   if (hit) return hit;
   const res = await fetch(req);
-  if (res.ok) await keep(ASSETS, req, res.clone(), 400);
+  if (res.ok) await keep(ASSETS, req, res.clone());
   return res;
 }
 
@@ -149,7 +160,7 @@ async function image(req) {
   for (const cache of ["default", "reload"]) {
     try {
       const res = await fetch(url, { mode: "cors", cache });
-      if (res.ok) await keep(IMAGES, url, res.clone(), MAX_IMAGES);   // only good answers are kept; a 404 or 5xx is passed on, never stored
+      if (res.ok) await keep(IMAGES, url, res.clone());   // only good answers are kept; a 404 or 5xx is passed on, never stored
       return res;
     } catch { /* that copy, or no network */ }
   }
@@ -169,5 +180,5 @@ self.addEventListener("fetch", (e) => {
   if (url.origin !== location.origin) return;
   if (req.mode === "navigate") return e.respondWith(page(e));
   if (url.pathname.startsWith("/assets/")) return e.respondWith(asset(req));
-  if (/^\/api\/(tmdb|omdb|img)$/.test(url.pathname)) return e.respondWith(networkFirst(req, API, 8000, MAX_API));
+  if (/^\/api\/(tmdb|omdb|img)$/.test(url.pathname)) return e.respondWith(networkFirst(req, API, 8000));
 });

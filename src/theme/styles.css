@@ -291,7 +291,6 @@ html:not([data-glow]) :is(.under.parked, .film-page.below) .wall .poster, html:n
 .list-sort { padding: 0 20px 10px; display: flex; align-items: center; }
 .nav-dim { position: fixed; z-index: 39; inset: 0 0 var(--tabbar) 0; background: rgba(0, 0, 0, 0.32); opacity: 0; pointer-events: none; transition: opacity 0.36s cubic-bezier(.2, .9, .3, 1); }
 .nav-dim.on { opacity: 1; }
-@media (prefers-reduced-motion: reduce) { .under, .nav-dim, .film-page { transition: none; } .film-page { animation: none; } }
 .film-inner { max-width: 560px; margin: 0 auto; padding-bottom: 32px; }
 .film-hero { position: relative; height: calc(var(--top) + 230px); overflow: hidden; background: var(--bg-2); }
 .film-hero img { width: 100%; height: 100%; object-fit: cover; }
@@ -428,6 +427,7 @@ html[data-look] .film-wash.flat.strong { --least: 1; --most: 1; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+  .film-page:not(.still) { animation: fade 0.16s linear !important; }   /* pages appear instead of sliding, but never as a cut: an iPhone can show one before its lower half is drawn */
 }
 
 /* Library filter */
