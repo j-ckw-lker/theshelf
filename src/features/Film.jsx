@@ -1,5 +1,5 @@
 // The film page and the sheets it opens: log a watch, artwork, copies, details and TMDB re-match.
-import { useState, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { Fragment, useState, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { RATINGS, stars, peopleLabel, todayISO, fmtDate, runtimeLabel, money, newId } from "../lib.js";
 import { copyLine, FORMATS, PACKAGES, pkgsOf, REGIONS, canonicalLabel, isDigital, CODE_QUALITIES } from "../data/copies.js";
 import { img, tmdb, fetchFilm, movieId } from "../services/tmdb.js";
@@ -236,6 +236,10 @@ export function FilmPage({ nav = "in", below = false, roomy = false, onExpand, o
       <dl className="dl">
         <div><dt>Last watched</dt><dd className="tnum"><button onClick={() => setLogging(true)} aria-label="Log or remove a watch">{film.lastWatched ? fmtDate(film.lastWatched) : "Never logged"}</button></dd></div>
         {film.views.length > 1 && <div><dt>Watched</dt><dd className="tnum">{film.views.length} times</dd></div>}
+        {film.writers.length > 0 && (
+          <div><dt>{film.writers.length > 1 ? "Writers" : "Writer"}</dt>
+            <dd>{film.writers.map((name, i) => <Fragment key={name}>{i > 0 && ", "}<button onClick={() => onPerson(name)}>{name}</button></Fragment>)}</dd></div>
+        )}
         {film.dop[0] && <div><dt>Cinematography</dt><dd><button onClick={() => onPerson(film.dop[0])}>{film.dop[0]}</button></dd></div>}
         {film.music.length > 0 && <div><dt>Music</dt><dd><button onClick={() => onPerson(film.music[0])}>{peopleLabel(film.music)}</button></dd></div>}
         {film.cast.length > 0 && <div><dt>Starring</dt><dd>{film.cast.join(", ")}</dd></div>}
@@ -593,7 +597,7 @@ export function CopySheet({ film, copy, labels, onNewLabel, onSave, onDelete, on
   );
 }
 // Another film's data replaces all of these, and artwork picked from the wrong film goes with it.
-const MATCH_FIELDS = ["tmdb", "tmdbType", "runtime", "genres", "directors", "dop", "music", "cast", "countries", "lang", "keywords", "collection", "poster", "backdrop", "logo"];
+const MATCH_FIELDS = ["tmdb", "tmdbType", "runtime", "genres", "directors", "writers", "dop", "music", "cast", "countries", "lang", "keywords", "collection", "poster", "backdrop", "logo"];
 const NO_ARTWORK = { poster: undefined, backdrop: undefined, backdropPos: undefined, logo: undefined };
 export function DetailsSheet({ film, onUpdate, onClose }) {
   const [rating, setRating] = useState(film.ratingSet ? String(film.rating ?? "none") : "lb");

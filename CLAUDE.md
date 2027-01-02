@@ -106,6 +106,8 @@ Personal use only, not a product. Production: https://theshelf-psi.vercel.app (V
 - While a page is open (`.under.parked`) the Library wall drops its shadows: Safari's engine redraws the wall as a film page slides, and shadows are most of that.
   Don't add `content-visibility` to its tiles: tried Dec 22, no faster taps on top of this and about 6x slower scrolling. Time taps AND scrolling after touching the wall.
 - Synopses of bundled films ship with the app (`bundled/overviews.json`; rerun `node scripts/gen-overviews.mjs` when collection.json gains films). Others are fetched on first open.
+- Writers (`film.writers`, Jan 2 2027): in collection.json, filled by `node scripts/gen-writers.mjs` (rerun when it gains films); rule in `writersOf` (tmdb.js). Films added or re-matched before then are looked up once into the device's own
+  `shelf-writers` (collection.js), never into synced data. Who a film's people are, for search and a person's page: `CREDITS` / `creditedOn` (film.js).
 - Film pages: what comes from the network (scores, trailer, an added film's synopsis, director) goes through `useHeld` (StackPage.jsx), so it lands once, after the slide; landing mid-slide stuttered on
   the iPhone. The page from the director down is built after the slide too.
 - Big blurs are drawn at a tenth of the size and scaled up (`.film-wash`, `.banner-blur`, `.banner-fill`, `.hero-fill`).

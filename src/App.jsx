@@ -2,7 +2,7 @@
 import { useState, useEffect, useLayoutEffect, useMemo, useRef, memo, startTransition, Suspense } from "react";
 import { fkey, todayISO, newId, filmsWord, dayDate, fmtDate } from "./lib.js";
 import { KNOWN_LABELS, canonicalLabel } from "./data/copies.js";
-import { copiesUpdate } from "./data/film.js";
+import { copiesUpdate, creditedOn } from "./data/film.js";
 import { seasonList } from "./data/seasons.js";
 import { TAGS, feelList, makeFilters, buildRecipes } from "./data/shelves.js";
 import { pairIndex } from "./data/pairs.js";
@@ -387,7 +387,7 @@ export default function App() {
     setStack([]); setTab("library"); setRestore({ n: ++restoreSeq.current, y: 0, pages: [] });
     setSearchFocus((n) => n + 1);
   };
-  const onPerson = (name) => pushList({ kind: "person", label: name, test: (f) => f.directors.includes(name) || f.dop.includes(name) || f.music.includes(name) || f.cast.includes(name) });
+  const onPerson = (name) => pushList({ kind: "person", label: name, test: (f) => creditedOn(f).includes(name) });
   const openDeck = () => pushList({ kind: "deck", label: "On deck" });
   const openCollage = (init) => pushList({ kind: "collage", label: "Collage", init });
   const buildAround = (f) => { setNight(null); pushList({ kind: "doubles", label: "Double features", view: "build", anchor: f.key }); };
