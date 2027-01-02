@@ -3,6 +3,7 @@
 const two = (n) => String(n).padStart(2, "0");
 export const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; }; // local YYYY-MM-DD
 export const thisYear = () => new Date().getFullYear();
+export const counted = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`; // "1 film", "2 films"
 
 export const store = {
   get(key) { try { return localStorage.getItem(key); } catch { return null; } },

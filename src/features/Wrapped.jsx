@@ -4,7 +4,7 @@ import { drawEach, useCardRender } from "../components/sharecard.js";
 import { LayoutPicker, SizePicker, StylePicker, useCardStyle } from "../components/CardStudio.jsx";
 import { drawYear, YEAR_LAYOUTS, SHEET_POSTERS } from "./cards.js";
 import { useState, useMemo } from "react";
-import { thisYear, dealt, dayDate } from "../lib.js";
+import { thisYear, counted, dealt, dayDate } from "../lib.js";
 import { entriesOf } from "../data/merge.js";
 import { useWatchArt, useWatchFacts, watchPoster } from "../services/art.js";
 import { usePref } from "../data/prefs.js";
@@ -18,8 +18,9 @@ export function Wrapped({ films, watchLog, logNos, onOpen, onPerson, onBackup, o
     const owned = new Set(films.map((f) => f.key));
     return Object.entries(watchLog).some(([k, v]) => !owned.has(k) && entriesOf(v).some((e) => e.date < cutoff));
   }, [films, watchLog]);
-  const years = useMemo(() => [...new Set(allWatches(films, watchLog).map((e) => e.date.slice(0, 4)))].sort().reverse(), [films, watchLog]);
-  const [yr, setYr] = useState(() => (years.includes(String(thisYear())) ? String(thisYear()) : years[0] || String(thisYear())));
+  // This year is always offered, and opens first, even before its first watch.
+  const [yr, setYr] = useState(() => String(thisYear()));
+  const years = useMemo(() => [...new Set([String(thisYear()), ...allWatches(films, watchLog).map((e) => e.date.slice(0, 4))])].sort().reverse(), [films, watchLog]);
   // Hours, directors and actors cover every watch: what the shelf doesn't know is looked up on TMDB, once per film.
   const base = useMemo(() => wrapStats(films, watchLog, yr, logNos), [films, watchLog, yr, logNos]);
   const facts = useWatchFacts(base ? base.films : []);
@@ -66,10 +67,10 @@ export function Wrapped({ films, watchLog, logNos, onOpen, onPerson, onBackup, o
   const re = st?.mostRe;
   const rows = st ? [
     st.hours && ["Time watched", st.hours.toLocaleString() + " hours", lookingUp && "still counting"],
-    ["Busiest month", st.busiest.label, st.busiest.n + (st.busiest.n === 1 ? " watch" : " watches")],
+    ["Busiest month", st.busiest.label, counted(st.busiest.n, "watch", "watches")],
     st.perDay[1] > 1 && ["Biggest day", fmt(st.perDay[0]), st.perDay[1] + " films"],
     re && ["Most rewatched", re.title, re.n + " watches", re.film && (() => onOpen(re.film))],
-    st.bought && ["Added to the shelf", st.bought + (st.bought === 1 ? " film" : " films")],
+    st.bought && ["Added to the shelf", counted(st.bought, "film")],
   ].filter(Boolean) : [];
   return (
     <div className="page stats wrapped">
@@ -85,7 +86,7 @@ export function Wrapped({ films, watchLog, logNos, onOpen, onPerson, onBackup, o
               <button className="link" onClick={onBackup}>Import your diary.csv</button>
             </div>
           )}
-          <div className="wrap-hero"><b className="tnum">{st.watches}</b><span>watches, {st.unique} different films{st.rewatches ? `, ${st.rewatches} rewatches` : ""}.</span></div>
+          <div className="wrap-hero"><b className="tnum">{st.watches}</b><span>{st.watches === 1 ? "watch" : "watches"}, {counted(st.unique, "different film")}{st.rewatches ? ", " + counted(st.rewatches, "rewatch", "rewatches") : ""}.</span></div>
           <div className="strip four">
             <div><b>{st.avg != null ? st.avg.toFixed(1) + "★" : "–"}</b><span>Average</span></div>
             <div><b>{st.firsts}</b><span>First-time</span></div>
@@ -110,7 +111,7 @@ export function Wrapped({ films, watchLog, logNos, onOpen, onPerson, onBackup, o
           {st.dirs.length > 0 && (
             <section className="stat-section">
               <div className="stat-head"><h2>Directors you kept coming back to</h2></div>
-              {st.dirs.map((d) => <RowButton key={d.name} disabled={!films.some((f) => f.directors.includes(d.name))} onClick={() => onPerson(d.name)}><span className="grow">{d.name}</span><span className="tnum muted">{d.films} {d.films === 1 ? "film" : "films"}</span></RowButton>)}
+              {st.dirs.map((d) => <RowButton key={d.name} disabled={!films.some((f) => f.directors.includes(d.name))} onClick={() => onPerson(d.name)}><span className="grow">{d.name}</span><span className="tnum muted">{counted(d.films, "film")}</span></RowButton>)}
               {lookingUp && <span className="muted" style={{ fontSize: 13 }}>So far: still looking up the films you don't own.</span>}
             </section>
           )}
